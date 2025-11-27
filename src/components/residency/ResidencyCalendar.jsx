@@ -66,9 +66,9 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
       data => data.counts['US'] > 0
     );
 
-    // Check if any non-US region has data
+    // Check if any region has data (global shows all)
     const hasGlobalData = [last183, last365, year2025, year2024, year2023].some(
-      data => Object.keys(data.counts).some(k => k !== 'US' && data.counts[k] > 0)
+      data => Object.keys(data.counts).length > 0
     );
 
     return {
@@ -94,7 +94,10 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
 
   const renderRow = (label, data) => {
     const entries = Object.entries(data)
-      .filter(([region]) => view === 'us' ? region === 'US' : region !== 'US')
+      .filter(([region]) => {
+        if (view === 'us') return region === 'US';
+        return true; // Global shows all regions
+      })
       .sort((a, b) => b[1] - a[1]);
     
     if (entries.length === 0) return null;
