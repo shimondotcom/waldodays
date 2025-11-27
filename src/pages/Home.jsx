@@ -9,12 +9,15 @@ const ROTATING_WORDS = ['family', 'tribe', 'network', 'crew', 'people'];
 
 export default function Home() {
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
       const isAuth = await base44.auth.isAuthenticated();
       if (isAuth) {
         window.location.href = createPageUrl('Location');
+      } else {
+        setIsReady(true);
       }
     };
     checkAuth();
@@ -30,6 +33,10 @@ export default function Home() {
   const handleLogin = () => {
     base44.auth.redirectToLogin(createPageUrl('Location'));
   };
+
+  if (!isReady) {
+    return <div className="min-h-screen bg-gray-50" />;
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
