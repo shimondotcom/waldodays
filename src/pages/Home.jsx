@@ -3,7 +3,7 @@ import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
 import { MapPin, Share2, Globe, User } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
+
 
 export default function Home() {
   const [isReady, setIsReady] = useState(false);
