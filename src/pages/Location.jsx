@@ -158,8 +158,32 @@ export default function Location() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* Tabs */}
-      <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      {/* Tabs - Desktop with profile, Mobile separate */}
+      <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} user={user} />
+
+      {/* Mobile Tabs Only */}
+      <div className="md:hidden flex items-center justify-center gap-8">
+        <button
+          onClick={() => setActiveTab('location')}
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all border-b-2 ${
+            activeTab === 'location'
+              ? "text-[#E53935] border-[#E53935]"
+              : "text-gray-500 border-transparent hover:text-gray-700"
+          }`}
+        >
+          Location
+        </button>
+        <button
+          onClick={() => setActiveTab('residency')}
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all border-b-2 ${
+            activeTab === 'residency'
+              ? "text-[#E53935] border-[#E53935]"
+              : "text-gray-500 border-transparent hover:text-gray-700"
+          }`}
+        >
+          Residency
+        </button>
+      </div>
 
       {/* Post Form */}
       <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} />
