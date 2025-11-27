@@ -69,7 +69,7 @@ const createAvatarIcon = (user, count) => {
   });
 };
 
-export default function WorldMap({ locations, users, connections }) {
+export default function WorldMap({ locations, users, connections, currentUser, myCurrentLocation }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [preciseMode, setPreciseMode] = useState(false);
 
