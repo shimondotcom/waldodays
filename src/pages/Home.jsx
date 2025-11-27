@@ -1,34 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
 import { MapPin, Share2, Globe, User } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { motion } from "framer-motion";
 
 const ROTATING_WORDS = ['family', 'tribe', 'network', 'crew', 'people'];
 
 export default function Home() {
-  const [user, setUser] = useState(null);
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [location, setLocation] = useState('');
 
   useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const userData = await base44.auth.me();
-        setUser(userData);
-        // If logged in, redirect to Location dashboard
-        if (userData) {
-          window.location.href = createPageUrl('Location');
-        }
-      } catch (e) {
-        // Not logged in - stay on home
+    const checkAuth = async () => {
+      const isAuth = await base44.auth.isAuthenticated();
+      if (isAuth) {
+        window.location.href = createPageUrl('Location');
       }
     };
-    loadUser();
+    checkAuth();
   }, []);
 
   useEffect(() => {
@@ -53,24 +44,13 @@ export default function Home() {
           <span className="font-bold text-gray-900 text-lg tracking-tight">WALDO</span>
         </div>
         
-        {user ? (
-          <Link to={createPageUrl('Location')}>
-            <Avatar className="w-9 h-9 border-2 border-gray-100">
-              <AvatarImage src={user.avatar} />
-              <AvatarFallback className="bg-gray-100">
-                <User className="w-4 h-4" />
-              </AvatarFallback>
-            </Avatar>
-          </Link>
-        ) : (
-          <Button
-            variant="ghost"
-            onClick={handleLogin}
-            className="rounded-full"
-          >
-            <User className="w-5 h-5" />
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          onClick={handleLogin}
+          className="rounded-full"
+        >
+          <User className="w-5 h-5" />
+        </Button>
       </header>
 
       {/* Main Content */}
@@ -106,7 +86,7 @@ export default function Home() {
             <span className="text-lg">📅</span>
           </Button>
           <Button
-            onClick={user ? () => window.location.href = createPageUrl('Location') : handleLogin}
+            onClick={handleLogin}
             className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-6 h-10"
           >
             Post
