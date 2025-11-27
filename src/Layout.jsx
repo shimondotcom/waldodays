@@ -96,27 +96,24 @@ export default function Layout({ children, currentPageName }) {
 
         {/* Main Content */}
         <main className="flex-1 min-h-[calc(100vh-24px)]">
-          {/* Top Bar */}
-          <header className="bg-white border-b border-gray-100 px-4 md:px-6 py-3 flex items-center justify-between">
+          {/* Mobile Header Only */}
+          <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg hover:bg-gray-100"
+              className="p-2 rounded-lg hover:bg-gray-100"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
             {/* Mobile Logo */}
-            <Link to={createPageUrl('Location')} className="md:hidden flex items-center gap-2">
+            <Link to={createPageUrl('Location')} className="flex items-center gap-2">
               <img 
                 src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
                 alt="Waldo" 
                 className="h-10"
               />
             </Link>
-
-            {/* Spacer for desktop */}
-            <div className="hidden md:block flex-1" />
 
             {/* User Avatar */}
             <Link to={createPageUrl('Profile')}>
