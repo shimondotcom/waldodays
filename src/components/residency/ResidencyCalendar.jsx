@@ -25,7 +25,11 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     // Expand all location events into individual days
     const expandDays = (startDate, endDate) => {
       const start = parseISO(startDate);
-      const end = endDate ? parseISO(endDate) : today;
+      // Use min of end date and today to not count future days
+      const endDate2 = endDate ? parseISO(endDate) : today;
+      const end = endDate2 > today ? today : endDate2;
+      // If start is in the future, return empty array
+      if (start > today) return [];
       return eachDayOfInterval({ start, end });
     };
 
