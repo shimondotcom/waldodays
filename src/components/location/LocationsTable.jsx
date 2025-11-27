@@ -1,5 +1,5 @@
 import React from 'react';
-import { format, differenceInDays, parseISO } from "date-fns";
+import { format, differenceInDays, parseISO, isWithinInterval, isAfter } from "date-fns";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,15 @@ export default function LocationsTable({
     }
     const days = differenceInDays(parseISO(end), parseISO(start)) + 1;
     return days === 1 ? '1 day' : `${days} days`;
+  };
+
+  const isCurrentTrip = (start, end) => {
+    const today = new Date();
+    const startDate = parseISO(start);
+    if (!end) {
+      return isAfter(today, startDate) || format(today, 'yyyy-MM-dd') === start;
+    }
+    return isWithinInterval(today, { start: startDate, end: parseISO(end) });
   };
 
   const formatDate = (date) => {
@@ -56,7 +65,13 @@ export default function LocationsTable({
               {formatDate(loc.start_date)}
             </div>
             <div className="col-span-2">
-              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+              <Badge 
+                variant="outline" 
+                className={isCurrentTrip(loc.start_date, loc.end_date) 
+                  ? "bg-green-50 text-green-700 border-green-200" 
+                  : "bg-gray-50 text-gray-600 border-gray-200"
+                }
+              >
                 {calculateDuration(loc.start_date, loc.end_date)}
               </Badge>
             </div>
