@@ -153,15 +153,26 @@ export default function WorldMap({ locations, users, connections, currentUser, m
         
         {/* Current user marker */}
         {myCurrentLocation && currentUser && (() => {
+          const cityKey = `${myCurrentLocation.city}, ${myCurrentLocation.country}`;
           const coords = myCurrentLocation.coordinates?.lat 
             ? myCurrentLocation.coordinates 
-            : CITY_COORDS[`${myCurrentLocation.city}, ${myCurrentLocation.country}`];
+            : CITY_COORDS[cityKey];
           
-          if (!coords?.lat) return null;
+          // If no coords found, try to find a partial match
+          let finalCoords = coords;
+          if (!finalCoords?.lat) {
+            const matchingKey = Object.keys(CITY_COORDS).find(k => 
+              k.toLowerCase().includes(myCurrentLocation.city?.toLowerCase()) ||
+              myCurrentLocation.city?.toLowerCase().includes(k.split(',')[0].toLowerCase())
+            );
+            if (matchingKey) finalCoords = CITY_COORDS[matchingKey];
+          }
+          
+          if (!finalCoords?.lat) return null;
           
           return (
             <Marker
-              position={[coords.lat, coords.lng]}
+              position={[finalCoords.lat, finalCoords.lng]}
               icon={createAvatarIcon({
                 name: currentUser.full_name || currentUser.email,
                 avatar: currentUser.avatar
