@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Globe, Share2, Radio, Menu, X, User } from 'lucide-react';
+import { Globe, Share2, Radio, Menu, X, User, MapPin } from 'lucide-react';
+import WaldoLogo from './components/WaldoLogo';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -63,11 +64,8 @@ export default function Layout({ children, currentPageName }) {
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-white border-r border-gray-100">
           {/* Logo */}
-          <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 py-6">
-            <div className="w-8 h-8 bg-[#E53935] rounded-lg flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-bold text-gray-900 text-lg tracking-tight">WALDO</span>
+          <Link to={createPageUrl('Location')} className="px-6 py-6">
+            <WaldoLogo size="md" />
           </Link>
 
           {/* Navigation */}
@@ -106,11 +104,8 @@ export default function Layout({ children, currentPageName }) {
             </button>
 
             {/* Mobile Logo */}
-            <Link to={createPageUrl('Location')} className="md:hidden flex items-center gap-2">
-              <div className="w-7 h-7 bg-[#E53935] rounded-lg flex items-center justify-center">
-                <MapPin className="w-4 h-4 text-white" />
-              </div>
-              <span className="font-bold text-gray-900 tracking-tight">WALDO</span>
+            <Link to={createPageUrl('Location')} className="md:hidden">
+              <WaldoLogo size="sm" />
             </Link>
 
             {/* Spacer for desktop */}

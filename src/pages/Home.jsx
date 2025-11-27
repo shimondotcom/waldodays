@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Share2, Globe, User } from 'lucide-react';
+import { Share2, Globe, User, MapPin } from 'lucide-react';
+import WaldoLogo from '../components/WaldoLogo';
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -42,12 +43,7 @@ export default function Home() {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Header */}
       <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-[#E53935] rounded-lg flex items-center justify-center">
-            <MapPin className="w-5 h-5 text-white" />
-          </div>
-          <span className="font-bold text-gray-900 text-lg tracking-tight">WALDO</span>
-        </div>
+        <WaldoLogo size="md" />
         
         <Button
           variant="ghost"
