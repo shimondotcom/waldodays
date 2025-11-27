@@ -32,6 +32,11 @@ export default function Layout({ children, currentPageName }) {
 
   const isActivePage = (pageName) => currentPageName === pageName;
 
+  // Home page has no layout (logged out landing page)
+  if (currentPageName === 'Home') {
+    return <>{children}</>;
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Beta Banner */}

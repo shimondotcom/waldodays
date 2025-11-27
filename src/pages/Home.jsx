@@ -20,8 +20,12 @@ export default function Home() {
       try {
         const userData = await base44.auth.me();
         setUser(userData);
+        // If logged in, redirect to Location dashboard
+        if (userData) {
+          window.location.href = createPageUrl('Location');
+        }
       } catch (e) {
-        // Not logged in
+        // Not logged in - stay on home
       }
     };
     loadUser();
