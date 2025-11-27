@@ -16,14 +16,19 @@ const navItems = [
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isAuthChecked, setIsAuthChecked] = useState(false);
 
   useEffect(() => {
     const loadUser = async () => {
       try {
-        const userData = await base44.auth.me();
-        setUser(userData);
+        const isAuth = await base44.auth.isAuthenticated();
+        if (isAuth) {
+          const userData = await base44.auth.me();
+          setUser(userData);
+        }
+        setIsAuthChecked(true);
       } catch (e) {
-        console.log('Not logged in');
+        setIsAuthChecked(true);
       }
     };
     loadUser();
@@ -34,6 +39,11 @@ export default function Layout({ children, currentPageName }) {
   // Home page has no layout (logged out landing page)
   if (currentPageName === 'Home') {
     return <>{children}</>;
+  }
+
+  // Show blank screen until auth is checked for protected pages
+  if (!isAuthChecked) {
+    return <div className="min-h-screen bg-gray-50" />;
   }
 
   return (
