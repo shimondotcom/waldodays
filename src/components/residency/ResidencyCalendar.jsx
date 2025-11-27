@@ -131,8 +131,8 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     return (
       <div className="flex items-stretch">
         {/* Label */}
-        <div className="w-24 shrink-0 flex items-center justify-end pr-4 text-sm font-medium text-gray-600">
-          {label}
+        <div className="w-24 shrink-0 flex items-center justify-end pr-4 text-sm font-medium text-gray-600 text-right">
+          <span>{label}</span>
         </div>
         
         {/* Data cells */}
