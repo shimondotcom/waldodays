@@ -156,20 +156,36 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     const countDaysInInterval = (intervalStart, intervalEnd) => {
       const counts = {};
       let totalDays = differenceInDays(intervalEnd, intervalStart) + 1;
-      let assignedDays = 0;
       
-      locations.forEach(loc => {
+      // Track each day only once - use a Map with date string as key
+      const dayToRegion = new Map();
+      
+      // Sort locations by start_date descending so more recent entries take precedence
+      const sortedLocations = [...locations].sort((a, b) => 
+        new Date(b.start_date) - new Date(a.start_date)
+      );
+      
+      sortedLocations.forEach(loc => {
         const days = expandDays(loc.start_date, loc.end_date);
         days.forEach(day => {
           if (isWithinInterval(day, { start: intervalStart, end: intervalEnd })) {
-            const region = getRegionCode(loc.country, loc.country_code);
-            counts[region] = (counts[region] || 0) + 1;
-            assignedDays++;
+            const dateKey = day.toISOString().split('T')[0];
+            // Only assign if not already assigned (first come = most recent wins)
+            if (!dayToRegion.has(dateKey)) {
+              const region = getRegionCode(loc.country, loc.country_code);
+              dayToRegion.set(dateKey, region);
+            }
           }
         });
       });
       
+      // Count days per region
+      dayToRegion.forEach((region) => {
+        counts[region] = (counts[region] || 0) + 1;
+      });
+      
       // Calculate unassigned days
+      const assignedDays = dayToRegion.size;
       const unassigned = totalDays - assignedDays;
       if (unassigned > 0) {
         counts['NA'] = unassigned;
