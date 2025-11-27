@@ -151,6 +151,33 @@ export default function WorldMap({ locations, users, connections, currentUser, m
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         />
         
+        {/* Current user marker */}
+        {myCurrentLocation && currentUser && (() => {
+          const coords = myCurrentLocation.coordinates?.lat 
+            ? myCurrentLocation.coordinates 
+            : CITY_COORDS[`${myCurrentLocation.city}, ${myCurrentLocation.country}`];
+          
+          if (!coords?.lat) return null;
+          
+          return (
+            <Marker
+              position={[coords.lat, coords.lng]}
+              icon={createAvatarIcon({
+                name: currentUser.full_name || currentUser.email,
+                avatar: currentUser.avatar
+              }, 1)}
+              zIndexOffset={1000}
+            >
+              <Popup>
+                <div className="p-2">
+                  <div className="font-semibold">You are here</div>
+                  <div className="text-sm text-gray-500">{myCurrentLocation.city}, {myCurrentLocation.country}</div>
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })()}
+
         {groupedLocations.map((group, idx) => {
           const coords = group.coordinates?.lat 
             ? group.coordinates 
