@@ -102,6 +102,7 @@ export default function Newsfeed() {
               key={event.id}
               event={event}
               user={usersMap[event.created_by]}
+              currentUser={user}
               onDismiss={() => {}}
             />
           ))}
