@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { Share2, Globe, User, MapPin } from 'lucide-react';
-import WaldoLogo from '../components/WaldoLogo';
+import { MapPin, Share2, Globe, User } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 const ROTATING_WORDS = ['family', 'tribe', 'network', 'crew', 'people'];
 
@@ -27,7 +26,7 @@ export default function Home() {
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentWordIndex((prev) => (prev + 1) % ROTATING_WORDS.length);
-    }, 2500);
+    }, 2000);
     return () => clearInterval(interval);
   }, []);
 
@@ -43,7 +42,12 @@ export default function Home() {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Header */}
       <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <WaldoLogo size="md" />
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 bg-[#E53935] rounded-lg flex items-center justify-center">
+            <MapPin className="w-5 h-5 text-white" />
+          </div>
+          <span className="font-bold text-gray-900 text-lg tracking-tight">WALDO</span>
+        </div>
         
         <Button
           variant="ghost"
@@ -59,20 +63,17 @@ export default function Home() {
         {/* Hero Text */}
         <div className="text-center mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-                          Find your{' '}
-                          <AnimatePresence mode="wait">
-                            <motion.span
-                              key={currentWordIndex}
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -10 }}
-                              transition={{ duration: 0.3, ease: "easeInOut" }}
-                              className="text-gray-400 inline-block"
-                            >
-                              {ROTATING_WORDS[currentWordIndex]}
-                            </motion.span>
-                          </AnimatePresence>
-                        </h1>
+            Find your{' '}
+            <motion.span
+              key={currentWordIndex}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="text-gray-400"
+            >
+              {ROTATING_WORDS[currentWordIndex]}
+            </motion.span>
+          </h1>
         </div>
 
         {/* Join Button */}
