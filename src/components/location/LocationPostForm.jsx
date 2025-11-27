@@ -1,15 +1,71 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon } from "lucide-react";
+import { Calendar as CalendarIcon, MapPin } from "lucide-react";
+import { base44 } from '@/api/base44Client';
 
 export default function LocationPostForm({ onSubmit, isLoading }) {
   const [location, setLocation] = useState('');
   const [dateRange, setDateRange] = useState({ from: new Date(), to: undefined });
   const [showCalendar, setShowCalendar] = useState(false);
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const inputRef = useRef(null);
+  const suggestionsRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (suggestionsRef.current && !suggestionsRef.current.contains(e.target) &&
+          inputRef.current && !inputRef.current.contains(e.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const searchLocations = async () => {
+      if (location.length < 2) {
+        setSuggestions([]);
+        return;
+      }
+      
+      setIsSearching(true);
+      const result = await base44.integrations.Core.InvokeLLM({
+        prompt: `Return 5 location suggestions for "${location}". Return city and country pairs.`,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            locations: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  city: { type: "string" },
+                  country: { type: "string" }
+                }
+              }
+            }
+          }
+        }
+      });
+      setSuggestions(result.locations || []);
+      setIsSearching(false);
+    };
+
+    const debounce = setTimeout(searchLocations, 300);
+    return () => clearTimeout(debounce);
+  }, [location]);
+
+  const handleSelectSuggestion = (suggestion) => {
+    setLocation(`${suggestion.city}, ${suggestion.country}`);
+    setShowSuggestions(false);
+  };
 
   const handleSubmit = () => {
     if (!location.trim()) return;
@@ -31,13 +87,39 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
 
   return (
     <div className="flex items-center gap-2 justify-center">
-      <Input
-        placeholder="Where are you?"
-        value={location}
-        onChange={(e) => setLocation(e.target.value)}
-        className="w-48 md:w-64 bg-white border-gray-200 rounded-full px-4 h-10"
-        onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-      />
+      <div className="relative">
+        <Input
+          ref={inputRef}
+          placeholder="Where are you?"
+          value={location}
+          onChange={(e) => {
+            setLocation(e.target.value);
+            setShowSuggestions(true);
+          }}
+          onFocus={() => location.length >= 2 && setShowSuggestions(true)}
+          className="w-48 md:w-64 bg-white border-gray-200 rounded-full px-4 h-10"
+          onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+        />
+        
+        {showSuggestions && suggestions.length > 0 && (
+          <div 
+            ref={suggestionsRef}
+            className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden"
+          >
+            {suggestions.map((suggestion, idx) => (
+              <button
+                key={idx}
+                onClick={() => handleSelectSuggestion(suggestion)}
+                className="w-full flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 text-left text-sm transition-colors"
+              >
+                <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                <span className="text-gray-900">{suggestion.city}</span>
+                <span className="text-gray-500">{suggestion.country}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       
       <Popover open={showCalendar} onOpenChange={setShowCalendar}>
         <PopoverTrigger asChild>
