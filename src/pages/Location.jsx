@@ -75,6 +75,11 @@ export default function Location() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['myLocations'] }),
   });
 
+  const importMutation = useMutation({
+    mutationFn: (data) => base44.entities.LocationEvent.bulkCreate(data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['myLocations'] }),
+  });
+
   const handlePost = async (locationData) => {
     // Check for existing location in same city with overlapping dates (not adjacent)
     const existingInCity = locations.find(loc => {
@@ -134,24 +139,7 @@ export default function Location() {
     });
   };
 
-  const exportToCSV = () => {
-    const headers = ['Start Date', 'End Date', 'City', 'Country', 'Duration'];
-    const rows = locations.map(loc => [
-      loc.start_date,
-      loc.end_date || 'Open',
-      loc.city,
-      loc.country,
-      ''
-    ]);
-    
-    const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'my-locations.csv';
-    a.click();
-  };
+
 
   if (!isAuthChecked) {
     return null;
