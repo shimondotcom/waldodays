@@ -5,10 +5,7 @@ import { MapPin, Share2, Globe, User } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 
-const ROTATING_WORDS = ['family', 'tribe', 'network', 'crew', 'people'];
-
 export default function Home() {
-  const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -21,13 +18,6 @@ export default function Home() {
       }
     };
     checkAuth();
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentWordIndex((prev) => (prev + 1) % ROTATING_WORDS.length);
-    }, 2000);
-    return () => clearInterval(interval);
   }, []);
 
   const handleLogin = () => {
