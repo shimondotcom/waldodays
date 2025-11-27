@@ -12,7 +12,7 @@ const tabs = [
 
 export default function LocationTabs({ activeTab, onTabChange, user }) {
   return (
-    <div className="hidden md:flex items-center justify-between">
+    <div className="hidden md:flex items-center justify-center relative">
       {/* Tabs */}
       <div className="flex items-center gap-8">
         {tabs.map((tab) => (
