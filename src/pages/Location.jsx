@@ -169,14 +169,11 @@ export default function Location() {
           {/* Title & Actions */}
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
-            <Button 
-              variant="outline" 
-              size="icon" 
-              className="h-9 w-9"
-              onClick={exportToCSV}
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-            </Button>
+            <CSVImportExport 
+              locations={locations}
+              onImport={(data) => importMutation.mutateAsync(data)}
+              isImporting={importMutation.isPending}
+            />
           </div>
 
           {/* Locations Table */}
