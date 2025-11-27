@@ -6,6 +6,7 @@ import LocationPostForm from '../components/location/LocationPostForm';
 import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
+import OnboardingFlow from '../components/onboarding/OnboardingFlow';
 import { FileSpreadsheet } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +25,8 @@ export default function Location() {
   const [editingLocation, setEditingLocation] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [isAuthChecked, setIsAuthChecked] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [user, setUser] = useState(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -32,6 +35,11 @@ export default function Location() {
       if (!isAuth) {
         window.location.replace(createPageUrl('Home'));
         return;
+      }
+      const userData = await base44.auth.me();
+      setUser(userData);
+      if (!userData.onboarding_complete) {
+        setShowOnboarding(true);
       }
       setIsAuthChecked(true);
     };
@@ -147,6 +155,17 @@ export default function Location() {
 
   if (!isAuthChecked) {
     return null;
+  }
+
+  if (showOnboarding) {
+    return (
+      <OnboardingFlow 
+        onComplete={() => {
+          setShowOnboarding(false);
+          queryClient.invalidateQueries({ queryKey: ['myLocations'] });
+        }} 
+      />
+    );
   }
 
   return (
