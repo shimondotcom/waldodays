@@ -4,6 +4,25 @@ import { useQuery } from '@tanstack/react-query';
 import WorldMap from '../components/map/WorldMap';
 
 export default function Map() {
+  // Get current user
+  const { data: currentUser } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  // Get current user's latest location
+  const { data: myLocations = [] } = useQuery({
+    queryKey: ['myCurrentLocation'],
+    queryFn: async () => {
+      const user = await base44.auth.me();
+      return base44.entities.LocationEvent.filter(
+        { created_by: user.email },
+        '-start_date',
+        1
+      );
+    },
+  });
+
   const { data: locations = [] } = useQuery({
     queryKey: ['allLocations'],
     queryFn: () => base44.entities.LocationEvent.filter(
@@ -34,8 +53,18 @@ export default function Map() {
         };
       }
     });
+    // Add current user with their avatar
+    if (currentUser) {
+      userMap[currentUser.email] = {
+        email: currentUser.email,
+        name: currentUser.full_name || currentUser.email.split('@')[0],
+        avatar: currentUser.avatar,
+      };
+    }
     return Object.values(userMap);
-  }, [locations]);
+  }, [locations, currentUser]);
+
+  const myCurrentLocation = myLocations[0];
 
   return (
     <div className="h-full">
