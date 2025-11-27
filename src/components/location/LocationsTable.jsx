@@ -1,9 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { format, differenceInDays, parseISO, isWithinInterval, isAfter } from "date-fns";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function LocationsTable({ 
   locations, 
@@ -11,6 +21,7 @@ export default function LocationsTable({
   onDelete,
   showSharedWith = true 
 }) {
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
   const calculateDuration = (start, end) => {
     if (!end) {
       const days = differenceInDays(new Date(), parseISO(start)) + 1;
@@ -107,7 +118,7 @@ export default function LocationsTable({
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => onDelete(loc)}
+                onClick={() => setDeleteConfirm(loc)}
                 className="h-8 w-8 text-gray-400 hover:text-red-500"
               >
                 <Trash2 className="h-4 w-4" />
@@ -116,6 +127,30 @@ export default function LocationsTable({
           </div>
         ))}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Location</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {deleteConfirm?.city}, {deleteConfirm?.country}? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                onDelete(deleteConfirm);
+                setDeleteConfirm(null);
+              }}
+              className="bg-red-500 hover:bg-red-600"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
