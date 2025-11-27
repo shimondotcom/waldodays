@@ -67,8 +67,49 @@ export default function Location() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['myLocations'] }),
   });
 
-  const handlePost = (locationData) => {
-    createMutation.mutate(locationData);
+  const handlePost = async (locationData) => {
+    // Check for existing location in same city with overlapping/adjacent dates
+    const existingInCity = locations.find(loc => {
+      if (loc.city.toLowerCase() !== locationData.city.toLowerCase()) return false;
+      
+      const newStart = new Date(locationData.start_date);
+      const newEnd = locationData.end_date ? new Date(locationData.end_date) : new Date('2099-12-31');
+      const existingStart = new Date(loc.start_date);
+      const existingEnd = loc.end_date ? new Date(loc.end_date) : new Date('2099-12-31');
+      
+      // Check if dates overlap or are adjacent (within 1 day)
+      const oneDay = 24 * 60 * 60 * 1000;
+      const overlaps = (newStart <= existingEnd && newEnd >= existingStart) ||
+                       (Math.abs(newStart - existingEnd) <= oneDay) ||
+                       (Math.abs(existingStart - newEnd) <= oneDay);
+      return overlaps;
+    });
+
+    if (existingInCity) {
+      // Merge: extend the date range
+      const existingStart = new Date(existingInCity.start_date);
+      const existingEnd = existingInCity.end_date ? new Date(existingInCity.end_date) : null;
+      const newStart = new Date(locationData.start_date);
+      const newEnd = locationData.end_date ? new Date(locationData.end_date) : null;
+
+      const mergedStart = newStart < existingStart ? locationData.start_date : existingInCity.start_date;
+      const mergedEnd = (!existingEnd && !newEnd) ? null : 
+                        (!existingEnd) ? locationData.end_date :
+                        (!newEnd) ? null :
+                        (newEnd > existingEnd ? locationData.end_date : existingInCity.end_date);
+
+      updateMutation.mutate({
+        id: existingInCity.id,
+        data: { 
+          ...existingInCity,
+          start_date: mergedStart, 
+          end_date: mergedEnd,
+          is_edited: true 
+        },
+      });
+    } else {
+      createMutation.mutate(locationData);
+    }
   };
 
   const handleEdit = (location) => {
