@@ -1,6 +1,6 @@
 import React from 'react';
 import { format, differenceInDays, parseISO } from "date-fns";
-import { Pencil, FileText, Home } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -84,24 +84,18 @@ export default function LocationsTable({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-gray-400 hover:text-gray-600"
-              >
-                <Home className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-gray-400 hover:text-gray-600"
-              >
-                <FileText className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
                 onClick={() => onEdit(loc)}
                 className="h-8 w-8 text-gray-400 hover:text-[#E53935]"
               >
                 <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onDelete(loc)}
+                className="h-8 w-8 text-gray-400 hover:text-red-500"
+              >
+                <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           </div>

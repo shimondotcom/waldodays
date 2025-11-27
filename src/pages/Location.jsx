@@ -6,7 +6,7 @@ import LocationPostForm from '../components/location/LocationPostForm';
 import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
-import { Home, FileSpreadsheet } from 'lucide-react';
+import { FileSpreadsheet } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -59,6 +59,11 @@ export default function Location() {
       queryClient.invalidateQueries({ queryKey: ['myLocations'] });
       setEditingLocation(null);
     },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.LocationEvent.delete(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['myLocations'] }),
   });
 
   const handlePost = (locationData) => {
@@ -118,19 +123,14 @@ export default function Location() {
           {/* Title & Actions */}
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="icon" className="h-9 w-9">
-                <Home className="h-4 w-4" />
-              </Button>
-              <Button 
-                variant="outline" 
-                size="icon" 
-                className="h-9 w-9"
-                onClick={exportToCSV}
-              >
-                <FileSpreadsheet className="h-4 w-4" />
-              </Button>
-            </div>
+            <Button 
+              variant="outline" 
+              size="icon" 
+              className="h-9 w-9"
+              onClick={exportToCSV}
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+            </Button>
           </div>
 
           {/* Locations Table */}
@@ -140,7 +140,7 @@ export default function Location() {
             <LocationsTable 
               locations={locations} 
               onEdit={handleEdit}
-              onDelete={() => {}}
+              onDelete={(loc) => deleteMutation.mutate(loc.id)}
             />
           )}
         </>
