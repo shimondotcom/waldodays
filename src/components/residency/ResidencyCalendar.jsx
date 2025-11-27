@@ -145,9 +145,6 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
           
           {/* Total */}
           {entries.length > 0 && renderCell(null, total, true)}
-          
-          {/* Unassigned */}
-          {naEntry && naEntry > 0 && renderCell('NA', naEntry, false, true)}
         </div>
       </div>
     );
