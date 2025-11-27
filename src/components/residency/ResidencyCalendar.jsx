@@ -131,8 +131,8 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     return (
       <div className="flex items-stretch">
         {/* Label */}
-        <div className="w-24 shrink-0 flex items-center justify-end pr-4 text-sm font-medium text-gray-600 text-right">
-          <span>{label}</span>
+        <div className="w-20 shrink-0 flex items-center justify-end pr-4 text-sm font-medium text-gray-600 text-right whitespace-pre-line">
+          {label}
         </div>
         
         {/* Data cells */}
@@ -154,8 +154,8 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
   };
 
   const rows = [
-    { label: 'Last 183 days', data: calculations.last183 },
-    { label: 'Last 365 days', data: calculations.last365 },
+    { label: 'Last 183\ndays', data: calculations.last183 },
+    { label: 'Last 365\ndays', data: calculations.last365 },
     { label: '2025', data: calculations.year2025 },
     { label: '2024', data: calculations.year2024 },
     { label: '2023', data: calculations.year2023 },
