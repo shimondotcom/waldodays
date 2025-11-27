@@ -45,7 +45,7 @@ export default function Home() {
         <img 
           src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
           alt="Waldo" 
-          className="h-8"
+          className="h-12"
         />
         
         <Button
