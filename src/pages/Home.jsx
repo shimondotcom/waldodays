@@ -74,6 +74,9 @@ export default function Home() {
               {ROTATING_WORDS[currentWordIndex]}
             </motion.span>
           </h1>
+          <p className="text-gray-500 text-base md:text-lg max-w-md mx-auto">
+            Like Find My Friends, but for your whole network. Keep everyone updated on where you are in the world.
+          </p>
         </div>
 
         {/* Join Button */}
