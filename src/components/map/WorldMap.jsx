@@ -108,10 +108,10 @@ export default function WorldMap({ locations, users, connections }) {
   };
 
   return (
-    <div className="h-[calc(100vh-200px)] min-h-[500px] relative rounded-xl overflow-hidden border border-gray-200">
-      {/* Search & Controls */}
-      <div className="absolute top-4 left-4 right-4 z-[1000] flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 bg-white rounded-full shadow-lg px-4 py-2">
+    <div className="flex flex-col gap-4">
+      {/* Search & Controls - Above Map */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2 bg-white rounded-full border border-gray-200 px-4 py-2">
           <Search className="w-4 h-4 text-gray-400" />
           <Input
             placeholder="Search a location"
@@ -121,7 +121,7 @@ export default function WorldMap({ locations, users, connections }) {
           />
         </div>
         
-        <div className="flex items-center gap-4 bg-white rounded-full shadow-lg px-4 py-2">
+        <div className="flex items-center gap-4 bg-white rounded-full border border-gray-200 px-4 py-2">
           <button className="p-2 hover:bg-gray-100 rounded-full">
             <Filter className="w-4 h-4 text-gray-500" />
           </button>
@@ -139,6 +139,7 @@ export default function WorldMap({ locations, users, connections }) {
       </div>
 
       {/* Map */}
+      <div className="h-[calc(100vh-280px)] min-h-[500px] relative rounded-xl overflow-hidden border border-gray-200">
       <MapContainer
         center={[30, 20]}
         zoom={2}
@@ -185,6 +186,7 @@ export default function WorldMap({ locations, users, connections }) {
           );
         })}
       </MapContainer>
+      </div>
     </div>
   );
 }
