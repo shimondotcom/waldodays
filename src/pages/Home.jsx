@@ -64,20 +64,18 @@ export default function Home() {
         <div className="text-center mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
                           Find your{' '}
-                          <span className="inline-block relative w-32 text-left">
-                            <AnimatePresence mode="wait">
-                              <motion.span
-                                key={currentWordIndex}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -10 }}
-                                transition={{ duration: 0.3, ease: "easeInOut" }}
-                                className="text-gray-400 absolute left-0"
-                              >
-                                {ROTATING_WORDS[currentWordIndex]}
-                              </motion.span>
-                            </AnimatePresence>
-                          </span>
+                          <AnimatePresence mode="wait">
+                            <motion.span
+                              key={currentWordIndex}
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -10 }}
+                              transition={{ duration: 0.3, ease: "easeInOut" }}
+                              className="text-gray-400 inline-block"
+                            >
+                              {ROTATING_WORDS[currentWordIndex]}
+                            </motion.span>
+                          </AnimatePresence>
                         </h1>
         </div>
 
