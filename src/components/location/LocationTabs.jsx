@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 
 const tabs = [
   { id: 'location', label: 'Location', icon: MapPin },
-  { id: 'share', label: 'Share', icon: Upload },
   { id: 'residency', label: 'Residency', icon: Calendar },
 ];
 
