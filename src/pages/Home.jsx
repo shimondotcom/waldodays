@@ -51,21 +51,9 @@ export default function Home() {
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-12">
         {/* Hero Text */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Find your{' '}
-            <motion.span
-              key={currentWordIndex}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="text-gray-400"
-            >
-              {ROTATING_WORDS[currentWordIndex]}
-            </motion.span>
-          </h1>
-          <p className="text-gray-500 text-base md:text-lg max-w-md mx-auto">
+          <h1 className="text-xl md:text-2xl font-medium text-gray-700 max-w-md mx-auto">
             Like Find My Friends, but for your whole network. Keep everyone updated on where you are in the world.
-          </p>
+          </h1>
         </div>
 
         {/* Join Button */}
