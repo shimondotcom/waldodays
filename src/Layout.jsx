@@ -47,7 +47,7 @@ export default function Layout({ children, currentPageName }) {
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-white border-r border-gray-100">
           {/* Logo */}
-          <Link to={createPageUrl('Home')} className="flex items-center gap-2 px-6 py-6">
+          <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 py-6">
             <div className="w-8 h-8 bg-[#E53935] rounded-lg flex items-center justify-center">
               <MapPin className="w-5 h-5 text-white" />
             </div>
@@ -90,7 +90,7 @@ export default function Layout({ children, currentPageName }) {
             </button>
 
             {/* Mobile Logo */}
-            <Link to={createPageUrl('Home')} className="md:hidden flex items-center gap-2">
+            <Link to={createPageUrl('Location')} className="md:hidden flex items-center gap-2">
               <div className="w-7 h-7 bg-[#E53935] rounded-lg flex items-center justify-center">
                 <MapPin className="w-4 h-4 text-white" />
               </div>
