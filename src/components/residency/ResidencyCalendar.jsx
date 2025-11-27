@@ -200,12 +200,21 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
       return countDaysInInterval(start, end);
     };
 
+    // Find the earliest year from location data
+    const years = locations.map(loc => new Date(loc.start_date).getFullYear());
+    const minYear = Math.min(...years);
+    const currentYear = today.getFullYear();
+    
+    // Generate year data for all years from earliest to current
+    const yearData = {};
+    for (let year = currentYear; year >= minYear; year--) {
+      yearData[`year${year}`] = countByYear(year);
+    }
+
     return {
       last183: countDaysInInterval(last183Start, today),
       last365: countDaysInInterval(last365Start, today),
-      year2025: countByYear(2025),
-      year2024: countByYear(2024),
-      year2023: countByYear(2023),
+      ...yearData,
     };
   }, [locations]);
 
