@@ -17,14 +17,20 @@ export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isAuthChecked, setIsAuthChecked] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
     const loadUser = async () => {
       try {
         const isAuth = await base44.auth.isAuthenticated();
+        setIsAuthenticated(isAuth);
         if (isAuth) {
           const userData = await base44.auth.me();
           setUser(userData);
+        } else if (currentPageName !== 'Home') {
+          // Redirect to home if not authenticated and not on home page
+          window.location.replace(createPageUrl('Home'));
+          return;
         }
         setIsAuthChecked(true);
       } catch (e) {
@@ -32,7 +38,7 @@ export default function Layout({ children, currentPageName }) {
       }
     };
     loadUser();
-  }, []);
+  }, [currentPageName]);
 
   const isActivePage = (pageName) => currentPageName === pageName;
 
@@ -41,8 +47,8 @@ export default function Layout({ children, currentPageName }) {
     return <>{children}</>;
   }
 
-  // Show nothing until auth is checked for protected pages
-  if (!isAuthChecked) {
+  // Show nothing until auth is checked OR if not authenticated (will redirect)
+  if (!isAuthChecked || !isAuthenticated) {
     return null;
   }
 
