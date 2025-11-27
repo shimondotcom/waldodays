@@ -31,17 +31,17 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+      <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-center relative">
         <img 
           src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
           alt="Waldo" 
           className="h-12"
         />
-        
+
         <Button
           variant="ghost"
           onClick={handleLogin}
-          className="rounded-full"
+          className="rounded-full absolute right-6"
         >
           <User className="w-5 h-5" />
         </Button>
