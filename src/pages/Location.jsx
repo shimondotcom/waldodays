@@ -68,7 +68,7 @@ export default function Location() {
   });
 
   const handlePost = async (locationData) => {
-    // Check for existing location in same city with overlapping/adjacent dates
+    // Check for existing location in same city with overlapping dates (not adjacent)
     const existingInCity = locations.find(loc => {
       if (loc.city.toLowerCase() !== locationData.city.toLowerCase()) return false;
       
@@ -77,11 +77,8 @@ export default function Location() {
       const existingStart = new Date(loc.start_date);
       const existingEnd = loc.end_date ? new Date(loc.end_date) : new Date('2099-12-31');
       
-      // Check if dates overlap or are adjacent (within 1 day)
-      const oneDay = 24 * 60 * 60 * 1000;
-      const overlaps = (newStart <= existingEnd && newEnd >= existingStart) ||
-                       (Math.abs(newStart - existingEnd) <= oneDay) ||
-                       (Math.abs(existingStart - newEnd) <= oneDay);
+      // Check if dates actually overlap (not just adjacent)
+      const overlaps = newStart <= existingEnd && newEnd >= existingStart;
       return overlaps;
     });
 
