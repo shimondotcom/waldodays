@@ -1,0 +1,197 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Users, UsersRound } from "lucide-react";
+import { cn } from "@/lib/utils";
+import ConnectionsList from '../components/connections/ConnectionsList';
+import GroupsGrid from '../components/connections/GroupsGrid';
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export default function Connections() {
+  const [activeTab, setActiveTab] = useState('people');
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [newConnectionEmail, setNewConnectionEmail] = useState('');
+  const queryClient = useQueryClient();
+
+  const { data: user } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: () => base44.auth.me(),
+  });
+
+  const { data: connections = [] } = useQuery({
+    queryKey: ['connections'],
+    queryFn: async () => {
+      const u = await base44.auth.me();
+      return base44.entities.Connection.filter({ user_id: u.id });
+    },
+    enabled: !!user,
+  });
+
+  const { data: groups = [] } = useQuery({
+    queryKey: ['allGroups'],
+    queryFn: () => base44.entities.Group.filter({ is_hidden: false }),
+  });
+
+  const { data: memberships = [] } = useQuery({
+    queryKey: ['myMemberships'],
+    queryFn: async () => {
+      const u = await base44.auth.me();
+      return base44.entities.GroupMembership.filter({ user_id: u.id });
+    },
+    enabled: !!user,
+  });
+
+  const myGroups = React.useMemo(() => {
+    const myGroupIds = memberships.map(m => m.group_id);
+    return groups.filter(g => myGroupIds.includes(g.id));
+  }, [groups, memberships]);
+
+  const addConnectionMutation = useMutation({
+    mutationFn: async (email) => {
+      const u = await base44.auth.me();
+      return base44.entities.Connection.create({
+        user_id: u.id,
+        connected_user_email: email,
+        status: 'pending',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      setShowAddDialog(false);
+      setNewConnectionEmail('');
+    },
+  });
+
+  const createGroupMutation = useMutation({
+    mutationFn: async (groupData) => {
+      const u = await base44.auth.me();
+      const group = await base44.entities.Group.create({
+        ...groupData,
+        owner_id: u.id,
+        member_count: 1,
+      });
+      // Add creator as member
+      await base44.entities.GroupMembership.create({
+        group_id: group.id,
+        user_id: u.id,
+        user_email: u.email,
+        user_name: u.full_name,
+        role: 'owner',
+        status: 'approved',
+      });
+      return group;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allGroups'] });
+      queryClient.invalidateQueries({ queryKey: ['myMemberships'] });
+    },
+  });
+
+  const joinGroupMutation = useMutation({
+    mutationFn: async (groupId) => {
+      const u = await base44.auth.me();
+      return base44.entities.GroupMembership.create({
+        group_id: groupId,
+        user_id: u.id,
+        user_email: u.email,
+        user_name: u.full_name,
+        role: 'member',
+        status: 'approved',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['myMemberships'] });
+    },
+  });
+
+  const tabs = [
+    { id: 'people', label: 'People', icon: Users },
+    { id: 'groups', label: 'Groups', icon: UsersRound },
+  ];
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      {/* Tabs */}
+      <div className="flex items-center justify-center gap-8 mb-6">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={cn(
+              "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all border-b-2",
+              activeTab === tab.id
+                ? "text-[#E53935] border-[#E53935]"
+                : "text-gray-500 border-transparent hover:text-gray-700"
+            )}
+          >
+            <tab.icon className="w-4 h-4" />
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'people' && (
+        <>
+          <div className="flex justify-end mb-4">
+            <Button
+              onClick={() => setShowAddDialog(true)}
+              variant="link"
+              className="text-[#E53935] hover:text-[#D32F2F]"
+            >
+              Share +
+            </Button>
+          </div>
+          <ConnectionsList 
+            connections={connections}
+            currentUserLocation={null}
+          />
+        </>
+      )}
+
+      {activeTab === 'groups' && (
+        <GroupsGrid 
+          groups={groups}
+          myGroups={myGroups}
+          onCreateGroup={(data) => createGroupMutation.mutateAsync(data)}
+          onJoinGroup={(groupId) => joinGroupMutation.mutateAsync(groupId)}
+          isLoading={createGroupMutation.isPending || joinGroupMutation.isPending}
+        />
+      )}
+
+      {/* Add Connection Dialog */}
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Connection</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label>Email Address</Label>
+              <Input
+                type="email"
+                placeholder="friend@example.com"
+                value={newConnectionEmail}
+                onChange={(e) => setNewConnectionEmail(e.target.value)}
+              />
+            </div>
+            <Button
+              onClick={() => addConnectionMutation.mutate(newConnectionEmail)}
+              disabled={!newConnectionEmail || addConnectionMutation.isPending}
+              className="w-full bg-[#E53935] hover:bg-[#D32F2F]"
+            >
+              Send Request
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

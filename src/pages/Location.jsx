@@ -1,0 +1,201 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import LocationPostForm from '../components/location/LocationPostForm';
+import LocationsTable from '../components/location/LocationsTable';
+import LocationTabs from '../components/location/LocationTabs';
+import ResidencyCalendar from '../components/residency/ResidencyCalendar';
+import { Home, FileSpreadsheet } from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { format, parseISO } from 'date-fns';
+
+export default function Location() {
+  const [activeTab, setActiveTab] = useState('location');
+  const [editingLocation, setEditingLocation] = useState(null);
+  const [editForm, setEditForm] = useState({});
+  const queryClient = useQueryClient();
+
+  const { data: locations = [], isLoading } = useQuery({
+    queryKey: ['myLocations'],
+    queryFn: async () => {
+      const user = await base44.auth.me();
+      return base44.entities.LocationEvent.filter(
+        { created_by: user.email },
+        '-start_date'
+      );
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.LocationEvent.create(data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['myLocations'] }),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.LocationEvent.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['myLocations'] });
+      setEditingLocation(null);
+    },
+  });
+
+  const handlePost = (locationData) => {
+    createMutation.mutate(locationData);
+  };
+
+  const handleEdit = (location) => {
+    setEditingLocation(location);
+    setEditForm({
+      city: location.city,
+      country: location.country,
+      start_date: location.start_date,
+      end_date: location.end_date || '',
+    });
+  };
+
+  const handleSaveEdit = () => {
+    updateMutation.mutate({
+      id: editingLocation.id,
+      data: { ...editForm, is_edited: true },
+    });
+  };
+
+  const exportToCSV = () => {
+    const headers = ['Start Date', 'End Date', 'City', 'Country', 'Duration'];
+    const rows = locations.map(loc => [
+      loc.start_date,
+      loc.end_date || 'Open',
+      loc.city,
+      loc.country,
+      ''
+    ]);
+    
+    const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'my-locations.csv';
+    a.click();
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Tabs */}
+      <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} />
+
+      {/* Post Form */}
+      <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} />
+
+      {activeTab === 'location' && (
+        <>
+          {/* Title & Actions */}
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" className="h-9 w-9">
+                <Home className="h-4 w-4" />
+              </Button>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-9 w-9"
+                onClick={exportToCSV}
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Locations Table */}
+          {isLoading ? (
+            <div className="text-center py-12 text-gray-500">Loading...</div>
+          ) : (
+            <LocationsTable 
+              locations={locations} 
+              onEdit={handleEdit}
+              onDelete={() => {}}
+            />
+          )}
+        </>
+      )}
+
+      {activeTab === 'residency' && (
+        <>
+          <h2 className="text-xl font-semibold text-gray-900 text-center">Residency Calendar</h2>
+          <ResidencyCalendar locations={locations} view="global" />
+        </>
+      )}
+
+      {activeTab === 'share' && (
+        <div className="text-center py-12 text-gray-500">
+          Share settings coming soon...
+        </div>
+      )}
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingLocation} onOpenChange={() => setEditingLocation(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Location</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>City</Label>
+                <Input
+                  value={editForm.city || ''}
+                  onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Country</Label>
+                <Input
+                  value={editForm.country || ''}
+                  onChange={(e) => setEditForm({ ...editForm, country: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Start Date</Label>
+                <Input
+                  type="date"
+                  value={editForm.start_date || ''}
+                  onChange={(e) => setEditForm({ ...editForm, start_date: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>End Date</Label>
+                <Input
+                  type="date"
+                  value={editForm.end_date || ''}
+                  onChange={(e) => setEditForm({ ...editForm, end_date: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setEditingLocation(null)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSaveEdit}
+                className="bg-[#E53935] hover:bg-[#D32F2F]"
+              >
+                Save Changes
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

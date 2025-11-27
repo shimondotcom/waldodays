@@ -1,0 +1,190 @@
+import React, { useState, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Search, Clock, Filter } from 'lucide-react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+// Fix for default marker icons in Leaflet
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
+
+// Create custom avatar marker
+const createAvatarIcon = (user, count) => {
+  const initials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase() || '?';
+  const bgColor = user?.avatar ? 'transparent' : '#E53935';
+  
+  let html = `
+    <div style="
+      position: relative;
+      width: 40px;
+      height: 40px;
+    ">
+      <div style="
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: ${bgColor};
+        border: 3px solid white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 14px;
+        overflow: hidden;
+      ">
+        ${user?.avatar ? `<img src="${user.avatar}" style="width:100%;height:100%;object-fit:cover;" />` : initials}
+      </div>
+      ${count > 1 ? `
+        <div style="
+          position: absolute;
+          bottom: -2px;
+          right: -8px;
+          background: #E53935;
+          color: white;
+          font-size: 11px;
+          font-weight: 600;
+          padding: 2px 6px;
+          border-radius: 10px;
+          border: 2px solid white;
+        ">+${count - 1}</div>
+      ` : ''}
+    </div>
+  `;
+  
+  return L.divIcon({
+    html,
+    className: 'custom-avatar-marker',
+    iconSize: [40, 40],
+    iconAnchor: [20, 40],
+  });
+};
+
+export default function WorldMap({ locations, users, connections }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [preciseMode, setPreciseMode] = useState(false);
+
+  // Group locations by city for clustering
+  const groupedLocations = React.useMemo(() => {
+    const groups = {};
+    locations.forEach(loc => {
+      const key = preciseMode 
+        ? `${loc.coordinates?.lat},${loc.coordinates?.lng}` 
+        : `${loc.city},${loc.country}`;
+      if (!groups[key]) {
+        groups[key] = {
+          city: loc.city,
+          country: loc.country,
+          coordinates: loc.coordinates || { lat: 0, lng: 0 },
+          users: [],
+        };
+      }
+      const user = users.find(u => u.email === loc.created_by);
+      if (user && !groups[key].users.find(u => u.email === user.email)) {
+        groups[key].users.push(user);
+      }
+    });
+    return Object.values(groups);
+  }, [locations, users, preciseMode]);
+
+  // City coordinates lookup (simplified)
+  const CITY_COORDS = {
+    'Tel Aviv-Yafo, Israel': { lat: 32.0853, lng: 34.7818 },
+    'Jerusalem, Israel': { lat: 31.7683, lng: 35.2137 },
+    'New York, US': { lat: 40.7128, lng: -74.0060 },
+    'Miami Beach, US': { lat: 25.7907, lng: -80.1300 },
+    'Lisbon, Portugal': { lat: 38.7223, lng: -9.1393 },
+    'Comporta, Portugal': { lat: 38.3825, lng: -8.7936 },
+    'Tulum, Mexico': { lat: 20.2114, lng: -87.4654 },
+  };
+
+  return (
+    <div className="h-[calc(100vh-200px)] min-h-[500px] relative rounded-xl overflow-hidden border border-gray-200">
+      {/* Search & Controls */}
+      <div className="absolute top-4 left-4 right-4 z-[1000] flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2 bg-white rounded-full shadow-lg px-4 py-2">
+          <Search className="w-4 h-4 text-gray-400" />
+          <Input
+            placeholder="Search a location"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="border-0 shadow-none focus-visible:ring-0 w-48"
+          />
+        </div>
+        
+        <div className="flex items-center gap-4 bg-white rounded-full shadow-lg px-4 py-2">
+          <button className="p-2 hover:bg-gray-100 rounded-full">
+            <Filter className="w-4 h-4 text-gray-500" />
+          </button>
+          <button className="p-2 hover:bg-gray-100 rounded-full">
+            <Clock className="w-4 h-4 text-gray-500" />
+          </button>
+          <div className="flex items-center gap-2">
+            <Label className="text-sm text-gray-600">Precise:</Label>
+            <Switch 
+              checked={preciseMode} 
+              onCheckedChange={setPreciseMode}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Map */}
+      <MapContainer
+        center={[30, 20]}
+        zoom={2}
+        style={{ height: '100%', width: '100%' }}
+        zoomControl={true}
+      >
+        <TileLayer
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        />
+        
+        {groupedLocations.map((group, idx) => {
+          const coords = group.coordinates?.lat 
+            ? group.coordinates 
+            : CITY_COORDS[`${group.city}, ${group.country}`] || { lat: 0, lng: 0 };
+          
+          if (!coords.lat && !coords.lng) return null;
+          
+          return (
+            <Marker
+              key={idx}
+              position={[coords.lat, coords.lng]}
+              icon={createAvatarIcon(group.users[0], group.users.length)}
+            >
+              <Popup>
+                <div className="p-2">
+                  <div className="font-semibold">{group.city}, {group.country}</div>
+                  <div className="text-sm text-gray-500 mt-1">
+                    {group.users.length} {group.users.length === 1 ? 'person' : 'people'}
+                  </div>
+                  <div className="flex -space-x-2 mt-2">
+                    {group.users.slice(0, 5).map((user, i) => (
+                      <Avatar key={i} className="w-8 h-8 border-2 border-white">
+                        <AvatarImage src={user.avatar} />
+                        <AvatarFallback className="text-xs bg-gray-100">
+                          {user.name?.charAt(0) || '?'}
+                        </AvatarFallback>
+                      </Avatar>
+                    ))}
+                  </div>
+                </div>
+              </Popup>
+            </Marker>
+          );
+        })}
+      </MapContainer>
+    </div>
+  );
+}
