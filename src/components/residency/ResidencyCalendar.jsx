@@ -2,47 +2,14 @@ import React, { useMemo } from 'react';
 import { parseISO, differenceInDays, subDays, startOfYear, endOfYear, isWithinInterval, eachDayOfInterval, format } from 'date-fns';
 import { cn } from "@/lib/utils";
 
-// Country to region mapping
-const REGION_MAP = {
-  'IL': 'IL',
-  'Israel': 'IL',
-  'US': 'US',
-  'United States': 'US',
-  'PT': 'PT',
-  'Portugal': 'PT',
-  'DE': 'EU',
-  'Germany': 'EU',
-  'FR': 'EU',
-  'France': 'EU',
-  'IT': 'EU',
-  'Italy': 'EU',
-  'ES': 'EU',
-  'Spain': 'EU',
-  'NL': 'EU',
-  'Netherlands': 'EU',
-  'GB': 'GB',
-  'United Kingdom': 'GB',
-  'ZA': 'ZA',
-  'South Africa': 'ZA',
-  'CA': 'CA',
-  'Canada': 'CA',
-  'MX': 'MX',
-  'Mexico': 'MX',
-  'PL': 'EU',
-  'Poland': 'EU',
-};
-
-const FLAG_EMOJIS = {
-  'IL': '🇮🇱',
-  'US': '🇺🇸',
-  'PT': '🇵🇹',
-  'EU': '🇪🇺',
-  'DE': '🇩🇪',
-  'GB': '🇬🇧',
-  'ZA': '🇿🇦',
-  'CA': '🇨🇦',
-  'MX': '🇲🇽',
-  'NA': '⬜',
+// Get region code from country name or code
+const getRegionCode = (country, countryCode) => {
+  // US detection
+  if (country === 'US' || country === 'United States' || country === 'USA' || countryCode === 'US') {
+    return 'US';
+  }
+  // Return country code if available, otherwise use first 2 chars of country name
+  return countryCode || country?.substring(0, 2)?.toUpperCase() || 'Other';
 };
 
 export default function ResidencyCalendar({ locations, view = 'global' }) {
@@ -71,7 +38,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
         const days = expandDays(loc.start_date, loc.end_date);
         days.forEach(day => {
           if (isWithinInterval(day, { start: intervalStart, end: intervalEnd })) {
-            const region = REGION_MAP[loc.country] || REGION_MAP[loc.country_code] || 'Other';
+            const region = getRegionCode(loc.country, loc.country_code);
             counts[region] = (counts[region] || 0) + 1;
             totalAssigned++;
           }
@@ -143,7 +110,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
           return (
             <td key={region} className="py-4 px-4 text-center">
               <div className="flex flex-col items-center">
-                <span className="text-lg">{FLAG_EMOJIS[region] || '🏳️'}</span>
+                <span className="text-sm text-gray-600 font-medium">{region}</span>
                 <span className={cn(
                   "text-sm font-semibold",
                   isResidency ? "text-green-600" : "text-gray-900"
