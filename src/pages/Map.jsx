@@ -72,6 +72,8 @@ export default function Map() {
         locations={locations} 
         users={users}
         connections={connections}
+        currentUser={currentUser}
+        myCurrentLocation={myCurrentLocation}
       />
     </div>
   );
