@@ -41,9 +41,9 @@ export default function Layout({ children, currentPageName }) {
     return <>{children}</>;
   }
 
-  // Show blank screen until auth is checked for protected pages
+  // Show nothing until auth is checked for protected pages
   if (!isAuthChecked) {
-    return <div className="min-h-screen bg-gray-50" />;
+    return null;
   }
 
   return (

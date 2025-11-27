@@ -29,10 +29,10 @@ export default function Location() {
     const checkAuth = async () => {
       const isAuth = await base44.auth.isAuthenticated();
       if (!isAuth) {
-        window.location.href = createPageUrl('Home');
-      } else {
-        setIsAuthChecked(true);
+        window.location.replace(createPageUrl('Home'));
+        return;
       }
+      setIsAuthChecked(true);
     };
     checkAuth();
   }, []);
@@ -102,7 +102,7 @@ export default function Location() {
   };
 
   if (!isAuthChecked) {
-    return <div className="flex items-center justify-center h-64 text-gray-500">Loading...</div>;
+    return null;
   }
 
   return (
