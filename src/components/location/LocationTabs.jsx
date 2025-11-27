@@ -32,8 +32,8 @@ export default function LocationTabs({ activeTab, onTabChange, user }) {
         ))}
       </div>
 
-      {/* User Avatar - Desktop */}
-      <Link to={createPageUrl('Profile')}>
+      {/* User Avatar - Desktop (positioned absolutely to right) */}
+      <Link to={createPageUrl('Profile')} className="absolute right-0">
         <Avatar className="w-9 h-9 border-2 border-gray-100">
           <AvatarImage src={user?.avatar} />
           <AvatarFallback className="bg-gray-100 text-gray-600">
