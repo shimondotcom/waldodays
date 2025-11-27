@@ -7,7 +7,7 @@ import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 import OnboardingFlow from '../components/onboarding/OnboardingFlow';
-import { FileSpreadsheet } from 'lucide-react';
+import CSVImportExport from '../components/location/CSVImportExport';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
