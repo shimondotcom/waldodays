@@ -293,13 +293,21 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     );
   };
 
+  // Build rows dynamically based on available year data
   const rows = [
     { label: 'Last 183\ndays', data: calculations.last183 },
     { label: 'Last 365\ndays', data: calculations.last365 },
-    { label: '2025', data: calculations.year2025 },
-    { label: '2024', data: calculations.year2024 },
-    { label: '2023', data: calculations.year2023 },
   ];
+  
+  // Add year rows dynamically
+  const yearKeys = Object.keys(calculations)
+    .filter(key => key.startsWith('year'))
+    .sort((a, b) => parseInt(b.replace('year', '')) - parseInt(a.replace('year', '')));
+  
+  yearKeys.forEach(key => {
+    const year = key.replace('year', '');
+    rows.push({ label: year, data: calculations[key] });
+  });
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 p-6 overflow-x-auto">
