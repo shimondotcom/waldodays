@@ -3,7 +3,7 @@ import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
 import { MapPin, Share2, Globe, User } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 const ROTATING_WORDS = ['family', 'tribe', 'network', 'crew', 'people'];
 
@@ -26,7 +26,7 @@ export default function Home() {
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentWordIndex((prev) => (prev + 1) % ROTATING_WORDS.length);
-    }, 2000);
+    }, 2500);
     return () => clearInterval(interval);
   }, []);
 
@@ -63,17 +63,22 @@ export default function Home() {
         {/* Hero Text */}
         <div className="text-center mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Find your{' '}
-            <motion.span
-              key={currentWordIndex}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="text-gray-400"
-            >
-              {ROTATING_WORDS[currentWordIndex]}
-            </motion.span>
-          </h1>
+                          Find your{' '}
+                          <span className="inline-block relative w-32 text-left">
+                            <AnimatePresence mode="wait">
+                              <motion.span
+                                key={currentWordIndex}
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -10 }}
+                                transition={{ duration: 0.3, ease: "easeInOut" }}
+                                className="text-gray-400 absolute left-0"
+                              >
+                                {ROTATING_WORDS[currentWordIndex]}
+                              </motion.span>
+                            </AnimatePresence>
+                          </span>
+                        </h1>
         </div>
 
         {/* Join Button */}
