@@ -64,10 +64,11 @@ export default function Layout({ children, currentPageName }) {
         <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-white border-r border-gray-100">
           {/* Logo */}
           <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 py-6">
-            <div className="w-8 h-8 bg-[#E53935] rounded-lg flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-bold text-gray-900 text-lg tracking-tight">WALDO</span>
+            <img 
+              src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
+              alt="Waldo" 
+              className="h-8"
+            />
           </Link>
 
           {/* Navigation */}
@@ -107,10 +108,11 @@ export default function Layout({ children, currentPageName }) {
 
             {/* Mobile Logo */}
             <Link to={createPageUrl('Location')} className="md:hidden flex items-center gap-2">
-              <div className="w-7 h-7 bg-[#E53935] rounded-lg flex items-center justify-center">
-                <MapPin className="w-4 h-4 text-white" />
-              </div>
-              <span className="font-bold text-gray-900 tracking-tight">WALDO</span>
+              <img 
+                src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
+                alt="Waldo" 
+                className="h-7"
+              />
             </Link>
 
             {/* Spacer for desktop */}
