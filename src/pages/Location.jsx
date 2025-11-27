@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { createPageUrl } from '../utils';
 import LocationPostForm from '../components/location/LocationPostForm';
 import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
@@ -21,7 +22,20 @@ export default function Location() {
   const [activeTab, setActiveTab] = useState('location');
   const [editingLocation, setEditingLocation] = useState(null);
   const [editForm, setEditForm] = useState({});
+  const [isAuthChecked, setIsAuthChecked] = useState(false);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const isAuth = await base44.auth.isAuthenticated();
+      if (!isAuth) {
+        window.location.href = createPageUrl('Home');
+      } else {
+        setIsAuthChecked(true);
+      }
+    };
+    checkAuth();
+  }, []);
 
   const { data: locations = [], isLoading } = useQuery({
     queryKey: ['myLocations'],
@@ -86,6 +100,10 @@ export default function Location() {
     a.download = 'my-locations.csv';
     a.click();
   };
+
+  if (!isAuthChecked) {
+    return <div className="flex items-center justify-center h-64 text-gray-500">Loading...</div>;
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
