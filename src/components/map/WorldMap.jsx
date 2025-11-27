@@ -114,12 +114,21 @@ export default function WorldMap({ locations, users, connections, currentUser, m
   // City coordinates lookup (simplified)
   const CITY_COORDS = {
     'Tel Aviv-Yafo, Israel': { lat: 32.0853, lng: 34.7818 },
+    'Tel Aviv, Israel': { lat: 32.0853, lng: 34.7818 },
     'Jerusalem, Israel': { lat: 31.7683, lng: 35.2137 },
     'New York, US': { lat: 40.7128, lng: -74.0060 },
+    'New York, United States': { lat: 40.7128, lng: -74.0060 },
     'Miami Beach, US': { lat: 25.7907, lng: -80.1300 },
+    'Miami, US': { lat: 25.7617, lng: -80.1918 },
     'Lisbon, Portugal': { lat: 38.7223, lng: -9.1393 },
     'Comporta, Portugal': { lat: 38.3825, lng: -8.7936 },
     'Tulum, Mexico': { lat: 20.2114, lng: -87.4654 },
+    'London, UK': { lat: 51.5074, lng: -0.1278 },
+    'London, United Kingdom': { lat: 51.5074, lng: -0.1278 },
+    'Paris, France': { lat: 48.8566, lng: 2.3522 },
+    'Berlin, Germany': { lat: 52.5200, lng: 13.4050 },
+    'Los Angeles, US': { lat: 34.0522, lng: -118.2437 },
+    'San Francisco, US': { lat: 37.7749, lng: -122.4194 },
   };
 
   return (
