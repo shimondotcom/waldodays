@@ -1,6 +1,116 @@
 import React, { useMemo } from 'react';
 import { parseISO, differenceInDays, subDays, startOfYear, endOfYear, isWithinInterval, eachDayOfInterval } from 'date-fns';
 
+// Country name to ISO 2-letter code mapping
+const COUNTRY_TO_CODE = {
+  'united states': 'US',
+  'usa': 'US',
+  'us': 'US',
+  'israel': 'IL',
+  'germany': 'DE',
+  'poland': 'PL',
+  'portugal': 'PT',
+  'spain': 'ES',
+  'france': 'FR',
+  'italy': 'IT',
+  'united kingdom': 'GB',
+  'uk': 'GB',
+  'england': 'GB',
+  'netherlands': 'NL',
+  'belgium': 'BE',
+  'switzerland': 'CH',
+  'austria': 'AT',
+  'greece': 'GR',
+  'turkey': 'TR',
+  'mexico': 'MX',
+  'canada': 'CA',
+  'brazil': 'BR',
+  'argentina': 'AR',
+  'colombia': 'CO',
+  'chile': 'CL',
+  'peru': 'PE',
+  'australia': 'AU',
+  'new zealand': 'NZ',
+  'japan': 'JP',
+  'china': 'CN',
+  'south korea': 'KR',
+  'korea': 'KR',
+  'thailand': 'TH',
+  'vietnam': 'VN',
+  'india': 'IN',
+  'singapore': 'SG',
+  'indonesia': 'ID',
+  'malaysia': 'MY',
+  'philippines': 'PH',
+  'united arab emirates': 'AE',
+  'uae': 'AE',
+  'dubai': 'AE',
+  'south africa': 'ZA',
+  'egypt': 'EG',
+  'morocco': 'MA',
+  'sweden': 'SE',
+  'norway': 'NO',
+  'denmark': 'DK',
+  'finland': 'FI',
+  'ireland': 'IE',
+  'czech republic': 'CZ',
+  'czechia': 'CZ',
+  'hungary': 'HU',
+  'romania': 'RO',
+  'croatia': 'HR',
+  'ukraine': 'UA',
+  'russia': 'RU',
+  'costa rica': 'CR',
+  'panama': 'PA',
+  'puerto rico': 'PR',
+  'jamaica': 'JM',
+  'bahamas': 'BS',
+  'dominican republic': 'DO',
+  'cuba': 'CU',
+  'iceland': 'IS',
+  'luxembourg': 'LU',
+  'malta': 'MT',
+  'cyprus': 'CY',
+  'estonia': 'EE',
+  'latvia': 'LV',
+  'lithuania': 'LT',
+  'slovakia': 'SK',
+  'slovenia': 'SI',
+  'bulgaria': 'BG',
+  'serbia': 'RS',
+  'montenegro': 'ME',
+  'albania': 'AL',
+  'north macedonia': 'MK',
+  'macedonia': 'MK',
+  'bosnia': 'BA',
+  'bosnia and herzegovina': 'BA',
+  'taiwan': 'TW',
+  'hong kong': 'HK',
+  'macao': 'MO',
+  'qatar': 'QA',
+  'saudi arabia': 'SA',
+  'bahrain': 'BH',
+  'kuwait': 'KW',
+  'oman': 'OM',
+  'jordan': 'JO',
+  'lebanon': 'LB',
+  'kenya': 'KE',
+  'nigeria': 'NG',
+  'ghana': 'GH',
+  'tanzania': 'TZ',
+  'ethiopia': 'ET',
+  'uruguay': 'UY',
+  'paraguay': 'PY',
+  'bolivia': 'BO',
+  'ecuador': 'EC',
+  'venezuela': 'VE',
+  'guatemala': 'GT',
+  'honduras': 'HN',
+  'el salvador': 'SV',
+  'nicaragua': 'NI',
+  'belize': 'BZ',
+};
+
 // Country code to flag emoji
 const getFlagEmoji = (countryCode) => {
   if (!countryCode || countryCode.length !== 2) return '🏳️';
@@ -13,10 +123,18 @@ const getFlagEmoji = (countryCode) => {
 
 // Get region code from country name or code
 const getRegionCode = (country, countryCode) => {
-  if (country === 'US' || country === 'United States' || country === 'USA' || countryCode === 'US') {
-    return 'US';
+  // If country_code is provided, use it
+  if (countryCode && countryCode.length === 2) {
+    return countryCode.toUpperCase();
   }
-  return countryCode || country?.substring(0, 2)?.toUpperCase() || 'NA';
+  
+  // Look up country name in mapping
+  const normalizedCountry = country?.toLowerCase()?.trim();
+  if (normalizedCountry && COUNTRY_TO_CODE[normalizedCountry]) {
+    return COUNTRY_TO_CODE[normalizedCountry];
+  }
+  
+  return 'NA';
 };
 
 export default function ResidencyCalendar({ locations, view = 'global' }) {
