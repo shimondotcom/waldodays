@@ -20,14 +20,22 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
   const [parseError, setParseError] = useState(null);
   const fileInputRef = useRef(null);
 
+  const calculateDuration = (startDate, endDate) => {
+    if (!startDate) return '';
+    const start = new Date(startDate);
+    const end = endDate ? new Date(endDate) : new Date();
+    const diffTime = Math.abs(end - start);
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+  };
+
   const exportToCSV = () => {
-    const headers = ['Start Date', 'End Date', 'City', 'Country', 'Country Code'];
+    const headers = ['Start Date', 'End Date', 'Duration', 'City', 'Country'];
     const rows = locations.map(loc => [
       loc.start_date,
       loc.end_date || '',
+      calculateDuration(loc.start_date, loc.end_date),
       loc.city,
-      loc.country,
-      loc.country_code || ''
+      loc.country
     ]);
     
     const csv = [headers, ...rows].map(row => 
@@ -62,9 +70,9 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
         const header = parseCSVLine(lines[0]).map(h => h.toLowerCase().trim());
         const startDateIdx = header.findIndex(h => h.includes('start'));
         const endDateIdx = header.findIndex(h => h.includes('end'));
+        const durationIdx = header.findIndex(h => h.includes('duration'));
         const cityIdx = header.findIndex(h => h.includes('city'));
-        const countryIdx = header.findIndex(h => h.includes('country') && !h.includes('code'));
-        const countryCodeIdx = header.findIndex(h => h.includes('code'));
+        const countryIdx = header.findIndex(h => h.includes('country'));
 
         if (startDateIdx === -1 || cityIdx === -1 || countryIdx === -1) {
           setParseError('CSV must have Start Date, City, and Country columns');
@@ -82,12 +90,22 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
 
           if (!startDate || !city || !country) continue;
 
+          // Calculate end date from duration if end date not provided
+          let endDate = endDateIdx !== -1 ? formatDateForImport(values[endDateIdx]?.trim()) : null;
+          if (!endDate && durationIdx !== -1) {
+            const duration = parseInt(values[durationIdx]?.trim(), 10);
+            if (!isNaN(duration) && duration > 0) {
+              const start = new Date(formatDateForImport(startDate));
+              start.setDate(start.getDate() + duration - 1);
+              endDate = start.toISOString().split('T')[0];
+            }
+          }
+
           data.push({
             start_date: formatDateForImport(startDate),
-            end_date: endDateIdx !== -1 ? formatDateForImport(values[endDateIdx]?.trim()) : null,
+            end_date: endDate,
             city,
             country,
-            country_code: countryCodeIdx !== -1 ? values[countryCodeIdx]?.trim() : null,
           });
         }
 
