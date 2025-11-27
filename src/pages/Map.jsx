@@ -23,15 +23,6 @@ export default function Map() {
     },
   });
 
-  const { data: locations = [] } = useQuery({
-    queryKey: ['allLocations'],
-    queryFn: () => base44.entities.LocationEvent.filter(
-      { visibility: 'public' },
-      '-start_date',
-      100
-    ),
-  });
-
   const { data: connections = [] } = useQuery({
     queryKey: ['myConnections'],
     queryFn: async () => {
@@ -42,14 +33,28 @@ export default function Map() {
     },
   });
 
-  // Get unique users from locations
+  // Get all locations to filter by connections
+  const { data: allLocations = [] } = useQuery({
+    queryKey: ['allLocations'],
+    queryFn: () => base44.entities.LocationEvent.list('-start_date', 200),
+  });
+
+  // Filter locations to only show connections' locations
+  const locations = React.useMemo(() => {
+    const connectionEmails = connections.map(c => c.connected_user_email);
+    return allLocations.filter(loc => connectionEmails.includes(loc.created_by));
+  }, [allLocations, connections]);
+
+  // Get unique users from filtered locations
   const users = React.useMemo(() => {
     const userMap = {};
     locations.forEach(loc => {
+      const connection = connections.find(c => c.connected_user_email === loc.created_by);
       if (!userMap[loc.created_by]) {
         userMap[loc.created_by] = {
           email: loc.created_by,
-          name: loc.created_by.split('@')[0],
+          name: connection?.connected_user_name || loc.created_by.split('@')[0],
+          avatar: connection?.connected_user_avatar,
         };
       }
     });
@@ -62,7 +67,7 @@ export default function Map() {
       };
     }
     return Object.values(userMap);
-  }, [locations, currentUser]);
+  }, [locations, connections, currentUser]);
 
   const myCurrentLocation = myLocations[0];
 
