@@ -3,14 +3,12 @@ import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
 import { MapPin, Share2, Globe, User } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
 
 const ROTATING_WORDS = ['family', 'tribe', 'network', 'crew', 'people'];
 
 export default function Home() {
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
-  const [location, setLocation] = useState('');
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -71,25 +69,13 @@ export default function Home() {
           </h1>
         </div>
 
-        {/* Search Bar */}
-        <div className="flex items-center gap-2 mb-12">
-          <Input
-            placeholder="Where are you?"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            className="w-48 md:w-64 bg-white border-gray-200 rounded-full px-4 h-10"
-          />
-          <Button
-            variant="outline"
-            className="h-10 w-10 p-0 rounded-full border-gray-200"
-          >
-            <span className="text-lg">📅</span>
-          </Button>
+        {/* Join Button */}
+        <div className="mb-12">
           <Button
             onClick={handleLogin}
-            className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-6 h-10"
+            className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-8 h-12 text-lg font-medium"
           >
-            Post
+            Join Waldo
           </Button>
         </div>
 
