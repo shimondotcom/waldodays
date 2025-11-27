@@ -28,13 +28,10 @@ export default function Newsfeed() {
     queryFn: () => base44.entities.LocationEvent.list('-updated_date', 50),
   });
 
-  // Filter locations from connections
+  // Filter locations from connections only (no public feed)
   const feedLocations = React.useMemo(() => {
     const connectionEmails = connections.map(c => c.connected_user_email);
-    return allLocations.filter(loc => 
-      connectionEmails.includes(loc.created_by) || 
-      loc.visibility === 'public'
-    );
+    return allLocations.filter(loc => connectionEmails.includes(loc.created_by));
   }, [allLocations, connections]);
 
   // Create user lookup
