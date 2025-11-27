@@ -19,7 +19,22 @@ L.Icon.Default.mergeOptions({
 // Create custom avatar marker
 const createAvatarIcon = (user, count) => {
   const initials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase() || '?';
-  const bgColor = user?.avatar ? 'transparent' : '#E53935';
+  const hasAvatar = user?.avatar;
+  
+  // Default profile icon SVG (similar to Lucide User icon)
+  const defaultProfileSvg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+  `;
+  
+  let innerContent;
+  if (hasAvatar) {
+    innerContent = `<img src="${user.avatar}" style="width:100%;height:100%;object-fit:cover;" />`;
+  } else {
+    innerContent = defaultProfileSvg;
+  }
   
   let html = `
     <div style="
@@ -31,7 +46,7 @@ const createAvatarIcon = (user, count) => {
         width: 36px;
         height: 36px;
         border-radius: 50%;
-        background: ${bgColor};
+        background: #6B7280;
         border: 3px solid white;
         box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         display: flex;
@@ -42,7 +57,7 @@ const createAvatarIcon = (user, count) => {
         font-size: 14px;
         overflow: hidden;
       ">
-        ${user?.avatar ? `<img src="${user.avatar}" style="width:100%;height:100%;object-fit:cover;" />` : initials}
+        ${innerContent}
       </div>
       ${count > 1 ? `
         <div style="
