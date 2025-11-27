@@ -20,6 +20,7 @@ import { format, parseISO } from 'date-fns';
 
 export default function Location() {
   const [activeTab, setActiveTab] = useState('location');
+  const [residencyView, setResidencyView] = useState('global');
   const [editingLocation, setEditingLocation] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [isAuthChecked, setIsAuthChecked] = useState(false);
@@ -147,10 +148,35 @@ export default function Location() {
       )}
 
       {activeTab === 'residency' && (
-        <>
+        <div className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900 text-center">Residency Calendar</h2>
-          <ResidencyCalendar locations={locations} view="global" />
-        </>
+
+          {/* View Toggle */}
+          <div className="flex items-center justify-center gap-2">
+            <button
+              onClick={() => setResidencyView('global')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                residencyView === 'global' 
+                  ? 'bg-[#E53935] text-white' 
+                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              🌍 Global
+            </button>
+            <button
+              onClick={() => setResidencyView('us')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                residencyView === 'us' 
+                  ? 'bg-[#E53935] text-white' 
+                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              🇺🇸 US
+            </button>
+          </div>
+
+          <ResidencyCalendar locations={locations} view={residencyView} />
+        </div>
       )}
 
       {activeTab === 'share' && (
