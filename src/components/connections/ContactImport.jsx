@@ -1,0 +1,254 @@
+import React, { useState, useRef } from 'react';
+import { Mail, Upload, Check, X, Loader2 } from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+
+export default function ContactImport({ open, onOpenChange, onImport, isImporting }) {
+  const [contacts, setContacts] = useState([]);
+  const [selectedContacts, setSelectedContacts] = useState(new Set());
+  const [step, setStep] = useState('choose'); // 'choose', 'select'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsLoading(true);
+    const text = await file.text();
+    const parsed = parseContactsFile(text, file.name);
+    setContacts(parsed);
+    setSelectedContacts(new Set());
+    setStep('select');
+    setIsLoading(false);
+  };
+
+  const parseContactsFile = (text, filename) => {
+    const contacts = [];
+    const lines = text.split('\n');
+    
+    // Try to detect CSV format
+    if (filename.endsWith('.csv')) {
+      const headers = lines[0]?.toLowerCase().split(',').map(h => h.trim().replace(/"/g, ''));
+      const emailIdx = headers.findIndex(h => h.includes('email') || h.includes('e-mail'));
+      const nameIdx = headers.findIndex(h => h.includes('name') || h.includes('first'));
+      
+      for (let i = 1; i < lines.length; i++) {
+        const values = parseCSVLine(lines[i]);
+        const email = values[emailIdx]?.trim().replace(/"/g, '');
+        const name = values[nameIdx]?.trim().replace(/"/g, '') || '';
+        
+        if (email && email.includes('@')) {
+          contacts.push({ email, name: name || email.split('@')[0] });
+        }
+      }
+    } else {
+      // Try to extract emails from any text
+      const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+      const matches = text.match(emailRegex) || [];
+      matches.forEach(email => {
+        if (!contacts.find(c => c.email === email)) {
+          contacts.push({ email, name: email.split('@')[0] });
+        }
+      });
+    }
+    
+    return contacts;
+  };
+
+  const parseCSVLine = (line) => {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        result.push(current);
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    result.push(current);
+    return result;
+  };
+
+  const handleGoogleImport = () => {
+    // For now, show a message that Google import requires setup
+    // In future, this would use Google People API
+    alert('Google Contacts sync requires additional setup. Please use CSV import for now, or add contacts manually.');
+  };
+
+  const toggleContact = (email) => {
+    const newSelected = new Set(selectedContacts);
+    if (newSelected.has(email)) {
+      newSelected.delete(email);
+    } else {
+      newSelected.add(email);
+    }
+    setSelectedContacts(newSelected);
+  };
+
+  const toggleAll = () => {
+    if (selectedContacts.size === filteredContacts.length) {
+      setSelectedContacts(new Set());
+    } else {
+      setSelectedContacts(new Set(filteredContacts.map(c => c.email)));
+    }
+  };
+
+  const handleImport = () => {
+    const contactsToImport = contacts.filter(c => selectedContacts.has(c.email));
+    onImport(contactsToImport);
+  };
+
+  const handleClose = () => {
+    setStep('choose');
+    setContacts([]);
+    setSelectedContacts(new Set());
+    setSearchQuery('');
+    onOpenChange(false);
+  };
+
+  const filteredContacts = contacts.filter(c => 
+    c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="max-w-lg max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>
+            {step === 'choose' ? 'Import Contacts' : `Select Contacts (${contacts.length} found)`}
+          </DialogTitle>
+        </DialogHeader>
+
+        {step === 'choose' && (
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-gray-500">
+              Import contacts from your email or upload a file. You can then select which contacts to add.
+            </p>
+            
+            <div className="space-y-3">
+              <Button
+                variant="outline"
+                className="w-full justify-start gap-3 h-14"
+                onClick={handleGoogleImport}
+              >
+                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center border">
+                  <Mail className="w-4 h-4 text-red-500" />
+                </div>
+                <div className="text-left">
+                  <div className="font-medium">Google Contacts</div>
+                  <div className="text-xs text-gray-500">Sync from Gmail</div>
+                </div>
+              </Button>
+
+              <Button
+                variant="outline"
+                className="w-full justify-start gap-3 h-14"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading}
+              >
+                <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+                  {isLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4 text-gray-600" />
+                  )}
+                </div>
+                <div className="text-left">
+                  <div className="font-medium">Upload File</div>
+                  <div className="text-xs text-gray-500">CSV or text file with emails</div>
+                </div>
+              </Button>
+              
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.txt,.vcf"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+            </div>
+          </div>
+        )}
+
+        {step === 'select' && (
+          <>
+            <div className="space-y-3 flex-1 overflow-hidden flex flex-col">
+              <Input
+                placeholder="Search contacts..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              
+              <div className="flex items-center justify-between text-sm">
+                <button 
+                  onClick={toggleAll}
+                  className="text-[#E53935] hover:underline"
+                >
+                  {selectedContacts.size === filteredContacts.length ? 'Deselect All' : 'Select All'}
+                </button>
+                <span className="text-gray-500">
+                  {selectedContacts.size} selected
+                </span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-1 min-h-0">
+                {filteredContacts.map((contact) => (
+                  <div 
+                    key={contact.email}
+                    onClick={() => toggleContact(contact.email)}
+                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer"
+                  >
+                    <Checkbox 
+                      checked={selectedContacts.has(contact.email)}
+                      onCheckedChange={() => toggleContact(contact.email)}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm truncate">{contact.name}</div>
+                      <div className="text-xs text-gray-500 truncate">{contact.email}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-4 border-t">
+              <Button
+                variant="outline"
+                onClick={() => setStep('choose')}
+                className="flex-1"
+              >
+                Back
+              </Button>
+              <Button
+                onClick={handleImport}
+                disabled={selectedContacts.size === 0 || isImporting}
+                className="flex-1 bg-[#E53935] hover:bg-[#D32F2F]"
+              >
+                {isImporting ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : null}
+                Add {selectedContacts.size} Contact{selectedContacts.size !== 1 ? 's' : ''}
+              </Button>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
