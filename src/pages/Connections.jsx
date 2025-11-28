@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 export default function Connections() {
   const [activeTab, setActiveTab] = useState('people');
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showImportDialog, setShowImportDialog] = useState(false);
   const [newConnectionEmail, setNewConnectionEmail] = useState('');
   const queryClient = useQueryClient();
 
