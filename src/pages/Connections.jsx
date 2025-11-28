@@ -62,13 +62,38 @@ export default function Connections() {
       return base44.entities.Connection.create({
         user_id: u.id,
         connected_user_email: email,
-        status: 'pending',
+        status: 'accepted',
+        invited: false,
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['connections'] });
       setShowAddDialog(false);
       setNewConnectionEmail('');
+    },
+  });
+
+  const bulkImportMutation = useMutation({
+    mutationFn: async (contacts) => {
+      const u = await base44.auth.me();
+      const existingEmails = connections.map(c => c.connected_user_email);
+      const newContacts = contacts.filter(c => !existingEmails.includes(c.email));
+      
+      if (newContacts.length === 0) return [];
+      
+      return base44.entities.Connection.bulkCreate(
+        newContacts.map(contact => ({
+          user_id: u.id,
+          connected_user_email: contact.email,
+          connected_user_name: contact.name,
+          status: 'accepted',
+          invited: false,
+        }))
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      setShowImportDialog(false);
     },
   });
 
