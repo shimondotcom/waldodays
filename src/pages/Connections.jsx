@@ -224,11 +224,19 @@ export default function Connections() {
               disabled={!newConnectionEmail || addConnectionMutation.isPending}
               className="w-full bg-[#E53935] hover:bg-[#D32F2F]"
             >
-              Send Request
+              Add Contact
             </Button>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Import Contacts Dialog */}
+      <ContactImport
+        open={showImportDialog}
+        onOpenChange={setShowImportDialog}
+        onImport={(contacts) => bulkImportMutation.mutate(contacts)}
+        isImporting={bulkImportMutation.isPending}
+      />
     </div>
   );
 }
