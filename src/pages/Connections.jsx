@@ -167,13 +167,23 @@ export default function Connections() {
 
       {activeTab === 'people' && (
         <>
-          <div className="flex justify-end mb-4">
+          <div className="flex justify-end gap-2 mb-4">
+            <Button
+              onClick={() => setShowImportDialog(true)}
+              variant="outline"
+              size="sm"
+              className="gap-2"
+            >
+              <Upload className="w-4 h-4" />
+              Import
+            </Button>
             <Button
               onClick={() => setShowAddDialog(true)}
-              variant="link"
-              className="text-[#E53935] hover:text-[#D32F2F]"
+              size="sm"
+              className="gap-2 bg-[#E53935] hover:bg-[#D32F2F]"
             >
-              Share +
+              <Plus className="w-4 h-4" />
+              Add
             </Button>
           </div>
           <ConnectionsList 
