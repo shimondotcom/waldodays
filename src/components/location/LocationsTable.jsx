@@ -61,8 +61,8 @@ export default function LocationsTable({
 
   return (
     <div className="bg-white rounded-xl overflow-hidden border border-gray-100">
-      {/* Header */}
-      <div className="grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
+      {/* Desktop Header */}
+      <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
         <div className="col-span-2">Start</div>
         <div className="col-span-2">Duration</div>
         <div className="col-span-2">End</div>
@@ -71,67 +71,114 @@ export default function LocationsTable({
         <div className="col-span-2 text-right">Actions</div>
       </div>
 
+      {/* Mobile Header */}
+      <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 bg-[#E53935] text-white text-sm font-medium">
+        <div className="col-span-5">Dates</div>
+        <div className="col-span-7">City</div>
+      </div>
+
       {/* Rows */}
       <div className="divide-y divide-gray-50">
-        {locations.map((loc) => (
-          <div 
-            key={loc.id} 
-            className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-gray-50 transition-colors"
-          >
-            <div className="col-span-2 text-sm text-gray-700">
-              {formatDate(loc.start_date)}
-            </div>
-            <div className="col-span-2">
-              <Badge 
-                variant="outline" 
-                className={isCurrentTrip(loc.start_date, loc.end_date) 
-                  ? "bg-green-50 text-green-700 border-green-200" 
-                  : "bg-gray-50 text-gray-600 border-gray-200"
-                }
-              >
-                {calculateDuration(loc.start_date, loc.end_date)}
-              </Badge>
-            </div>
-            <div className="col-span-2 text-sm text-gray-700">
-              {formatDate(loc.end_date)}
-            </div>
-            <div className="col-span-2 text-sm text-gray-900 font-medium">
-              {loc.city}
-            </div>
-            <div className="col-span-2 text-sm text-gray-700">
-              {loc.country}
-            </div>
-            <div className="col-span-2 flex items-center justify-end gap-2">
-              {showSharedWith && loc.shared_with?.length > 0 && (
-                <div className="flex -space-x-2 mr-2">
-                  {loc.shared_with.slice(0, 3).map((userId, i) => (
-                    <Avatar key={i} className="w-6 h-6 border-2 border-white">
-                      <AvatarFallback className="text-xs bg-gray-100">
-                        {userId.charAt(0).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                  ))}
+        {locations.map((loc) => {
+          const isCurrent = isCurrentTrip(loc.start_date, loc.end_date);
+          
+          return (
+            <React.Fragment key={loc.id}>
+              {/* Desktop Row */}
+              <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-gray-50 transition-colors">
+                <div className="col-span-2 text-sm text-gray-700">
+                  {formatDate(loc.start_date)}
                 </div>
-              )}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => onEdit(loc)}
-                className="h-8 w-8 text-gray-400 hover:text-[#E53935]"
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setDeleteConfirm(loc)}
-                className="h-8 w-8 text-gray-400 hover:text-red-500"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        ))}
+                <div className="col-span-2">
+                  <Badge 
+                    variant="outline" 
+                    className={isCurrent 
+                      ? "bg-green-50 text-green-700 border-green-200" 
+                      : "bg-gray-50 text-gray-600 border-gray-200"
+                    }
+                  >
+                    {calculateDuration(loc.start_date, loc.end_date)}
+                  </Badge>
+                </div>
+                <div className="col-span-2 text-sm text-gray-700">
+                  {formatDate(loc.end_date)}
+                </div>
+                <div className="col-span-2 text-sm text-gray-900 font-medium">
+                  {loc.city}
+                </div>
+                <div className="col-span-2 text-sm text-gray-700">
+                  {loc.country}
+                </div>
+                <div className="col-span-2 flex items-center justify-end gap-2">
+                  {showSharedWith && loc.shared_with?.length > 0 && (
+                    <div className="flex -space-x-2 mr-2">
+                      {loc.shared_with.slice(0, 3).map((userId, i) => (
+                        <Avatar key={i} className="w-6 h-6 border-2 border-white">
+                          <AvatarFallback className="text-xs bg-gray-100">
+                            {userId.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                      ))}
+                    </div>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onEdit(loc)}
+                    className="h-8 w-8 text-gray-400 hover:text-[#E53935]"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setDeleteConfirm(loc)}
+                    className="h-8 w-8 text-gray-400 hover:text-red-500"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Mobile Row */}
+              <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 items-center hover:bg-gray-50 transition-colors">
+                <div className="col-span-5 flex items-stretch gap-2">
+                  {/* Green line indicator for active location */}
+                  <div className={`w-0.5 rounded-full ${isCurrent ? 'bg-green-500' : 'bg-transparent'}`} />
+                  <div className="flex flex-col text-sm text-gray-700">
+                    <span>{formatDate(loc.end_date)}</span>
+                    <span>{formatDate(loc.start_date)}</span>
+                  </div>
+                </div>
+                <div className="col-span-5 text-sm text-gray-900 font-medium">
+                  {loc.city}
+                </div>
+                <div className="col-span-2 flex justify-end">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => onEdit(loc)}>
+                        <Pencil className="h-4 w-4 mr-2" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => setDeleteConfirm(loc)}
+                        className="text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+            </React.Fragment>
+          );
+        })}
       </div>
 
       {/* Delete Confirmation Dialog */}
