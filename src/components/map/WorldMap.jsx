@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Search, Clock, Filter, Calendar as CalendarIcon } from 'lucide-react';
+import { Search, Clock, Calendar as CalendarIcon } from 'lucide-react';
 import LocationSearchInput from "@/components/location/LocationSearchInput";
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
@@ -273,9 +273,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
         </div>
         
         <div className="flex items-center justify-between md:justify-end gap-4 bg-white rounded-full border border-gray-200 px-4 py-2 overflow-x-auto">
-          <button className="p-2 hover:bg-gray-100 rounded-full flex-shrink-0">
-            <Filter className="w-4 h-4 text-gray-500" />
-          </button>
+
           
           <Popover>
             <PopoverTrigger asChild>

@@ -54,10 +54,7 @@ export default function Layout({ children, currentPageName }) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Beta Banner */}
-      <div className="bg-[#E53935] text-white text-center text-xs py-1 font-medium tracking-wide">
-        Currently in Beta
-      </div>
+
 
       <div className="flex">
         {/* Desktop Sidebar */}
