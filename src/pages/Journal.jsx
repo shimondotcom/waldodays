@@ -115,16 +115,22 @@ export default function Journal() {
 
                 <div className="flex items-center gap-2">
                   {isPrivate ? (
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={() => handleShare(loc)}
-                      className="bg-gray-50 text-gray-600 border-gray-200 hover:bg-green-50 hover:text-green-700 hover:border-green-200 transition-all"
-                    >
-                      <Lock className="w-3 h-3 mr-2" />
-                      Private
-                      <span className="ml-2 text-xs opacity-50 px-1 border-l border-gray-300">Share</span>
-                    </Button>
+                    (loc.description && loc.description.trim().length > 0) ? (
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => handleShare(loc)}
+                        className="bg-gray-50 text-gray-600 border-gray-200 hover:bg-green-50 hover:text-green-700 hover:border-green-200 transition-all"
+                      >
+                        <Lock className="w-3 h-3 mr-2" />
+                        Private
+                        <span className="ml-2 text-xs opacity-50 px-1 border-l border-gray-300">Share</span>
+                      </Button>
+                    ) : (
+                      <div className="text-gray-400 text-sm flex items-center gap-1 px-3 py-2 cursor-default select-none" title="Add a note to share">
+                        <Lock className="w-3 h-3" /> Private
+                      </div>
+                    )
                   ) : (
                     <Button 
                       variant="outline" 
