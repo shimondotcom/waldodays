@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Globe, Share2, Radio, User, Shield } from 'lucide-react';
+import { MapPin, Globe, Share2, Radio, User, Shield, BookOpen } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
+  { name: 'Journal', icon: BookOpen, page: 'Journal' },
   { name: 'Map', icon: Globe, page: 'Map' },
   { name: 'Connections', icon: Share2, page: 'Connections' },
   { name: 'Newsfeed', icon: Radio, page: 'Newsfeed' },

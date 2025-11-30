@@ -9,11 +9,8 @@ import { format } from "date-fns";
 import { Calendar as CalendarIcon, MapPin } from "lucide-react";
 import { base44 } from '@/api/base44Client';
 import { cn } from "@/lib/utils";
-import { Textarea } from "@/components/ui/textarea";
-
 export default function LocationPostForm({ onSubmit, isLoading }) {
   const [location, setLocation] = useState('');
-  const [description, setDescription] = useState('');
   const [selectedSuggestion, setSelectedSuggestion] = useState(null);
   const [dateRange, setDateRange] = useState({ from: new Date(), to: undefined });
   const [showCalendar, setShowCalendar] = useState(false);
@@ -119,20 +116,17 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       state_code,
       country_code,
       coordinates,
-      description,
       start_date: format(dateRange.from, 'yyyy-MM-dd'),
       end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : format(dateRange.from, 'yyyy-MM-dd'),
     });
 
     setLocation('');
-    setDescription('');
     setSelectedSuggestion(null);
     setDateRange({ from: new Date(), to: undefined });
   };
 
   return (
-    <div className="flex flex-col gap-4 max-w-2xl mx-auto">
-      <div className="flex items-center gap-2 justify-center">
+    <div className="flex items-center gap-2 justify-center">
       <div className="relative">
         <Input
           ref={inputRef}
@@ -204,15 +198,8 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
         disabled={isLoading || !location.trim() || !dateRange.from || !dateRange.to}
         className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-6 h-10"
       >
-        Save Entry
+        Post
       </Button>
-    </div>
-    <Textarea 
-      placeholder="Write a journal entry..." 
-      value={description}
-      onChange={(e) => setDescription(e.target.value)}
-      className="w-full min-h-[80px] bg-white"
-    />
     </div>
   );
 }

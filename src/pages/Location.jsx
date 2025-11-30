@@ -197,18 +197,6 @@ export default function Location() {
               locations={locations} 
               onEdit={handleEdit}
               onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
-              onShare={(loc) => {
-                // Share Logic: Update visibility to 'connections' AND trigger notification
-                updateMutation.mutate({ 
-                    id: loc.id, 
-                    data: { visibility: 'connections' } 
-                }, {
-                    onSuccess: () => {
-                        // Trigger notifications explicitly
-                        base44.functions.invoke('sendLocationNotifications', { locationEventId: loc.id });
-                    }
-                });
-              }}
             />
           )}
         </>
@@ -259,17 +247,6 @@ export default function Location() {
             <DialogTitle>Edit Location</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-             <div className="flex justify-end">
-                {editingLocation?.visibility === 'private' ? (
-                  <div className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full flex items-center gap-1">
-                    <Lock className="w-3 h-3" /> Private
-                  </div>
-                ) : (
-                  <div className="text-xs bg-green-50 text-green-700 px-2 py-1 rounded-full flex items-center gap-1">
-                     <Globe className="w-3 h-3" /> Shared
-                  </div>
-                )}
-             </div>
             <div>
               <Label>Location</Label>
               <LocationSearchInput
@@ -303,15 +280,6 @@ export default function Location() {
                   onChange={(e) => setEditForm({ ...editForm, end_date: e.target.value })}
                 />
               </div>
-            </div>
-            <div>
-              <Label>Journal / Description</Label>
-              <Textarea
-                value={editForm.description || ''}
-                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                className="h-24"
-                placeholder="Add notes about your trip..."
-              />
             </div>
             
             <div className="flex justify-between items-center pt-4">

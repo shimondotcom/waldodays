@@ -65,11 +65,11 @@ export default function LocationsTable({
       {/* Desktop Header */}
       <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
         <div className="col-span-2">Start</div>
-        <div className="col-span-1">Duration</div>
+        <div className="col-span-2">Duration</div>
         <div className="col-span-2">End</div>
         <div className="col-span-2">City</div>
         <div className="col-span-2">Country</div>
-        <div className="col-span-3 text-right">Actions</div>
+        <div className="col-span-2 text-right">Actions</div>
       </div>
 
       {/* Mobile Header */}
@@ -206,25 +206,9 @@ export default function LocationsTable({
                 </div>
               </div>
               <div className="col-span-5 text-sm text-gray-900 font-medium">
-                {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
-                {loc.visibility === 'private' && (
-                   <div className="text-xs text-gray-400 flex items-center gap-1 mt-1">
-                     <Lock className="w-3 h-3" /> Private
-                   </div>
-                )}
+              {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
               </div>
               <div className="col-span-2 flex justify-end">
-                 {/* Mobile Share Button Logic can be added here if needed, keeping simple for now */}
-                 {loc.visibility === 'private' && (
-                    <Button
-                       variant="ghost"
-                       size="icon"
-                       onClick={() => onShare && onShare(loc)}
-                       className="h-8 w-8 text-gray-400"
-                    >
-                       <Send className="w-4 h-4" />
-                    </Button>
-                 )}
                 <Button
                   variant="ghost"
                   size="icon"
