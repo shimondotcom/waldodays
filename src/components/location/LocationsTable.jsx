@@ -169,14 +169,6 @@ export default function LocationsTable({
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => onEdit(loc)}
-                    className="h-8 w-8 text-gray-400 hover:text-[#E53935]"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
                     disabled={uploadingId === loc.id}
                     onClick={() => handleImageClick(loc.id)}
                     className={`h-8 w-8 hover:text-blue-600 ${loc.image_url ? 'text-blue-500' : 'text-gray-400'}`}
@@ -186,6 +178,14 @@ export default function LocationsTable({
                     ) : (
                       <ImageIcon className="h-4 w-4" />
                     )}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onEdit(loc)}
+                    className="h-8 w-8 text-gray-400 hover:text-[#E53935]"
+                  >
+                    <Pencil className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -207,14 +207,6 @@ export default function LocationsTable({
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => onEdit(loc)}
-                    className="h-8 w-8 text-gray-400"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
                     disabled={uploadingId === loc.id}
                     onClick={() => handleImageClick(loc.id)}
                     className={`h-8 w-8 ${loc.image_url ? 'text-blue-500' : 'text-gray-400'}`}
@@ -224,6 +216,14 @@ export default function LocationsTable({
                     ) : (
                       <ImageIcon className="h-4 w-4" />
                     )}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onEdit(loc)}
+                    className="h-8 w-8 text-gray-400"
+                  >
+                    <Pencil className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
