@@ -238,7 +238,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
       const usePrecise = preciseMode && loc.is_precise && loc.coordinates?.lat;
       const key = usePrecise
         ? `${loc.coordinates.lat},${loc.coordinates.lng}` 
-        : `${loc.city},${loc.country}`;
+        : `${loc.city},${loc.state||''},${loc.country}`;
 
       const user = users.find(u => u.email === loc.created_by);
       // Skip if user not found or no location data
@@ -247,6 +247,8 @@ export default function WorldMap({ locations, users, connections, currentUser, m
       if (!groups[key]) {
         groups[key] = {
           city: loc.city,
+          state: loc.state,
+          state_code: loc.state_code,
           country: loc.country,
           coordinates: loc.coordinates || { lat: 0, lng: 0 },
           users: [],
@@ -364,7 +366,9 @@ export default function WorldMap({ locations, users, connections, currentUser, m
               <Popup>
                 <div className="p-2">
                   <div className="font-semibold">You are here</div>
-                  <div className="text-sm text-gray-500">{myCurrentLocation.city}, {myCurrentLocation.country}</div>
+                  <div className="text-sm text-gray-500">
+                    {myCurrentLocation.city}, {myCurrentLocation.state_code ? `${myCurrentLocation.state_code}, ` : (myCurrentLocation.state ? `${myCurrentLocation.state}, ` : '')}{myCurrentLocation.country}
+                  </div>
                 </div>
               </Popup>
             </Marker>
@@ -386,7 +390,9 @@ export default function WorldMap({ locations, users, connections, currentUser, m
             >
               <Popup>
                 <div className="p-2">
-                  <div className="font-semibold">{group.city}, {group.country}</div>
+                  <div className="font-semibold">
+                    {group.city}, {group.state_code ? `${group.state_code}, ` : (group.state ? `${group.state}, ` : '')}{group.country}
+                  </div>
                   <div className="text-sm text-gray-500 mt-1">
                     {group.users.length} {group.users.length === 1 ? 'person' : 'people'}
                   </div>
