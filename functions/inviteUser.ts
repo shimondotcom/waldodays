@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
 
                     const origin = req.headers.get("origin") || "https://waldo.app";
                     const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
-                    const inviterName = user.full_name || user.email;
+                    const inviterName = user.display_name || user.full_name || user.email;
 
                     let subject = "Join me on Waldo";
                     let body = `
@@ -90,7 +90,10 @@ Deno.serve(async (req) => {
                         body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
                         body = body.replaceAll('{{email}}', email);
                         body = body.replaceAll('{{app_url}}', origin);
+                        
                         subject = template.subject;
+                        subject = subject.replaceAll('{{inviter_name}}', inviterName);
+                        subject = subject.replaceAll('{{recipient_name}}', firstName || 'there');
                     }
 
                     await base44.integrations.Core.SendEmail({
