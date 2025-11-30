@@ -21,6 +21,15 @@ Deno.serve(async (req) => {
         }
         const event = events[0];
 
+        // CHECK: Only send if event has started and hasn't been sent yet
+        const today = new Date().toISOString().split('T')[0];
+        if (event.start_date > today) {
+            return Response.json({ skipped: true, reason: "Future event" });
+        }
+        if (event.notification_sent) {
+            return Response.json({ skipped: true, reason: "Already sent" });
+        }
+
         // 2. Fetch connections who should receive updates
         // We want accepted connections.
         // Note: "receives_sms_updates" is a property, but for emails we might assume all accepted connections get them?
@@ -84,6 +93,9 @@ Deno.serve(async (req) => {
                  smsCount++;
             }
         }
+
+        // Mark as sent
+        await base44.entities.LocationEvent.update(event.id, { notification_sent: true });
 
         return Response.json({ 
             success: true, 
