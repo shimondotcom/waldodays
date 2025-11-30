@@ -17,9 +17,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { format, parseISO } from 'date-fns';
+import { Trash2 } from "lucide-react";
 
 export default function Location() {
   const [activeTab, setActiveTab] = useState('location');
@@ -28,6 +39,7 @@ export default function Location() {
   const [editForm, setEditForm] = useState({});
   const [isAuthChecked, setIsAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -186,7 +198,6 @@ export default function Location() {
             <LocationsTable 
               locations={locations} 
               onEdit={handleEdit}
-              onDelete={(loc) => deleteMutation.mutate(loc.id)}
             />
           )}
         </>
@@ -272,20 +283,57 @@ export default function Location() {
               </div>
             </div>
             
-            <div className="flex justify-end gap-2 pt-4">
-              <Button variant="outline" onClick={() => setEditingLocation(null)}>
-                Cancel
-              </Button>
+            <div className="flex justify-between items-center pt-4">
               <Button 
-                onClick={handleSaveEdit}
-                className="bg-[#E53935] hover:bg-[#D32F2F]"
+                variant="ghost" 
+                className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                onClick={() => setDeleteConfirm(true)}
               >
-                Save Changes
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete
               </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setEditingLocation(null)}>
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleSaveEdit}
+                  className="bg-[#E53935] hover:bg-[#D32F2F]"
+                >
+                  Save Changes
+                </Button>
+              </div>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteConfirm} onOpenChange={setDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Location</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {editingLocation?.city}, {editingLocation?.country}? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (editingLocation) {
+                  deleteMutation.mutate(editingLocation.id);
+                  setEditingLocation(null);
+                }
+                setDeleteConfirm(false);
+              }}
+              className="bg-red-500 hover:bg-red-600"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
