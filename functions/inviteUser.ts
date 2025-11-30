@@ -76,6 +76,9 @@ Deno.serve(async (req) => {
                     let body = template.body;
                     body = body.replaceAll('{{inviter_name}}', user.full_name || user.email);
                     body = body.replaceAll('{{invite_code}}', inviteCode);
+                    
+                    const unsubscribeUrl = `https://waldo.app/Unsubscribe?token=${unsubscribeToken}`;
+                    body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
 
                     let subject = template.subject;
                     // subject replacement if needed
