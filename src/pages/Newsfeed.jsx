@@ -28,15 +28,39 @@ export default function Newsfeed() {
     queryFn: () => base44.entities.LocationEvent.list('-updated_date', 50),
   });
 
-  // Filter locations from connections only (no public feed)
+  // Filter locations from connections and self (no public feed)
   const feedLocations = React.useMemo(() => {
-    const connectionEmails = connections.map(c => c.connected_user_email);
-    return allLocations.filter(loc => connectionEmails.includes(loc.created_by));
-  }, [allLocations, connections]);
+    if (!user) return [];
+    const allowedEmails = [
+      user.email, 
+      ...connections.map(c => c.connected_user_email)
+    ];
+    return allLocations.filter(loc => allowedEmails.includes(loc.created_by));
+  }, [allLocations, connections, user]);
 
   // Create user lookup
   const usersMap = React.useMemo(() => {
     const map = {};
+    
+    // Add current user
+    if (user) {
+      map[user.email] = {
+        email: user.email,
+        name: user.full_name || user.email.split('@')[0],
+        avatar: user.avatar,
+      };
+    }
+
+    // Add connections
+    connections.forEach(conn => {
+      map[conn.connected_user_email] = {
+        email: conn.connected_user_email,
+        name: conn.connected_user_name || conn.connected_user_email.split('@')[0],
+        avatar: conn.connected_user_avatar,
+      };
+    });
+
+    // Fallback for any missing users found in locations (shouldn't happen with filter but good for safety)
     allLocations.forEach(loc => {
       if (!map[loc.created_by]) {
         map[loc.created_by] = {
@@ -48,7 +72,7 @@ export default function Newsfeed() {
       }
     });
     return map;
-  }, [allLocations]);
+  }, [allLocations, connections, user]);
 
   const tabs = [
     { id: 'people', label: 'People', icon: Users },
