@@ -10,15 +10,16 @@ export default function Map() {
     queryFn: () => base44.auth.me(),
   });
 
-  // Get current user's latest location
+  // Get current user's latest locations to check for active one
   const { data: myLocations = [] } = useQuery({
     queryKey: ['myCurrentLocation'],
     queryFn: async () => {
       const user = await base44.auth.me();
+      // Fetch a few recent locations to find the active one
       return base44.entities.LocationEvent.filter(
         { created_by: user.email },
         '-start_date',
-        1
+        5
       );
     },
   });
@@ -69,7 +70,14 @@ export default function Map() {
     return Object.values(userMap);
   }, [locations, connections, currentUser]);
 
-  const myCurrentLocation = myLocations[0];
+  // Find the location that is currently active (today is between start and end date)
+  const myCurrentLocation = React.useMemo(() => {
+    if (!myLocations.length) return null;
+    const today = new Date().toISOString().split('T')[0];
+    return myLocations.find(loc => {
+      return loc.start_date <= today && (!loc.end_date || loc.end_date >= today);
+    });
+  }, [myLocations]);
 
   return (
     <div className="h-full">
