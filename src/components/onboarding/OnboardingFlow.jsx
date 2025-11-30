@@ -128,7 +128,7 @@ export default function OnboardingFlow({ onComplete }) {
         }
         
         // Mark onboarding as complete
-        await base44.auth.updateMe({ onboarding_complete: true });
+        await base44.functions.invoke('updateProfile', { onboarding_complete: true });
       } catch (e) {
         console.error(e);
       }
@@ -140,7 +140,7 @@ export default function OnboardingFlow({ onComplete }) {
   const handleSkip = async () => {
     if (step === 1) {
       setIsLoading(true);
-      await base44.auth.updateMe({ onboarding_complete: true });
+      await base44.functions.invoke('updateProfile', { onboarding_complete: true });
       setIsLoading(false);
       onComplete();
     }

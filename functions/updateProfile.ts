@@ -16,6 +16,7 @@ Deno.serve(async (req) => {
         if (data.display_name !== undefined) updateData.display_name = data.display_name;
         if (data.default_visibility !== undefined) updateData.default_visibility = data.default_visibility;
         if (data.avatar !== undefined) updateData.avatar = data.avatar;
+        if (data.onboarding_complete !== undefined) updateData.onboarding_complete = data.onboarding_complete;
 
         await base44.asServiceRole.entities.User.update(user.id, updateData);
 
