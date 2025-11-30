@@ -326,10 +326,10 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
       })
       .sort((a, b) => b[1] - a[1]);
     
-    const naEntry = data['NA'];
-    const total = Object.values(data).reduce((sum, v) => sum + v, 0) - (naEntry || 0);
-    
-    if (entries.length === 0 && !naEntry) return null;
+    // Calculate total based on filtered entries (sum of displayed days)
+    const total = entries.reduce((sum, [_, days]) => sum + days, 0);
+
+    if (entries.length === 0) return null;
 
     return (
       <div className="flex items-stretch">
