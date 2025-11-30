@@ -40,7 +40,9 @@ export default function Home() {
   }, []);
 
   const handleLogin = () => {
-    base44.auth.redirectToLogin(createPageUrl('Location'));
+    // Construct absolute URL to ensure correct redirect after login
+    const targetUrl = new URL(createPageUrl('Location'), window.location.origin).toString();
+    base44.auth.redirectToLogin(targetUrl);
   };
 
   if (!isReady) {
