@@ -73,6 +73,9 @@ export default function Unsubscribe() {
             </Button>
           )}
         </CardContent>
+        <div className="p-6 border-t border-gray-50 text-center">
+            <p className="text-xs text-gray-400 font-medium uppercase tracking-wider">Unlock your world</p>
+        </div>
       </Card>
     </div>
   );
