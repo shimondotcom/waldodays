@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Globe, Share2, Radio, User } from 'lucide-react';
+import { MapPin, Globe, Share2, Radio, User, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -88,6 +88,25 @@ export default function Layout({ children, currentPageName }) {
                 {item.name}
               </Link>
             ))}
+
+            {/* Admin Link - Only visible to admins */}
+            {user?.role === 'admin' && (
+              <Link
+                to={createPageUrl('AdminDashboard')}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all mt-6",
+                  isActivePage('AdminDashboard')
+                    ? "text-[#E53935] bg-red-50"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                )}
+              >
+                <Shield className={cn(
+                  "w-5 h-5",
+                  isActivePage('AdminDashboard') ? "text-[#E53935]" : "text-gray-400"
+                )} />
+                Admin
+              </Link>
+            )}
           </nav>
         </aside>
 

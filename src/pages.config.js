@@ -4,6 +4,7 @@ import Connections from './pages/Connections';
 import Newsfeed from './pages/Newsfeed';
 import Home from './pages/Home';
 import Profile from './pages/Profile';
+import AdminDashboard from './pages/AdminDashboard';
 import __Layout from './Layout.jsx';
 
 
@@ -14,6 +15,7 @@ export const PAGES = {
     "Newsfeed": Newsfeed,
     "Home": Home,
     "Profile": Profile,
+    "AdminDashboard": AdminDashboard,
 }
 
 export const pagesConfig = {
