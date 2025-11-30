@@ -248,7 +248,7 @@ export default function Connections() {
                 ) : (
                   <Mail className="w-4 h-4" />
                 )}
-                Invite Pending ({uninvitedCount})
+                Invite All ({uninvitedCount})
               </Button>
             )}
             <Button
