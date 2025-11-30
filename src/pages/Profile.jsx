@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LogOut, Camera, Save } from 'lucide-react';
+import { LogOut, Camera, Save, Loader2 } from 'lucide-react';
 import { toast } from "sonner";
 
 const VISIBILITY_OPTIONS = [
@@ -21,6 +21,9 @@ export default function Profile() {
     home_country: '',
     default_visibility: 'connections',
   });
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = React.useRef(null);
+  const queryClient = useQueryClient();
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['currentUser'],
@@ -45,6 +48,24 @@ export default function Profile() {
 
   const handleSave = () => {
     updateMutation.mutate(formData);
+  };
+
+  const handleFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      await base44.auth.updateMe({ avatar: file_url });
+      await queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      toast.success('Profile picture updated');
+    } catch (error) {
+      console.error('Upload failed:', error);
+      toast.error('Failed to upload profile picture');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleLogout = () => {
@@ -72,9 +93,24 @@ export default function Profile() {
                   {user?.full_name?.charAt(0).toUpperCase() || '?'}
                 </AvatarFallback>
               </Avatar>
-              <button className="absolute bottom-0 right-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center border-2 border-white shadow hover:bg-gray-200 transition-colors">
-                <Camera className="w-4 h-4 text-gray-600" />
+              <button 
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                className="absolute bottom-0 right-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center border-2 border-white shadow hover:bg-gray-200 transition-colors"
+              >
+                {isUploading ? (
+                  <Loader2 className="w-4 h-4 text-gray-600 animate-spin" />
+                ) : (
+                  <Camera className="w-4 h-4 text-gray-600" />
+                )}
               </button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                className="hidden"
+                accept="image/*"
+                onChange={handleFileSelect}
+              />
             </div>
             
             <div>
