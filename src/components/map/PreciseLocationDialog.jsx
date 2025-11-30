@@ -122,10 +122,9 @@ export default function PreciseLocationDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px] p-0 gap-0 overflow-hidden rounded-2xl">
+      <DialogContent className="sm:max-w-[500px] p-0 gap-0 overflow-hidden rounded-2xl z-[9999]">
         <div className="p-6 pb-0 flex items-center justify-between">
           <DialogTitle className="text-xl font-semibold">Select Precise Location</DialogTitle>
-          {/* Default close button is usually there, but we can add custom if needed or rely on Dialog's default */}
         </div>
 
         <div className="p-6 space-y-4">
