@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, UsersRound, Upload, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import ConnectionsList from '../components/connections/ConnectionsList';
 import GroupsGrid from '../components/connections/GroupsGrid';
 import ContactImport from '../components/connections/ContactImport';
@@ -152,6 +153,16 @@ export default function Connections() {
     },
   });
 
+  const deleteConnectionMutation = useMutation({
+    mutationFn: async (id) => {
+      return base44.entities.Connection.delete(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      toast.success("Connection removed");
+    },
+  });
+
   const tabs = [
     { id: 'people', label: 'People', icon: Users },
     { id: 'groups', label: 'Groups', icon: UsersRound },
@@ -202,6 +213,7 @@ export default function Connections() {
           <ConnectionsList 
             connections={connections}
             currentUserLocation={null}
+            onDelete={(id) => deleteConnectionMutation.mutate(id)}
           />
         </>
       )}

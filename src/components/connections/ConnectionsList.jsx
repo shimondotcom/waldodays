@@ -1,8 +1,15 @@
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Settings } from "lucide-react";
+import { Settings, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-export default function ConnectionsList({ connections, currentUserLocation }) {
+export default function ConnectionsList({ connections, currentUserLocation, onDelete }) {
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
     if (!lat1 || !lng1 || !lat2 || !lng2) return null;
@@ -61,9 +68,22 @@ export default function ConnectionsList({ connections, currentUserLocation }) {
                     {displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?'}
                   </AvatarFallback>
                 </Avatar>
-                <button className="absolute -bottom-1 -right-1 w-5 h-5 bg-gray-100 rounded-full flex items-center justify-center border border-white">
-                  <Settings className="w-3 h-3 text-gray-500" />
-                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="absolute -bottom-1 -right-1 w-5 h-5 bg-gray-100 rounded-full flex items-center justify-center border border-white hover:bg-gray-200 transition-colors">
+                      <Settings className="w-3 h-3 text-gray-500" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <DropdownMenuItem 
+                      className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                      onClick={() => onDelete && onDelete(connection.id)}
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Delete Connection
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
               
               <div>
