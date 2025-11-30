@@ -131,7 +131,6 @@ export default function Location() {
       country: location.country,
       start_date: location.start_date,
       end_date: location.end_date || '',
-      is_precise: location.is_precise || false,
       coordinates: location.coordinates,
     });
   };
@@ -271,15 +270,6 @@ export default function Location() {
               </div>
             </div>
             
-            <div className="flex items-center gap-2 py-2">
-              <Switch 
-                id="edit-precise"
-                checked={editForm.is_precise}
-                onCheckedChange={(checked) => setEditForm({ ...editForm, is_precise: checked })}
-              />
-              <Label htmlFor="edit-precise" className="text-sm text-gray-700">Share precise location coordinates</Label>
-            </div>
-
             <div className="flex justify-end gap-2 pt-4">
               <Button variant="outline" onClick={() => setEditingLocation(null)}>
                 Cancel
