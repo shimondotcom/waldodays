@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 export default function Connections() {
   const [activeTab, setActiveTab] = useState('people');
@@ -61,11 +62,15 @@ export default function Connections() {
   }, [groups, memberships]);
 
   const addConnectionMutation = useMutation({
-    mutationFn: async (email) => {
+    mutationFn: async () => {
       const u = await base44.auth.me();
       return base44.entities.Connection.create({
         user_id: u.id,
-        connected_user_email: email,
+        connected_user_email: newConnectionEmail,
+        first_name: newConnectionFirstName,
+        last_name: newConnectionLastName,
+        mobile_phone: newConnectionPhone,
+        receives_sms_updates: receivesSms,
         status: 'accepted',
         invited: false,
       });
@@ -74,6 +79,10 @@ export default function Connections() {
       queryClient.invalidateQueries({ queryKey: ['connections'] });
       setShowAddDialog(false);
       setNewConnectionEmail('');
+      setNewConnectionFirstName('');
+      setNewConnectionLastName('');
+      setNewConnectionPhone('');
+      setReceivesSms(false);
     },
   });
 
@@ -214,17 +223,55 @@ export default function Connections() {
             <DialogTitle>Add Connection</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div>
-              <Label>Email Address</Label>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">First Name</Label>
+                <Input
+                  id="firstName"
+                  placeholder="John"
+                  value={newConnectionFirstName}
+                  onChange={(e) => setNewConnectionFirstName(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lastName">Last Name</Label>
+                <Input
+                  id="lastName"
+                  placeholder="Doe"
+                  value={newConnectionLastName}
+                  onChange={(e) => setNewConnectionLastName(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email address</Label>
               <Input
+                id="email"
                 type="email"
                 placeholder="friend@example.com"
                 value={newConnectionEmail}
                 onChange={(e) => setNewConnectionEmail(e.target.value)}
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="phone">Mobile Phone</Label>
+              <Input
+                id="phone"
+                placeholder="+1 (555) 000-0000"
+                value={newConnectionPhone}
+                onChange={(e) => setNewConnectionPhone(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="sms-updates"
+                checked={receivesSms}
+                onCheckedChange={setReceivesSms}
+              />
+              <Label htmlFor="sms-updates">Receive text message updates</Label>
+            </div>
             <Button
-              onClick={() => addConnectionMutation.mutate(newConnectionEmail)}
+              onClick={() => addConnectionMutation.mutate()}
               disabled={!newConnectionEmail || addConnectionMutation.isPending}
               className="w-full bg-[#E53935] hover:bg-[#D32F2F]"
             >

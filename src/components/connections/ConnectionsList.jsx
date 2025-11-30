@@ -40,6 +40,14 @@ export default function ConnectionsList({ connections, currentUserLocation }) {
           connection.location?.lng
         );
 
+        // Determine display name
+        let displayName = connection.connected_user_name || connection.connected_user_email;
+        if (connection.first_name && connection.last_name) {
+          displayName = `${connection.first_name} ${connection.last_name}`;
+        } else if (connection.first_name) {
+          displayName = connection.first_name;
+        }
+
         return (
           <div 
             key={connection.id}
@@ -50,8 +58,7 @@ export default function ConnectionsList({ connections, currentUserLocation }) {
                 <Avatar className="w-10 h-10">
                   <AvatarImage src={connection.connected_user_avatar} />
                   <AvatarFallback className="bg-[#E53935] text-white font-semibold">
-                    {connection.connected_user_name?.split(' ').map(n => n[0]).join('').toUpperCase() || 
-                     connection.connected_user_email?.charAt(0).toUpperCase() || '?'}
+                    {displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?'}
                   </AvatarFallback>
                 </Avatar>
                 <button className="absolute -bottom-1 -right-1 w-5 h-5 bg-gray-100 rounded-full flex items-center justify-center border border-white">
@@ -61,8 +68,13 @@ export default function ConnectionsList({ connections, currentUserLocation }) {
               
               <div>
                 <div className="font-medium text-gray-900">
-                  {connection.connected_user_name || connection.connected_user_email}
+                  {displayName}
                 </div>
+                {connection.mobile_phone && (
+                  <div className="text-xs text-gray-500 mb-0.5">
+                    {connection.mobile_phone}
+                  </div>
+                )}
                 <div className="text-sm text-gray-500">
                   {connection.current_location 
                     ? `${connection.current_location.city}, ${connection.current_location.country}`
