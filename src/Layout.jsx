@@ -123,25 +123,26 @@ export default function Layout({ children, currentPageName }) {
             {children}
           </div>
 
-          {/* Mobile Bottom Navigation */}
-          <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40 px-6 pb-safe">
-            <div className="flex justify-between items-center h-16">
-              {navItems.map((item) => (
-                <Link
-                  key={item.name}
-                  to={createPageUrl(item.page)}
-                  className="flex flex-col items-center justify-center w-12 h-full space-y-1"
-                >
-                  <item.icon className={cn(
-                    "w-6 h-6 transition-colors",
-                    isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
-                  )} />
-                </Link>
-              ))}
-            </div>
-          </nav>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 px-6 pb-safe">
+        <div className="flex justify-between items-center h-16">
+          {navItems.map((item) => (
+            <Link
+              key={item.name}
+              to={createPageUrl(item.page)}
+              className="flex flex-col items-center justify-center w-12 h-full space-y-1"
+            >
+              <item.icon className={cn(
+                "w-6 h-6 transition-colors",
+                isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
+              )} />
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }
