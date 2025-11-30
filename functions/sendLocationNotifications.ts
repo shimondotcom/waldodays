@@ -108,6 +108,15 @@ Deno.serve(async (req) => {
                 body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
                 body = body.replaceAll('{{duration}}', duration);
                 body = body.replaceAll('{{date_range}}', dateRange);
+                
+                if (event.image_url) {
+                    body = body.replaceAll('{{image_url}}', event.image_url);
+                    // Optional: Add an image tag if user hasn't manually added the variable but we want to be helpful (risky if layout breaks)
+                    // Ideally, we just provide the variable. But let's add a conditional block for email clients
+                    // if the template supports it. For now, just replacing the variable is safe.
+                } else {
+                    body = body.replaceAll('{{image_url}}', '');
+                }
 
                 let subject = emailTemplate.subject;
                 subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);

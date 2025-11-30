@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, MapPin } from "lucide-react";
+import { Calendar as CalendarIcon, MapPin, Image as ImageIcon, Loader2, X } from "lucide-react";
 import { base44 } from '@/api/base44Client';
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,9 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [imageUrl, setImageUrl] = useState(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef(null);
   const inputRef = useRef(null);
   const suggestionsRef = useRef(null);
 
@@ -54,6 +57,21 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
     const debounce = setTimeout(searchLocations, 300);
     return () => clearTimeout(debounce);
   }, [location]);
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setImageUrl(file_url);
+    } catch (error) {
+      console.error("Upload failed", error);
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const handleSelectSuggestion = (suggestion) => {
     let displayLoc = `${suggestion.city}, `;
@@ -119,9 +137,11 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       coordinates,
       start_date: format(dateRange.from, 'yyyy-MM-dd'),
       end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : format(dateRange.from, 'yyyy-MM-dd'),
+      image_url: imageUrl
     });
 
     setLocation('');
+    setImageUrl(null);
     setSelectedSuggestion(null);
     setDateRange({ from: new Date(), to: undefined });
   };
@@ -193,6 +213,42 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
           />
         </PopoverContent>
       </Popover>
+
+      <div className="relative">
+        <input
+          type="file"
+          ref={fileInputRef}
+          accept="image/*"
+          onChange={handleFileUpload}
+          className="hidden"
+        />
+        <Button
+          variant="outline"
+          disabled={isUploading}
+          onClick={() => fileInputRef.current?.click()}
+          className={cn(
+            "h-10 w-10 p-0 rounded-full border-gray-200 transition-colors",
+            imageUrl && "bg-blue-50 border-blue-200 text-blue-600"
+          )}
+        >
+          {isUploading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <ImageIcon className="h-4 w-4" />
+          )}
+        </Button>
+        {imageUrl && (
+           <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 w-32 h-24 bg-white rounded-lg shadow-lg border p-1 z-50">
+             <img src={imageUrl} alt="Preview" className="w-full h-full object-cover rounded" />
+             <button 
+               onClick={(e) => { e.stopPropagation(); setImageUrl(null); }}
+               className="absolute -top-2 -right-2 bg-white rounded-full p-0.5 border shadow-sm hover:bg-gray-100"
+             >
+               <X className="w-3 h-3 text-gray-500" />
+             </button>
+           </div>
+        )}
+      </div>
 
       <Button
         onClick={handleSubmit}

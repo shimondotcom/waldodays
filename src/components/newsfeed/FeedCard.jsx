@@ -79,6 +79,16 @@ export default function FeedCard({
         <div className="text-lg font-semibold text-gray-900 mt-1">
           {event.city}, {event.state_code ? `${event.state_code}, ` : (event.state ? `${event.state}, ` : '')}{event.country}
         </div>
+        
+        {event.image_url && (
+          <div className="mt-4 rounded-xl overflow-hidden border border-gray-100">
+            <img 
+              src={event.image_url} 
+              alt={`Photo from ${event.city}`}
+              className="w-full h-auto max-h-96 object-cover"
+            />
+          </div>
+        )}
       </div>
 
       {/* Timestamp */}
