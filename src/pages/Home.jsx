@@ -68,21 +68,21 @@ export default function Home() {
 
         {/* Feature Icons */}
         <div className="flex items-center justify-center gap-12 md:gap-16">
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
               <MapPin className="w-7 h-7 text-[#E53935]" />
             </div>
             <span className="text-sm text-gray-600">Post your location</span>
           </div>
           
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
               <Share2 className="w-7 h-7 text-[#E53935]" />
             </div>
             <span className="text-sm text-gray-600">Add your connections</span>
           </div>
           
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
               <Globe className="w-7 h-7 text-[#E53935]" />
             </div>
