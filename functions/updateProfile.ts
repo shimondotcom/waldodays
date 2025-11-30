@@ -14,7 +14,6 @@ Deno.serve(async (req) => {
         // 1. Update User Entity
         const updateData = {};
         if (data.display_name !== undefined) updateData.display_name = data.display_name;
-        if (data.home_country !== undefined) updateData.home_country = data.home_country;
         if (data.default_visibility !== undefined) updateData.default_visibility = data.default_visibility;
         if (data.avatar !== undefined) updateData.avatar = data.avatar;
 
