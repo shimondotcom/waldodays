@@ -37,32 +37,11 @@ export default function LocationSearchInput({ onSelect, placeholder = "Search a 
       
       setIsSearching(true);
       try {
-        const result = await base44.integrations.Core.InvokeLLM({
-          prompt: `Return 5 location suggestions for "${query}". Return city, state (if applicable), state_code (2 letters), country, country_code (2 letters), latitude and longitude.`,
-          response_json_schema: {
-            type: "object",
-            properties: {
-              locations: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    city: { type: "string" },
-                    state: { type: "string" },
-                    state_code: { type: "string" },
-                    country: { type: "string" },
-                    country_code: { type: "string" },
-                    lat: { type: "number" },
-                    lng: { type: "number" }
-                  }
-                }
-              }
-            }
-          }
-        });
-        setSuggestions(result.locations || []);
+        const { data } = await base44.functions.invoke('searchLocations', { query: query });
+        setSuggestions(data.locations || []);
       } catch (error) {
         console.error("Search failed", error);
+        setSuggestions([]);
       } finally {
         setIsSearching(false);
       }
