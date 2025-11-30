@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { FileSpreadsheet, Upload, Download, X } from 'lucide-react';
+import { FileSpreadsheet, Upload, Download, X, AlertTriangle, Check, Loader2, Search } from 'lucide-react';
 import { Button } from "@/components/ui/button";
+import { base44 } from '@/api/base44Client';
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,9 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
   const [showPreview, setShowPreview] = useState(false);
   const [parsedData, setParsedData] = useState([]);
   const [parseError, setParseError] = useState(null);
+  const [resolvingIndex, setResolvingIndex] = useState(null);
+  const [resolutionOptions, setResolutionOptions] = useState([]);
+  const [isResolving, setIsResolving] = useState(false);
   const fileInputRef = useRef(null);
 
   const calculateDuration = (startDate, endDate) => {
@@ -175,6 +179,44 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
     await onImport(parsedData);
     setShowPreview(false);
     setParsedData([]);
+    setResolvingIndex(null);
+    setResolutionOptions([]);
+  };
+
+  const handleResolve = async (index, loc) => {
+    if (resolvingIndex === index) {
+        setResolvingIndex(null);
+        return;
+    }
+    setResolvingIndex(index);
+    setIsResolving(true);
+    setResolutionOptions([]);
+    
+    try {
+      const query = `${loc.city}, ${loc.country}`;
+      const { data } = await base44.functions.invoke('searchLocations', { query });
+      setResolutionOptions(data.locations || []);
+    } catch (error) {
+      console.error("Failed to resolve location", error);
+    } finally {
+      setIsResolving(false);
+    }
+  };
+
+  const applyResolution = (index, suggestion) => {
+    const newData = [...parsedData];
+    newData[index] = {
+        ...newData[index],
+        city: suggestion.city,
+        state: suggestion.state,
+        state_code: suggestion.state_code,
+        country: suggestion.country,
+        country_code: suggestion.country_code,
+        coordinates: { lat: suggestion.lat, lng: suggestion.lng }
+    };
+    setParsedData(newData);
+    setResolvingIndex(null);
+    setResolutionOptions([]);
   };
 
   return (
@@ -228,18 +270,80 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                       <th className="px-3 py-2 text-left font-medium text-gray-600">City</th>
                       <th className="px-3 py-2 text-left font-medium text-gray-600">State</th>
                       <th className="px-3 py-2 text-left font-medium text-gray-600">Country</th>
+                      <th className="px-3 py-2 text-right font-medium text-gray-600">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {parsedData.map((loc, idx) => (
-                      <tr key={idx}>
-                        <td className="px-3 py-2">{loc.start_date}</td>
-                        <td className="px-3 py-2">{loc.end_date || '-'}</td>
-                        <td className="px-3 py-2">{loc.city}</td>
-                        <td className="px-3 py-2">{loc.state || '-'}</td>
-                        <td className="px-3 py-2">{loc.country}</td>
-                      </tr>
-                    ))}
+                    {parsedData.map((loc, idx) => {
+                      const isMissingState = !loc.state && (loc.country === 'United States' || loc.country === 'US' || loc.country_code === 'US');
+                      const isResolvingThis = resolvingIndex === idx;
+
+                      return (
+                        <React.Fragment key={idx}>
+                          <tr className={isMissingState ? "bg-yellow-50/50" : ""}>
+                            <td className="px-3 py-2">{loc.start_date}</td>
+                            <td className="px-3 py-2">{loc.end_date || '-'}</td>
+                            <td className="px-3 py-2 font-medium">{loc.city}</td>
+                            <td className="px-3 py-2">
+                                {loc.state ? (
+                                    <span className="text-gray-900">{loc.state}</span>
+                                ) : (
+                                    isMissingState && (
+                                        <span className="flex items-center text-yellow-600 text-xs">
+                                            <AlertTriangle className="w-3 h-3 mr-1" />
+                                            Missing
+                                        </span>
+                                    )
+                                )}
+                            </td>
+                            <td className="px-3 py-2">{loc.country}</td>
+                            <td className="px-3 py-2 text-right">
+                                <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    className="h-7 px-2"
+                                    onClick={() => handleResolve(idx, loc)}
+                                >
+                                    {isResolvingThis ? <X className="w-4 h-4" /> : <Search className="w-4 h-4 text-gray-400" />}
+                                </Button>
+                            </td>
+                          </tr>
+                          {isResolvingThis && (
+                            <tr>
+                                <td colSpan={6} className="px-3 py-2 bg-gray-50 border-b">
+                                    <div className="space-y-2">
+                                        <div className="text-xs font-medium text-gray-500">Select the correct location:</div>
+                                        {isResolving ? (
+                                            <div className="flex items-center gap-2 text-sm text-gray-500 py-2">
+                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                Searching...
+                                            </div>
+                                        ) : resolutionOptions.length > 0 ? (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                {resolutionOptions.map((opt, i) => (
+                                                    <button
+                                                        key={i}
+                                                        onClick={() => applyResolution(idx, opt)}
+                                                        className="flex flex-col items-start p-2 text-left bg-white border rounded hover:bg-blue-50 hover:border-blue-200 transition-colors"
+                                                    >
+                                                        <div className="font-medium text-sm">
+                                                            {opt.city}
+                                                            {opt.state_code ? `, ${opt.state_code}` : (opt.state ? `, ${opt.state}` : '')}
+                                                        </div>
+                                                        <div className="text-xs text-gray-500">{opt.country}</div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="text-sm text-gray-500 py-2">No suggestions found.</div>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
