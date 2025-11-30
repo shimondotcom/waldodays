@@ -84,30 +84,12 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
             className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors"
           >
             <div className="flex items-center gap-4">
-              <div className="relative">
-                <Avatar className="w-10 h-10">
-                  <AvatarImage src={connection.connected_user_avatar} />
-                  <AvatarFallback className="bg-[#E53935] text-white font-semibold">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="absolute -bottom-1 -right-1 w-5 h-5 bg-gray-100 rounded-full flex items-center justify-center border border-white hover:bg-gray-200 transition-colors">
-                      <Settings className="w-3 h-3 text-gray-500" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    <DropdownMenuItem 
-                      className="text-red-600 focus:text-red-600 focus:bg-red-50"
-                      onClick={() => onDelete && onDelete(connection.id)}
-                    >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Delete Connection
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              <Avatar className="w-10 h-10">
+                <AvatarImage src={connection.connected_user_avatar} />
+                <AvatarFallback className="bg-[#E53935] text-white font-semibold">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
               
               <div>
                 <div className="font-medium text-gray-900">
@@ -127,12 +109,30 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
               </div>
             </div>
 
-            {distance && (
-              <div className="text-sm text-gray-500">
-                {formatDistance(distance)}
-              </div>
-            )}
-          </div>
+            <div className="flex items-center gap-3">
+              {distance && (
+                <div className="text-sm text-gray-500">
+                  {formatDistance(distance)}
+                </div>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-600">
+                    <Settings className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem 
+                    className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                    onClick={() => onDelete && onDelete(connection.id)}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete Connection
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            </div>
         );
       })}
     </div>
