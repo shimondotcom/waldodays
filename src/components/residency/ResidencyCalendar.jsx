@@ -111,6 +111,39 @@ const COUNTRY_TO_CODE = {
   'belize': 'BZ',
 };
 
+// US City/State to State Code fallback for legacy data
+const CITY_TO_STATE = {
+  'new york': 'NY', 'nyc': 'NY', 'new york city': 'NY', 'brooklyn': 'NY', 'manhattan': 'NY',
+  'los angeles': 'CA', 'la': 'CA', 'san francisco': 'CA', 'sf': 'CA', 'san diego': 'CA', 'san jose': 'CA', 'sacramento': 'CA', 'oakland': 'CA', 'palo alto': 'CA', 'mountain view': 'CA', 'santa monica': 'CA', 'venice': 'CA',
+  'austin': 'TX', 'houston': 'TX', 'dallas': 'TX', 'san antonio': 'TX', 'el paso': 'TX',
+  'chicago': 'IL',
+  'miami': 'FL', 'orlando': 'FL', 'tampa': 'FL', 'jacksonville': 'FL', 'fort lauderdale': 'FL',
+  'las vegas': 'NV', 'reno': 'NV',
+  'seattle': 'WA', 'redmond': 'WA',
+  'boston': 'MA', 'cambridge': 'MA',
+  'denver': 'CO', 'boulder': 'CO', 'aspen': 'CO',
+  'atlanta': 'GA',
+  'vermont': 'VT', 'burlington': 'VT', 'stowe': 'VT',
+  'south dakota': 'SD', 'sioux falls': 'SD', 'rapid city': 'SD',
+  'north dakota': 'ND',
+  'washington dc': 'DC', 'dc': 'DC', 'washington': 'DC',
+  'philadelphia': 'PA', 'pittsburgh': 'PA',
+  'phoenix': 'AZ', 'scottsdale': 'AZ', 'tucson': 'AZ',
+  'portland': 'OR',
+  'nashville': 'TN', 'memphis': 'TN',
+  'new orleans': 'LA',
+  'hawaii': 'HI', 'honolulu': 'HI', 'maui': 'HI',
+  'alaska': 'AK', 'anchorage': 'AK',
+  'utah': 'UT', 'salt lake city': 'UT', 'park city': 'UT',
+  'minnesota': 'MN', 'minneapolis': 'MN',
+  'michigan': 'MI', 'detroit': 'MI',
+  'wisconsin': 'WI', 'milwaukee': 'WI',
+  'ohio': 'OH', 'columbus': 'OH', 'cleveland': 'OH', 'cincinnati': 'OH',
+  'north carolina': 'NC', 'charlotte': 'NC', 'raleigh': 'NC',
+  'south carolina': 'SC', 'charleston': 'SC',
+  'virginia': 'VA', 'richmond': 'VA',
+};
+
 // Country code to flag emoji
 const getFlagEmoji = (countryCode) => {
   if (!countryCode || countryCode.length !== 2) return '🏳️';
@@ -178,10 +211,17 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
                 if (loc.state_code) {
                   region = `US-${loc.state_code}`;
                 } else if (loc.state) {
-                   region = `US-${loc.state}`;
+                   // Try to map full state name to code if possible, or just use name
+                   // Simple heuristic: if length is 2, assume code.
+                   region = `US-${loc.state.length === 2 ? loc.state : loc.state}`; 
                 } else {
-                   // If no state info is available but we are in US view, mark it so it shows up
-                   region = `US-Unknown`;
+                   // Try to infer from city
+                   const normalizedCity = loc.city?.toLowerCase()?.trim();
+                   if (normalizedCity && CITY_TO_STATE[normalizedCity]) {
+                       region = `US-${CITY_TO_STATE[normalizedCity]}`;
+                   } else {
+                       region = `US-Unknown`;
+                   }
                 }
               }
               
