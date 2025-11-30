@@ -38,8 +38,21 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
     // Try to detect CSV format
     if (filename.endsWith('.csv')) {
       const headers = lines[0]?.toLowerCase().split(',').map(h => h.trim().replace(/"/g, ''));
-      const emailIdx = headers.findIndex(h => h.includes('email') || h.includes('e-mail'));
-      const nameIdx = headers.findIndex(h => h.includes('name') || h.includes('first'));
+      // More robust header detection
+      const emailIdx = headers.findIndex(h => 
+        h.includes('email') || 
+        h.includes('e-mail') || 
+        h === 'mail' ||
+        h.includes('address')
+      );
+      
+      const nameIdx = headers.findIndex(h => 
+        h.includes('name') || 
+        h.includes('first') || 
+        h.includes('last') || 
+        h.includes('full') ||
+        h.includes('contact')
+      );
       
       for (let i = 1; i < lines.length; i++) {
         const values = parseCSVLine(lines[i]);
