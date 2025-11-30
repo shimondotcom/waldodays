@@ -34,6 +34,19 @@ export default function Journal() {
     },
   });
 
+  const handleLocationPhotosUpdate = (id, data) => {
+    // Optimistically update the current location in the dialog
+    setPhotoDialogLocation(prevLocation => {
+      if (!prevLocation || prevLocation.id !== id) return prevLocation;
+      return {
+        ...prevLocation,
+        ...data,
+      };
+    });
+    // Trigger the actual backend update
+    updateMutation.mutate({ id, data });
+  };
+
   const handleShare = (loc) => {
     if (confirm('Share this entry with your connections? This will send a notification email.')) {
       updateMutation.mutate({ 
@@ -81,7 +94,7 @@ export default function Journal() {
         location={photoDialogLocation}
         open={!!photoDialogLocation}
         onOpenChange={(open) => !open && setPhotoDialogLocation(null)}
-        onUpdate={(id, data) => updateMutation.mutate({ id, data })}
+        onUpdate={handleLocationPhotosUpdate}
       />
 
       {locations.length === 0 && (
