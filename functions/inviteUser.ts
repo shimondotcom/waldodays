@@ -90,6 +90,7 @@ Deno.serve(async (req) => {
             if (template) {
                 body = template.body;
                 body = body.replaceAll('{{inviter_name}}', inviterName);
+                body = body.replaceAll('{{recipient_name}}', firstName || 'there');
                 body = body.replaceAll('{{invite_code}}', inviteCode);
                 body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
                 body = body.replaceAll('{{email}}', email);
