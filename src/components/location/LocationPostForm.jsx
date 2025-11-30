@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
@@ -11,6 +13,7 @@ import { cn } from "@/lib/utils";
 export default function LocationPostForm({ onSubmit, isLoading }) {
   const [location, setLocation] = useState('');
   const [selectedSuggestion, setSelectedSuggestion] = useState(null);
+  const [isPrecise, setIsPrecise] = useState(false);
   const [dateRange, setDateRange] = useState({ from: new Date(), to: undefined });
   const [showCalendar, setShowCalendar] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
@@ -94,12 +97,14 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       city,
       country,
       coordinates,
+      is_precise: isPrecise,
       start_date: format(dateRange.from, 'yyyy-MM-dd'),
       end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : null,
     });
     
     setLocation('');
     setSelectedSuggestion(null);
+    setIsPrecise(false);
     setDateRange({ from: new Date(), to: undefined });
   };
 
@@ -167,6 +172,15 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
           />
         </PopoverContent>
       </Popover>
+
+      <div className="flex items-center gap-2 px-2">
+        <Switch 
+          id="precise-mode"
+          checked={isPrecise}
+          onCheckedChange={setIsPrecise}
+        />
+        <Label htmlFor="precise-mode" className="text-xs text-gray-500 cursor-pointer">Precise</Label>
+      </div>
       
       <Button
         onClick={handleSubmit}

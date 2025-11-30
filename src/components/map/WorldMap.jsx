@@ -124,8 +124,10 @@ export default function WorldMap({ locations, users, connections, currentUser, m
   const groupedLocations = React.useMemo(() => {
     const groups = {};
     locations.forEach(loc => {
-      const key = preciseMode 
-        ? `${loc.coordinates?.lat},${loc.coordinates?.lng}` 
+      // Only use precise coordinates if the location is marked as precise AND the map is in precise mode
+      const usePrecise = preciseMode && loc.is_precise && loc.coordinates?.lat;
+      const key = usePrecise
+        ? `${loc.coordinates.lat},${loc.coordinates.lng}` 
         : `${loc.city},${loc.country}`;
       if (!groups[key]) {
         groups[key] = {
