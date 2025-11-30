@@ -1,6 +1,6 @@
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Settings, Trash2, Pencil, Mail } from "lucide-react";
+import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeft, ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,7 +11,7 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite }) {
+export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, showStatus = true }) {
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
     if (!lat1 || !lng1 || !lat2 || !lng2) return null;

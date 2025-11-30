@@ -8,6 +8,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Unsubscribe from './pages/Unsubscribe';
 import NotFound from './pages/NotFound';
 import _404 from './pages/404';
+import PendingInvites from './pages/PendingInvites';
 import __Layout from './Layout.jsx';
 
 
@@ -22,6 +23,7 @@ export const PAGES = {
     "Unsubscribe": Unsubscribe,
     "NotFound": NotFound,
     "404": _404,
+    "PendingInvites": PendingInvites,
 }
 
 export const pagesConfig = {

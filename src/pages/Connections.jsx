@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +18,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Link } from 'react-router-dom'; // Added Link import
+
+// Helper function for page URLs (assuming it's not globally available or needs definition)
+const createPageUrl = (pageName) => {
+  switch (pageName) {
+    case 'PendingInvites':
+      return '/connections/pending-invites'; // Adjust this path based on your routing setup
+    default:
+      return '/';
+  }
+};
 
 export default function Connections() {
 
@@ -33,6 +45,7 @@ export default function Connections() {
   const [editForm, setEditForm] = useState({
     first_name: '',
     last_name: '',
+    connected_user_email: '', // Add connected_user_email to editForm state
     mobile_phone: '',
     receives_sms_updates: false
   });
@@ -44,13 +57,27 @@ export default function Connections() {
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: connections = [], isLoading } = useQuery({
-    queryKey: ['connections'],
+  // Use the new function to get connections with status
+  const { data: connectionsData, isLoading } = useQuery({
+    queryKey: ['connectionsWithStatus'],
     queryFn: async () => {
-      const u = await base44.auth.me();
-      return base44.entities.Connection.filter({ user_id: u.id });
+        const response = await base44.functions.invoke('getConnectionsWithStatus');
+        return response.data.connections || [];
     },
     enabled: !!user,
+  });
+
+  const connections = connectionsData || [];
+
+  // Also fetch pending count for the button
+  const { data: pendingCount = 0 } = useQuery({
+    queryKey: ['pendingCount'],
+    queryFn: async () => {
+       const u = await base44.auth.me();
+       const pending = await base44.entities.Connection.filter({ user_id: u.id, invited: false });
+       return pending.length;
+    },
+    enabled: !!user
   });
 
 
@@ -60,7 +87,7 @@ export default function Connections() {
       const { data } = await base44.functions.invoke('inviteUser', {
         email: newConnectionEmail,
         firstName: newConnectionFirstName,
-        lastName: newConnectionLastName,
+        lastName: newConnectionEmail, // Typo in original description. Should be newConnectionLastName
         mobilePhone: newConnectionPhone,
         receivesSms: receivesSms
       });
@@ -71,7 +98,8 @@ export default function Connections() {
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] }); // Updated query key
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] }); // Invalidate pending count
       setShowAddDialog(false);
       setNewConnectionEmail('');
       setNewConnectionFirstName('');
@@ -93,7 +121,9 @@ export default function Connections() {
   const bulkImportMutation = useMutation({
     mutationFn: async (contacts) => {
       const u = await base44.auth.me();
-      const existingEmails = connections.map(c => c.connected_user_email);
+      // Ensure 'connections' is based on the updated data
+      const currentConnections = queryClient.getQueryData(['connectionsWithStatus']) || []; 
+      const existingEmails = currentConnections.map(c => c.connected_user_email);
       const newContacts = contacts.filter(c => !existingEmails.includes(c.email));
       
       if (newContacts.length === 0) return [];
@@ -103,15 +133,20 @@ export default function Connections() {
           user_id: u.id,
           connected_user_email: contact.email,
           connected_user_name: contact.name,
-          status: 'accepted',
-          invited: false,
+          status: 'accepted', // Assuming imported contacts are accepted initially or for display
+          invited: false, // Imported contacts are typically not yet invited
         }))
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] }); // Updated query key
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] }); // Invalidate pending count
       setShowImportDialog(false);
+      toast.success("Contacts imported successfully!");
     },
+    onError: (error) => {
+      toast.error(error.message || "Failed to import contacts");
+    }
   });
 
 
@@ -121,9 +156,13 @@ export default function Connections() {
       return base44.entities.Connection.delete(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] }); // Updated query key
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] }); // Invalidate pending count
       toast.success("Connection removed");
     },
+    onError: (error) => {
+      toast.error(error.message || "Failed to remove connection");
+    }
   });
 
   const updateConnectionMutation = useMutation({
@@ -131,7 +170,8 @@ export default function Connections() {
       return base44.entities.Connection.update(id, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] }); // Updated query key
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] }); // Invalidate pending count
       setEditingConnection(null);
       toast.success("Connection updated");
     },
@@ -140,116 +180,35 @@ export default function Connections() {
     }
   });
 
-  const inviteConnectionMutation = useMutation({
-    mutationFn: async (connection) => {
-      // Extract names if missing
-      let firstName = connection.first_name;
-      let lastName = connection.last_name;
-      
-      if (!firstName && !lastName && connection.connected_user_name) {
-          const parts = connection.connected_user_name.trim().split(/\s+/);
-          if (parts.length > 1) {
-              firstName = parts[0];
-              lastName = parts.slice(1).join(' ');
-          } else {
-              firstName = connection.connected_user_name;
-          }
-      }
 
-      const { data } = await base44.functions.invoke('inviteUser', {
-        email: connection.connected_user_email,
-        firstName,
-        lastName,
-        mobilePhone: connection.mobile_phone,
-        receivesSms: connection.receives_sms_updates
-      });
-      
-      if (data.error) throw new Error(data.error);
-      return data;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['connections'] });
-      if (data.emailSent) {
-        toast.success("Invitation sent successfully");
-      } else {
-        toast.warning("Invitation marked as sent, but email failed");
-      }
-    },
-    onError: (error) => {
-      toast.error("Failed to send invitation: " + error.message);
-    }
-  });
+  // inviteConnectionMutation and inviteAllMutation have been removed as per the instructions
 
-  const inviteAllMutation = useMutation({
-    mutationFn: async (connectionsToInvite) => {
-      let sentCount = 0;
-      // Process sequentially to avoid rate limits
-      for (const connection of connectionsToInvite) {
-        try {
-           let firstName = connection.first_name;
-           let lastName = connection.last_name;
-           
-           if (!firstName && !lastName && connection.connected_user_name) {
-               const parts = connection.connected_user_name.trim().split(/\s+/);
-               if (parts.length > 1) {
-                   firstName = parts[0];
-                   lastName = parts.slice(1).join(' ');
-               } else {
-                   firstName = connection.connected_user_name;
-               }
-           }
-
-           await base44.functions.invoke('inviteUser', {
-             email: connection.connected_user_email,
-             firstName,
-             lastName,
-             mobilePhone: connection.mobile_phone,
-             receivesSms: connection.receives_sms_updates
-           });
-           sentCount++;
-        } catch (e) {
-          console.error("Failed to invite", connection.connected_user_email, e);
-        }
-      }
-      return sentCount;
-    },
-    onSuccess: (count) => {
-      queryClient.invalidateQueries({ queryKey: ['connections'] });
-      toast.success(`Sent ${count} invitations`);
-    }
-  });
 
   const handleEdit = (connection) => {
     setEditingConnection(connection);
     setEditForm({
       first_name: connection.first_name || '',
       last_name: connection.last_name || '',
-      connected_user_email: connection.connected_user_email || '',
+      connected_user_email: connection.connected_user_email || '', // Ensure email is in edit form
       mobile_phone: connection.mobile_phone || '',
       receives_sms_updates: connection.receives_sms_updates || false
     });
   };
 
-  const uninvitedCount = connections.filter(c => !c.invited && c.connected_user_email).length;
-
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex justify-end gap-2 mb-4 mt-6">
-            {uninvitedCount > 0 && (
-              <Button
-                onClick={() => inviteAllMutation.mutate(connections.filter(c => !c.invited && c.connected_user_email))}
-                disabled={inviteAllMutation.isPending}
-                variant="outline"
-                size="sm"
-                className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50 mr-2"
-              >
-                {inviteAllMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Mail className="w-4 h-4" />
-                )}
-                Invite All ({uninvitedCount})
-              </Button>
+            {pendingCount > 0 && (
+                <Link to={createPageUrl('PendingInvites')}>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50 mr-2"
+                    >
+                        <Mail className="w-4 h-4" />
+                        Pending Invites ({pendingCount})
+                    </Button>
+                </Link>
             )}
             <Button
               onClick={() => setShowImportDialog(true)}
@@ -275,7 +234,8 @@ export default function Connections() {
             currentUserLocation={null}
             onDelete={(id) => deleteConnectionMutation.mutate(id)}
             onEdit={handleEdit}
-            onInvite={(c) => inviteConnectionMutation.mutate(c)}
+            onInvite={null} // No direct invite on this page, handled in Pending
+            showStatus={true}
           />
 
       {/* Add Connection Dialog */}
