@@ -115,7 +115,7 @@ export default function Journal() {
 
                 <div className="flex items-center gap-2">
                   {isPrivate ? (
-                    (loc.description && loc.description.trim().length > 0) ? (
+                    ((loc.description && loc.description.trim().length > 0) || (loc.images && loc.images.length > 0) || loc.image_url) ? (
                       <Button 
                         variant="outline" 
                         size="sm" 
@@ -127,7 +127,7 @@ export default function Journal() {
                         <span className="ml-2 text-xs opacity-50 px-1 border-l border-gray-300">Share</span>
                       </Button>
                     ) : (
-                      <div className="text-gray-400 text-sm flex items-center gap-1 px-3 py-2 cursor-default select-none" title="Add a note to share">
+                      <div className="text-gray-400 text-sm flex items-center gap-1 px-3 py-2 cursor-default select-none" title="Add a note or photo to share">
                         <Lock className="w-3 h-3" /> Private
                       </div>
                     )
