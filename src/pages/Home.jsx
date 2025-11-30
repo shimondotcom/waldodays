@@ -21,30 +21,10 @@ export default function Home() {
   const [isSubmittingWaitlist, setIsSubmittingWaitlist] = useState(false);
   const [showWaitlistDialog, setShowWaitlistDialog] = useState(false);
 
-  const handleJoinWaitlist = async (e) => {
-    e.preventDefault();
-    if (!waitlistEmail) return;
-
-    setIsSubmittingWaitlist(true);
-    try {
-      // Check if already exists
-      const existing = await base44.entities.Waitlist.filter({ email: waitlistEmail });
-      if (existing.length > 0) {
-        toast.info("You are already on the waitlist!");
-        setShowWaitlistDialog(false);
-        return;
-      }
-
-      await base44.entities.Waitlist.create({ email: waitlistEmail });
-      toast.success("You've been added to the waitlist!");
-      setShowWaitlistDialog(false);
-      setWaitlistEmail("");
-    } catch (error) {
-      toast.error("Failed to join waitlist. Please try again.");
-      console.error(error);
-    } finally {
-      setIsSubmittingWaitlist(false);
-    }
+  // Waitlist functionality removed
+  const handleJoinWaitlist = (e) => {
+      e.preventDefault();
+      handleLogin();
   };
 
   useEffect(() => {
@@ -104,40 +84,8 @@ export default function Home() {
           onClick={handleLogin}
           className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-8 h-12 text-lg font-medium min-w-[200px]"
         >
-          Sign Up
+          Get Started
         </Button>
-
-        <Dialog open={showWaitlistDialog} onOpenChange={setShowWaitlistDialog}>
-          <DialogTrigger asChild>
-            <Button variant="ghost" className="text-gray-600 hover:text-gray-900">
-              Don't have an invite code? Join Waitlist
-            </Button>
-          </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Join the Waitlist</DialogTitle>
-                <DialogDescription>
-                  Waldo is currently invite-only. Enter your email to be notified when we open up spots!
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleJoinWaitlist} className="space-y-4 mt-4">
-                <Input
-                  type="email"
-                  placeholder="your@email.com"
-                  value={waitlistEmail}
-                  onChange={(e) => setWaitlistEmail(e.target.value)}
-                  required
-                />
-                <Button 
-                  type="submit" 
-                  className="w-full bg-[#E53935] hover:bg-[#D32F2F]"
-                  disabled={isSubmittingWaitlist}
-                >
-                  {isSubmittingWaitlist ? <Loader2 className="w-4 h-4 animate-spin" /> : "Join Waitlist"}
-                </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
         </div>
 
         {/* Feature Icons */}

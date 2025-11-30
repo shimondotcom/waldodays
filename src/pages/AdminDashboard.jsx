@@ -34,12 +34,7 @@ export default function AdminDashboard() {
     enabled: currentUser?.role === 'admin',
   });
 
-  // 2.5 Fetch Waitlist
-  const { data: waitlist = [], isLoading: isWaitlistLoading } = useQuery({
-    queryKey: ['waitlist'],
-    queryFn: () => base44.entities.Waitlist.filter({ status: 'pending' }, '-created_date', 100),
-    enabled: currentUser?.role === 'admin',
-  });
+  // 2.5 Waitlist fetching removed
 
   // 3. Update Mutation
   const updateTemplateMutation = useMutation({
@@ -53,27 +48,7 @@ export default function AdminDashboard() {
     }
     });
 
-    // 4. Invite from Waitlist Mutation
-    const inviteWaitlistMutation = useMutation({
-    mutationFn: async (waitlistEntry) => {
-      // 1. Call inviteUser
-      const { data } = await base44.functions.invoke('inviteUser', {
-        email: waitlistEntry.email
-      });
-      if (data.error) throw new Error(data.error);
-
-      // 2. Update waitlist status
-      await base44.entities.Waitlist.update(waitlistEntry.id, { status: 'invited' });
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['waitlist'] });
-      toast.success("Invitation sent successfully");
-    },
-    onError: (error) => {
-      toast.error(`Failed to invite: ${error.message}`);
-    }
-    });
+    // 4. Invite mutation removed
 
     if (isUserLoading || !currentUser || currentUser.role !== 'admin') {
     return <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -105,18 +80,7 @@ export default function AdminDashboard() {
                 >
                   <Mail className="w-4 h-4" /> Templates
                 </Button>
-                <Button
-                  variant={activeTab === 'waitlist' ? 'default' : 'outline'}
-                  onClick={() => setActiveTab('waitlist')}
-                  className="gap-2"
-                >
-                  <Users className="w-4 h-4" /> Waitlist
-                  {waitlist.length > 0 && (
-                    <span className="ml-1 bg-red-100 text-red-600 text-xs px-2 py-0.5 rounded-full">
-                      {waitlist.length}
-                    </span>
-                  )}
-                </Button>
+{/* Waitlist tab button removed */}
                 <div className="ml-auto">
                    <Button
                     variant="outline"
@@ -173,45 +137,7 @@ export default function AdminDashboard() {
                 </div>
               )}
 
-              {activeTab === 'waitlist' && (
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                  <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-lg font-semibold text-gray-900">Waitlist Requests</h2>
-                    <p className="text-sm text-gray-500">Manage and invite users from the waitlist</p>
-                  </div>
-                  <div className="divide-y divide-gray-50">
-                    {isWaitlistLoading ? (
-                      <div className="p-8 text-center text-gray-500">Loading waitlist...</div>
-                    ) : waitlist.length === 0 ? (
-                      <div className="p-8 text-center text-gray-500">No pending waitlist requests.</div>
-                    ) : (
-                      waitlist.map((entry) => (
-                        <div key={entry.id} className="p-4 flex items-center justify-between hover:bg-gray-50">
-                          <div>
-                            <div className="font-medium text-gray-900">{entry.email}</div>
-                            <div className="text-xs text-gray-500">
-                              Joined: {new Date(entry.created_date).toLocaleDateString()}
-                            </div>
-                          </div>
-                          <Button 
-                            onClick={() => inviteWaitlistMutation.mutate(entry)}
-                            disabled={inviteWaitlistMutation.isPending}
-                            size="sm"
-                            className="bg-[#E53935] hover:bg-[#D32F2F]"
-                          >
-                            {inviteWaitlistMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (
-                              <>
-                                <UserPlus className="w-4 h-4 mr-2" />
-                                Invite
-                              </>
-                            )}
-                          </Button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
+{/* Waitlist content removed */}
       </div>
     </div>
   );
