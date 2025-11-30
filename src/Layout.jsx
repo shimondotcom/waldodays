@@ -127,7 +127,7 @@ export default function Layout({ children, currentPageName }) {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 px-6 pb-safe">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[9999] px-6 pb-safe w-full shadow-[0_-1px_2px_rgba(0,0,0,0.05)]">
         <div className="flex justify-between items-center h-16">
           {navItems.map((item) => (
             <Link
