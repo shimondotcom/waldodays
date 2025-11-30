@@ -148,13 +148,11 @@ export default function WorldMap({ locations, users, connections, currentUser, m
     <div className="flex flex-col gap-4">
       {/* Search & Controls - Above Map */}
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 bg-white rounded-full border border-gray-200 px-4 py-2">
+        <div className="flex items-center gap-2 bg-white rounded-full border border-gray-200 px-4 py-2 z-[500]">
           <Search className="w-4 h-4 text-gray-400" />
-          <Input
-            placeholder="Search a location"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="border-0 shadow-none focus-visible:ring-0 w-48"
+          <LocationSearchInput 
+            onSelect={(loc) => setMapCenter({ lat: loc.lat, lng: loc.lng })}
+            className="border-0 shadow-none focus-visible:ring-0 w-48 h-auto p-0 bg-transparent placeholder:text-gray-400"
           />
         </div>
         
