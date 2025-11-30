@@ -78,13 +78,20 @@ export default function Newsfeed() {
     <div className="max-w-2xl mx-auto mt-6">
 
       {/* Notification Settings */}
-      <div className="flex justify-center mb-6">
+      <div className="flex justify-center mb-6 gap-4">
         <Button 
           variant="link" 
           className="text-[#E53935] hover:text-[#D32F2F] flex items-center gap-2"
         >
           <Settings className="w-4 h-4" />
           Notification Settings
+        </Button>
+        <Button 
+          variant="outline" 
+          onClick={() => window.location.href = '/NotFound'}
+          className="text-gray-500 flex items-center gap-2"
+        >
+          Test 404 Page
         </Button>
       </div>
 
