@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
@@ -13,7 +12,6 @@ import { cn } from "@/lib/utils";
 
 export default function LocationPostForm({ onSubmit, isLoading }) {
   const [location, setLocation] = useState('');
-  const [description, setDescription] = useState('');
   const [selectedSuggestion, setSelectedSuggestion] = useState(null);
   const [dateRange, setDateRange] = useState({ from: new Date(), to: undefined });
   const [showCalendar, setShowCalendar] = useState(false);
@@ -121,20 +119,16 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       coordinates,
       start_date: format(dateRange.from, 'yyyy-MM-dd'),
       end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : format(dateRange.from, 'yyyy-MM-dd'),
-      description: description,
-      visibility: 'private', // Default to private as requested
     });
 
     setLocation('');
-    setDescription('');
     setSelectedSuggestion(null);
     setDateRange({ from: new Date(), to: undefined });
   };
 
   return (
-    <div className="flex flex-col items-center gap-3 justify-center w-full">
-      <div className="flex items-center gap-2 w-full justify-center">
-        <div className="relative">
+    <div className="flex items-center gap-2 justify-center">
+      <div className="relative">
         <Input
           ref={inputRef}
           placeholder="Where are you?"
@@ -171,15 +165,6 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
           </div>
         )}
       </div>
-
-      <div className="w-full max-w-md">
-        <Textarea
-          placeholder="Add a journal note..."
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="min-h-[80px] bg-white resize-none rounded-xl"
-        />
-      </div>
       
       <Popover open={showCalendar} onOpenChange={setShowCalendar}>
         <PopoverTrigger asChild>
@@ -209,14 +194,13 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
         </PopoverContent>
       </Popover>
 
-        <Button
-          onClick={handleSubmit}
-          disabled={isLoading || !location.trim() || !dateRange.from || !dateRange.to}
-          className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-6 h-10"
-        >
-          Post
-        </Button>
-      </div>
+      <Button
+        onClick={handleSubmit}
+        disabled={isLoading || !location.trim() || !dateRange.from || !dateRange.to}
+        className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-6 h-10"
+      >
+        Post
+      </Button>
     </div>
   );
 }
