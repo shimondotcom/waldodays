@@ -133,7 +133,10 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
                 className="w-full flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 text-left text-sm transition-colors"
               >
                 <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                <span className="text-gray-900">{suggestion.city}</span>
+                <span className="text-gray-900">
+                  {suggestion.city}
+                  {suggestion.state_code ? `, ${suggestion.state_code}` : (suggestion.state ? `, ${suggestion.state}` : '')}
+                </span>
                 <span className="text-gray-500">{suggestion.country}</span>
               </button>
             ))}

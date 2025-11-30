@@ -102,7 +102,10 @@ export default function LocationSearchInput({ onSelect, placeholder = "Search a 
             >
               <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
               <div>
-                <div className="text-gray-900 font-medium">{suggestion.city}</div>
+                <div className="text-gray-900 font-medium">
+                  {suggestion.city}
+                  {suggestion.state_code ? `, ${suggestion.state_code}` : (suggestion.state ? `, ${suggestion.state}` : '')}
+                </div>
                 <div className="text-gray-500 text-xs">{suggestion.country}</div>
               </div>
             </button>
