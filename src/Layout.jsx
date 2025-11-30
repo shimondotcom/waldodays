@@ -30,13 +30,8 @@ export default function Layout({ children, currentPageName }) {
 
           // Invite verification check removed for less friction
           // Users can now join freely without a code
-          /* 
-          if (currentPageName !== 'Home' && currentPageName !== 'EnterInviteCode') {
-              ...
-          }
-          */
         } else if (currentPageName !== 'Home') {
-          // Redirect to home if not authenticated (EnterInviteCode also requires auth)
+          // Redirect to home if not authenticated
           window.location.replace(createPageUrl('Home'));
           return;
         }

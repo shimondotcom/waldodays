@@ -1,9 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 
-export function generateInviteCode() {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-}
-
 Deno.serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
