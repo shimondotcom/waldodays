@@ -191,7 +191,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
                 )}
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
+            <PopoverContent className="w-auto p-0 z-[9999]" align="end">
               <Calendar
                 mode="single"
                 selected={selectedDate}
