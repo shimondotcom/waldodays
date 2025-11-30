@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Search, Clock, Filter } from 'lucide-react';
+import LocationSearchInput from "@/components/location/LocationSearchInput";
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -85,8 +86,8 @@ const createAvatarIcon = (user, count) => {
 };
 
 export default function WorldMap({ locations, users, connections, currentUser, myCurrentLocation }) {
-  const [searchQuery, setSearchQuery] = useState('');
   const [preciseMode, setPreciseMode] = useState(false);
+  const [mapCenter, setMapCenter] = useState(null);
 
   // Group locations by city for clustering
   const groupedLocations = React.useMemo(() => {
