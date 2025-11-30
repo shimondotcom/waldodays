@@ -176,12 +176,15 @@ export default function Connections() {
 
   const handleEdit = (connection) => {
     setEditingConnection(connection);
+    // Handle both processed connections (with connection_obj) and raw entities
+    const sourceData = connection.connection_obj || connection;
+    
     setEditForm({
-      first_name: connection.first_name || '',
-      last_name: connection.last_name || '',
-      connected_user_email: connection.connected_user_email || '', // Ensure email is in edit form
-      mobile_phone: connection.mobile_phone || '',
-      receives_sms_updates: connection.receives_sms_updates || false
+      first_name: sourceData.first_name || '',
+      last_name: sourceData.last_name || '',
+      connected_user_email: sourceData.connected_user_email || connection.email || '',
+      mobile_phone: sourceData.mobile_phone || connection.phone || '',
+      receives_sms_updates: sourceData.receives_sms_updates || false
     });
   };
 
