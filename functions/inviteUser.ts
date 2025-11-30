@@ -34,71 +34,71 @@ Deno.serve(async (req) => {
         }
 
         // 2. Create Connection
-        const inviteCode = generateInviteCode();
-        const unsubscribeToken = crypto.randomUUID();
+            const unsubscribeToken = crypto.randomUUID();
 
-        const connectionData = {
-            user_id: user.id,
-            connected_user_email: email,
-            connected_user_id: existingUser ? existingUser.id : null, 
-            connected_user_name: (firstName && lastName) ? `${firstName} ${lastName}` : (firstName || email || mobilePhone || "Unknown"),
-            first_name: firstName,
-            last_name: lastName,
-            mobile_phone: mobilePhone,
-            receives_sms_updates: receivesSms,
-            status: 'accepted',
-            invited: true, 
-            invite_code: inviteCode,
-            unsubscribe_token: unsubscribeToken
-        };
+            const connectionData = {
+                user_id: user.id,
+                connected_user_email: email,
+                connected_user_id: existingUser ? existingUser.id : null, 
+                connected_user_name: (firstName && lastName) ? `${firstName} ${lastName}` : (firstName || email || mobilePhone || "Unknown"),
+                first_name: firstName,
+                last_name: lastName,
+                mobile_phone: mobilePhone,
+                receives_sms_updates: receivesSms,
+                status: 'accepted',
+                invited: true, 
+                unsubscribe_token: unsubscribeToken
+            };
 
-        const newConnection = await base44.entities.Connection.create(connectionData);
+            const newConnection = await base44.entities.Connection.create(connectionData);
 
-        // 3. Send Email
-        let emailSent = false;
-        if (email) {
-            try {
-                // Send "Invite" email with code to everyone
-                const templates = await base44.entities.EmailTemplate.filter({ name: 'invite_email' });
-                const template = templates.length > 0 ? templates[0] : null;
+            // 3. Send Email
+            let emailSent = false;
+            if (email) {
+                try {
+                    // Send "Invite" email with link to home
+                    const templates = await base44.entities.EmailTemplate.filter({ name: 'invite_email' });
+                    const template = templates.length > 0 ? templates[0] : null;
 
-                const origin = req.headers.get("origin") || "https://waldo.app";
-                const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
-                const inviterName = user.full_name || user.email;
+                    const origin = req.headers.get("origin") || "https://waldo.app";
+                    const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
+                    const inviterName = user.full_name || user.email;
 
-                let subject = "You've been invited to Waldo";
-                let body = `
-                    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                        <h2>Hello!</h2>
-                        <p>${inviterName} has invited you to join Waldo, the app to keep your network updated on where you are in the world.</p>
-                        <p><strong>Your Invite Code:</strong></p>
-                        <h1 style="font-size: 32px; color: #E53935; letter-spacing: 5px;">${inviteCode}</h1>
-                        <p>To accept the invite, go to <a href="${origin}/EnterInviteCode?email=${encodeURIComponent(email)}&code=${inviteCode}">${origin}</a> and enter your code.</p>
-                        <br/>
-                        <p style="font-size: 12px; color: #888;">
-                            Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe</a>
-                        </p>
-                    </div>
-                `;
+                    let subject = "Join me on Waldo";
+                    let body = `
+                        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+                            <h2>Hello!</h2>
+                            <p>${inviterName} has invited you to join Waldo, the app to keep your network updated on where you are in the world.</p>
+                            <p style="margin: 30px 0;">
+                                <a href="${origin}" style="background-color: #E53935; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+                                    Join Waldo
+                                </a>
+                            </p>
+                            <p>See where your friends are and share your own journey.</p>
+                            <br/>
+                            <p style="font-size: 12px; color: #888;">
+                                Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe</a>
+                            </p>
+                        </div>
+                    `;
 
-                if (template) {
-                    body = template.body;
-                    body = body.replaceAll('{{inviter_name}}', inviterName);
-                    body = body.replaceAll('{{recipient_name}}', firstName || 'there');
-                    body = body.replaceAll('{{invite_code}}', inviteCode);
-                    body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
-                    body = body.replaceAll('{{email}}', email);
-                    body = body.replaceAll('{{app_url}}', origin);
-                    subject = template.subject;
-                }
+                    if (template) {
+                        body = template.body;
+                        body = body.replaceAll('{{inviter_name}}', inviterName);
+                        body = body.replaceAll('{{recipient_name}}', firstName || 'there');
+                        body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
+                        body = body.replaceAll('{{email}}', email);
+                        body = body.replaceAll('{{app_url}}', origin);
+                        subject = template.subject;
+                    }
 
-                await base44.integrations.Core.SendEmail({
-                    to: email,
-                    subject: subject,
-                    body: body,
-                    from_name: "Waldo"
-                });
-                emailSent = true;
+                    await base44.integrations.Core.SendEmail({
+                        to: email,
+                        subject: subject,
+                        body: body,
+                        from_name: "Waldo"
+                    });
+                    emailSent = true;
             } catch (emailError) {
                 console.error("Failed to send invite email:", emailError);
                 // We don't fail the request if email sending fails, but we log it

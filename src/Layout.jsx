@@ -28,21 +28,13 @@ export default function Layout({ children, currentPageName }) {
           const userData = await base44.auth.me();
           setUser(userData);
 
-          // Check invite verification
-          // Skip check for 'Home' and 'EnterInviteCode' pages to prevent loops
+          // Invite verification check removed for less friction
+          // Users can now join freely without a code
+          /* 
           if (currentPageName !== 'Home' && currentPageName !== 'EnterInviteCode') {
-              const createdDate = new Date(userData.created_date);
-              // Set cutoff to yesterday to ensure anyone signing up today is NOT legacy
-              const legacyCutoff = new Date('2025-11-29T00:00:00'); 
-              const isLegacy = createdDate < legacyCutoff;
-              const isAdmin = userData.role === 'admin';
-
-              // Strict check for invite_verified being explicitly true
-              if (userData.invite_verified !== true && !isLegacy && !isAdmin) {
-                  window.location.replace(createPageUrl('EnterInviteCode'));
-                  return;
-              }
+              ...
           }
+          */
         } else if (currentPageName !== 'Home') {
           // Redirect to home if not authenticated (EnterInviteCode also requires auth)
           window.location.replace(createPageUrl('Home'));
