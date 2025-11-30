@@ -18,6 +18,11 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
   const [isLoading, setIsLoading] = useState(false);
   const fileInputRef = useRef(null);
 
+  const filteredContacts = contacts.filter(c => 
+    c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -38,28 +43,41 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
     // Try to detect CSV format
     if (filename.endsWith('.csv')) {
       const headers = lines[0]?.toLowerCase().split(',').map(h => h.trim().replace(/"/g, ''));
-      // More robust header detection
-      const emailIdx = headers.findIndex(h => 
-        h.includes('email') || 
-        h.includes('e-mail') || 
-        h === 'mail' ||
-        h.includes('address')
-      );
       
-      const nameIdx = headers.findIndex(h => 
-        h.includes('name') || 
-        h.includes('first') || 
-        h.includes('last') || 
-        h.includes('full') ||
-        h.includes('contact')
-      );
+      // Google CSV handling: Look for email columns that aren't "Type" columns
+      const emailIndices = headers.reduce((acc, h, i) => {
+        if ((h.includes('email') || h.includes('e-mail') || h === 'mail') && !h.includes('type')) {
+          acc.push(i);
+        }
+        return acc;
+      }, []);
+
+      // Name column detection
+      let nameIdx = headers.findIndex(h => h === 'name' || h === 'full name' || h === 'display name');
+      if (nameIdx === -1) {
+        nameIdx = headers.findIndex(h => 
+          (h.includes('name') || h.includes('first')) && 
+          !h.includes('type') && 
+          !h.includes('yomi')
+        );
+      }
       
       for (let i = 1; i < lines.length; i++) {
         const values = parseCSVLine(lines[i]);
-        const email = values[emailIdx]?.trim().replace(/"/g, '');
+        
+        // Try to find a valid email in any of the candidate columns
+        let email = '';
+        for (const idx of emailIndices) {
+          const val = values[idx]?.trim().replace(/"/g, '');
+          if (val && val.includes('@')) {
+            email = val;
+            break;
+          }
+        }
+
         const name = values[nameIdx]?.trim().replace(/"/g, '') || '';
         
-        if (email && email.includes('@')) {
+        if (email && email.includes('@') && !contacts.some(c => c.email === email)) {
           contacts.push({ email, name: name || email.split('@')[0] });
         }
       }
@@ -133,11 +151,6 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
     setSearchQuery('');
     onOpenChange(false);
   };
-
-  const filteredContacts = contacts.filter(c => 
-    c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
