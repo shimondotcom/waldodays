@@ -69,12 +69,17 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
         );
 
         // Determine display name
-        let displayName = connection.connected_user_name || connection.connected_user_email || connection.mobile_phone || "Unknown";
-        if (connection.first_name && connection.last_name) {
+        // Handle both raw Connection entities (PendingInvites) and processed objects (Connections)
+        let displayName = connection.name || connection.connected_user_name || connection.email || connection.connected_user_email || connection.phone || connection.mobile_phone || "Unknown";
+        
+        if (!connection.name && connection.first_name && connection.last_name) {
           displayName = `${connection.first_name} ${connection.last_name}`;
-        } else if (connection.first_name) {
+        } else if (!connection.name && connection.first_name) {
           displayName = connection.first_name;
         }
+
+        const displayEmail = connection.email || connection.connected_user_email;
+        const displayPhone = connection.phone || connection.mobile_phone;
 
         const initials = displayName === "Unknown" ? "?" : displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
@@ -117,14 +122,14 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                 <div className="font-medium text-gray-900">
                   {displayName}
                 </div>
-                {connection.connected_user_email && (
+                {displayEmail && (
                   <div className="text-xs text-gray-500 mb-0.5">
-                    {connection.connected_user_email}
+                    {displayEmail}
                   </div>
                 )}
-                {connection.mobile_phone && (
+                {displayPhone && (
                   <div className="text-xs text-gray-500 mb-0.5">
-                    {connection.mobile_phone}
+                    {displayPhone}
                   </div>
                 )}
                 <div className="text-sm text-gray-500">

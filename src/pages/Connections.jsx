@@ -77,7 +77,7 @@ export default function Connections() {
       const { data } = await base44.functions.invoke('inviteUser', {
         email: newConnectionEmail,
         firstName: newConnectionFirstName,
-        lastName: newConnectionEmail, // Typo in original description. Should be newConnectionLastName
+        lastName: newConnectionLastName,
         mobilePhone: newConnectionPhone,
         receivesSms: receivesSms
       });
