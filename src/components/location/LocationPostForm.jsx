@@ -9,6 +9,7 @@ import { base44 } from '@/api/base44Client';
 
 export default function LocationPostForm({ onSubmit, isLoading }) {
   const [location, setLocation] = useState('');
+  const [selectedSuggestion, setSelectedSuggestion] = useState(null);
   const [dateRange, setDateRange] = useState({ from: new Date(), to: undefined });
   const [showCalendar, setShowCalendar] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
@@ -37,7 +38,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       
       setIsSearching(true);
       const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Return 5 location suggestions for "${location}". Return city and country pairs.`,
+        prompt: `Return 5 location suggestions for "${location}". Return city, country, latitude and longitude.`,
         response_json_schema: {
           type: "object",
           properties: {
@@ -47,7 +48,9 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
                 type: "object",
                 properties: {
                   city: { type: "string" },
-                  country: { type: "string" }
+                  country: { type: "string" },
+                  lat: { type: "number" },
+                  lng: { type: "number" }
                 }
               }
             }
@@ -64,6 +67,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
 
   const handleSelectSuggestion = (suggestion) => {
     setLocation(`${suggestion.city}, ${suggestion.country}`);
+    setSelectedSuggestion(suggestion);
     setShowSuggestions(false);
   };
 
@@ -74,14 +78,27 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
     const city = parts[0] || '';
     const country = parts[1] || parts[0] || '';
     
+    // Use selected suggestion coordinates if available and matches the input
+    let coordinates = null;
+    if (selectedSuggestion && 
+        location.includes(selectedSuggestion.city) && 
+        location.includes(selectedSuggestion.country)) {
+      coordinates = {
+        lat: selectedSuggestion.lat,
+        lng: selectedSuggestion.lng
+      };
+    }
+
     onSubmit({
       city,
       country,
+      coordinates,
       start_date: format(dateRange.from, 'yyyy-MM-dd'),
       end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : null,
     });
     
     setLocation('');
+    setSelectedSuggestion(null);
     setDateRange({ from: new Date(), to: undefined });
   };
 
@@ -94,6 +111,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
           value={location}
           onChange={(e) => {
             setLocation(e.target.value);
+            setSelectedSuggestion(null);
             setShowSuggestions(true);
           }}
           onFocus={() => location.length >= 2 && setShowSuggestions(true)}

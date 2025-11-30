@@ -15,11 +15,12 @@ export default function Map() {
     queryKey: ['myCurrentLocation'],
     queryFn: async () => {
       const user = await base44.auth.me();
-      // Fetch a few recent locations to find the active one
+      // Fetch recent locations to find the active one
+      // Fetching more items to ensure we catch the current trip even if many future trips exist
       return base44.entities.LocationEvent.filter(
         { created_by: user.email },
         '-start_date',
-        5
+        50
       );
     },
   });
@@ -73,8 +74,11 @@ export default function Map() {
   // Find the location that is currently active (today is between start and end date)
   const myCurrentLocation = React.useMemo(() => {
     if (!myLocations.length) return null;
-    const today = new Date().toISOString().split('T')[0];
+    // Use local date to avoid timezone issues (ISO string is UTC)
+    // This gives YYYY-MM-DD in local time
+    const today = new Date().toLocaleDateString('en-CA');
     return myLocations.find(loc => {
+      // If no end_date, assume it's still active if started before or on today
       return loc.start_date <= today && (!loc.end_date || loc.end_date >= today);
     });
   }, [myLocations]);
