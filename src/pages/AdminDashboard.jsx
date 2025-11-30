@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
-import { Shield, Mail, AlertCircle, LayoutTemplate, Users, UserPlus } from 'lucide-react';
+import { Shield, Mail, AlertCircle, LayoutTemplate, Users, UserPlus, Loader2 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import EmailTemplateViewer from '../components/admin/EmailTemplateViewer';
