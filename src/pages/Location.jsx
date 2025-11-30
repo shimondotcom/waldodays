@@ -7,7 +7,7 @@ import LocationSearchInput from '../components/location/LocationSearchInput';
 import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
-import OnboardingFlow from '../components/onboarding/OnboardingFlow';
+// OnboardingFlow removed
 import CSVImportExport from '../components/location/CSVImportExport';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -27,7 +27,6 @@ export default function Location() {
   const [editingLocation, setEditingLocation] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [isAuthChecked, setIsAuthChecked] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(false);
   const [user, setUser] = useState(null);
   const queryClient = useQueryClient();
 
@@ -40,9 +39,6 @@ export default function Location() {
       }
       const userData = await base44.auth.me();
       setUser(userData);
-      if (!userData.onboarding_complete) {
-        setShowOnboarding(true);
-      }
       setIsAuthChecked(true);
     };
     checkAuth();
@@ -156,16 +152,7 @@ export default function Location() {
     return null;
   }
 
-  if (showOnboarding) {
-    return (
-      <OnboardingFlow 
-        onComplete={() => {
-          setShowOnboarding(false);
-          queryClient.invalidateQueries({ queryKey: ['myLocations'] });
-        }} 
-      />
-    );
-  }
+
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
