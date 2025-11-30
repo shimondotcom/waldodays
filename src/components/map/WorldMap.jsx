@@ -197,16 +197,12 @@ export default function WorldMap({ locations, users, connections, currentUser, m
         style={{ height: '100%', width: '100%' }}
         zoomControl={true}
       >
-        <TileLayer
-          url={mapboxToken 
-            ? `https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=${mapboxToken}`
-            : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          }
-          attribution={mapboxToken
-            ? 'Map data &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, Imagery &copy; <a href="https://www.mapbox.com/">Mapbox</a>'
-            : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          }
-        />
+        {mapboxToken && (
+          <TileLayer
+            url={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=${mapboxToken}`}
+            attribution='Map data &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, Imagery &copy; <a href="https://www.mapbox.com/">Mapbox</a>'
+          />
+        )}
         <MapController center={mapCenter} />
         
         {/* Current user marker */}
