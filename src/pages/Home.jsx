@@ -201,7 +201,7 @@ export default function Home() {
         <div className="w-full max-w-7xl mt-24 mb-12">
           <div className="text-center mb-12">
               <h2 className="text-3xl font-bold text-gray-900 mb-4">Simple, transparent memberships</h2>
-              <p className="text-lg text-gray-500">Choose the plan that fits your journey.</p>
+              <p className="text-lg text-gray-500">Choose the membership that fits your journey.</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8 px-4">
