@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Search, Clock, Filter } from 'lucide-react';
 import LocationSearchInput from "@/components/location/LocationSearchInput";
+import { base44 } from '@/api/base44Client';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -100,6 +101,21 @@ const createAvatarIcon = (user, count) => {
 export default function WorldMap({ locations, users, connections, currentUser, myCurrentLocation }) {
   const [preciseMode, setPreciseMode] = useState(false);
   const [mapCenter, setMapCenter] = useState(null);
+  const [mapboxToken, setMapboxToken] = useState(null);
+
+  useEffect(() => {
+    const fetchConfig = async () => {
+      try {
+        const { data } = await base44.functions.invoke('getMapConfig');
+        if (data?.token) {
+          setMapboxToken(data.token);
+        }
+      } catch (error) {
+        console.error('Failed to fetch map config:', error);
+      }
+    };
+    fetchConfig();
+  }, []);
 
   // Group locations by city for clustering
   const groupedLocations = React.useMemo(() => {
@@ -182,8 +198,14 @@ export default function WorldMap({ locations, users, connections, currentUser, m
         zoomControl={true}
       >
         <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url={mapboxToken 
+            ? `https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=${mapboxToken}`
+            : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          }
+          attribution={mapboxToken
+            ? 'Map data &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, Imagery &copy; <a href="https://www.mapbox.com/">Mapbox</a>'
+            : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          }
         />
         <MapController center={mapCenter} />
         
