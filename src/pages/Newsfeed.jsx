@@ -17,13 +17,13 @@ export default function Newsfeed() {
     queryFn: () => base44.auth.me(),
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.LocationEvent.delete(id),
+  const hideMutation = useMutation({
+    mutationFn: (id) => base44.entities.LocationEvent.update(id, { visibility: 'private' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['feedLocations'] });
-      toast.success("Update deleted");
+      toast.success("Update removed from newsfeed");
     },
-    onError: () => toast.error("Failed to delete update")
+    onError: () => toast.error("Failed to remove update")
   });
 
   const { data: connections = [] } = useQuery({
@@ -47,7 +47,11 @@ export default function Newsfeed() {
       user.email, 
       ...connections.map(c => c.connected_user_email)
     ];
-    return allLocations.filter(loc => allowedEmails.includes(loc.created_by));
+    return allLocations.filter(loc => {
+      // Exclude private/hidden events
+      if (loc.visibility === 'private') return false;
+      return allowedEmails.includes(loc.created_by);
+    });
   }, [allLocations, connections, user]);
 
   // Create user lookup
@@ -113,7 +117,7 @@ export default function Newsfeed() {
               event={event}
               user={usersMap[event.created_by]}
               currentUser={user}
-              onDismiss={user?.email === event.created_by ? () => deleteMutation.mutate(event.id) : null}
+              onDismiss={user?.email === event.created_by ? () => hideMutation.mutate(event.id) : null}
             />
           ))}
         </div>
