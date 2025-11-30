@@ -185,6 +185,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         />
+        <MapController center={mapCenter} />
         
         {/* Current user marker */}
         {myCurrentLocation && currentUser && (() => {
