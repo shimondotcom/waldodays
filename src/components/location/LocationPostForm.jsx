@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { Calendar as CalendarIcon, MapPin } from "lucide-react";
 import { base44 } from '@/api/base44Client';
+import { cn } from "@/lib/utils";
 
 export default function LocationPostForm({ onSubmit, isLoading }) {
   const [location, setLocation] = useState('');
@@ -143,9 +144,12 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="h-10 w-10 p-0 rounded-full border-gray-200"
+            className={cn(
+              "h-10 w-10 p-0 rounded-full border-gray-200 transition-colors",
+              (dateRange?.from || dateRange?.to) && "bg-red-50 border-red-200"
+            )}
           >
-            <CalendarIcon className="h-4 w-4 text-gray-500" />
+            <CalendarIcon className={cn("h-4 w-4", (dateRange?.from || dateRange?.to) ? "text-[#E53935]" : "text-gray-500")} />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="center">
@@ -155,6 +159,11 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
             onSelect={setDateRange}
             numberOfMonths={2}
             defaultMonth={dateRange.from}
+            classNames={{
+              day_selected: "bg-[#E53935] text-white hover:bg-[#E53935] hover:text-white focus:bg-[#E53935] focus:text-white",
+              day_today: "bg-gray-100 text-gray-900",
+              day_range_middle: "aria-selected:bg-red-50 aria-selected:text-red-900",
+            }}
           />
         </PopoverContent>
       </Popover>
