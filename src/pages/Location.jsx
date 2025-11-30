@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { format, parseISO } from 'date-fns';
 import { Trash2 } from "lucide-react";
@@ -128,15 +129,8 @@ export default function Location() {
         },
       });
     } else {
-      createMutation.mutate(locationData, {
-        onSuccess: (data) => {
-          // Trigger notifications on successful creation
-          // data is the created entity
-          if (data && data.id) {
-            base44.functions.invoke('sendLocationNotifications', { locationEventId: data.id });
-          }
-        }
-      });
+      createMutation.mutate(locationData);
+    // Notifications are now manual via the Share button
     }
   };
 
@@ -150,6 +144,8 @@ export default function Location() {
       start_date: location.start_date,
       end_date: location.end_date || '',
       coordinates: location.coordinates,
+      description: location.description || '',
+      visibility: location.visibility || 'private',
     });
   };
 
@@ -178,30 +174,38 @@ export default function Location() {
       <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} />
 
       {activeTab === 'location' && (
-        <>
-          {/* Title & Actions */}
-          <div className="relative flex items-center justify-center mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
-            <div className="absolute right-0">
-              <CSVImportExport 
-                locations={locations}
-                onImport={(data) => importMutation.mutateAsync(data)}
-                isImporting={importMutation.isPending}
-              />
-            </div>
-          </div>
-
-          {/* Locations Table */}
-          {isLoading ? (
-            <div className="text-center py-12 text-gray-500">Loading...</div>
-          ) : (
-            <LocationsTable 
-              locations={locations} 
-              onEdit={handleEdit}
-              onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
+      <>
+        {/* Title & Actions */}
+        <div className="relative flex items-center justify-center mb-4">
+          <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
+          <div className="absolute right-0">
+            <CSVImportExport 
+              locations={locations}
+              onImport={(data) => importMutation.mutateAsync(data)}
+              isImporting={importMutation.isPending}
             />
-          )}
-        </>
+          </div>
+        </div>
+
+        {/* Locations Table */}
+        {isLoading ? (
+          <div className="text-center py-12 text-gray-500">Loading...</div>
+        ) : (
+          <LocationsTable 
+            locations={locations} 
+            onEdit={handleEdit}
+            onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
+            onShare={async (loc) => {
+              // Update visibility to connections and send notifications
+              await updateMutation.mutateAsync({ 
+                id: loc.id, 
+                data: { ...loc, visibility: 'connections' } 
+              });
+              await base44.functions.invoke('sendLocationNotifications', { locationEventId: loc.id });
+            }}
+          />
+        )}
+      </>
       )}
 
       {activeTab === 'residency' && (
@@ -282,6 +286,16 @@ export default function Location() {
                   onChange={(e) => setEditForm({ ...editForm, end_date: e.target.value })}
                 />
               </div>
+            </div>
+
+            <div>
+              <Label>Description</Label>
+              <Textarea
+                value={editForm.description || ''}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                placeholder="Add notes about your trip..."
+                className="min-h-[100px]"
+              />
             </div>
             
             <div className="flex justify-between items-center pt-4">

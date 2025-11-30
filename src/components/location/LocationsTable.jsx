@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { format, differenceInDays, parseISO, isWithinInterval, isAfter, addDays, subDays } from "date-fns";
-import { Pencil, AlertTriangle, Image as ImageIcon, Images } from "lucide-react";
+import { Pencil, AlertTriangle, Image as ImageIcon, Images, Share2, Lock, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -10,8 +10,21 @@ export default function LocationsTable({
   locations, 
   onEdit,
   onImageUpdate,
+  onShare,
   showSharedWith = true 
 }) {
+  const [sharingId, setSharingId] = useState(null);
+
+  const handleShareClick = async (loc) => {
+    setSharingId(loc.id);
+    try {
+      await onShare(loc);
+    } catch (e) {
+      console.error("Share failed", e);
+    } finally {
+      setSharingId(null);
+    }
+  };
   const [photoDialogLocation, setPhotoDialogLocation] = useState(null);
 
   const handlePhotoUpdate = async (id, data) => {
@@ -61,12 +74,13 @@ export default function LocationsTable({
   return (
     <div className="bg-white rounded-xl overflow-hidden border border-gray-100">
       {/* Desktop Header */}
-      <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
+      <div className="hidden md:grid grid-cols-14 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
         <div className="col-span-2">Start</div>
         <div className="col-span-2">Duration</div>
         <div className="col-span-2">End</div>
         <div className="col-span-2">City</div>
         <div className="col-span-2">Country</div>
+        <div className="col-span-2 text-center">Visibility</div>
         <div className="col-span-2 text-right">Actions</div>
       </div>
 
@@ -182,6 +196,31 @@ export default function LocationsTable({
                 </div>
                 <div className="col-span-5 text-sm text-gray-900 font-medium">
                   {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
+                  
+                   <div className="mt-1 md:hidden">
+                     {loc.visibility === 'private' ? (
+                        onShare ? (
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="h-6 px-2 text-[10px] gap-1 text-blue-600 border-blue-200 hover:bg-blue-50"
+                            onClick={() => handleShareClick(loc)}
+                            disabled={sharingId === loc.id}
+                          >
+                            {sharingId === loc.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Share2 className="w-3 h-3" />}
+                            Share
+                          </Button>
+                        ) : (
+                          <Badge variant="secondary" className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0 text-gray-500 bg-gray-100 font-normal">
+                            <Lock className="w-3 h-3" /> Private
+                          </Badge>
+                        )
+                     ) : (
+                        <Badge variant="outline" className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0 text-green-600 border-green-200 font-normal">
+                          <Globe className="w-3 h-3" /> Shared
+                        </Badge>
+                     )}
+                   </div>
                 </div>
                 <div className="col-span-2 flex justify-end">
                   <Button
