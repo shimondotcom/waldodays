@@ -56,6 +56,15 @@ Deno.serve(async (req) => {
             const recipientPhone = connection.mobile_phone;
             const recipientName = connection.first_name || connection.connected_user_name || 'Friend';
             
+            // Ensure unsubscribe_token exists
+            let token = connection.unsubscribe_token;
+            if (!token) {
+                token = crypto.randomUUID();
+                await base44.entities.Connection.update(connection.id, { unsubscribe_token: token });
+            }
+
+            const unsubscribeUrl = `https://waldo.app/Unsubscribe?token=${token}`;
+
             // Send Email
             if (recipientEmail && emailTemplate) {
                 let body = emailTemplate.body;
@@ -64,6 +73,7 @@ Deno.serve(async (req) => {
                 body = body.replaceAll('{{city}}', event.city);
                 body = body.replaceAll('{{country}}', event.country);
                 body = body.replaceAll('{{url}}', `https://waldo.app/Map`); // Link to Map page
+                body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
 
                 let subject = emailTemplate.subject;
                 subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);

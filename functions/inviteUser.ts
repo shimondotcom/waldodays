@@ -42,21 +42,22 @@ Deno.serve(async (req) => {
         // So we create the connection regardless.
 
         const inviteCode = existingUser ? null : generateInviteCode();
-        const status = 'accepted'; // For now, assume immediate acceptance or standard flow. User said "adding them".
-        // If invite-only, maybe status is 'accepted' for the *inviter*, but the other person isn't in yet.
+        const unsubscribeToken = crypto.randomUUID();
+        const status = 'accepted'; 
         
         const connectionData = {
             user_id: user.id,
             connected_user_email: email,
-            connected_user_id: existingUser ? existingUser.id : null, // Link if exists
+            connected_user_id: existingUser ? existingUser.id : null, 
             connected_user_name: (firstName && lastName) ? `${firstName} ${lastName}` : (firstName || email),
             first_name: firstName,
             last_name: lastName,
             mobile_phone: mobilePhone,
             receives_sms_updates: receivesSms,
-            status: 'accepted', // We consider them added from our side
-            invited: !existingUser, // True if we sent an invite
-            invite_code: inviteCode
+            status: 'accepted',
+            invited: !existingUser, 
+            invite_code: inviteCode,
+            unsubscribe_token: unsubscribeToken
         };
 
         const newConnection = await base44.entities.Connection.create(connectionData);
