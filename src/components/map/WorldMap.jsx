@@ -180,10 +180,12 @@ export default function WorldMap({ locations, users, connections, currentUser, m
   }, [myCurrentLocation]);
 
   const handlePreciseToggle = (checked) => {
+    console.log('Precise toggle clicked:', checked, 'Current location:', myCurrentLocation);
     if (!myCurrentLocation) return;
 
     if (checked) {
       // Open dialog to select location
+      console.log('Opening precise dialog');
       setShowPreciseDialog(true);
     } else {
       // Turn off precise mode immediately
