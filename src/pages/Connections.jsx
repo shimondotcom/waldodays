@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Plus } from "lucide-react";
+import { Upload, Plus, Mail, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ConnectionsList from '../components/connections/ConnectionsList';
@@ -140,6 +140,85 @@ export default function Connections() {
     }
   });
 
+  const inviteConnectionMutation = useMutation({
+    mutationFn: async (connection) => {
+      // Extract names if missing
+      let firstName = connection.first_name;
+      let lastName = connection.last_name;
+      
+      if (!firstName && !lastName && connection.connected_user_name) {
+          const parts = connection.connected_user_name.trim().split(/\s+/);
+          if (parts.length > 1) {
+              firstName = parts[0];
+              lastName = parts.slice(1).join(' ');
+          } else {
+              firstName = connection.connected_user_name;
+          }
+      }
+
+      const { data } = await base44.functions.invoke('inviteUser', {
+        email: connection.connected_user_email,
+        firstName,
+        lastName,
+        mobilePhone: connection.mobile_phone,
+        receivesSms: connection.receives_sms_updates
+      });
+      
+      if (data.error) throw new Error(data.error);
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      if (data.emailSent) {
+        toast.success("Invitation sent successfully");
+      } else {
+        toast.warning("Invitation marked as sent, but email failed");
+      }
+    },
+    onError: (error) => {
+      toast.error("Failed to send invitation: " + error.message);
+    }
+  });
+
+  const inviteAllMutation = useMutation({
+    mutationFn: async (connectionsToInvite) => {
+      let sentCount = 0;
+      // Process sequentially to avoid rate limits
+      for (const connection of connectionsToInvite) {
+        try {
+           let firstName = connection.first_name;
+           let lastName = connection.last_name;
+           
+           if (!firstName && !lastName && connection.connected_user_name) {
+               const parts = connection.connected_user_name.trim().split(/\s+/);
+               if (parts.length > 1) {
+                   firstName = parts[0];
+                   lastName = parts.slice(1).join(' ');
+               } else {
+                   firstName = connection.connected_user_name;
+               }
+           }
+
+           await base44.functions.invoke('inviteUser', {
+             email: connection.connected_user_email,
+             firstName,
+             lastName,
+             mobilePhone: connection.mobile_phone,
+             receivesSms: connection.receives_sms_updates
+           });
+           sentCount++;
+        } catch (e) {
+          console.error("Failed to invite", connection.connected_user_email, e);
+        }
+      }
+      return sentCount;
+    },
+    onSuccess: (count) => {
+      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      toast.success(`Sent ${count} invitations`);
+    }
+  });
+
   const handleEdit = (connection) => {
     setEditingConnection(connection);
     setEditForm({
@@ -151,9 +230,27 @@ export default function Connections() {
     });
   };
 
+  const uninvitedCount = connections.filter(c => !c.invited && c.connected_user_email).length;
+
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex justify-end gap-2 mb-4 mt-6">
+            {uninvitedCount > 0 && (
+              <Button
+                onClick={() => inviteAllMutation.mutate(connections.filter(c => !c.invited && c.connected_user_email))}
+                disabled={inviteAllMutation.isPending}
+                variant="outline"
+                size="sm"
+                className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50 mr-2"
+              >
+                {inviteAllMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Mail className="w-4 h-4" />
+                )}
+                Invite Pending ({uninvitedCount})
+              </Button>
+            )}
             <Button
               onClick={() => setShowImportDialog(true)}
               variant="outline"
@@ -178,6 +275,7 @@ export default function Connections() {
             currentUserLocation={null}
             onDelete={(id) => deleteConnectionMutation.mutate(id)}
             onEdit={handleEdit}
+            onInvite={(c) => inviteConnectionMutation.mutate(c)}
           />
 
       {/* Add Connection Dialog */}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Settings, Trash2, Pencil } from "lucide-react";
+import { Settings, Trash2, Pencil, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,7 +11,7 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit }) {
+export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite }) {
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
     if (!lat1 || !lng1 || !lat2 || !lng2) return null;
@@ -115,6 +115,17 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
             </div>
 
             <div className="flex items-center gap-3">
+              {!connection.invited && connection.connected_user_email && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50"
+                  onClick={() => onInvite && onInvite(connection)}
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  Invite
+                </Button>
+              )}
               {distance && (
                 <div className="text-sm text-gray-500">
                   {formatDistance(distance)}
