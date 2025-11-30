@@ -6,6 +6,7 @@ import Home from './pages/Home';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
 import EnterInviteCode from './pages/EnterInviteCode';
+import Unsubscribe from './pages/Unsubscribe';
 import __Layout from './Layout.jsx';
 
 
@@ -18,6 +19,7 @@ export const PAGES = {
     "Profile": Profile,
     "AdminDashboard": AdminDashboard,
     "EnterInviteCode": EnterInviteCode,
+    "Unsubscribe": Unsubscribe,
 }
 
 export const pagesConfig = {
