@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { Users, Share2, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import FeedCard from '../components/newsfeed/FeedCard';
 import { Button } from "@/components/ui/button";
 
 export default function Newsfeed() {
-  const [activeTab, setActiveTab] = useState('people');
+
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -74,31 +74,8 @@ export default function Newsfeed() {
     return map;
   }, [allLocations, connections, user]);
 
-  const tabs = [
-    { id: 'people', label: 'People', icon: Users },
-    { id: 'groups', label: 'Groups', icon: Share2 },
-  ];
-
   return (
-    <div className="max-w-2xl mx-auto">
-      {/* Tabs */}
-      <div className="flex items-center justify-center gap-8 mb-4">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all border-b-2",
-              activeTab === tab.id
-                ? "text-[#E53935] border-[#E53935]"
-                : "text-gray-500 border-transparent hover:text-gray-700"
-            )}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+    <div className="max-w-2xl mx-auto mt-6">
 
       {/* Notification Settings */}
       <div className="flex justify-center mb-6">

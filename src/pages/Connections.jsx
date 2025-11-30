@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Users, UsersRound, Upload, Plus } from "lucide-react";
+import { Upload, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ConnectionsList from '../components/connections/ConnectionsList';
-import GroupsGrid from '../components/connections/GroupsGrid';
+
 import ContactImport from '../components/connections/ContactImport';
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
 export default function Connections() {
-  const [activeTab, setActiveTab] = useState('people');
+
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [newConnectionEmail, setNewConnectionEmail] = useState('');
@@ -43,24 +43,7 @@ export default function Connections() {
     enabled: !!user,
   });
 
-  const { data: groups = [] } = useQuery({
-    queryKey: ['allGroups'],
-    queryFn: () => base44.entities.Group.filter({ is_hidden: false }),
-  });
 
-  const { data: memberships = [] } = useQuery({
-    queryKey: ['myMemberships'],
-    queryFn: async () => {
-      const u = await base44.auth.me();
-      return base44.entities.GroupMembership.filter({ user_id: u.id });
-    },
-    enabled: !!user,
-  });
-
-  const myGroups = React.useMemo(() => {
-    const myGroupIds = memberships.map(m => m.group_id);
-    return groups.filter(g => myGroupIds.includes(g.id));
-  }, [groups, memberships]);
 
   const addConnectionMutation = useMutation({
     mutationFn: async () => {
@@ -111,47 +94,7 @@ export default function Connections() {
     },
   });
 
-  const createGroupMutation = useMutation({
-    mutationFn: async (groupData) => {
-      const u = await base44.auth.me();
-      const group = await base44.entities.Group.create({
-        ...groupData,
-        owner_id: u.id,
-        member_count: 1,
-      });
-      // Add creator as member
-      await base44.entities.GroupMembership.create({
-        group_id: group.id,
-        user_id: u.id,
-        user_email: u.email,
-        user_name: u.full_name,
-        role: 'owner',
-        status: 'approved',
-      });
-      return group;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['allGroups'] });
-      queryClient.invalidateQueries({ queryKey: ['myMemberships'] });
-    },
-  });
 
-  const joinGroupMutation = useMutation({
-    mutationFn: async (groupId) => {
-      const u = await base44.auth.me();
-      return base44.entities.GroupMembership.create({
-        group_id: groupId,
-        user_id: u.id,
-        user_email: u.email,
-        user_name: u.full_name,
-        role: 'member',
-        status: 'approved',
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['myMemberships'] });
-    },
-  });
 
   const deleteConnectionMutation = useMutation({
     mutationFn: async (id) => {
@@ -163,35 +106,9 @@ export default function Connections() {
     },
   });
 
-  const tabs = [
-    { id: 'people', label: 'People', icon: Users },
-    { id: 'groups', label: 'Groups', icon: UsersRound },
-  ];
-
   return (
     <div className="max-w-4xl mx-auto">
-      {/* Tabs */}
-      <div className="flex items-center justify-center gap-8 mb-6">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2 text-sm font-medium transition-all border-b-2",
-              activeTab === tab.id
-                ? "text-[#E53935] border-[#E53935]"
-                : "text-gray-500 border-transparent hover:text-gray-700"
-            )}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'people' && (
-        <>
-          <div className="flex justify-end gap-2 mb-4">
+      <div className="flex justify-end gap-2 mb-4 mt-6">
             <Button
               onClick={() => setShowImportDialog(true)}
               variant="outline"
@@ -215,18 +132,6 @@ export default function Connections() {
             currentUserLocation={null}
             onDelete={(id) => deleteConnectionMutation.mutate(id)}
           />
-        </>
-      )}
-
-      {activeTab === 'groups' && (
-        <GroupsGrid 
-          groups={groups}
-          myGroups={myGroups}
-          onCreateGroup={(data) => createGroupMutation.mutateAsync(data)}
-          onJoinGroup={(groupId) => joinGroupMutation.mutateAsync(groupId)}
-          isLoading={createGroupMutation.isPending || joinGroupMutation.isPending}
-        />
-      )}
 
       {/* Add Connection Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
