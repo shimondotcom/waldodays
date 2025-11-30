@@ -326,11 +326,11 @@ export default function WorldMap({ locations, users, connections, currentUser, m
         zoom={2}
         style={{ height: '100%', width: '100%' }}
         zoomControl={true}
+        attributionControl={false}
       >
         {mapboxToken && (
           <TileLayer
             url={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=${mapboxToken}`}
-            attribution='Map data &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, Imagery &copy; <a href="https://www.mapbox.com/">Mapbox</a>'
           />
         )}
         <MapController center={mapCenter} />
