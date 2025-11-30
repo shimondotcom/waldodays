@@ -78,18 +78,40 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
 
         const initials = displayName === "Unknown" ? "?" : displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
+        // Status Icons
+        const SharingIcon = () => {
+            if (!showStatus) return null;
+            if (connection.sharing_with_them && connection.sharing_with_me) {
+                return <div className="bg-white border border-gray-200 rounded-full p-1.5" title="Sharing with each other"><ArrowLeftRight className="w-4 h-4 text-gray-700" /></div>;
+            }
+            if (connection.sharing_with_them) {
+                return <div className="bg-white border border-gray-200 rounded-full p-1.5" title="You are sharing with them"><ArrowRight className="w-4 h-4 text-gray-700" /></div>;
+            }
+            if (connection.sharing_with_me) {
+                return <div className="bg-white border border-gray-200 rounded-full p-1.5" title="They are sharing with you"><ArrowLeft className="w-4 h-4 text-gray-700" /></div>;
+            }
+            return null;
+        };
+
         return (
           <div 
             key={connection.id}
             className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors"
           >
-            <div className="flex items-center gap-4">
-              <Avatar className="w-10 h-10">
-                <AvatarImage src={connection.connected_user_avatar} />
-                <AvatarFallback className="bg-[#E53935] text-white font-semibold">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
+            <div className="flex items-center gap-4 relative">
+              <div className="relative">
+                  <Avatar className="w-12 h-12">
+                    <AvatarImage src={connection.connected_user_avatar || connection.avatar} />
+                    <AvatarFallback className="bg-[#E53935] text-white font-semibold">
+                        {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  {showStatus && (connection.sharing_with_them || connection.sharing_with_me) && (
+                      <div className="absolute -bottom-2 -right-2 shadow-sm z-10">
+                          <SharingIcon />
+                      </div>
+                  )}
+              </div>
               
               <div>
                 <div className="font-medium text-gray-900">

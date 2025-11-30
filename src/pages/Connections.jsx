@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -18,17 +17,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Link } from 'react-router-dom'; // Added Link import
-
-// Helper function for page URLs (assuming it's not globally available or needs definition)
-const createPageUrl = (pageName) => {
-  switch (pageName) {
-    case 'PendingInvites':
-      return '/connections/pending-invites'; // Adjust this path based on your routing setup
-    default:
-      return '/';
-  }
-};
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '../utils';
 
 export default function Connections() {
 
