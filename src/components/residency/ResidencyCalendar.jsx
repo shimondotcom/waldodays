@@ -178,10 +178,10 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
                 if (loc.state_code) {
                   region = `US-${loc.state_code}`;
                 } else if (loc.state) {
-                   // Fallback if we have state name but not code? 
-                   // Maybe just use state name if code missing, but prefer code.
-                   // Ideally we'd map state name to code, but skipping for simplicity
                    region = `US-${loc.state}`;
+                } else {
+                   // If no state info is available but we are in US view, mark it so it shows up
+                   region = `US-Unknown`;
                 }
               }
               
@@ -249,21 +249,27 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
       );
     }
     
-    if (isUnassigned) {
+    if (isUnassigned || code === 'Unknown') {
       return (
         <div className="border border-gray-200 bg-gray-50 px-4 py-3 text-center min-w-[70px]">
-          <div className="text-xs text-gray-400">NA</div>
-          <div className="text-[10px] text-gray-400">(unassigned)</div>
+          <div className="text-xs text-gray-400">{code === 'Unknown' ? '??' : 'NA'}</div>
+          <div className="text-[10px] text-gray-400">{code === 'Unknown' ? '(unknown)' : '(unassigned)'}</div>
           <div className="text-sm font-semibold text-gray-500">{days}d</div>
         </div>
       );
     }
 
+    // Don't show flag for US states (when view is US)
+    // We can infer it's a state if view is 'us' passed to parent, but renderCell doesn't know view.
+    // However, we passed code which is stripped of "US-".
+    // A simple heuristic: if we are in 'us' view mode (accessed from closure scope), don't show flag.
+    const showFlag = view !== 'us';
+
     return (
       <div className="border border-gray-200 bg-white px-4 py-3 text-center min-w-[70px]">
         <div className="flex items-center justify-center gap-1">
-          <span className="text-xs font-medium text-gray-700">{code}</span>
-          <span className="text-base">{getFlagEmoji(code)}</span>
+          <span className="text-sm font-bold text-gray-800">{code}</span>
+          {showFlag && <span className="text-base">{getFlagEmoji(code)}</span>}
         </div>
         <div className="text-sm font-semibold text-gray-900">{days}d</div>
       </div>
