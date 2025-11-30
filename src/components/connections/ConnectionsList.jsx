@@ -9,7 +9,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export default function ConnectionsList({ connections, currentUserLocation, onDelete }) {
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete }) {
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
     if (!lat1 || !lng1 || !lat2 || !lng2) return null;
@@ -28,6 +30,25 @@ export default function ConnectionsList({ connections, currentUserLocation, onDe
     if (!miles) return null;
     return `${miles.toLocaleString()} mi`;
   };
+
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-xl border border-gray-100 divide-y divide-gray-50">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center justify-between px-6 py-4">
+            <div className="flex items-center gap-4">
+              <Skeleton className="w-10 h-10 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            </div>
+            <Skeleton className="h-4 w-16" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (!connections || connections.length === 0) {
     return (

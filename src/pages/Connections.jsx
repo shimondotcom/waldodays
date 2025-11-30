@@ -34,7 +34,7 @@ export default function Connections() {
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: connections = [] } = useQuery({
+  const { data: connections = [], isLoading } = useQuery({
     queryKey: ['connections'],
     queryFn: async () => {
       const u = await base44.auth.me();
@@ -129,6 +129,7 @@ export default function Connections() {
           </div>
           <ConnectionsList 
             connections={connections}
+            isLoading={isLoading}
             currentUserLocation={null}
             onDelete={(id) => deleteConnectionMutation.mutate(id)}
           />
