@@ -80,9 +80,9 @@ export default function Home() {
         <Button
           variant="ghost"
           onClick={handleLogin}
-          className="rounded-full absolute right-6"
+          className="rounded-full absolute right-6 font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100"
         >
-          <User className="w-5 h-5" />
+          Sign In
         </Button>
       </header>
 
@@ -101,7 +101,7 @@ export default function Home() {
             onClick={handleLogin}
             className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-8 h-12 text-lg font-medium min-w-[200px]"
           >
-            Log In / Enter Code
+            Enter Invite Code
           </Button>
 
           <Dialog open={showWaitlistDialog} onOpenChange={setShowWaitlistDialog}>

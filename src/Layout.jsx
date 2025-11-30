@@ -32,11 +32,13 @@ export default function Layout({ children, currentPageName }) {
           // Skip check for 'Home' and 'EnterInviteCode' pages to prevent loops
           if (currentPageName !== 'Home' && currentPageName !== 'EnterInviteCode') {
               const createdDate = new Date(userData.created_date);
-              const legacyCutoff = new Date('2025-11-30T00:00:00'); 
+              // Set cutoff to yesterday to ensure anyone signing up today is NOT legacy
+              const legacyCutoff = new Date('2025-11-29T00:00:00'); 
               const isLegacy = createdDate < legacyCutoff;
               const isAdmin = userData.role === 'admin';
-              
-              if (!userData.invite_verified && !isLegacy && !isAdmin) {
+
+              // Strict check for invite_verified being explicitly true
+              if (userData.invite_verified !== true && !isLegacy && !isAdmin) {
                   window.location.replace(createPageUrl('EnterInviteCode'));
                   return;
               }
