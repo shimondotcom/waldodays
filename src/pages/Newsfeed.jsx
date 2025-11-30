@@ -7,14 +7,33 @@ import { cn } from "@/lib/utils";
 import FeedCard from '../components/newsfeed/FeedCard';
 import { Button } from "@/components/ui/button";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
 export default function Newsfeed() {
-
-
+  const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
   const queryClient = useQueryClient();
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
+  });
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: (frequency) => base44.auth.updateMe({ notification_frequency: frequency }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      toast.success("Notification settings saved");
+      setIsSettingsOpen(false);
+    },
+    onError: () => toast.error("Failed to update settings")
   });
 
   const hideMutation = useMutation({
@@ -95,13 +114,51 @@ export default function Newsfeed() {
 
       {/* Notification Settings */}
       <div className="flex justify-center mb-6">
-        <Button 
-          variant="link" 
-          className="text-[#E53935] hover:text-[#D32F2F] flex items-center gap-2"
-        >
-          <Settings className="w-4 h-4" />
-          Notification Settings
-        </Button>
+        <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+          <DialogTrigger asChild>
+            <Button 
+              variant="link" 
+              className="text-[#E53935] hover:text-[#D32F2F] flex items-center gap-2"
+            >
+              <Settings className="w-4 h-4" />
+              Notification Settings
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Notification Preferences</DialogTitle>
+            </DialogHeader>
+            <div className="py-4">
+              <RadioGroup 
+                defaultValue={user?.notification_frequency || "instant"}
+                onValueChange={(val) => updateSettingsMutation.mutate(val)}
+                className="flex flex-col space-y-4"
+              >
+                <div className="flex items-center space-x-3 space-y-0">
+                  <RadioGroupItem value="instant" id="instant" />
+                  <div className="flex flex-col">
+                    <Label htmlFor="instant" className="font-medium">Instant Updates</Label>
+                    <span className="text-sm text-gray-500">Receive notifications immediately when friends move</span>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3 space-y-0">
+                  <RadioGroupItem value="daily" id="daily" />
+                  <div className="flex flex-col">
+                    <Label htmlFor="daily" className="font-medium">Daily Summary</Label>
+                    <span className="text-sm text-gray-500">Get a single email every day with updates</span>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3 space-y-0">
+                  <RadioGroupItem value="weekly" id="weekly" />
+                  <div className="flex flex-col">
+                    <Label htmlFor="weekly" className="font-medium">Weekly Digest</Label>
+                    <span className="text-sm text-gray-500">Get a summary every Sunday at 10am UTC</span>
+                  </div>
+                </div>
+              </RadioGroup>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Feed */}

@@ -61,6 +61,30 @@ Deno.serve(async (req) => {
         // 4. Iterate and send
         for (const connection of connections) {
             const recipientEmail = connection.connected_user_email;
+            
+            // Check user preference for notification frequency
+            // Use Service Role to check connected user's preference
+            let shouldSendInstant = true;
+            if (connection.connected_user_id) {
+                try {
+                    const connectedUsers = await base44.asServiceRole.entities.User.filter({ id: connection.connected_user_id });
+                    if (connectedUsers.length > 0) {
+                        const connectedUser = connectedUsers[0];
+                        // Default to 'instant' if not set
+                        if (connectedUser.notification_frequency && connectedUser.notification_frequency !== 'instant') {
+                            shouldSendInstant = false;
+                        }
+                    }
+                } catch (e) {
+                    console.error("Error checking user preference:", e);
+                }
+            }
+
+            if (!shouldSendInstant) {
+                console.log(`Skipping instant email for ${recipientEmail} (User prefers digest)`);
+                continue;
+            }
+
             const recipientPhone = connection.mobile_phone;
             const recipientName = connection.first_name || connection.connected_user_name || 'Friend';
             
