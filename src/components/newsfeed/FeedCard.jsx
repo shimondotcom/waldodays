@@ -3,7 +3,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { format, parseISO, formatDistanceToNow } from "date-fns";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import CommentSection from './CommentSection';
 
 export default function FeedCard({ 
   event, 
@@ -82,10 +81,7 @@ export default function FeedCard({
         {timeAgo}
       </div>
 
-      {/* Comments */}
-      {currentUser && (
-        <CommentSection locationEventId={event.id} currentUser={currentUser} />
-      )}
+{/* Comments removed */}
     </div>
   );
 }
