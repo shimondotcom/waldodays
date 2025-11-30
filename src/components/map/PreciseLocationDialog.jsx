@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
-import { X } from "lucide-react";
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
