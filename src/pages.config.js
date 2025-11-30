@@ -5,7 +5,6 @@ import Newsfeed from './pages/Newsfeed';
 import Home from './pages/Home';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
-import EnterInviteCode from './pages/EnterInviteCode';
 import Unsubscribe from './pages/Unsubscribe';
 import NotFound from './pages/NotFound';
 import _404 from './pages/404';
@@ -20,7 +19,6 @@ export const PAGES = {
     "Home": Home,
     "Profile": Profile,
     "AdminDashboard": AdminDashboard,
-    "EnterInviteCode": EnterInviteCode,
     "Unsubscribe": Unsubscribe,
     "NotFound": NotFound,
     "404": _404,
