@@ -91,6 +91,9 @@ export default function Location() {
   });
 
   const handlePost = async (locationData) => {
+    // Force private visibility initially
+    const dataToSave = { ...locationData, visibility: 'private' };
+
     // Check for existing location in same city with overlapping dates (not adjacent)
     const existingInCity = locations.find(loc => {
       if (loc.city.toLowerCase() !== locationData.city.toLowerCase()) return false;
@@ -124,19 +127,12 @@ export default function Location() {
           ...existingInCity,
           start_date: mergedStart, 
           end_date: mergedEnd,
+          description: locationData.description || existingInCity.description, // Update description if provided
           is_edited: true 
         },
       });
     } else {
-      createMutation.mutate(locationData, {
-        onSuccess: (data) => {
-          // Trigger notifications on successful creation
-          // data is the created entity
-          if (data && data.id) {
-            base44.functions.invoke('sendLocationNotifications', { locationEventId: data.id });
-          }
-        }
-      });
+      createMutation.mutate(dataToSave);
     }
   };
 
@@ -150,6 +146,7 @@ export default function Location() {
       start_date: location.start_date,
       end_date: location.end_date || '',
       coordinates: location.coordinates,
+      description: location.description || '',
     });
   };
 
@@ -199,6 +196,18 @@ export default function Location() {
               locations={locations} 
               onEdit={handleEdit}
               onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
+              onShare={(loc) => {
+                // Share Logic: Update visibility to 'connections' AND trigger notification
+                updateMutation.mutate({ 
+                    id: loc.id, 
+                    data: { visibility: 'connections' } 
+                }, {
+                    onSuccess: () => {
+                        // Trigger notifications explicitly
+                        base44.functions.invoke('sendLocationNotifications', { locationEventId: loc.id });
+                    }
+                });
+              }}
             />
           )}
         </>
@@ -249,6 +258,17 @@ export default function Location() {
             <DialogTitle>Edit Location</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
+             <div className="flex justify-end">
+                {editingLocation?.visibility === 'private' ? (
+                  <div className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full flex items-center gap-1">
+                    <Lock className="w-3 h-3" /> Private
+                  </div>
+                ) : (
+                  <div className="text-xs bg-green-50 text-green-700 px-2 py-1 rounded-full flex items-center gap-1">
+                     <Globe className="w-3 h-3" /> Shared
+                  </div>
+                )}
+             </div>
             <div>
               <Label>Location</Label>
               <LocationSearchInput
@@ -282,6 +302,15 @@ export default function Location() {
                   onChange={(e) => setEditForm({ ...editForm, end_date: e.target.value })}
                 />
               </div>
+            </div>
+            <div>
+              <Label>Journal / Description</Label>
+              <Textarea
+                value={editForm.description || ''}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                className="h-24"
+                placeholder="Add notes about your trip..."
+              />
             </div>
             
             <div className="flex justify-between items-center pt-4">

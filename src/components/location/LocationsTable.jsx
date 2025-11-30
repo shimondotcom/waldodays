@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { format, differenceInDays, parseISO, isWithinInterval, isAfter, addDays, subDays } from "date-fns";
-import { Pencil, AlertTriangle, Image as ImageIcon, Images } from "lucide-react";
+import { Pencil, AlertTriangle, Image as ImageIcon, Images, Send, Lock, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import LocationPhotosDialog from './LocationPhotosDialog';
 
@@ -10,6 +11,7 @@ export default function LocationsTable({
   locations, 
   onEdit,
   onImageUpdate,
+  onShare,
   showSharedWith = true 
 }) {
   const [photoDialogLocation, setPhotoDialogLocation] = useState(null);
@@ -63,11 +65,11 @@ export default function LocationsTable({
       {/* Desktop Header */}
       <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
         <div className="col-span-2">Start</div>
-        <div className="col-span-2">Duration</div>
+        <div className="col-span-1">Duration</div>
         <div className="col-span-2">End</div>
         <div className="col-span-2">City</div>
         <div className="col-span-2">Country</div>
-        <div className="col-span-2 text-right">Actions</div>
+        <div className="col-span-3 text-right">Actions</div>
       </div>
 
       {/* Mobile Header */}
@@ -172,39 +174,55 @@ export default function LocationsTable({
 
               {/* Mobile Row */}
               <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 items-center hover:bg-gray-50 transition-colors">
-                <div className="col-span-5 flex items-stretch gap-2">
-                  {/* Green line indicator for active location */}
-                  <div className={`w-0.5 rounded-full ${isCurrent ? 'bg-green-500' : 'bg-transparent'}`} />
-                  <div className="flex flex-col text-sm text-gray-700">
-                    <span>{formatDate(loc.end_date)}</span>
-                    <span>{formatDate(loc.start_date)}</span>
-                  </div>
+              <div className="col-span-5 flex items-stretch gap-2">
+                {/* Green line indicator for active location */}
+                <div className={`w-0.5 rounded-full ${isCurrent ? 'bg-green-500' : 'bg-transparent'}`} />
+                <div className="flex flex-col text-sm text-gray-700">
+                  <span>{formatDate(loc.end_date)}</span>
+                  <span>{formatDate(loc.start_date)}</span>
                 </div>
-                <div className="col-span-5 text-sm text-gray-900 font-medium">
-                  {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
-                </div>
-                <div className="col-span-2 flex justify-end">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setPhotoDialogLocation(loc)}
-                    className={`h-8 w-8 ${(loc.images?.length > 0 || loc.image_url) ? 'text-blue-500' : 'text-gray-400'}`}
-                  >
-                     {(loc.images?.length > 1) ? (
-                      <Images className="h-4 w-4" />
-                    ) : (
-                      <ImageIcon className="h-4 w-4" />
-                    )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onEdit(loc)}
-                    className="h-8 w-8 text-gray-400"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                </div>
+              </div>
+              <div className="col-span-5 text-sm text-gray-900 font-medium">
+                {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
+                {loc.visibility === 'private' && (
+                   <div className="text-xs text-gray-400 flex items-center gap-1 mt-1">
+                     <Lock className="w-3 h-3" /> Private
+                   </div>
+                )}
+              </div>
+              <div className="col-span-2 flex justify-end">
+                 {/* Mobile Share Button Logic can be added here if needed, keeping simple for now */}
+                 {loc.visibility === 'private' && (
+                    <Button
+                       variant="ghost"
+                       size="icon"
+                       onClick={() => onShare && onShare(loc)}
+                       className="h-8 w-8 text-gray-400"
+                    >
+                       <Send className="w-4 h-4" />
+                    </Button>
+                 )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setPhotoDialogLocation(loc)}
+                  className={`h-8 w-8 ${(loc.images?.length > 0 || loc.image_url) ? 'text-blue-500' : 'text-gray-400'}`}
+                >
+                   {(loc.images?.length > 1) ? (
+                    <Images className="h-4 w-4" />
+                  ) : (
+                    <ImageIcon className="h-4 w-4" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onEdit(loc)}
+                  className="h-8 w-8 text-gray-400"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              </div>
               </div>
               
               {/* Gap Banner */}
