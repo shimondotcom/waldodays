@@ -11,6 +11,8 @@ import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 import CSVImportExport from '../components/location/CSVImportExport';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Database } from "lucide-react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -146,7 +148,50 @@ export default function Location() {
     });
   };
 
+  const handleAddSampleData = () => {
+    const today = new Date();
+    const oneMonthAgo = new Date(today); oneMonthAgo.setMonth(today.getMonth() - 1);
+    const twoMonthsAgo = new Date(today); twoMonthsAgo.setMonth(today.getMonth() - 2);
+    const oneMonthFuture = new Date(today); oneMonthFuture.setMonth(today.getMonth() + 1);
+    
+    const formatDate = (d) => d.toISOString().split('T')[0];
 
+    const sampleData = [
+      {
+        city: "Paris",
+        country: "France",
+        country_code: "FR",
+        start_date: formatDate(twoMonthsAgo),
+        end_date: formatDate(new Date(twoMonthsAgo.getTime() + 7 * 24 * 60 * 60 * 1000)),
+        coordinates: { lat: 48.8566, lng: 2.3522 },
+        visibility: "connections",
+        created_by: user.email // Explicitly set creator just in case, though backend usually handles it
+      },
+      {
+        city: "New York",
+        country: "United States",
+        country_code: "US",
+        start_date: formatDate(oneMonthAgo),
+        end_date: formatDate(new Date(oneMonthAgo.getTime() + 14 * 24 * 60 * 60 * 1000)),
+        coordinates: { lat: 40.7128, lng: -74.0060 },
+        visibility: "connections",
+        created_by: user.email
+      },
+      {
+        city: "Tokyo",
+        country: "Japan",
+        country_code: "JP",
+        start_date: formatDate(oneMonthFuture),
+        end_date: formatDate(new Date(oneMonthFuture.getTime() + 10 * 24 * 60 * 60 * 1000)),
+        coordinates: { lat: 35.6762, lng: 139.6503 },
+        visibility: "connections",
+        created_by: user.email
+      }
+    ];
+    
+    importMutation.mutate(sampleData);
+    toast.success("Sample data added!");
+  };
 
   if (!isAuthChecked) {
     return null;
@@ -167,7 +212,16 @@ export default function Location() {
           {/* Title & Actions */}
           <div className="relative flex items-center justify-center mb-4">
             <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
-            <div className="absolute right-0">
+            <div className="absolute right-0 flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleAddSampleData}
+                className="gap-2 hidden md:flex" // Hidden on mobile to save space, or keep visible if needed
+              >
+                <Database className="w-4 h-4" />
+                Sample Data
+              </Button>
               <CSVImportExport 
                 locations={locations}
                 onImport={(data) => importMutation.mutateAsync(data)}
