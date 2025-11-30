@@ -43,8 +43,8 @@ export default function Layout({ children, currentPageName }) {
                   return;
               }
           }
-        } else if (currentPageName !== 'Home' && currentPageName !== 'EnterInviteCode') {
-          // Redirect to home if not authenticated and not on home page (allow EnterInviteCode for now? No, needs auth first)
+        } else if (currentPageName !== 'Home') {
+          // Redirect to home if not authenticated (EnterInviteCode also requires auth)
           window.location.replace(createPageUrl('Home'));
           return;
         }

@@ -100,19 +100,19 @@ export default function Home() {
 
         {/* Join Buttons */}
         <div className="mb-12 flex flex-col items-center gap-4">
-          <Button
-            onClick={handleLogin}
-            className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-8 h-12 text-lg font-medium min-w-[200px]"
-          >
-            Enter Invite Code
-          </Button>
+        <Button
+          onClick={handleLogin}
+          className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-8 h-12 text-lg font-medium min-w-[200px]"
+        >
+          Sign Up
+        </Button>
 
-          <Dialog open={showWaitlistDialog} onOpenChange={setShowWaitlistDialog}>
-            <DialogTrigger asChild>
-              <Button variant="ghost" className="text-gray-600 hover:text-gray-900">
-                Don't have a code? Join Waitlist
-              </Button>
-            </DialogTrigger>
+        <Dialog open={showWaitlistDialog} onOpenChange={setShowWaitlistDialog}>
+          <DialogTrigger asChild>
+            <Button variant="ghost" className="text-gray-600 hover:text-gray-900">
+              Don't have an invite code? Join Waitlist
+            </Button>
+          </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Join the Waitlist</DialogTitle>
