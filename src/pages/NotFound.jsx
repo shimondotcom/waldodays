@@ -26,22 +26,13 @@ export default function NotFound() {
                 We've looked everywhere—in the crowd, on the beach, even in space—but we can't find the page you're looking for.
             </p>
             
-            <div className="space-y-3">
+            <div>
                 <Button 
                     onClick={() => window.location.href = createPageUrl('Location')}
                     className="w-full bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 text-lg rounded-xl shadow-lg shadow-red-200 transition-all hover:scale-105"
                 >
                     <Home className="w-5 h-5 mr-2" />
                     Back to Safety
-                </Button>
-                
-                <Button 
-                    variant="ghost"
-                    onClick={() => window.history.back()}
-                    className="w-full text-gray-500 hover:text-gray-900 hover:bg-gray-100 h-12 rounded-xl"
-                >
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    Go Back
                 </Button>
             </div>
         </div>
