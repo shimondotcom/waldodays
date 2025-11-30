@@ -18,6 +18,7 @@ const VISIBILITY_OPTIONS = [
 
 export default function Profile() {
   const [formData, setFormData] = useState({
+    display_name: '',
     home_country: '',
     default_visibility: 'connections',
   });
@@ -33,6 +34,7 @@ export default function Profile() {
   useEffect(() => {
     if (user) {
       setFormData({
+        display_name: user.display_name || user.full_name || '',
         home_country: user.home_country || '',
         default_visibility: user.default_visibility || 'connections',
       });
@@ -90,7 +92,7 @@ export default function Profile() {
               <Avatar className="w-24 h-24 border-4 border-white shadow-lg">
                 <AvatarImage src={user?.avatar} />
                 <AvatarFallback className="bg-[#E53935] text-white text-2xl">
-                  {user?.full_name?.charAt(0).toUpperCase() || '?'}
+                  {(user?.display_name || user?.full_name)?.charAt(0).toUpperCase() || '?'}
                 </AvatarFallback>
               </Avatar>
               <button 
@@ -114,7 +116,7 @@ export default function Profile() {
             </div>
             
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">{user?.full_name || 'User'}</h2>
+              <h2 className="text-2xl font-bold text-gray-900">{user?.display_name || user?.full_name || 'User'}</h2>
               <p className="text-gray-500">{user?.email}</p>
             </div>
           </div>
@@ -127,6 +129,15 @@ export default function Profile() {
           <CardTitle>Settings</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
+          <div>
+            <Label>Display Name</Label>
+            <Input
+              value={formData.display_name}
+              onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
+              className="mt-1"
+            />
+          </div>
+
           <div>
             <Label>Home Country</Label>
             <Input
