@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Settings } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import FeedCard from '../components/newsfeed/FeedCard';
 import { Button } from "@/components/ui/button";
@@ -9,9 +10,20 @@ import { Button } from "@/components/ui/button";
 export default function Newsfeed() {
 
 
+  const queryClient = useQueryClient();
+
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.LocationEvent.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['feedLocations'] });
+      toast.success("Update deleted");
+    },
+    onError: () => toast.error("Failed to delete update")
   });
 
   const { data: connections = [] } = useQuery({
@@ -78,20 +90,13 @@ export default function Newsfeed() {
     <div className="max-w-2xl mx-auto mt-6">
 
       {/* Notification Settings */}
-      <div className="flex justify-center mb-6 gap-4">
+      <div className="flex justify-center mb-6">
         <Button 
           variant="link" 
           className="text-[#E53935] hover:text-[#D32F2F] flex items-center gap-2"
         >
           <Settings className="w-4 h-4" />
           Notification Settings
-        </Button>
-        <Button 
-          variant="outline" 
-          onClick={() => window.location.href = '/NotFound'}
-          className="text-gray-500 flex items-center gap-2"
-        >
-          Test 404 Page
         </Button>
       </div>
 
@@ -108,7 +113,7 @@ export default function Newsfeed() {
               event={event}
               user={usersMap[event.created_by]}
               currentUser={user}
-              onDismiss={() => {}}
+              onDismiss={user?.email === event.created_by ? () => deleteMutation.mutate(event.id) : null}
             />
           ))}
         </div>
