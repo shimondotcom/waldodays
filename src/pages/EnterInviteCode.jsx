@@ -36,24 +36,17 @@ export default function EnterInviteCode() {
     }
   };
 
+  // Auto-redirect for legacy invite links
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      window.location.href = createPageUrl('Location');
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
-
-    try {
-      const { data } = await base44.functions.invoke('verifyInvite', { code });
-      if (data.success) {
-        toast.success("Welcome to Waldo!");
-        window.location.href = createPageUrl('Location');
-      } else {
-        toast.error(data.error || "Invalid code");
-      }
-    } catch (error) {
-      toast.error("Failed to verify code. Please try again.");
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
+    window.location.href = createPageUrl('Location');
   };
 
   const handleLogout = async () => {
@@ -67,29 +60,23 @@ export default function EnterInviteCode() {
           <div className="mx-auto mb-4 w-12 h-12 bg-red-50 rounded-full flex items-center justify-center">
             <span className="text-2xl">✉️</span>
           </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">Enter Invite Code</CardTitle>
+          <CardTitle className="text-2xl font-bold text-gray-900">Welcome to Waldo</CardTitle>
           <CardDescription className="text-gray-500">
-            Waldo is currently invite-only. Please enter the 6-digit code sent to your email.
+            Good news! Waldo is now open to everyone. No invite code needed.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              type="text"
-              placeholder="123456"
-              className="text-center text-2xl tracking-widest h-14 font-mono"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
-            />
+          <div className="text-center space-y-4 py-4">
+            <p className="text-lg text-gray-700">Redirecting you to the app...</p>
+            <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#E53935]" />
+            
             <Button 
-              type="submit" 
-              className="w-full h-12 text-lg bg-[#E53935] hover:bg-[#D32F2F]"
-              disabled={code.length < 6 || isLoading}
+              onClick={() => window.location.href = createPageUrl('Location')}
+              className="w-full h-12 text-lg bg-[#E53935] hover:bg-[#D32F2F] mt-4"
             >
-              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Join Waldo"}
+              Go to App Now
             </Button>
-          </form>
+          </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-4 border-t border-gray-50 pt-6">
             <div className="text-center">
