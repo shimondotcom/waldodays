@@ -166,17 +166,17 @@ export default function WorldMap({ locations, users, connections, currentUser, m
   return (
     <div className="flex flex-col gap-4">
       {/* Search & Controls - Above Map */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 bg-white rounded-full border border-gray-200 px-4 py-2 z-[500]">
-          <Search className="w-4 h-4 text-gray-400" />
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div className="flex items-center gap-2 bg-white rounded-full border border-gray-200 px-4 py-2 z-[500] w-full md:w-auto">
+          <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
           <LocationSearchInput 
             onSelect={(loc) => setMapCenter({ lat: loc.lat, lng: loc.lng })}
-            className="border-0 shadow-none focus-visible:ring-0 w-48 h-auto p-0 bg-transparent placeholder:text-gray-400"
+            className="border-0 shadow-none focus-visible:ring-0 w-full md:w-48 h-auto p-0 bg-transparent placeholder:text-gray-400"
           />
         </div>
         
-        <div className="flex items-center gap-4 bg-white rounded-full border border-gray-200 px-4 py-2">
-          <button className="p-2 hover:bg-gray-100 rounded-full">
+        <div className="flex items-center justify-between md:justify-end gap-4 bg-white rounded-full border border-gray-200 px-4 py-2 overflow-x-auto">
+          <button className="p-2 hover:bg-gray-100 rounded-full flex-shrink-0">
             <Filter className="w-4 h-4 text-gray-500" />
           </button>
           
