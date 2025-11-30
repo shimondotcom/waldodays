@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Share2, Globe, User } from 'lucide-react';
+import { MapPin, Share2, Globe, User, BookOpen, Shield } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -91,26 +91,45 @@ export default function Home() {
         </div>
 
         {/* Feature Icons */}
-        <div className="flex items-center justify-center gap-12 md:gap-16">
+        <div className="grid grid-cols-2 md:flex md:flex-row items-start justify-center gap-y-8 gap-x-4 md:gap-12 max-w-4xl mx-auto px-4">
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
               <MapPin className="w-7 h-7 text-[#E53935]" />
             </div>
-            <span className="text-sm text-gray-600">Post your location</span>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-gray-900">Track Locations</span>
+              <span className="text-sm text-gray-500">Log your travels</span>
+            </div>
+          </div>
+          
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
+              <BookOpen className="w-7 h-7 text-[#E53935]" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-gray-900">Travel Journal</span>
+              <span className="text-sm text-gray-500">Photos & memories</span>
+            </div>
           </div>
           
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
               <Share2 className="w-7 h-7 text-[#E53935]" />
             </div>
-            <span className="text-sm text-gray-600">Add your connections</span>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-gray-900">Connect</span>
+              <span className="text-sm text-gray-500">Share with friends</span>
+            </div>
           </div>
-          
+
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
-              <Globe className="w-7 h-7 text-[#E53935]" />
+              <Shield className="w-7 h-7 text-[#E53935]" />
             </div>
-            <span className="text-sm text-gray-600">Unlock your world</span>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-gray-900">Privacy First</span>
+              <span className="text-sm text-gray-500">Control your data</span>
+            </div>
           </div>
         </div>
       </main>
