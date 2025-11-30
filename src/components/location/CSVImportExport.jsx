@@ -22,6 +22,8 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
   const [resolvingIndex, setResolvingIndex] = useState(null);
   const [resolutionOptions, setResolutionOptions] = useState([]);
   const [isResolving, setIsResolving] = useState(false);
+  const [isMatching, setIsMatching] = useState(false);
+  const [matchProgress, setMatchProgress] = useState({ current: 0, total: 0 });
   const fileInputRef = useRef(null);
 
   const calculateDuration = (startDate, endDate) => {
@@ -54,6 +56,58 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
     a.download = 'my-locations.csv';
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const performAutoMatch = async (initialData) => {
+    setIsMatching(true);
+    setMatchProgress({ current: 0, total: initialData.length });
+    
+    const matchedData = [...initialData];
+    
+    // Process in batches of 5 to avoid rate limiting
+    const batchSize = 5;
+    for (let i = 0; i < matchedData.length; i += batchSize) {
+        const batch = matchedData.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (row, batchIdx) => {
+            const globalIdx = i + batchIdx;
+            try {
+                const query = `${row.city}, ${row.state || ''} ${row.country}`.trim();
+                const { data: res } = await base44.functions.invoke('searchLocations', { query });
+                const matches = res.locations || [];
+                
+                if (matches.length > 0) {
+                    const bestMatch = matches[0];
+                    matchedData[globalIdx] = {
+                        ...row,
+                        // Keep original for comparison
+                        original: {
+                            city: row.city,
+                            state: row.state,
+                            country: row.country
+                        },
+                        // Update with matched data
+                        city: bestMatch.city,
+                        state: bestMatch.state,
+                        state_code: bestMatch.state_code,
+                        country: bestMatch.country,
+                        country_code: bestMatch.country_code,
+                        coordinates: { lat: bestMatch.lat, lng: bestMatch.lng },
+                        isMatched: true,
+                        alternatives: matches
+                    };
+                } else {
+                    matchedData[globalIdx] = { ...row, isMatched: false };
+                }
+            } catch (e) {
+                console.error("Match failed for row", globalIdx, e);
+                matchedData[globalIdx] = { ...row, isMatched: false };
+            }
+        }));
+        setMatchProgress(prev => ({ ...prev, current: Math.min(i + batchSize, initialData.length) }));
+    }
+    
+    setParsedData(matchedData);
+    setIsMatching(false);
   };
 
   const handleFileSelect = (e) => {
@@ -125,6 +179,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
         setParsedData(data);
         setParseError(null);
         setShowPreview(true);
+        performAutoMatch(data); // Start matching immediately
       } catch (err) {
         setParseError('Failed to parse CSV file');
       }
@@ -257,46 +312,64 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
             <div className="text-red-500 text-sm">{parseError}</div>
           ) : (
             <>
-              <p className="text-sm text-gray-500">
-                Found {parsedData.length} location{parsedData.length !== 1 ? 's' : ''} to import:
-              </p>
+              <div className="flex justify-between items-center">
+                <p className="text-sm text-gray-500">
+                  Found {parsedData.length} location{parsedData.length !== 1 ? 's' : ''} to import:
+                </p>
+                {isMatching && (
+                  <div className="flex items-center gap-2 text-xs text-blue-600">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Matching {matchProgress.current}/{matchProgress.total}...
+                  </div>
+                )}
+              </div>
               
-              <div className="flex-1 overflow-auto border rounded-lg">
+              <div className="flex-1 overflow-auto border rounded-lg mt-2">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 sticky top-0">
                     <tr>
-                      <th className="px-3 py-2 text-left font-medium text-gray-600">Start</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-600">End</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-600">City</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-600">State</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-600">Country</th>
+                      <th className="px-3 py-2 text-left font-medium text-gray-600">Dates</th>
+                      <th className="px-3 py-2 text-left font-medium text-gray-600">Location</th>
+                      <th className="px-3 py-2 text-left font-medium text-gray-600">Match Status</th>
                       <th className="px-3 py-2 text-right font-medium text-gray-600">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {parsedData.map((loc, idx) => {
-                      const isMissingState = !loc.state && (loc.country === 'United States' || loc.country === 'US' || loc.country_code === 'US');
                       const isResolvingThis = resolvingIndex === idx;
+                      const hasMatch = loc.isMatched;
 
                       return (
                         <React.Fragment key={idx}>
-                          <tr className={isMissingState ? "bg-yellow-50/50" : ""}>
-                            <td className="px-3 py-2">{loc.start_date}</td>
-                            <td className="px-3 py-2">{loc.end_date || '-'}</td>
-                            <td className="px-3 py-2 font-medium">{loc.city}</td>
+                          <tr className={!hasMatch ? "bg-yellow-50/30" : ""}>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              <div>{loc.start_date}</div>
+                              <div className="text-xs text-gray-400">{loc.end_date || 'Ongoing'}</div>
+                            </td>
                             <td className="px-3 py-2">
-                                {loc.state ? (
-                                    <span className="text-gray-900">{loc.state}</span>
-                                ) : (
-                                    isMissingState && (
-                                        <span className="flex items-center text-yellow-600 text-xs">
-                                            <AlertTriangle className="w-3 h-3 mr-1" />
-                                            Missing
-                                        </span>
-                                    )
+                                <div className="font-medium">
+                                    {loc.city}
+                                    {loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
+                                </div>
+                                <div className="text-xs text-gray-500">{loc.country}</div>
+                                {loc.original && (
+                                    <div className="text-[10px] text-gray-400 mt-1">
+                                        Original: {loc.original.city}, {loc.original.country}
+                                    </div>
                                 )}
                             </td>
-                            <td className="px-3 py-2">{loc.country}</td>
+                            <td className="px-3 py-2">
+                                {hasMatch ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                        <Check className="w-3 h-3 mr-1" />
+                                        Verified
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
+                                        Review
+                                    </span>
+                                )}
+                            </td>
                             <td className="px-3 py-2 text-right">
                                 <Button 
                                     variant="ghost" 
@@ -310,7 +383,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                           </tr>
                           {isResolvingThis && (
                             <tr>
-                                <td colSpan={6} className="px-3 py-2 bg-gray-50 border-b">
+                                <td colSpan={4} className="px-3 py-2 bg-gray-50 border-b">
                                     <div className="space-y-2">
                                         <div className="text-xs font-medium text-gray-500">Select the correct location:</div>
                                         {isResolving ? (
@@ -354,10 +427,10 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                 </Button>
                 <Button 
                   onClick={handleImport}
-                  disabled={isImporting}
+                  disabled={isImporting || isMatching}
                   className="bg-[#E53935] hover:bg-[#D32F2F]"
                 >
-                  {isImporting ? 'Importing...' : `Import ${parsedData.length} Location${parsedData.length !== 1 ? 's' : ''}`}
+                  {isImporting ? 'Importing...' : `Import ${parsedData.length} Locations`}
                 </Button>
               </div>
             </>
