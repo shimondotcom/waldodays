@@ -21,6 +21,10 @@ export default function Connections() {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [newConnectionEmail, setNewConnectionEmail] = useState('');
+  const [newConnectionFirstName, setNewConnectionFirstName] = useState('');
+  const [newConnectionLastName, setNewConnectionLastName] = useState('');
+  const [newConnectionPhone, setNewConnectionPhone] = useState('');
+  const [receivesSms, setReceivesSms] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: user } = useQuery({
