@@ -80,15 +80,37 @@ export default function FeedCard({
           {event.city}, {event.state_code ? `${event.state_code}, ` : (event.state ? `${event.state}, ` : '')}{event.country}
         </div>
         
-        {event.image_url && (
-          <div className="mt-4 rounded-xl overflow-hidden border border-gray-100">
-            <img 
-              src={event.image_url} 
-              alt={`Photo from ${event.city}`}
-              className="w-full h-auto max-h-96 object-cover"
-            />
-          </div>
-        )}
+        {/* Images Gallery */}
+        {(() => {
+          const images = event.images?.length > 0 ? event.images : (event.image_url ? [event.image_url] : []);
+          if (images.length === 0) return null;
+
+          if (images.length === 1) {
+            return (
+              <div className="mt-4 rounded-xl overflow-hidden border border-gray-100">
+                <img 
+                  src={images[0]} 
+                  alt={`Photo from ${event.city}`}
+                  className="w-full h-auto max-h-96 object-cover"
+                />
+              </div>
+            );
+          }
+
+          return (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {images.map((url, idx) => (
+                <div key={idx} className="rounded-xl overflow-hidden border border-gray-100 aspect-[4/3]">
+                  <img 
+                    src={url} 
+                    alt={`Photo ${idx + 1} from ${event.city}`}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Timestamp */}
