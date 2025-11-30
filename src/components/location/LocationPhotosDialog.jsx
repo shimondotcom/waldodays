@@ -15,13 +15,32 @@ export default function LocationPhotosDialog({ location, open, onOpenChange, onU
   }
 
   const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const currentCount = images.length;
+    const remainingSlots = 9 - currentCount;
+
+    if (remainingSlots <= 0) {
+      alert("You can only add up to 9 photos per location.");
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    let filesToUpload = files;
+    if (files.length > remainingSlots) {
+      alert(`You can only add ${remainingSlots} more photo${remainingSlots !== 1 ? 's' : ''}. Uploading the first ${remainingSlots}.`);
+      filesToUpload = files.slice(0, remainingSlots);
+    }
 
     setIsUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const newImages = [...images, file_url];
+      // Upload in parallel
+      const uploadPromises = filesToUpload.map(file => base44.integrations.Core.UploadFile({ file }));
+      const results = await Promise.all(uploadPromises);
+      const uploadedUrls = results.map(r => r.file_url);
+      
+      const newImages = [...images, ...uploadedUrls];
       
       // Update both fields to keep them in sync (image_url gets the first one)
       await onUpdate(location.id, {
@@ -68,25 +87,28 @@ export default function LocationPhotosDialog({ location, open, onOpenChange, onU
           ))}
           
           {/* Add Button */}
-          <div 
-            onClick={() => !isUploading && fileInputRef.current?.click()}
-            className="aspect-square rounded-lg border-2 border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100 transition-colors flex flex-col items-center justify-center cursor-pointer text-gray-500"
-          >
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept="image/*"
-              onChange={handleFileUpload}
-              className="hidden"
-              disabled={isUploading}
-            />
-            {isUploading ? (
-              <Loader2 className="w-6 h-6 animate-spin mb-2" />
-            ) : (
-              <Plus className="w-8 h-8 mb-2 text-gray-400" />
-            )}
-            <span className="text-sm font-medium">Add Photo</span>
-          </div>
+          {images.length < 9 && (
+            <div 
+              onClick={() => !isUploading && fileInputRef.current?.click()}
+              className="aspect-square rounded-lg border-2 border-dashed border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100 transition-colors flex flex-col items-center justify-center cursor-pointer text-gray-500"
+            >
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                multiple
+                onChange={handleFileUpload}
+                className="hidden"
+                disabled={isUploading}
+              />
+              {isUploading ? (
+                <Loader2 className="w-6 h-6 animate-spin mb-2" />
+              ) : (
+                <Plus className="w-8 h-8 mb-2 text-gray-400" />
+              )}
+              <span className="text-sm font-medium">Add Photo</span>
+            </div>
+          )}
         </div>
         
         <div className="flex justify-end mt-4">
