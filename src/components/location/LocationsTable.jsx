@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { format, differenceInDays, parseISO, isWithinInterval, isAfter } from "date-fns";
-import { Pencil, Trash2, MoreHorizontal } from "lucide-react";
+import { format, differenceInDays, parseISO, isWithinInterval, isAfter, addDays, subDays } from "date-fns";
+import { Pencil, Trash2, MoreHorizontal, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -79,8 +79,28 @@ export default function LocationsTable({
 
       {/* Rows */}
       <div className="divide-y divide-gray-50">
-        {locations.map((loc) => {
+        {locations.map((loc, index) => {
           const isCurrent = isCurrentTrip(loc.start_date, loc.end_date);
+          const nextLoc = locations[index + 1];
+          let gapElement = null;
+
+          if (nextLoc && nextLoc.end_date) {
+             const currentStart = parseISO(loc.start_date);
+             const prevEnd = parseISO(nextLoc.end_date);
+             const diff = differenceInDays(currentStart, prevEnd);
+        
+             if (diff > 1) {
+                const gapStart = addDays(prevEnd, 1);
+                const gapEnd = subDays(currentStart, 1);
+                
+                gapElement = (
+                  <div className="bg-yellow-50 border-y border-yellow-100 px-6 py-2 flex items-center justify-center gap-2 text-sm text-yellow-800">
+                    <AlertTriangle className="w-4 h-4 text-yellow-600" />
+                    <span>Missing location data between <strong>{format(gapStart, "d MMM")}</strong> and <strong>{format(gapEnd, "d MMM")}</strong></span>
+                  </div>
+                );
+             }
+          }
           
           return (
             <React.Fragment key={loc.id}>
@@ -176,6 +196,9 @@ export default function LocationsTable({
                   </DropdownMenu>
                 </div>
               </div>
+              
+              {/* Gap Banner */}
+              {gapElement}
             </React.Fragment>
           );
         })}
