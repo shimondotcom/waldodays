@@ -10,6 +10,31 @@ import { toast } from "sonner";
 export default function EnterInviteCode() {
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isJoiningWaitlist, setIsJoiningWaitlist] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
+
+  React.useEffect(() => {
+    base44.auth.me().then(user => {
+        if (user) setUserEmail(user.email);
+    });
+  }, []);
+
+  const handleJoinWaitlist = async () => {
+    setIsJoiningWaitlist(true);
+    try {
+        const existing = await base44.entities.Waitlist.filter({ email: userEmail });
+        if (existing.length > 0) {
+            toast.info("You are already on the waitlist!");
+        } else {
+            await base44.entities.Waitlist.create({ email: userEmail });
+            toast.success("You've been added to the waitlist!");
+        }
+    } catch (error) {
+        toast.error("Failed to join waitlist.");
+    } finally {
+        setIsJoiningWaitlist(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -66,10 +91,24 @@ export default function EnterInviteCode() {
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex justify-center border-t border-gray-50 pt-6">
-            <button onClick={handleLogout} className="text-sm text-gray-500 hover:text-gray-900">
-                Log out
-            </button>
+        <CardFooter className="flex flex-col gap-4 border-t border-gray-50 pt-6">
+            <div className="text-center">
+                <p className="text-sm text-gray-500 mb-2">Don't have a code?</p>
+                <Button 
+                    variant="outline" 
+                    onClick={handleJoinWaitlist}
+                    disabled={isJoiningWaitlist || !userEmail}
+                    className="w-full"
+                >
+                    {isJoiningWaitlist ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                    Request Access / Join Waitlist
+                </Button>
+            </div>
+            <div className="flex justify-center">
+                <button onClick={handleLogout} className="text-sm text-gray-500 hover:text-gray-900">
+                    Log out
+                </button>
+            </div>
         </CardFooter>
       </Card>
     </div>
