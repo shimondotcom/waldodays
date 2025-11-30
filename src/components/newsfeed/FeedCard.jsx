@@ -16,7 +16,12 @@ export default function FeedCard({
     return format(parseISO(date), "dd MMM yyyy");
   };
 
-  const timeAgo = formatDistanceToNow(parseISO(event.updated_date || event.created_date), { addSuffix: true });
+  const dateStr = event.updated_date || event.created_date;
+  // Ensure UTC if timezone is missing
+  const safeDate = !dateStr.endsWith('Z') && !/[+-]\d{2}:\d{2}/.test(dateStr) 
+    ? parseISO(dateStr + 'Z') 
+    : parseISO(dateStr);
+  const timeAgo = formatDistanceToNow(safeDate, { addSuffix: true });
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 p-6 hover:shadow-md transition-shadow">
