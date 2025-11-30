@@ -41,7 +41,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       
       setIsSearching(true);
       const result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Return 5 location suggestions for "${location}". Return city, country, latitude and longitude.`,
+        prompt: `Return 5 location suggestions for "${location}". Return city, state (if applicable, e.g. for US), state_code (2 letters, e.g. NY), country, country_code (2 letters), latitude and longitude.`,
         response_json_schema: {
           type: "object",
           properties: {
@@ -51,7 +51,10 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
                 type: "object",
                 properties: {
                   city: { type: "string" },
+                  state: { type: "string" },
+                  state_code: { type: "string" },
                   country: { type: "string" },
+                  country_code: { type: "string" },
                   lat: { type: "number" },
                   lng: { type: "number" }
                 }
@@ -95,6 +98,9 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
     onSubmit({
       city,
       country,
+      state: selectedSuggestion?.state || null,
+      state_code: selectedSuggestion?.state_code || null,
+      country_code: selectedSuggestion?.country_code || null,
       coordinates,
       start_date: format(dateRange.from, 'yyyy-MM-dd'),
       end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : format(dateRange.from, 'yyyy-MM-dd'),

@@ -172,7 +172,19 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
             const dateKey = day.toISOString().split('T')[0];
             // Only assign if not already assigned (first come = most recent wins)
             if (!dayToRegion.has(dateKey)) {
-              const region = getRegionCode(loc.country, loc.country_code);
+              let region = getRegionCode(loc.country, loc.country_code);
+              
+              if (view === 'us' && region === 'US') {
+                if (loc.state_code) {
+                  region = `US-${loc.state_code}`;
+                } else if (loc.state) {
+                   // Fallback if we have state name but not code? 
+                   // Maybe just use state name if code missing, but prefer code.
+                   // Ideally we'd map state name to code, but skipping for simplicity
+                   region = `US-${loc.state}`;
+                }
+              }
+              
               dayToRegion.set(dateKey, region);
             }
           }
@@ -216,7 +228,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
       last365: countDaysInInterval(last365Start, today),
       ...yearData,
     };
-  }, [locations]);
+  }, [locations, view]);
 
   if (!calculations) {
     return (
@@ -261,8 +273,10 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
   const renderRow = (label, data) => {
     const entries = Object.entries(data)
       .filter(([region]) => {
-        if (view === 'us') return region === 'US';
-        return region !== 'NA'; // Filter out NA for sorting, add back later
+        if (view === 'us') {
+          return region.startsWith('US-');
+        }
+        return region !== 'NA' && !region.startsWith('US-'); // Filter out state entries in global view if any leaked (shouldn't happen due to view dependency)
       })
       .sort((a, b) => b[1] - a[1]);
     
@@ -282,7 +296,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
         <div className="flex flex-wrap gap-0">
           {entries.slice(0, 6).map(([region, days]) => (
             <div key={region}>
-              {renderCell(region, days)}
+              {renderCell(region.startsWith('US-') ? region.replace('US-', '') : region, days)}
             </div>
           ))}
           
