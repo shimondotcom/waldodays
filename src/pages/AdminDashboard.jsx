@@ -117,6 +117,15 @@ export default function AdminDashboard() {
                     </span>
                   )}
                 </Button>
+                <div className="ml-auto">
+                   <Button
+                    variant="outline"
+                    onClick={() => window.location.href = '/NotFound'}
+                    className="gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4" /> Test 404
+                  </Button>
+                </div>
               </div>
 
               {activeTab === 'templates' && (
