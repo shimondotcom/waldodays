@@ -10,7 +10,7 @@ import { Eye, Code, Save, Undo } from 'lucide-react';
 
 export default function EmailTemplateViewer({ template, onSave, isSaving }) {
   const [editedTemplate, setEditedTemplate] = useState(template);
-  const [activeTab, setActiveTab] = useState("edit");
+  const [activeTab, setActiveTab] = useState("preview");
 
   useEffect(() => {
     setEditedTemplate(template);

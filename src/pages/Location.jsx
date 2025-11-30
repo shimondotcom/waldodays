@@ -178,13 +178,15 @@ export default function Location() {
       {activeTab === 'location' && (
         <>
           {/* Title & Actions */}
-          <div className="flex items-center justify-between">
+          <div className="relative flex items-center justify-center mb-4">
             <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
-            <CSVImportExport 
-              locations={locations}
-              onImport={(data) => importMutation.mutateAsync(data)}
-              isImporting={importMutation.isPending}
-            />
+            <div className="absolute right-0">
+              <CSVImportExport 
+                locations={locations}
+                onImport={(data) => importMutation.mutateAsync(data)}
+                isImporting={importMutation.isPending}
+              />
+            </div>
           </div>
 
           {/* Locations Table */}
