@@ -239,6 +239,11 @@ export default function WorldMap({ locations, users, connections, currentUser, m
       const key = usePrecise
         ? `${loc.coordinates.lat},${loc.coordinates.lng}` 
         : `${loc.city},${loc.country}`;
+
+      const user = users.find(u => u.email === loc.created_by);
+      // Skip if user not found or no location data
+      if (!user) return;
+
       if (!groups[key]) {
         groups[key] = {
           city: loc.city,
@@ -247,8 +252,8 @@ export default function WorldMap({ locations, users, connections, currentUser, m
           users: [],
         };
       }
-      const user = users.find(u => u.email === loc.created_by);
-      if (user && !groups[key].users.find(u => u.email === user.email)) {
+
+      if (!groups[key].users.find(u => u.email === user.email)) {
         groups[key].users.push(user);
       }
     });
