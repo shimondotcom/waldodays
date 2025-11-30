@@ -17,6 +17,18 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
+const MapController = ({ center }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (center) {
+      map.flyTo([center.lat, center.lng], 10, {
+        duration: 1.5
+      });
+    }
+  }, [center, map]);
+  return null;
+};
+
 // Create custom avatar marker
 const createAvatarIcon = (user, count) => {
   const initials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase() || '?';
