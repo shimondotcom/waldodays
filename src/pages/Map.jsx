@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import WorldMap from '../components/map/WorldMap';
+import { format } from 'date-fns';
 
 export default function Map() {
+  const [selectedDate, setSelectedDate] = useState(new Date());
+
   // Get current user
   const { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
@@ -41,11 +44,18 @@ export default function Map() {
     queryFn: () => base44.entities.LocationEvent.list('-start_date', 200),
   });
 
-  // Filter locations to only show connections' locations
+  // Filter locations to only show connections' locations active on selected date
   const locations = React.useMemo(() => {
     const connectionEmails = connections.map(c => c.connected_user_email);
-    return allLocations.filter(loc => connectionEmails.includes(loc.created_by));
-  }, [allLocations, connections]);
+    const targetDate = format(selectedDate, 'yyyy-MM-dd');
+
+    return allLocations.filter(loc => {
+      if (!connectionEmails.includes(loc.created_by)) return false;
+      
+      // Check if location is active on selected date
+      return loc.start_date <= targetDate && (!loc.end_date || loc.end_date >= targetDate);
+    });
+  }, [allLocations, connections, selectedDate]);
 
   // Get unique users from filtered locations
   const users = React.useMemo(() => {
@@ -71,17 +81,16 @@ export default function Map() {
     return Object.values(userMap);
   }, [locations, connections, currentUser]);
 
-  // Find the location that is currently active (today is between start and end date)
+  // Find the location that is currently active (selected date is between start and end date)
   const myCurrentLocation = React.useMemo(() => {
     if (!myLocations.length) return null;
-    // Use local date to avoid timezone issues (ISO string is UTC)
-    // This gives YYYY-MM-DD in local time
-    const today = new Date().toLocaleDateString('en-CA');
+    const targetDate = format(selectedDate, 'yyyy-MM-dd');
+    
     return myLocations.find(loc => {
-      // If no end_date, assume it's still active if started before or on today
-      return loc.start_date <= today && (!loc.end_date || loc.end_date >= today);
+      // If no end_date, assume it's still active if started before or on target date
+      return loc.start_date <= targetDate && (!loc.end_date || loc.end_date >= targetDate);
     });
-  }, [myLocations]);
+  }, [myLocations, selectedDate]);
 
   return (
     <div className="h-full">
@@ -91,6 +100,8 @@ export default function Map() {
         connections={connections}
         currentUser={currentUser}
         myCurrentLocation={myCurrentLocation}
+        selectedDate={selectedDate}
+        onDateChange={setSelectedDate}
       />
     </div>
   );

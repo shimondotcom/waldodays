@@ -4,9 +4,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Search, Clock, Filter } from 'lucide-react';
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Search, Clock, Filter, Calendar as CalendarIcon } from 'lucide-react';
 import LocationSearchInput from "@/components/location/LocationSearchInput";
 import { base44 } from '@/api/base44Client';
+import { format } from 'date-fns';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -98,7 +101,7 @@ const createAvatarIcon = (user, count) => {
   });
 };
 
-export default function WorldMap({ locations, users, connections, currentUser, myCurrentLocation }) {
+export default function WorldMap({ locations, users, connections, currentUser, myCurrentLocation, selectedDate, onDateChange }) {
   const [preciseMode, setPreciseMode] = useState(false);
   const [mapCenter, setMapCenter] = useState(null);
   const [mapboxToken, setMapboxToken] = useState(null);
@@ -176,9 +179,28 @@ export default function WorldMap({ locations, users, connections, currentUser, m
           <button className="p-2 hover:bg-gray-100 rounded-full">
             <Filter className="w-4 h-4 text-gray-500" />
           </button>
-          <button className="p-2 hover:bg-gray-100 rounded-full">
-            <Clock className="w-4 h-4 text-gray-500" />
-          </button>
+          
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="p-2 hover:bg-gray-100 rounded-full flex items-center gap-2">
+                <CalendarIcon className="w-4 h-4 text-gray-500" />
+                {selectedDate && (
+                  <span className="text-xs text-gray-600 font-medium">
+                    {format(selectedDate, 'MMM d')}
+                  </span>
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="single"
+                selected={selectedDate}
+                onSelect={(date) => date && onDateChange(date)}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+
           <div className="flex items-center gap-2">
             <Label className="text-sm text-gray-600">Precise:</Label>
             <Switch 
