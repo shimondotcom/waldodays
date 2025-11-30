@@ -93,17 +93,20 @@ Deno.serve(async (req) => {
                     const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
                     const inviterName = user.display_name || user.full_name || user.email;
 
-                    let subject = "Join me on Waldo";
+                    let subject = `${inviterName} is sharing their location with you`;
                     let body = `
                         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                            <h2>Hello!</h2>
-                            <p>${inviterName} has invited you to join Waldo, the app to keep your network updated on where you are in the world.</p>
+                            <h2>${inviterName} is sharing their location with you</h2>
+                            <p>Hey there,</p>
+                            <p><strong>${inviterName}</strong> has added you to their connections on Waldo. You will receive email updates when they travel to new locations.</p>
+                            <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                            <p><strong>Want to join?</strong></p>
+                            <p>Waldo is a simple way to keep your network updated on where you are in the world. Join now to start sharing your journey.</p>
                             <p style="margin: 30px 0;">
-                                <a href="${origin}" style="background-color: #E53935; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+                                <a href="${origin}/Location" style="background-color: #E53935; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
                                     Join Waldo
                                 </a>
                             </p>
-                            <p>See where your friends are and share your own journey.</p>
                             <br/>
                             <p style="font-size: 12px; color: #888;">
                                 Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe</a>
