@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Globe, Share2, Radio, Menu, X, User } from 'lucide-react';
+import { MapPin, Globe, Share2, Radio, User } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ const navItems = [
 
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // mobileMenuOpen state removed
   const [isAuthChecked, setIsAuthChecked] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
@@ -97,15 +97,7 @@ export default function Layout({ children, currentPageName }) {
         {/* Main Content */}
         <main className="flex-1 min-h-[calc(100vh-24px)]">
           {/* Mobile Header Only */}
-          <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
-            {/* Mobile Menu Button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg hover:bg-gray-100"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-
+          <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
             {/* Mobile Logo */}
             <Link to={createPageUrl('Location')} className="flex items-center gap-2">
               <img 
@@ -126,37 +118,28 @@ export default function Layout({ children, currentPageName }) {
             </Link>
           </header>
 
-          {/* Mobile Navigation Drawer */}
-          {mobileMenuOpen && (
-            <div className="md:hidden bg-white border-b border-gray-100 px-4 py-4">
-              <nav className="space-y-1">
-                {navItems.map((item) => (
-                  <Link
-                    key={item.name}
-                    to={createPageUrl(item.page)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
-                      isActivePage(item.page)
-                        ? "text-[#E53935] bg-red-50"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                    )}
-                  >
-                    <item.icon className={cn(
-                      "w-5 h-5",
-                      isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
-                    )} />
-                    {item.name}
-                  </Link>
-                ))}
-              </nav>
-            </div>
-          )}
-
           {/* Page Content */}
-          <div className="p-4 md:p-6">
+          <div className="p-4 md:p-6 pb-24">
             {children}
           </div>
+
+          {/* Mobile Bottom Navigation */}
+          <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40 px-6 pb-safe">
+            <div className="flex justify-between items-center h-16">
+              {navItems.map((item) => (
+                <Link
+                  key={item.name}
+                  to={createPageUrl(item.page)}
+                  className="flex flex-col items-center justify-center w-12 h-full space-y-1"
+                >
+                  <item.icon className={cn(
+                    "w-6 h-6 transition-colors",
+                    isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
+                  )} />
+                </Link>
+              ))}
+            </div>
+          </nav>
         </main>
       </div>
     </div>
