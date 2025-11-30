@@ -5,6 +5,7 @@ import Newsfeed from './pages/Newsfeed';
 import Home from './pages/Home';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
+import EnterInviteCode from './pages/EnterInviteCode';
 import __Layout from './Layout.jsx';
 
 
@@ -16,6 +17,7 @@ export const PAGES = {
     "Home": Home,
     "Profile": Profile,
     "AdminDashboard": AdminDashboard,
+    "EnterInviteCode": EnterInviteCode,
 }
 
 export const pagesConfig = {

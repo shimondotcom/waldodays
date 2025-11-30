@@ -47,17 +47,18 @@ export default function Connections() {
 
   const addConnectionMutation = useMutation({
     mutationFn: async () => {
-      const u = await base44.auth.me();
-      return base44.entities.Connection.create({
-        user_id: u.id,
-        connected_user_email: newConnectionEmail,
-        first_name: newConnectionFirstName,
-        last_name: newConnectionLastName,
-        mobile_phone: newConnectionPhone,
-        receives_sms_updates: receivesSms,
-        status: 'accepted',
-        invited: false,
+      const { data } = await base44.functions.invoke('inviteUser', {
+        email: newConnectionEmail,
+        firstName: newConnectionFirstName,
+        lastName: newConnectionLastName,
+        mobilePhone: newConnectionPhone,
+        receivesSms: receivesSms
       });
+      
+      if (data.error) {
+          throw new Error(data.error);
+      }
+      return data.connection;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['connections'] });
@@ -67,7 +68,11 @@ export default function Connections() {
       setNewConnectionLastName('');
       setNewConnectionPhone('');
       setReceivesSms(false);
+      toast.success("User invited successfully");
     },
+    onError: (error) => {
+        toast.error(error.message || "Failed to invite user");
+    }
   });
 
   const bulkImportMutation = useMutation({

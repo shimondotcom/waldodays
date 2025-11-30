@@ -27,8 +27,17 @@ export default function Layout({ children, currentPageName }) {
         if (isAuth) {
           const userData = await base44.auth.me();
           setUser(userData);
-        } else if (currentPageName !== 'Home') {
-          // Redirect to home if not authenticated and not on home page
+
+          // Check invite verification
+          // Skip check for 'Home' and 'EnterInviteCode' pages to prevent loops
+          if (currentPageName !== 'Home' && currentPageName !== 'EnterInviteCode') {
+              if (userData.invite_verified === false) {
+                  window.location.replace(createPageUrl('EnterInviteCode'));
+                  return;
+              }
+          }
+        } else if (currentPageName !== 'Home' && currentPageName !== 'EnterInviteCode') {
+          // Redirect to home if not authenticated and not on home page (allow EnterInviteCode for now? No, needs auth first)
           window.location.replace(createPageUrl('Home'));
           return;
         }
