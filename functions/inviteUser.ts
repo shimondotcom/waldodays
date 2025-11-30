@@ -71,26 +71,42 @@ Deno.serve(async (req) => {
                 // Send "Invite" email with code
                 const templates = await base44.entities.EmailTemplate.filter({ name: 'invite_email' });
                 const template = templates.length > 0 ? templates[0] : null;
+                
+                const origin = req.headers.get("origin") || "https://waldo.app";
+                const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
+                const inviterName = user.full_name || user.email;
+
+                let subject = "You've been invited to Waldo";
+                let body = `
+                    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+                        <h2>Hello!</h2>
+                        <p>${inviterName} has invited you to join Waldo, the app to keep your network updated on where you are in the world.</p>
+                        <p><strong>Your Invite Code:</strong></p>
+                        <h1 style="font-size: 32px; color: #E53935; letter-spacing: 5px;">${inviteCode}</h1>
+                        <p>To accept the invite, go to <a href="${origin}/EnterInviteCode?email=${encodeURIComponent(email)}&code=${inviteCode}">${origin}</a> and enter your code.</p>
+                        <br/>
+                        <p style="font-size: 12px; color: #888;">
+                            Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe</a>
+                        </p>
+                    </div>
+                `;
 
                 if (template) {
-                    let body = template.body;
-                    body = body.replaceAll('{{inviter_name}}', user.full_name || user.email);
+                    body = template.body;
+                    body = body.replaceAll('{{inviter_name}}', inviterName);
                     body = body.replaceAll('{{invite_code}}', inviteCode);
-                    
-                    const origin = req.headers.get("origin") || "https://waldo.app";
-                    const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
                     body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
-
-                    let subject = template.subject;
-                    // subject replacement if needed
-
-                    await base44.integrations.Core.SendEmail({
-                        to: email,
-                        subject: subject,
-                        body: body,
-                        from_name: "Waldo"
-                    });
+                    body = body.replaceAll('{{email}}', email);
+                    body = body.replaceAll('{{app_url}}', origin);
+                    subject = template.subject;
                 }
+
+                await base44.integrations.Core.SendEmail({
+                    to: email,
+                    subject: subject,
+                    body: body,
+                    from_name: "Waldo"
+                });
             }
         }
 
