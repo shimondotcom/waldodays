@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
 import LocationPostForm from '../components/location/LocationPostForm';
+import LocationSearchInput from '../components/location/LocationSearchInput';
 import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
@@ -258,21 +259,19 @@ export default function Location() {
             <DialogTitle>Edit Location</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>City</Label>
-                <Input
-                  value={editForm.city || ''}
-                  onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
-                />
-              </div>
-              <div>
-                <Label>Country</Label>
-                <Input
-                  value={editForm.country || ''}
-                  onChange={(e) => setEditForm({ ...editForm, country: e.target.value })}
-                />
-              </div>
+            <div>
+              <Label>Location</Label>
+              <LocationSearchInput
+                defaultValue={`${editForm.city || ''}, ${editForm.country || ''}`}
+                onSelect={(loc) => setEditForm({ 
+                  ...editForm, 
+                  city: loc.city, 
+                  country: loc.country,
+                  // If coordinates are returned, update them too, otherwise keep existing if any
+                  coordinates: (loc.lat && loc.lng) ? { lat: loc.lat, lng: loc.lng } : editForm.coordinates
+                })}
+                className="w-full"
+              />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>

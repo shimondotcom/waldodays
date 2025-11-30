@@ -3,8 +3,14 @@ import { Input } from "@/components/ui/input";
 import { MapPin, Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
-export default function LocationSearchInput({ onSelect, placeholder = "Search a location", className }) {
-  const [query, setQuery] = useState('');
+export default function LocationSearchInput({ onSelect, placeholder = "Search a location", className, defaultValue = "" }) {
+  const [query, setQuery] = useState(defaultValue);
+
+  useEffect(() => {
+    if (defaultValue) {
+      setQuery(defaultValue);
+    }
+  }, [defaultValue]);
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
