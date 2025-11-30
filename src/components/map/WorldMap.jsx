@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Search, Clock, Filter } from 'lucide-react';
+import { Search, Clock, Filter, Navigation } from 'lucide-react';
 import LocationSearchInput from "@/components/location/LocationSearchInput";
 import { base44 } from '@/api/base44Client';
 import L from 'leaflet';
@@ -102,6 +102,38 @@ export default function WorldMap({ locations, users, connections, currentUser, m
   const [preciseMode, setPreciseMode] = useState(false);
   const [mapCenter, setMapCenter] = useState(null);
   const [mapboxToken, setMapboxToken] = useState(null);
+  const [userLocation, setUserLocation] = useState(null);
+
+  const handleLocateMe = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setUserLocation({ lat: latitude, lng: longitude });
+          setMapCenter({ lat: latitude, lng: longitude });
+        },
+        (error) => {
+          console.error("Error getting location:", error);
+          alert("Could not get your location. Please check your browser settings.");
+        }
+      );
+    } else {
+      alert("Geolocation is not supported by this browser.");
+    }
+  };
+
+  // Custom pulsing blue dot icon for user's current GPS location
+  const userLocationIcon = L.divIcon({
+    className: 'user-location-marker',
+    html: `
+      <div class="relative flex items-center justify-center w-6 h-6">
+        <span class="absolute inline-flex w-full h-full rounded-full opacity-75 bg-blue-400 animate-ping"></span>
+        <span class="relative inline-flex w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg"></span>
+      </div>
+    `,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+  });
 
   useEffect(() => {
     const fetchConfig = async () => {
@@ -173,6 +205,13 @@ export default function WorldMap({ locations, users, connections, currentUser, m
         </div>
         
         <div className="flex items-center gap-4 bg-white rounded-full border border-gray-200 px-4 py-2">
+          <button 
+            onClick={handleLocateMe}
+            className="p-2 hover:bg-gray-100 rounded-full"
+            title="Show my current location"
+          >
+            <Navigation className="w-4 h-4 text-gray-500" />
+          </button>
           <button className="p-2 hover:bg-gray-100 rounded-full">
             <Filter className="w-4 h-4 text-gray-500" />
           </button>
@@ -208,6 +247,19 @@ export default function WorldMap({ locations, users, connections, currentUser, m
           }
         />
         <MapController center={mapCenter} />
+
+        {/* User GPS Location Marker */}
+        {userLocation && (
+          <Marker
+            position={[userLocation.lat, userLocation.lng]}
+            icon={userLocationIcon}
+            zIndexOffset={2000}
+          >
+            <Popup>
+              <div className="text-sm font-medium">You are here (GPS)</div>
+            </Popup>
+          </Marker>
+        )}
         
         {/* Current user marker */}
         {myCurrentLocation && currentUser && (() => {
