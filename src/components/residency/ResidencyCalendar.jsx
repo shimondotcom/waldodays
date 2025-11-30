@@ -111,6 +111,21 @@ const COUNTRY_TO_CODE = {
   'belize': 'BZ',
 };
 
+// State Name/Code mapping
+const STATE_NAMES = {
+  'alabama': 'AL', 'alaska': 'AK', 'arizona': 'AZ', 'arkansas': 'AR', 'california': 'CA',
+  'colorado': 'CO', 'connecticut': 'CT', 'delaware': 'DE', 'florida': 'FL', 'georgia': 'GA',
+  'hawaii': 'HI', 'idaho': 'ID', 'illinois': 'IL', 'indiana': 'IN', 'iowa': 'IA',
+  'kansas': 'KS', 'kentucky': 'KY', 'louisiana': 'LA', 'maine': 'ME', 'maryland': 'MD',
+  'massachusetts': 'MA', 'michigan': 'MI', 'minnesota': 'MN', 'mississippi': 'MS', 'missouri': 'MO',
+  'montana': 'MT', 'nebraska': 'NE', 'nevada': 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ',
+  'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND', 'ohio': 'OH',
+  'oklahoma': 'OK', 'oregon': 'OR', 'pennsylvania': 'PA', 'rhode island': 'RI', 'south carolina': 'SC',
+  'south dakota': 'SD', 'tennessee': 'TN', 'texas': 'TX', 'utah': 'UT', 'vermont': 'VT',
+  'virginia': 'VA', 'washington': 'WA', 'west virginia': 'WV', 'wisconsin': 'WI', 'wyoming': 'WY',
+  'district of columbia': 'DC', 'dc': 'DC'
+};
+
 // US City/State to State Code fallback for legacy data
 const CITY_TO_STATE = {
   'new york': 'NY', 'nyc': 'NY', 'new york city': 'NY', 'brooklyn': 'NY', 'manhattan': 'NY',
@@ -217,8 +232,37 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
                 } else {
                    // Try to infer from city
                    const normalizedCity = loc.city?.toLowerCase()?.trim();
-                   if (normalizedCity && CITY_TO_STATE[normalizedCity]) {
-                       region = `US-${CITY_TO_STATE[normalizedCity]}`;
+                   let foundState = null;
+
+                   if (normalizedCity) {
+                     // 1. Check common city mapping first (exact match)
+                     if (CITY_TO_STATE[normalizedCity]) {
+                       foundState = CITY_TO_STATE[normalizedCity];
+                     }
+                     
+                     // 2. If not found, check if city string contains state name or code (e.g. "Cambridge, VT")
+                     if (!foundState) {
+                       // Check for state codes at the end (e.g. "City, VT" or "City VT")
+                       // Sort by length to match longer state names first if needed, but here we check 2-char codes
+                       const parts = normalizedCity.split(/[,\s]+/);
+                       const lastPart = parts[parts.length - 1].toUpperCase();
+                       // Check if last part is a valid 2-letter state code
+                       if (lastPart.length === 2 && Object.values(STATE_NAMES).includes(lastPart)) {
+                         foundState = lastPart;
+                       } else {
+                         // Check for full state names in the string
+                         for (const [name, code] of Object.entries(STATE_NAMES)) {
+                           if (normalizedCity.includes(name)) {
+                             foundState = code;
+                             break;
+                           }
+                         }
+                       }
+                     }
+                   }
+
+                   if (foundState) {
+                       region = `US-${foundState}`;
                    } else {
                        region = `US-Unknown`;
                    }
