@@ -149,6 +149,30 @@ export default function LocationsTable({
                 <div className="col-span-2 text-sm text-gray-700">
                   {loc.country}
                 </div>
+                <div className="col-span-2 flex justify-center">
+                   {loc.visibility === 'private' ? (
+                      onShare ? (
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="h-7 text-xs gap-1 text-blue-600 border-blue-200 hover:bg-blue-50"
+                          onClick={() => handleShareClick(loc)}
+                          disabled={sharingId === loc.id}
+                        >
+                          {sharingId === loc.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Share2 className="w-3 h-3" />}
+                          Share
+                        </Button>
+                      ) : (
+                        <Badge variant="secondary" className="flex items-center gap-1 text-xs text-gray-500 bg-gray-100 font-normal">
+                          <Lock className="w-3 h-3" /> Private
+                        </Badge>
+                      )
+                   ) : (
+                      <Badge variant="outline" className="flex items-center gap-1 text-xs text-green-600 border-green-200 font-normal">
+                        <Globe className="w-3 h-3" /> Shared
+                      </Badge>
+                   )}
+                </div>
                 <div className="col-span-2 flex items-center justify-end gap-2">
                   {showSharedWith && loc.shared_with?.length > 0 && (
                     <div className="flex -space-x-2 mr-2">
