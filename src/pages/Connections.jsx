@@ -27,6 +27,16 @@ export default function Connections() {
   const [newConnectionLastName, setNewConnectionLastName] = useState('');
   const [newConnectionPhone, setNewConnectionPhone] = useState('');
   const [receivesSms, setReceivesSms] = useState(false);
+  
+  // Edit state
+  const [editingConnection, setEditingConnection] = useState(null);
+  const [editForm, setEditForm] = useState({
+    first_name: '',
+    last_name: '',
+    mobile_phone: '',
+    receives_sms_updates: false
+  });
+
   const queryClient = useQueryClient();
 
   const { data: user } = useQuery({
@@ -111,6 +121,30 @@ export default function Connections() {
     },
   });
 
+  const updateConnectionMutation = useMutation({
+    mutationFn: async ({ id, data }) => {
+      return base44.entities.Connection.update(id, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['connections'] });
+      setEditingConnection(null);
+      toast.success("Connection updated");
+    },
+    onError: (error) => {
+      toast.error(error.message || "Failed to update connection");
+    }
+  });
+
+  const handleEdit = (connection) => {
+    setEditingConnection(connection);
+    setEditForm({
+      first_name: connection.first_name || '',
+      last_name: connection.last_name || '',
+      mobile_phone: connection.mobile_phone || '',
+      receives_sms_updates: connection.receives_sms_updates || false
+    });
+  };
+
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex justify-end gap-2 mb-4 mt-6">
@@ -137,6 +171,7 @@ export default function Connections() {
             isLoading={isLoading}
             currentUserLocation={null}
             onDelete={(id) => deleteConnectionMutation.mutate(id)}
+            onEdit={handleEdit}
           />
 
       {/* Add Connection Dialog */}
@@ -209,6 +244,64 @@ export default function Connections() {
             >
               Add Contact
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Connection Dialog */}
+      <Dialog open={!!editingConnection} onOpenChange={(open) => !open && setEditingConnection(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Connection</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-firstName">First Name</Label>
+                <Input
+                  id="edit-firstName"
+                  value={editForm.first_name}
+                  onChange={(e) => setEditForm({...editForm, first_name: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-lastName">Last Name</Label>
+                <Input
+                  id="edit-lastName"
+                  value={editForm.last_name}
+                  onChange={(e) => setEditForm({...editForm, last_name: e.target.value})}
+                />
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="edit-phone">Mobile Phone</Label>
+              <Input
+                id="edit-phone"
+                value={editForm.mobile_phone}
+                onChange={(e) => setEditForm({...editForm, mobile_phone: e.target.value})}
+              />
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="edit-sms-updates"
+                checked={editForm.receives_sms_updates}
+                onCheckedChange={(checked) => setEditForm({...editForm, receives_sms_updates: checked})}
+              />
+              <Label htmlFor="edit-sms-updates">Receive text message updates</Label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setEditingConnection(null)}>Cancel</Button>
+              <Button
+                onClick={() => updateConnectionMutation.mutate({ id: editingConnection.id, data: editForm })}
+                disabled={updateConnectionMutation.isPending}
+                className="bg-[#E53935] hover:bg-[#D32F2F]"
+              >
+                Save Changes
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

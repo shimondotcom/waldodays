@@ -1,6 +1,6 @@
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Settings, Trash2 } from "lucide-react";
+import { Settings, Trash2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,7 +11,7 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete }) {
+export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit }) {
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
     if (!lat1 || !lng1 || !lat2 || !lng2) return null;
@@ -122,6 +122,12 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem 
+                    onClick={() => onEdit && onEdit(connection)}
+                  >
+                    <Pencil className="w-4 h-4 mr-2" />
+                    Edit Connection
+                  </DropdownMenuItem>
                   <DropdownMenuItem 
                     className="text-red-600 focus:text-red-600 focus:bg-red-50"
                     onClick={() => onDelete && onDelete(connection.id)}
