@@ -1,15 +1,49 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { format, differenceInDays, parseISO, isWithinInterval, isAfter, addDays, subDays } from "date-fns";
-import { Pencil, AlertTriangle } from "lucide-react";
+import { Pencil, AlertTriangle, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { base44 } from '@/api/base44Client';
 
 export default function LocationsTable({ 
   locations, 
-  onEdit, 
+  onEdit,
+  onImageUpdate,
   showSharedWith = true 
 }) {
+  const [uploadingId, setUploadingId] = useState(null);
+  const fileInputRef = useRef(null);
+  const selectedLocationId = useRef(null);
+
+  const handleImageClick = (locId) => {
+    selectedLocationId.current = locId;
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedLocationId.current) return;
+
+    const locId = selectedLocationId.current;
+    setUploadingId(locId);
+
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      if (onImageUpdate) {
+        await onImageUpdate(locId, file_url);
+      }
+    } catch (error) {
+      console.error("Upload failed", error);
+    } finally {
+      setUploadingId(null);
+      selectedLocationId.current = null;
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   const calculateDuration = (start, end) => {
     if (!end) {
       const days = differenceInDays(new Date(), parseISO(start)) + 1;
@@ -60,6 +94,15 @@ export default function LocationsTable({
       </div>
 
       {/* Rows */}
+      {/* Hidden File Input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
       <div className="divide-y divide-gray-50">
         {locations.map((loc, index) => {
           const isCurrent = isCurrentTrip(loc.start_date, loc.end_date);
@@ -131,6 +174,19 @@ export default function LocationsTable({
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={uploadingId === loc.id}
+                    onClick={() => handleImageClick(loc.id)}
+                    className={`h-8 w-8 hover:text-blue-600 ${loc.image_url ? 'text-blue-500' : 'text-gray-400'}`}
+                  >
+                    {uploadingId === loc.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ImageIcon className="h-4 w-4" />
+                    )}
+                  </Button>
                 </div>
               </div>
 
@@ -155,6 +211,19 @@ export default function LocationsTable({
                     className="h-8 w-8 text-gray-400"
                   >
                     <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={uploadingId === loc.id}
+                    onClick={() => handleImageClick(loc.id)}
+                    className={`h-8 w-8 ${loc.image_url ? 'text-blue-500' : 'text-gray-400'}`}
+                  >
+                    {uploadingId === loc.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ImageIcon className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
               </div>

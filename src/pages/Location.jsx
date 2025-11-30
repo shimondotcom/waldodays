@@ -198,6 +198,7 @@ export default function Location() {
             <LocationsTable 
               locations={locations} 
               onEdit={handleEdit}
+              onImageUpdate={(id, url) => updateMutation.mutate({ id, data: { image_url: url, is_edited: true } })}
             />
           )}
         </>
