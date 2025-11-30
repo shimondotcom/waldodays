@@ -82,7 +82,7 @@ export default function Connections() {
       if (data.emailSent) {
         toast.success("User invited successfully");
       } else {
-        toast.warning("Connection added, but invite email failed to send");
+        toast.warning(data.message || "Connection added, but invite email failed to send");
       }
     },
     onError: (error) => {

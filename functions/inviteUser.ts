@@ -54,6 +54,7 @@ Deno.serve(async (req) => {
 
             // 3. Send Email
             let emailSent = false;
+            let emailFailureMessage = null;
             if (email) {
                 try {
                     // Send "Invite" email with link to home
@@ -105,6 +106,7 @@ Deno.serve(async (req) => {
                     emailSent = true;
             } catch (emailError) {
                 console.error("Failed to send invite email:", emailError);
+                emailFailureMessage = emailError.message;
                 // We don't fail the request if email sending fails, but we log it
             }
         }
@@ -113,7 +115,8 @@ Deno.serve(async (req) => {
             success: true, 
             connection: newConnection,
             emailSent: emailSent,
-            message: emailSent ? "User invited successfully" : "Connection added, but failed to send invite email."
+            emailFailureMessage: emailFailureMessage,
+            message: emailSent ? "User invited successfully" : `Connection added, but invite email failed to send: ${emailFailureMessage || 'Unknown error'}`
         });
 
     } catch (error) {
