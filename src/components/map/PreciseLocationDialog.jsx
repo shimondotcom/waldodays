@@ -107,7 +107,7 @@ export default function PreciseLocationDialog({
     } else {
       setMapReady(false);
     }
-  }, [isOpen, initialLocation]);
+  }, [isOpen]);
 
   const handleConfirm = () => {
     if (position) {
