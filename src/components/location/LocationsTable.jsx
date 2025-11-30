@@ -1,33 +1,18 @@
 import React, { useState } from 'react';
 import { format, differenceInDays, parseISO, isWithinInterval, isAfter, addDays, subDays } from "date-fns";
-import { Pencil, AlertTriangle, Image as ImageIcon, Images, Send, Lock, Globe } from "lucide-react";
+import { Pencil, AlertTriangle, Send, Lock, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import LocationPhotosDialog from './LocationPhotosDialog';
+
 
 export default function LocationsTable({ 
   locations, 
   onEdit,
-  onImageUpdate,
   onShare,
   showSharedWith = true 
 }) {
-  const [photoDialogLocation, setPhotoDialogLocation] = useState(null);
-
-  const handlePhotoUpdate = async (id, data) => {
-    if (onImageUpdate) {
-      // We pass the data object directly since onImageUpdate in parent might expect (id, url) or (id, data)
-      // Based on previous usage it was (id, url). Let's see how parent uses it.
-      // Parent: onImageUpdate={(id, url) => updateMutation.mutate({ id, data: { image_url: url, is_edited: true } })}
-      // We need to change how parent handles it, or adapt here.
-      // Better to adapt parent, but here we can try to be compatible if parent changes signature.
-      // Let's assume parent will be updated to accept (id, data) or we can pass a special object.
-      // Actually, for cleaner code, let's just call onImageUpdate(id, data) and update parent.
-      await onImageUpdate(id, data);
-    }
-  };
 
   const calculateDuration = (start, end) => {
     if (!end) {
@@ -79,12 +64,7 @@ export default function LocationsTable({
       </div>
 
       {/* Rows */}
-      <LocationPhotosDialog 
-        location={photoDialogLocation}
-        open={!!photoDialogLocation}
-        onOpenChange={(open) => !open && setPhotoDialogLocation(null)}
-        onUpdate={handlePhotoUpdate}
-      />
+
 
       <div className="divide-y divide-gray-50">
         {locations.map((loc, index) => {
@@ -149,18 +129,7 @@ export default function LocationsTable({
                       ))}
                     </div>
                   )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setPhotoDialogLocation(loc)}
-                    className={`h-8 w-8 hover:text-blue-600 ${(loc.images?.length > 0 || loc.image_url) ? 'text-blue-500' : 'text-gray-400'}`}
-                  >
-                    {(loc.images?.length > 1) ? (
-                      <Images className="h-4 w-4" />
-                    ) : (
-                      <ImageIcon className="h-4 w-4" />
-                    )}
-                  </Button>
+
                   <Button
                     variant="ghost"
                     size="icon"
@@ -186,18 +155,7 @@ export default function LocationsTable({
               {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
               </div>
               <div className="col-span-2 flex justify-end">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setPhotoDialogLocation(loc)}
-                  className={`h-8 w-8 ${(loc.images?.length > 0 || loc.image_url) ? 'text-blue-500' : 'text-gray-400'}`}
-                >
-                   {(loc.images?.length > 1) ? (
-                    <Images className="h-4 w-4" />
-                  ) : (
-                    <ImageIcon className="h-4 w-4" />
-                  )}
-                </Button>
+
                 <Button
                   variant="ghost"
                   size="icon"
