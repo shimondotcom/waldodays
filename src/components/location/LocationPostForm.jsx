@@ -72,33 +72,55 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
 
   const handleSubmit = () => {
     if (!location.trim() || !dateRange.from || !dateRange.to) return;
-    
-    const parts = location.split(',').map(p => p.trim());
-    const city = parts[0] || '';
-    const country = parts[1] || parts[0] || '';
-    
-    // Use selected suggestion coordinates if available and matches the input
+
+    let city = '';
+    let country = '';
+    let state = null;
+    let state_code = null;
+    let country_code = null;
     let coordinates = null;
-    if (selectedSuggestion && 
-        location.includes(selectedSuggestion.city) && 
-        location.includes(selectedSuggestion.country)) {
+
+    if (selectedSuggestion) {
+      city = selectedSuggestion.city;
+      country = selectedSuggestion.country;
+      state = selectedSuggestion.state;
+      state_code = selectedSuggestion.state_code;
+      country_code = selectedSuggestion.country_code;
       coordinates = {
         lat: selectedSuggestion.lat,
         lng: selectedSuggestion.lng
       };
+    } else {
+      // Manual entry fallback
+      const parts = location.split(',').map(p => p.trim());
+      city = parts[0] || '';
+
+      if (parts.length >= 3) {
+        // Assume City, State, Country
+        country = parts[parts.length - 1];
+        state = parts[1];
+        // Simple heuristic for state code if user typed it
+        if (state && state.length === 2) {
+          state_code = state.toUpperCase();
+        }
+      } else if (parts.length === 2) {
+        country = parts[1];
+      } else {
+        country = parts[0];
+      }
     }
 
     onSubmit({
       city,
       country,
-      state: selectedSuggestion?.state || null,
-      state_code: selectedSuggestion?.state_code || null,
-      country_code: selectedSuggestion?.country_code || null,
+      state,
+      state_code,
+      country_code,
       coordinates,
       start_date: format(dateRange.from, 'yyyy-MM-dd'),
       end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : format(dateRange.from, 'yyyy-MM-dd'),
     });
-    
+
     setLocation('');
     setSelectedSuggestion(null);
     setDateRange({ from: new Date(), to: undefined });
