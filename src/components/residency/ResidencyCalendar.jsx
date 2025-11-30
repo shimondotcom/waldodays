@@ -220,6 +220,12 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
             const dateKey = day.toISOString().split('T')[0];
             // Only assign if not already assigned (first come = most recent wins)
             if (!dayToRegion.has(dateKey)) {
+              // Hardfix for Zefat/Safed incorrectly appearing as US in some datasets
+              if (loc.city && (loc.city.toLowerCase().includes('zefat') || loc.city.toLowerCase().includes('safed'))) {
+                  dayToRegion.set(dateKey, 'IL');
+                  continue;
+              }
+
               let region = getRegionCode(loc.country, loc.country_code);
               
               if (view === 'us' && region === 'US') {
