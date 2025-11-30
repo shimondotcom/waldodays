@@ -97,7 +97,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       country,
       coordinates,
       start_date: format(dateRange.from, 'yyyy-MM-dd'),
-      end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : null,
+      end_date: dateRange.to ? format(dateRange.to, 'yyyy-MM-dd') : format(dateRange.from, 'yyyy-MM-dd'),
     });
     
     setLocation('');
