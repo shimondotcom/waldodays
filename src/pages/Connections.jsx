@@ -145,6 +145,7 @@ export default function Connections() {
     setEditForm({
       first_name: connection.first_name || '',
       last_name: connection.last_name || '',
+      connected_user_email: connection.connected_user_email || '',
       mobile_phone: connection.mobile_phone || '',
       receives_sms_updates: connection.receives_sms_updates || false
     });
@@ -279,6 +280,15 @@ export default function Connections() {
               </div>
             </div>
             
+            <div className="space-y-2">
+              <Label htmlFor="edit-email">Email Address</Label>
+              <Input
+                id="edit-email"
+                value={editForm.connected_user_email}
+                onChange={(e) => setEditForm({...editForm, connected_user_email: e.target.value})}
+              />
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="edit-phone">Mobile Phone</Label>
               <Input

@@ -95,6 +95,11 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                 <div className="font-medium text-gray-900">
                   {displayName}
                 </div>
+                {connection.connected_user_email && (
+                  <div className="text-xs text-gray-500 mb-0.5">
+                    {connection.connected_user_email}
+                  </div>
+                )}
                 {connection.mobile_phone && (
                   <div className="text-xs text-gray-500 mb-0.5">
                     {connection.mobile_phone}
