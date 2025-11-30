@@ -124,6 +124,10 @@ export default function Layout({ children, currentPageName }) {
               </Link>
             )}
           </nav>
+          
+          <div className="p-6 border-t border-gray-100">
+            <p className="text-xs text-gray-400 font-medium uppercase tracking-wider text-center">Unlock your world</p>
+          </div>
         </aside>
 
         {/* Main Content */}

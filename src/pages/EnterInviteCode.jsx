@@ -109,6 +109,9 @@ export default function EnterInviteCode() {
                     Log out
                 </button>
             </div>
+            <div className="text-center mt-4">
+                <p className="text-xs text-gray-400 font-medium uppercase tracking-wider">Unlock your world</p>
+            </div>
         </CardFooter>
       </Card>
     </div>
