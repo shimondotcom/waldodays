@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import WorldMap from '../components/map/WorldMap';
 import { format } from 'date-fns';
 
 export default function Map() {
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const queryClient = useQueryClient();
 
   // Get current user
   const { data: currentUser } = useQuery({
@@ -92,6 +93,17 @@ export default function Map() {
     });
   }, [myLocations, selectedDate]);
 
+  const updateLocationMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.LocationEvent.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['myCurrentLocation'] });
+    },
+  });
+
+  const handleLocationUpdate = (id, data) => {
+    updateLocationMutation.mutate({ id, data });
+  };
+
   return (
     <div className="h-full">
       <WorldMap 
@@ -102,6 +114,7 @@ export default function Map() {
         myCurrentLocation={myCurrentLocation}
         selectedDate={selectedDate}
         onDateChange={setSelectedDate}
+        onLocationUpdate={handleLocationUpdate}
       />
     </div>
   );

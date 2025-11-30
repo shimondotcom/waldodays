@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import PreciseLocationDialog from './PreciseLocationDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -101,8 +102,9 @@ const createAvatarIcon = (user, count) => {
   });
 };
 
-export default function WorldMap({ locations, users, connections, currentUser, myCurrentLocation, selectedDate, onDateChange }) {
+export default function WorldMap({ locations, users, connections, currentUser, myCurrentLocation, selectedDate, onDateChange, onLocationUpdate }) {
   const [preciseMode, setPreciseMode] = useState(false);
+  const [showPreciseDialog, setShowPreciseDialog] = useState(false);
   const [mapCenter, setMapCenter] = useState(null);
   const [mapboxToken, setMapboxToken] = useState(null);
 
@@ -119,6 +121,62 @@ export default function WorldMap({ locations, users, connections, currentUser, m
     };
     fetchConfig();
   }, []);
+
+  // Sync precise mode with current location state if available
+  useEffect(() => {
+    if (myCurrentLocation) {
+      setPreciseMode(!!myCurrentLocation.is_precise);
+    }
+  }, [myCurrentLocation]);
+
+  const handlePreciseToggle = (checked) => {
+    if (!myCurrentLocation) return;
+
+    if (checked) {
+      // Open dialog to select location
+      setShowPreciseDialog(true);
+    } else {
+      // Turn off precise mode immediately
+      setPreciseMode(false);
+      onLocationUpdate(myCurrentLocation.id, { 
+        ...myCurrentLocation, 
+        is_precise: false 
+      });
+    }
+  };
+
+  const handlePreciseConfirm = (coordinates) => {
+    if (!myCurrentLocation) return;
+    
+    onLocationUpdate(myCurrentLocation.id, {
+      ...myCurrentLocation,
+      coordinates,
+      is_precise: true
+    });
+    setPreciseMode(true);
+    setShowPreciseDialog(false);
+  };
+
+  // Calculate initial location for dialog
+  const dialogInitialLocation = React.useMemo(() => {
+    if (!myCurrentLocation) return null;
+    
+    // If we already have coords (precise or city center), use them
+    // Otherwise we might need to look up city center again
+    const cityKey = `${myCurrentLocation.city}, ${myCurrentLocation.country}`;
+    const defaultCoords = CITY_COORDS[cityKey] || { lat: 0, lng: 0 };
+    
+    // If the current location already has specific coords, use those
+    // Otherwise fall back to city center
+    const currentCoords = myCurrentLocation.coordinates?.lat 
+      ? myCurrentLocation.coordinates 
+      : defaultCoords;
+      
+    return {
+      ...myCurrentLocation,
+      coordinates: currentCoords
+    };
+  }, [myCurrentLocation]);
 
   // Group locations by city for clustering
   const groupedLocations = React.useMemo(() => {
@@ -207,11 +265,22 @@ export default function WorldMap({ locations, users, connections, currentUser, m
             <Label className="text-sm text-gray-600">Precise:</Label>
             <Switch 
               checked={preciseMode} 
-              onCheckedChange={setPreciseMode}
+              onCheckedChange={handlePreciseToggle}
+              disabled={!myCurrentLocation}
             />
           </div>
         </div>
       </div>
+      
+      {/* Precise Location Dialog */}
+      <PreciseLocationDialog
+        isOpen={showPreciseDialog}
+        onClose={() => setShowPreciseDialog(false)}
+        onConfirm={handlePreciseConfirm}
+        initialLocation={dialogInitialLocation}
+        user={currentUser ? { ...currentUser, name: currentUser.full_name || currentUser.email } : null}
+        mapboxToken={mapboxToken}
+      />
 
       {/* Map */}
       <div className="h-[calc(100vh-280px)] min-h-[500px] relative rounded-xl overflow-hidden border border-gray-200">
