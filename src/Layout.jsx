@@ -31,7 +31,12 @@ export default function Layout({ children, currentPageName }) {
           // Check invite verification
           // Skip check for 'Home' and 'EnterInviteCode' pages to prevent loops
           if (currentPageName !== 'Home' && currentPageName !== 'EnterInviteCode') {
-              if (userData.invite_verified === false) {
+              const createdDate = new Date(userData.created_date);
+              const legacyCutoff = new Date('2025-11-30T00:00:00'); 
+              const isLegacy = createdDate < legacyCutoff;
+              const isAdmin = userData.role === 'admin';
+              
+              if (!userData.invite_verified && !isLegacy && !isAdmin) {
                   window.location.replace(createPageUrl('EnterInviteCode'));
                   return;
               }
