@@ -22,7 +22,7 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
 
   const hasChanges = JSON.stringify(template) !== JSON.stringify(editedTemplate);
 
-  if (!template) {
+  if (!template || !editedTemplate) {
     return (
       <div className="flex items-center justify-center h-full text-gray-400 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200">
         Select a template to view and edit

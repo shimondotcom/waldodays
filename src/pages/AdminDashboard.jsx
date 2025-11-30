@@ -102,6 +102,7 @@ export default function AdminDashboard() {
           {/* Main Content / Editor */}
           <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 p-6 overflow-y-auto">
             <EmailTemplateViewer 
+              key={selectedTemplate?.id}
               template={selectedTemplate} 
               onSave={(data) => updateTemplateMutation.mutate(data)}
               isSaving={updateTemplateMutation.isPending}
