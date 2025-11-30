@@ -50,6 +50,14 @@ Deno.serve(async (req) => {
         let emailCount = 0;
         let smsCount = 0;
 
+        // Calculate Duration
+        const start = new Date(event.start_date);
+        const end = new Date(event.end_date);
+        const diffTime = Math.abs(end - start);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // Inclusive
+        const duration = `${diffDays} day${diffDays > 1 ? 's' : ''}`;
+        const dateRange = `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+
         // 4. Iterate and send
         for (const connection of connections) {
             const recipientEmail = connection.connected_user_email;
@@ -74,6 +82,8 @@ Deno.serve(async (req) => {
                 body = body.replaceAll('{{country}}', event.country);
                 body = body.replaceAll('{{url}}', `https://waldo.app/Map`); // Link to Map page
                 body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
+                body = body.replaceAll('{{duration}}', duration);
+                body = body.replaceAll('{{date_range}}', dateRange);
 
                 let subject = emailTemplate.subject;
                 subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);

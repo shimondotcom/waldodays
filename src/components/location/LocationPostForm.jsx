@@ -75,7 +75,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
   };
 
   const handleSubmit = () => {
-    if (!location.trim()) return;
+    if (!location.trim() || !dateRange.from || !dateRange.to) return;
     
     const parts = location.split(',').map(p => p.trim());
     const city = parts[0] || '';
@@ -172,7 +172,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
 
       <Button
         onClick={handleSubmit}
-        disabled={isLoading || !location.trim()}
+        disabled={isLoading || !location.trim() || !dateRange.from || !dateRange.to}
         className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-6 h-10"
       >
         Post
