@@ -1,0 +1,97 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+
+Deno.serve(async (req) => {
+    try {
+        const base44 = createClientFromRequest(req);
+        const user = await base44.auth.me();
+        
+        if (!user) {
+            return Response.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const { locationEventId } = await req.json();
+        if (!locationEventId) {
+             return Response.json({ error: 'Missing locationEventId' }, { status: 400 });
+        }
+
+        // 1. Fetch the location event
+        const events = await base44.entities.LocationEvent.filter({ id: locationEventId });
+        if (!events || events.length === 0) {
+            return Response.json({ error: 'Event not found' }, { status: 404 });
+        }
+        const event = events[0];
+
+        // 2. Fetch connections who should receive updates
+        // We want accepted connections.
+        // Note: "receives_sms_updates" is a property, but for emails we might assume all accepted connections get them?
+        // Or maybe we should check if there's a "receives_email_updates" (which doesn't exist yet).
+        // For now, we'll send emails to all accepted connections.
+        const connections = await base44.entities.Connection.filter({ 
+            user_id: user.id, 
+            status: 'accepted' 
+        });
+
+        // 3. Fetch email template
+        const templates = await base44.entities.EmailTemplate.filter({ name: 'location_update_email' });
+        const emailTemplate = templates.length > 0 ? templates[0] : null;
+
+        const smsTemplates = await base44.entities.EmailTemplate.filter({ name: 'location_update_sms' });
+        const smsTemplate = smsTemplates.length > 0 ? smsTemplates[0] : null;
+
+        let emailCount = 0;
+        let smsCount = 0;
+
+        // 4. Iterate and send
+        for (const connection of connections) {
+            const recipientEmail = connection.connected_user_email;
+            const recipientPhone = connection.mobile_phone;
+            const recipientName = connection.first_name || connection.connected_user_name || 'Friend';
+            
+            // Send Email
+            if (recipientEmail && emailTemplate) {
+                let body = emailTemplate.body;
+                body = body.replaceAll('{{recipient_name}}', recipientName);
+                body = body.replaceAll('{{user_name}}', user.full_name || user.email);
+                body = body.replaceAll('{{city}}', event.city);
+                body = body.replaceAll('{{country}}', event.country);
+                body = body.replaceAll('{{url}}', `https://waldo.app/Map`); // Link to Map page
+
+                let subject = emailTemplate.subject;
+                subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);
+                subject = subject.replaceAll('{{city}}', event.city);
+
+                // Using Core.SendEmail
+                await base44.integrations.Core.SendEmail({
+                    to: recipientEmail,
+                    subject: subject,
+                    body: body,
+                    from_name: "Waldo"
+                });
+                emailCount++;
+            }
+
+            // Send SMS (Placeholder logic)
+            if (connection.receives_sms_updates && recipientPhone && smsTemplate) {
+                 // We don't have an SMS integration yet, so we log this.
+                 // If we had one, we'd format the body and send.
+                 let smsBody = smsTemplate.body;
+                 smsBody = smsBody.replaceAll('{{user_name}}', user.full_name || user.email);
+                 smsBody = smsBody.replaceAll('{{city}}', event.city);
+                 smsBody = smsBody.replaceAll('{{country}}', event.country);
+                 smsBody = smsBody.replaceAll('{{url}}', `https://waldo.app/Map`);
+                 
+                 console.log(`[SMS Mock] To: ${recipientPhone}, Body: ${smsBody}`);
+                 smsCount++;
+            }
+        }
+
+        return Response.json({ 
+            success: true, 
+            emailsSent: emailCount, 
+            smsQueued: smsCount 
+        });
+
+    } catch (error) {
+        return Response.json({ error: error.message }, { status: 500 });
+    }
+});

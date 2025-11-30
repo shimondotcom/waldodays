@@ -120,7 +120,15 @@ export default function Location() {
         },
       });
     } else {
-      createMutation.mutate(locationData);
+      createMutation.mutate(locationData, {
+        onSuccess: (data) => {
+          // Trigger notifications on successful creation
+          // data is the created entity
+          if (data && data.id) {
+            base44.functions.invoke('sendLocationNotifications', { locationEventId: data.id });
+          }
+        }
+      });
     }
   };
 
