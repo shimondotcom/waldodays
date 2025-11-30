@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { format, parseISO, formatDistanceToNow } from "date-fns";
-import { X } from "lucide-react";
+import { X, MapPin, Calendar, ChevronRight, ChevronLeft, Lock, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function FeedCard({ 
@@ -11,49 +11,60 @@ export default function FeedCard({
   onDismiss,
   currentUser
 }) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
   const formatDate = (date) => {
     if (!date) return 'Open Ended';
-    return format(parseISO(date), "dd MMM yyyy");
+    return format(parseISO(date), "MMM d, yyyy");
   };
 
   const dateStr = event.updated_date || event.created_date;
-  // Ensure UTC if timezone is missing
   const safeDate = !dateStr.endsWith('Z') && !/[+-]\d{2}:\d{2}/.test(dateStr) 
     ? parseISO(dateStr + 'Z') 
     : parseISO(dateStr);
   const timeAgo = formatDistanceToNow(safeDate, { addSuffix: true });
 
+  const images = event.images?.length > 0 ? event.images : (event.image_url ? [event.image_url] : []);
+
+  const nextImage = (e) => {
+    e.stopPropagation();
+    setCurrentImageIndex((prev) => (prev + 1) % images.length);
+  };
+
+  const prevImage = (e) => {
+    e.stopPropagation();
+    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-6 hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between">
-        {/* User Info */}
+    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-200">
+      {/* Header: User and Time */}
+      <div className="p-4 flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <Avatar className="w-12 h-12">
+          <Avatar className="w-10 h-10 border border-gray-100">
             <AvatarImage src={user?.avatar} />
-            <AvatarFallback className="bg-gray-100 text-gray-600">
+            <AvatarFallback className="bg-gray-50 text-gray-600 font-medium">
               {user?.name?.charAt(0).toUpperCase() || '?'}
             </AvatarFallback>
           </Avatar>
           <div>
-            <div className="font-semibold text-gray-900">
+            <div className="font-semibold text-gray-900 text-sm leading-tight">
               {user?.name || event.created_by}
             </div>
-            {event.is_edited && (
-              <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
-                Edited
-              </span>
-            )}
+            <div className="text-xs text-gray-500 mt-0.5">
+              {timeAgo}
+              {event.is_edited && <span className="ml-1.5 text-gray-400">• Edited</span>}
+            </div>
           </div>
         </div>
 
-        {/* Group Badge & Dismiss */}
         <div className="flex items-center gap-2">
           {group && (
-            <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100">
+             <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center border border-gray-100" title={group.name}>
               {group.icon_url ? (
-                <img src={group.icon_url} alt={group.name} className="w-full h-full object-cover" />
+                <img src={group.icon_url} alt={group.name} className="w-full h-full object-cover rounded-full" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-xl">🌍</div>
+                <span className="text-sm">🌍</span>
               )}
             </div>
           )}
@@ -62,7 +73,7 @@ export default function FeedCard({
               variant="ghost"
               size="icon"
               onClick={() => onDismiss(event.id)}
-              className="h-8 w-8 text-gray-400 hover:text-gray-600"
+              className="h-8 w-8 text-gray-300 hover:text-gray-500 -mr-2"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -70,55 +81,64 @@ export default function FeedCard({
         </div>
       </div>
 
-      {/* Event Content */}
-      <div className="mt-4">
-        <div className="text-sm font-medium text-gray-600">New Location Posted:</div>
-        <div className="text-sm text-gray-700 mt-1">
-          {formatDate(event.start_date)} - {formatDate(event.end_date)}
-        </div>
-        <div className="text-lg font-semibold text-gray-900 mt-1">
-          {event.city}, {event.state_code ? `${event.state_code}, ` : (event.state ? `${event.state}, ` : '')}{event.country}
-        </div>
-        
-        {/* Images Gallery */}
-        {(() => {
-          const images = event.images?.length > 0 ? event.images : (event.image_url ? [event.image_url] : []);
-          if (images.length === 0) return null;
-
-          if (images.length === 1) {
-            return (
-              <div className="mt-4 rounded-xl overflow-hidden border border-gray-100">
-                <img 
-                  src={images[0]} 
-                  alt={`Photo from ${event.city}`}
-                  className="w-full h-auto max-h-96 object-cover"
-                />
-              </div>
-            );
-          }
-
-          return (
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {images.map((url, idx) => (
-                <div key={idx} className="rounded-xl overflow-hidden border border-gray-100 aspect-[4/3]">
-                  <img 
-                    src={url} 
-                    alt={`Photo ${idx + 1} from ${event.city}`}
-                    className="w-full h-full object-cover"
-                  />
+      {/* Main Content */}
+      <div className="px-4 pb-3">
+        <div className="flex items-start gap-2 mb-2">
+            <MapPin className="w-4 h-4 text-[#E53935] mt-1 shrink-0" />
+            <div>
+                <h3 className="text-lg font-bold text-gray-900 leading-tight">
+                    {event.city}
+                    {event.country ? <span className="font-normal text-gray-600">, {event.country}</span> : ''}
+                </h3>
+                <div className="text-xs text-gray-500 flex items-center gap-1.5 mt-1">
+                    <Calendar className="w-3 h-3" />
+                    {formatDate(event.start_date)} - {formatDate(event.end_date)}
                 </div>
-              ))}
             </div>
-          );
-        })()}
+        </div>
+
+        {event.description && (
+            <div className="mt-3 text-sm text-gray-700 leading-relaxed bg-gray-50/50 p-3 rounded-lg">
+                {event.description}
+            </div>
+        )}
       </div>
 
-      {/* Timestamp */}
-      <div className="mt-4 text-right text-sm text-[#E53935]">
-        {timeAgo}
-      </div>
-
-{/* Comments removed */}
+      {/* Image Carousel */}
+      {images.length > 0 && (
+        <div className="relative w-full aspect-[16/9] bg-gray-50 group">
+          <img 
+            src={images[currentImageIndex]} 
+            alt={`${event.city} - Photo ${currentImageIndex + 1}`}
+            className="w-full h-full object-cover"
+          />
+          
+          {images.length > 1 && (
+            <>
+              <div className="absolute inset-0 flex items-center justify-between p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button 
+                    onClick={prevImage}
+                    className="p-1.5 rounded-full bg-black/30 text-white hover:bg-black/50 transition-colors backdrop-blur-sm"
+                >
+                    <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button 
+                    onClick={nextImage}
+                    className="p-1.5 rounded-full bg-black/30 text-white hover:bg-black/50 transition-colors backdrop-blur-sm"
+                >
+                    <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full backdrop-blur-sm">
+                {currentImageIndex + 1} / {images.length}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      
+      {/* Footer / Actions (Optional - kept simple for now) */}
+      {/* Could add Like/Comment buttons here later */}
     </div>
   );
 }

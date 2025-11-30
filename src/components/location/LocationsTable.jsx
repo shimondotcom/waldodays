@@ -133,11 +133,34 @@ export default function LocationsTable({
                 </div>
                 <div className="col-span-2 text-sm text-gray-900 font-medium">
                   {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
+                  {loc.description && (
+                    <div className="text-xs text-gray-500 truncate max-w-[150px] mt-1" title={loc.description}>
+                      {loc.description}
+                    </div>
+                  )}
                 </div>
                 <div className="col-span-2 text-sm text-gray-700">
                   {loc.country}
                 </div>
-                <div className="col-span-2 flex items-center justify-end gap-2">
+                <div className="col-span-3 flex items-center justify-end gap-2">
+                   {/* Visibility / Share Button */}
+                   {loc.visibility === 'private' || !loc.visibility ? (
+                     <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onShare && onShare(loc)}
+                        className="h-8 gap-1 text-gray-500 hover:text-blue-600"
+                        title="Private - Click to Share"
+                     >
+                        <Lock className="w-3 h-3" />
+                        <span className="text-xs">Private</span>
+                     </Button>
+                   ) : (
+                     <div className="flex items-center gap-1 text-green-600 px-2">
+                        <Globe className="w-3 h-3" />
+                        <span className="text-xs">Shared</span>
+                     </div>
+                   )}
                   {showSharedWith && loc.shared_with?.length > 0 && (
                     <div className="flex -space-x-2 mr-2">
                       {loc.shared_with.slice(0, 3).map((userId, i) => (

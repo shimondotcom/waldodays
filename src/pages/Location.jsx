@@ -30,7 +30,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { format, parseISO } from 'date-fns';
-import { Trash2 } from "lucide-react";
+import { Trash2, Lock, Globe } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function Location() {
   const [activeTab, setActiveTab] = useState('location');
