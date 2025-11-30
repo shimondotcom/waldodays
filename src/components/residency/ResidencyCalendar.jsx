@@ -223,7 +223,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
               // Hardfix for Zefat/Safed incorrectly appearing as US in some datasets
               if (loc.city && (loc.city.toLowerCase().includes('zefat') || loc.city.toLowerCase().includes('safed'))) {
                   dayToRegion.set(dateKey, 'IL');
-                  continue;
+                  return;
               }
 
               let region = getRegionCode(loc.country, loc.country_code);
