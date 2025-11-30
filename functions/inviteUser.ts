@@ -33,24 +33,47 @@ Deno.serve(async (req) => {
             }
         }
 
-        // 2. Create Connection
-            const unsubscribeToken = crypto.randomUUID();
+        // 2. Check for existing connection to avoid duplicates and handle re-invites
+        let newConnection;
+        const unsubscribeToken = crypto.randomUUID();
+        let existingConnection = null;
+        
+        try {
+            // Check if we already have a connection with this email
+            if (email) {
+                const connections = await base44.entities.Connection.filter({ 
+                    user_id: user.id,
+                    connected_user_email: email 
+                });
+                if (connections.length > 0) {
+                    existingConnection = connections[0];
+                }
+            }
+        } catch (e) {
+            console.error("Error checking for existing connection:", e);
+        }
 
-            const connectionData = {
-                user_id: user.id,
-                connected_user_email: email,
-                connected_user_id: existingUser ? existingUser.id : null, 
-                connected_user_name: (firstName && lastName) ? `${firstName} ${lastName}` : (firstName || email || mobilePhone || "Unknown"),
-                first_name: firstName,
-                last_name: lastName,
-                mobile_phone: mobilePhone,
-                receives_sms_updates: receivesSms,
-                status: 'accepted',
-                invited: true, 
-                unsubscribe_token: unsubscribeToken
-            };
+        const connectionData = {
+            user_id: user.id,
+            connected_user_email: email,
+            connected_user_id: existingUser ? existingUser.id : null, 
+            connected_user_name: (firstName && lastName) ? `${firstName} ${lastName}` : (firstName || email || mobilePhone || "Unknown"),
+            first_name: firstName,
+            last_name: lastName,
+            mobile_phone: mobilePhone,
+            receives_sms_updates: receivesSms,
+            status: 'accepted',
+            invited: true, 
+            unsubscribe_token: unsubscribeToken // Refresh token on re-invite
+        };
 
-            const newConnection = await base44.entities.Connection.create(connectionData);
+        if (existingConnection) {
+            // Update existing connection
+            newConnection = await base44.entities.Connection.update(existingConnection.id, connectionData);
+        } else {
+            // Create new connection
+            newConnection = await base44.entities.Connection.create(connectionData);
+        }
 
             // 3. Send Email
             let emailSent = false;
