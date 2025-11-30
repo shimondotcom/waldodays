@@ -42,8 +42,9 @@ export default function Profile() {
   }, [user]);
 
   const updateMutation = useMutation({
-    mutationFn: (data) => base44.auth.updateMe(data),
+    mutationFn: (data) => base44.functions.invoke('updateProfile', data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       toast.success('Profile updated successfully');
     },
   });
@@ -59,7 +60,7 @@ export default function Profile() {
     setIsUploading(true);
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await base44.auth.updateMe({ avatar: file_url });
+      await base44.functions.invoke('updateProfile', { avatar: file_url });
       await queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       toast.success('Profile picture updated');
     } catch (error) {

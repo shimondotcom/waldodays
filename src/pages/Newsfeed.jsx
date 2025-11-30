@@ -62,7 +62,7 @@ export default function Newsfeed() {
     if (user) {
       map[user.email] = {
         email: user.email,
-        name: user.full_name || user.email.split('@')[0],
+        name: user.display_name || user.full_name || user.email.split('@')[0],
         avatar: user.avatar,
       };
     }
