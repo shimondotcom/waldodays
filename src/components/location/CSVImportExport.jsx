@@ -29,12 +29,13 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
   };
 
   const exportToCSV = () => {
-    const headers = ['Start Date', 'End Date', 'Duration', 'City', 'Country'];
+    const headers = ['Start Date', 'End Date', 'Duration', 'City', 'State', 'Country'];
     const rows = locations.map(loc => [
       loc.start_date,
       loc.end_date || '',
       calculateDuration(loc.start_date, loc.end_date),
       loc.city,
+      loc.state_code || loc.state || '',
       loc.country
     ]);
     
@@ -72,6 +73,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
         const endDateIdx = header.findIndex(h => h.includes('end'));
         const durationIdx = header.findIndex(h => h.includes('duration'));
         const cityIdx = header.findIndex(h => h.includes('city'));
+        const stateIdx = header.findIndex(h => h.includes('state'));
         const countryIdx = header.findIndex(h => h.includes('country'));
 
         if (startDateIdx === -1 || cityIdx === -1 || countryIdx === -1) {
@@ -86,6 +88,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
 
           const startDate = values[startDateIdx]?.trim();
           const city = values[cityIdx]?.trim();
+          const state = stateIdx !== -1 ? values[stateIdx]?.trim() : null;
           const country = values[countryIdx]?.trim();
 
           if (!startDate || !city || !country) continue;
@@ -105,6 +108,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
             start_date: formatDateForImport(startDate),
             end_date: endDate,
             city,
+            state,
             country,
           });
         }
@@ -222,6 +226,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                       <th className="px-3 py-2 text-left font-medium text-gray-600">Start</th>
                       <th className="px-3 py-2 text-left font-medium text-gray-600">End</th>
                       <th className="px-3 py-2 text-left font-medium text-gray-600">City</th>
+                      <th className="px-3 py-2 text-left font-medium text-gray-600">State</th>
                       <th className="px-3 py-2 text-left font-medium text-gray-600">Country</th>
                     </tr>
                   </thead>
@@ -231,6 +236,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                         <td className="px-3 py-2">{loc.start_date}</td>
                         <td className="px-3 py-2">{loc.end_date || '-'}</td>
                         <td className="px-3 py-2">{loc.city}</td>
+                        <td className="px-3 py-2">{loc.state || '-'}</td>
                         <td className="px-3 py-2">{loc.country}</td>
                       </tr>
                     ))}

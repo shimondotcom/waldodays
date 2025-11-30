@@ -72,7 +72,16 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
   }, [location]);
 
   const handleSelectSuggestion = (suggestion) => {
-    setLocation(`${suggestion.city}, ${suggestion.country}`);
+    let displayLoc = `${suggestion.city}, `;
+    if (suggestion.country_code === 'US' || suggestion.country === 'United States') {
+        if (suggestion.state_code) displayLoc += `${suggestion.state_code}, `;
+        else if (suggestion.state) displayLoc += `${suggestion.state}, `;
+    } else {
+        if (suggestion.state) displayLoc += `${suggestion.state}, `;
+    }
+    displayLoc += suggestion.country;
+
+    setLocation(displayLoc);
     setSelectedSuggestion(suggestion);
     setShowSuggestions(false);
   };

@@ -73,7 +73,16 @@ export default function LocationSearchInput({ onSelect, placeholder = "Search a 
   }, [query]);
 
   const handleSelect = (suggestion) => {
-    setQuery(`${suggestion.city}, ${suggestion.country}`);
+    let displayQuery = `${suggestion.city}, `;
+    if (suggestion.country_code === 'US' || suggestion.country === 'United States') {
+        if (suggestion.state_code) displayQuery += `${suggestion.state_code}, `;
+        else if (suggestion.state) displayQuery += `${suggestion.state}, `;
+    } else {
+        if (suggestion.state) displayQuery += `${suggestion.state}, `;
+    }
+    displayQuery += suggestion.country;
+
+    setQuery(displayQuery);
     setShowSuggestions(false);
     if (onSelect) {
       onSelect(suggestion);

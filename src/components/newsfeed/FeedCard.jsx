@@ -77,7 +77,7 @@ export default function FeedCard({
           {formatDate(event.start_date)} - {formatDate(event.end_date)}
         </div>
         <div className="text-lg font-semibold text-gray-900 mt-1">
-          {event.city}, {event.country}
+          {event.city}, {event.state_code ? `${event.state_code}, ` : (event.state ? `${event.state}, ` : '')}{event.country}
         </div>
       </div>
 

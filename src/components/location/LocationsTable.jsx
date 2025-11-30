@@ -124,7 +124,7 @@ export default function LocationsTable({
                   {formatDate(loc.end_date)}
                 </div>
                 <div className="col-span-2 text-sm text-gray-900 font-medium">
-                  {loc.city}
+                  {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                 </div>
                 <div className="col-span-2 text-sm text-gray-700">
                   {loc.country}
@@ -171,7 +171,7 @@ export default function LocationsTable({
                   </div>
                 </div>
                 <div className="col-span-5 text-sm text-gray-900 font-medium">
-                  {loc.city}
+                  {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                 </div>
                 <div className="col-span-2 flex justify-end">
                   <DropdownMenu>
