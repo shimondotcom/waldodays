@@ -48,12 +48,14 @@ export default function ConnectionsList({ connections, currentUserLocation, onDe
         );
 
         // Determine display name
-        let displayName = connection.connected_user_name || connection.connected_user_email;
+        let displayName = connection.connected_user_name || connection.connected_user_email || connection.mobile_phone || "Unknown";
         if (connection.first_name && connection.last_name) {
           displayName = `${connection.first_name} ${connection.last_name}`;
         } else if (connection.first_name) {
           displayName = connection.first_name;
         }
+
+        const initials = displayName === "Unknown" ? "?" : displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
         return (
           <div 
@@ -65,7 +67,7 @@ export default function ConnectionsList({ connections, currentUserLocation, onDe
                 <Avatar className="w-10 h-10">
                   <AvatarImage src={connection.connected_user_avatar} />
                   <AvatarFallback className="bg-[#E53935] text-white font-semibold">
-                    {displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?'}
+                    {initials}
                   </AvatarFallback>
                 </Avatar>
                 <DropdownMenu>

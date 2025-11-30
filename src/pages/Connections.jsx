@@ -256,24 +256,32 @@ export default function Connections() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email address</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="friend@example.com"
-                value={newConnectionEmail}
-                onChange={(e) => setNewConnectionEmail(e.target.value)}
-              />
+              <Label className="text-sm font-medium text-gray-700">Contact Methods (provide at least one)</Label>
+              <div className="space-y-3 bg-gray-50 p-3 rounded-lg border border-gray-100">
+                <div>
+                  <Label htmlFor="email" className="text-xs text-gray-500">Email address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="friend@example.com"
+                    value={newConnectionEmail}
+                    onChange={(e) => setNewConnectionEmail(e.target.value)}
+                    className="mt-1 bg-white"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="phone" className="text-xs text-gray-500">Mobile Phone</Label>
+                  <Input
+                    id="phone"
+                    placeholder="+1 (555) 000-0000"
+                    value={newConnectionPhone}
+                    onChange={(e) => setNewConnectionPhone(e.target.value)}
+                    className="mt-1 bg-white"
+                  />
+                </div>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">Mobile Phone</Label>
-              <Input
-                id="phone"
-                placeholder="+1 (555) 000-0000"
-                value={newConnectionPhone}
-                onChange={(e) => setNewConnectionPhone(e.target.value)}
-              />
-            </div>
+            
             <div className="flex items-center space-x-2">
               <Switch
                 id="sms-updates"
@@ -282,9 +290,10 @@ export default function Connections() {
               />
               <Label htmlFor="sms-updates">Receive text message updates</Label>
             </div>
+
             <Button
               onClick={() => addConnectionMutation.mutate()}
-              disabled={!newConnectionEmail || addConnectionMutation.isPending}
+              disabled={(!newConnectionEmail && !newConnectionPhone) || addConnectionMutation.isPending}
               className="w-full bg-[#E53935] hover:bg-[#D32F2F]"
             >
               Add Contact
