@@ -13,7 +13,11 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { email, firstName, lastName, mobilePhone, receivesSms } = await req.json();
+        const bodyData = await req.json();
+        const email = bodyData.email ? bodyData.email.trim() : null;
+        const { firstName, lastName, mobilePhone, receivesSms } = bodyData;
+
+        console.log(`InviteUser called by ${user.email} for target: ${email}`);
 
         if (!email && !mobilePhone) {
              return Response.json({ error: 'Email or Phone is required' }, { status: 400 });
@@ -108,6 +112,7 @@ Deno.serve(async (req) => {
                     `;
 
                     if (template) {
+                        console.log("Using email template:", template.name);
                         body = template.body;
                         body = body.replaceAll('{{inviter_name}}', inviterName);
                         body = body.replaceAll('{{recipient_name}}', firstName || 'there');
@@ -118,14 +123,18 @@ Deno.serve(async (req) => {
                         subject = template.subject;
                         subject = subject.replaceAll('{{inviter_name}}', inviterName);
                         subject = subject.replaceAll('{{recipient_name}}', firstName || 'there');
+                    } else {
+                        console.log("No email template found, using default.");
                     }
 
+                    console.log(`Sending email to ${email} from ${inviterName}`);
                     await base44.integrations.Core.SendEmail({
                         to: email,
                         subject: subject,
                         body: body,
                         from_name: "Waldo"
                     });
+                    console.log("Email sent successfully");
                     emailSent = true;
             } catch (emailError) {
                 console.error("Failed to send invite email:", emailError);
