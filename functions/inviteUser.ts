@@ -57,7 +57,8 @@ Deno.serve(async (req) => {
             if (email) {
                 try {
                     // Send "Invite" email with link to home
-                    const templates = await base44.entities.EmailTemplate.filter({ name: 'invite_email' });
+                    // Use service role to ensure we can fetch templates regardless of user permissions
+                    const templates = await base44.asServiceRole.entities.EmailTemplate.filter({ name: 'invite_email' });
                     const template = templates.length > 0 ? templates[0] : null;
 
                     const origin = req.headers.get("origin") || "https://waldo.app";

@@ -68,9 +68,9 @@ export default function Connections() {
       if (data.error) {
           throw new Error(data.error);
       }
-      return data.connection;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['connections'] });
       setShowAddDialog(false);
       setNewConnectionEmail('');
@@ -78,7 +78,12 @@ export default function Connections() {
       setNewConnectionLastName('');
       setNewConnectionPhone('');
       setReceivesSms(false);
-      toast.success("User invited successfully");
+      
+      if (data.emailSent) {
+        toast.success("User invited successfully");
+      } else {
+        toast.warning("Connection added, but invite email failed to send");
+      }
     },
     onError: (error) => {
         toast.error(error.message || "Failed to invite user");
