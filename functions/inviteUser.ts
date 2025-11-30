@@ -65,8 +65,26 @@ Deno.serve(async (req) => {
         // 3. Send Email
         if (email) {
             if (existingUser) {
-                // Send "New Connection" notification (optional, not requested explicitly but good practice)
-                // base44.integrations.Core.SendEmail({...});
+                // Send "New Connection" notification
+                const templates = await base44.entities.EmailTemplate.filter({ name: 'new_connection_email' });
+                const template = templates.length > 0 ? templates[0] : null;
+                
+                const origin = req.headers.get("origin") || "https://waldo.app";
+                const inviterName = user.full_name || user.email;
+
+                if (template) {
+                    let body = template.body;
+                    body = body.replaceAll('{{inviter_name}}', inviterName);
+                    body = body.replaceAll('{{recipient_name}}', existingUser.full_name || existingUser.email.split('@')[0]);
+                    body = body.replaceAll('{{app_url}}', origin);
+                    
+                    await base44.integrations.Core.SendEmail({
+                        to: email,
+                        subject: template.subject.replace('{{inviter_name}}', inviterName),
+                        body: body,
+                        from_name: "Waldo"
+                    });
+                }
             } else {
                 // Send "Invite" email with code
                 const templates = await base44.entities.EmailTemplate.filter({ name: 'invite_email' });
