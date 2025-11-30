@@ -48,10 +48,12 @@ Deno.serve(async (req) => {
                 const freshUser = conn.connected_user_id ? usersById.get(conn.connected_user_id) : null;
                 
                 // Determine name and avatar with fallback logic
-                // Priority: Fresh User Data -> Connection Snapshot Data -> Email/Unknown
-                const name = freshUser?.full_name || 
+                const localName = `${conn.first_name || ''} ${conn.last_name || ''}`.trim();
+
+                // Priority: Local Edit (First/Last) -> Fresh User Data -> Connection Snapshot Name -> Email/Unknown
+                const name = localName || 
+                             freshUser?.full_name || 
                              conn.connected_user_name || 
-                             `${conn.first_name || ''} ${conn.last_name || ''}`.trim() || 
                              email;
 
                 const avatar = freshUser?.avatar || freshUser?.image || conn.connected_user_avatar;
