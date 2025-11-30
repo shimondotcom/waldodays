@@ -135,11 +135,11 @@ export default function PreciseLocationDialog({
                 zoom={13}
                 style={{ height: '100%', width: '100%' }}
                 zoomControl={true}
+                attributionControl={false}
               >
                 {mapboxToken && (
                   <TileLayer
                     url={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=${mapboxToken}`}
-                    attribution='&copy; <a href="https://www.mapbox.com/">Mapbox</a>'
                   />
                 )}
                 <LocationMarker 
