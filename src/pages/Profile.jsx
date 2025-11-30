@@ -11,7 +11,6 @@ import { LogOut, Camera, Save, Loader2 } from 'lucide-react';
 import { toast } from "sonner";
 
 const VISIBILITY_OPTIONS = [
-  { value: 'public', label: 'Public - Everyone can see' },
   { value: 'connections', label: 'Connections Only' },
   { value: 'private', label: 'Private - Only me' },
 ];
@@ -19,7 +18,6 @@ const VISIBILITY_OPTIONS = [
 export default function Profile() {
   const [formData, setFormData] = useState({
     display_name: '',
-    home_country: '',
     default_visibility: 'connections',
   });
   const [isUploading, setIsUploading] = useState(false);
@@ -35,8 +33,10 @@ export default function Profile() {
     if (user) {
       setFormData({
         display_name: user.display_name || user.full_name || '',
-        home_country: user.home_country || '',
-        default_visibility: user.default_visibility || 'connections',
+        // Default to connections if public was previously set or no default exists
+        default_visibility: (user.default_visibility === 'public' || !user.default_visibility) 
+          ? 'connections' 
+          : user.default_visibility,
       });
     }
   }, [user]);
@@ -137,19 +137,6 @@ export default function Profile() {
               onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
               className="mt-1"
             />
-          </div>
-
-          <div>
-            <Label>Home Country</Label>
-            <Input
-              placeholder="e.g., Israel, United States"
-              value={formData.home_country}
-              onChange={(e) => setFormData({ ...formData, home_country: e.target.value })}
-              className="mt-1"
-            />
-            <p className="text-sm text-gray-500 mt-1">
-              This helps calculate your residency status
-            </p>
           </div>
 
           <div>
