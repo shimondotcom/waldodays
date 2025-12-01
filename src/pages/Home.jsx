@@ -78,7 +78,7 @@ export default function Home() {
             Unlock your world
           </h1>
           <p className="text-lg text-gray-600 max-w-md mx-auto">
-            Like <span className="italic">Find My Friends</span>, but for your whole network. Keep everyone updated on where you are in the world.
+            Like Apple's <span className="italic">Find My Friends</span>, but for your whole network. Keep everyone updated on where you are in the world.
           </p>
         </div>
 
