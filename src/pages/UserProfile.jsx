@@ -110,31 +110,11 @@ export default function UserProfile() {
             </Card>
 
             {/* Content - Dependent on Privacy */}
-            {isConnected || publicPlaces.length > 0 ? (
-                <div className="space-y-6">
-                    <h2 className="text-xl font-bold flex items-center gap-2">
-                        <MapPin className="w-5 h-5 text-[#E53935]" />
-                        {isConnected ? "Places" : "Public Places"}
-                    </h2>
-                    
-                    {publicPlaces.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {publicPlaces.map(place => (
-                                <div key={place.id} className="bg-white border rounded-xl overflow-hidden shadow-sm p-4">
-                                    <h3 className="font-bold text-gray-900">{place.name}</h3>
-                                    <p className="text-sm text-gray-500">{place.city}, {place.country}</p>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <p className="text-gray-500 italic">No places to show.</p>
-                    )}
-                </div>
-            ) : (
+            {!isConnected && (
                 <div className="bg-gray-50 rounded-xl p-8 text-center">
                     <Lock className="w-8 h-8 text-gray-400 mx-auto mb-3" />
                     <h3 className="font-medium text-gray-900">Private Profile</h3>
-                    <p className="text-gray-500 text-sm mt-1">Connect with {targetUser.name} to see their full profile and places.</p>
+                    <p className="text-gray-500 text-sm mt-1">Connect with {targetUser.name} to see their full profile.</p>
                 </div>
             )}
         </div>
