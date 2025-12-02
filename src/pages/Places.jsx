@@ -367,23 +367,12 @@ export default function Places() {
                             <div key={place.id} className="bg-white border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group relative">
                                 <div className="aspect-video bg-gray-100 relative">
                                     {place.image_url ? (
-                                        <img 
-                                            src={place.image_url} 
-                                            alt={place.name} 
-                                            onError={(e) => {
-                                                e.target.onerror = null; 
-                                                e.target.style.display = 'none';
-                                                e.target.nextSibling.style.display = 'flex';
-                                            }}
-                                            className="w-full h-full object-cover" 
-                                        />
-                                    ) : null}
-                                    <div 
-                                        className="w-full h-full flex items-center justify-center bg-gray-100"
-                                        style={{ display: place.image_url ? 'none' : 'flex' }}
-                                    >
-                                        <Compass className="w-12 h-12 text-gray-300" />
-                                    </div>
+                                        <img src={place.image_url} alt={place.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                                            <Compass className="w-12 h-12 text-gray-300" />
+                                        </div>
+                                    )}
                                     <div className="absolute top-3 right-3">
                                         <span className="px-2 py-1 bg-white/90 backdrop-blur rounded text-xs font-medium shadow-sm">
                                             {place.list_name}
