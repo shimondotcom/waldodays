@@ -104,7 +104,25 @@ export default function Home() {
             </div>
           </div>
           
-          {/* Places and Connections features hidden for MVP */}
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
+              <Compass className="w-7 h-7 text-[#E53935]" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-gray-900">Discover Places</span>
+              <span className="text-sm text-gray-500">Find fun things to do</span>
+            </div>
+          </div>
+          
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
+              <Share2 className="w-7 h-7 text-[#E53935]" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-gray-900">Connect</span>
+              <span className="text-sm text-gray-500">Share with friends</span>
+            </div>
+          </div>
 
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
