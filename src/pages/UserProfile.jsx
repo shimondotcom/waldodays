@@ -5,13 +5,12 @@ import { createPageUrl } from '../utils';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MapPin, Calendar, UserPlus, Shield, Users } from 'lucide-react';
+import { MapPin, Calendar, UserPlus, Shield, Users, Lock } from 'lucide-react';
 import { toast } from "sonner";
-
 
 export default function UserProfile() {
     const urlParams = new URLSearchParams(window.location.search);
-    const targetUserId = urlParams.get('userId'); // This is the email actually, based on feed links
+    const targetUserId = urlParams.get('userId'); 
     const [currentUser, setCurrentUser] = useState(null);
 
     const queryClient = useQueryClient();
@@ -20,16 +19,10 @@ export default function UserProfile() {
         base44.auth.me().then(setCurrentUser);
     }, []);
 
-    // Fetch target user details - we need to find them in the users list or rely on what we have?
-    // We don't have a "get user by email" public API for security usually.
-    // But we can search connections to see if we are connected.
-    // OR we can use a backend function to "getPublicProfile".
-
     const { data: profileData, isLoading, error } = useQuery({
         queryKey: ['publicProfile', targetUserId],
         queryFn: async () => {
             if (!targetUserId) return null;
-            // We'll use a backend function to respect privacy boundaries
             const res = await base44.functions.invoke('getPublicProfile', { email: targetUserId });
             return res.data;
         },
@@ -40,7 +33,6 @@ export default function UserProfile() {
         mutationFn: async () => {
              return base44.functions.invoke('inviteUser', {
                 email: targetUserId,
-                // We might not have names here, rely on inviteUser logic or just send email
                 visibility: 'connections'
              });
         },
