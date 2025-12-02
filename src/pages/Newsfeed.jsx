@@ -56,60 +56,93 @@ export default function Newsfeed() {
     enabled: !!user,
   });
 
+  // Fetch Friends' Places
+  const { data: allPlaces = [] } = useQuery({
+    queryKey: ['feedPlaces'],
+    queryFn: () => base44.entities.Place.list('-created_date', 50),
+  });
+
+  // Fetch Friends' Connections (to see when they add someone)
+  const { data: allConnections = [] } = useQuery({
+    queryKey: ['feedConnections'],
+    queryFn: () => base44.entities.Connection.list('-created_date', 100),
+  });
+
   const { data: allLocations = [] } = useQuery({
     queryKey: ['feedLocations'],
     queryFn: () => base44.entities.LocationEvent.list('-updated_date', 50),
   });
 
-  // Filter locations from connections and self (no public feed)
-  const feedLocations = React.useMemo(() => {
+  // Aggregate Feed Items
+  const feedItems = React.useMemo(() => {
     if (!user) return [];
-    const allowedEmails = [
-      user.email, 
-      ...connections.map(c => c.connected_user_email)
-    ];
     
-    const realEvents = allLocations.filter(loc => {
-      // Exclude private/hidden events
-      if (loc.visibility === 'private') return false;
-      return allowedEmails.includes(loc.created_by);
+    const friendEmails = connections.map(c => c.connected_user_email);
+    const allowedEmails = [user.email, ...friendEmails];
+
+    const items = [];
+
+    // 1. Locations
+    allLocations.forEach(loc => {
+      if (loc.visibility === 'private') return;
+      if (allowedEmails.includes(loc.created_by)) {
+        items.push({
+          type: 'location',
+          date: loc.updated_date || loc.created_date,
+          data: loc,
+          user_email: loc.created_by
+        });
+      }
     });
 
-    // Test Data (injected for demo)
-    const mockEvents = [
-        {
-            id: 'mock-1',
-            city: 'Paris',
-            country: 'France',
-            created_by: 'alice.traveler@example.com',
-            start_date: new Date().toISOString(),
-            end_date: new Date(Date.now() + 86400000 * 5).toISOString(), // +5 days
-            updated_date: new Date().toISOString(),
-            image_url: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800&q=80',
-            description: 'Finally made it to Paris! The croissants are amazing. 🥐🇫🇷',
-            visibility: 'connections'
-        },
-        {
-            id: 'mock-2',
-            city: 'Kyoto',
-            country: 'Japan',
-            created_by: 'bob.explorer@example.com',
-            start_date: new Date(Date.now() - 86400000 * 2).toISOString(), // started 2 days ago
-            end_date: new Date(Date.now() + 86400000 * 10).toISOString(),
-            updated_date: new Date(Date.now() - 86400000).toISOString(), // updated yesterday
-            image_url: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800&q=80',
-            description: 'The temples here are breathtaking. ⛩️',
-            visibility: 'connections'
-        }
-    ];
-
-    // Combine and sort by most recent update/start date
-    return [...realEvents, ...mockEvents].sort((a, b) => {
-        const dateA = new Date(a.updated_date || a.start_date);
-        const dateB = new Date(b.updated_date || b.start_date);
-        return dateB - dateA;
+    // 2. Places
+    allPlaces.forEach(place => {
+      if (allowedEmails.includes(place.created_by)) {
+        items.push({
+          type: 'place',
+          date: place.created_date,
+          data: place,
+          user_email: place.created_by
+        });
+      }
     });
-  }, [allLocations, connections, user]);
+
+    // 3. Connections (Grouped)
+    // Filter connections created by my friends (excluding my own for now to reduce noise, or include? User said "in my newsfeed", usually implies friends' activity)
+    // Assuming we want to see "Friend X connected with Y"
+    const friendConnections = allConnections.filter(c => friendEmails.includes(c.user_id)); // Only friends' actions
+    
+    // Group by User + Date (within 1 hour window)
+    const groups = {};
+    friendConnections.forEach(conn => {
+      const date = new Date(conn.created_date);
+      // Round to hour
+      const key = `${conn.user_id}_${date.getFullYear()}${date.getMonth()}${date.getDate()}${date.getHours()}`;
+      if (!groups[key]) {
+        groups[key] = {
+          user_id: conn.user_id,
+          date: conn.created_date, // use most recent
+          connections: []
+        };
+      }
+      groups[key].connections.push(conn);
+      // keep most recent date
+      if (new Date(conn.created_date) > new Date(groups[key].date)) {
+        groups[key].date = conn.created_date;
+      }
+    });
+
+    Object.values(groups).forEach(group => {
+      items.push({
+        type: 'connection_group',
+        date: group.date,
+        data: group,
+        user_email: group.user_id
+      });
+    });
+
+    return items.sort((a, b) => new Date(b.date) - new Date(a.date));
+  }, [allLocations, allPlaces, allConnections, connections, user]);
 
   // Create user lookup
   const usersMap = React.useMemo(() => {
@@ -133,24 +166,13 @@ export default function Newsfeed() {
       };
     });
 
-    // Add Mock Users
-    map['alice.traveler@example.com'] = {
-        name: 'Alice Traveler',
-        email: 'alice.traveler@example.com',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces'
-    };
-    map['bob.explorer@example.com'] = {
-        name: 'Bob Explorer',
-        email: 'bob.explorer@example.com',
-        avatar: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=150&h=150&fit=crop&crop=faces'
-    };
-
-    // Fallback for any missing users found in locations (shouldn't happen with filter but good for safety)
-    allLocations.forEach(loc => {
-      if (!map[loc.created_by]) {
-        map[loc.created_by] = {
-          email: loc.created_by,
-          name: loc.created_by.split('@')[0].split('.').map(n => 
+    // Fallback for any missing users found in feed items
+    feedItems.forEach(item => {
+      const email = item.user_email;
+      if (email && !map[email]) {
+        map[email] = {
+          email: email,
+          name: email.split('@')[0].split('.').map(n => 
             n.charAt(0).toUpperCase() + n.slice(1)
           ).join(' '),
         };
@@ -213,19 +235,20 @@ export default function Newsfeed() {
       </div>
 
       {/* Feed */}
-      {feedLocations.length === 0 ? (
+      {feedItems.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
           No activity yet. Add connections to see their updates!
         </div>
       ) : (
         <div className="space-y-4">
-          {feedLocations.map((event) => (
+          {feedItems.map((item) => (
             <FeedCard
-              key={event.id}
-              event={event}
-              user={usersMap[event.created_by]}
+              key={`${item.type}-${item.data.id || item.date}`}
+              type={item.type}
+              data={item.data}
+              user={usersMap[item.user_email]}
               currentUser={user}
-              onDismiss={user?.email === event.created_by ? () => hideMutation.mutate(event.id) : null}
+              onDismiss={item.type === 'location' && user?.email === item.user_email ? () => hideMutation.mutate(item.data.id) : null}
             />
           ))}
         </div>
