@@ -36,6 +36,20 @@ export default function Newsfeed() {
     onError: () => toast.error("Failed to update settings")
   });
 
+  const generateDataMutation = useMutation({
+    mutationFn: () => base44.functions.invoke('generateTestData'),
+    onSuccess: (res) => {
+        if (res.data.success) {
+            queryClient.invalidateQueries({ queryKey: ['connections'] });
+            queryClient.invalidateQueries({ queryKey: ['feedLocations'] });
+            toast.success(`Created ${res.data.connections} connections and ${res.data.events} events!`);
+        } else {
+            toast.error("Failed to generate data");
+        }
+    },
+    onError: (err) => toast.error("Error: " + err.message)
+  });
+
   const hideMutation = useMutation({
     mutationFn: (id) => base44.entities.LocationEvent.update(id, { visibility: 'private' }),
     onSuccess: () => {
@@ -129,6 +143,18 @@ export default function Newsfeed() {
               <DialogTitle>Notification Preferences</DialogTitle>
             </DialogHeader>
             <div className="py-4">
+              <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <h4 className="text-sm font-medium mb-2">Developer Tools</h4>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => generateDataMutation.mutate()}
+                    disabled={generateDataMutation.isPending}
+                    className="w-full"
+                  >
+                    {generateDataMutation.isPending ? "Generating..." : "Generate Test Data"}
+                  </Button>
+              </div>
               <RadioGroup 
                 defaultValue={user?.notification_frequency || "instant"}
                 onValueChange={(val) => updateSettingsMutation.mutate(val)}
