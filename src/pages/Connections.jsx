@@ -353,25 +353,7 @@ export default function Connections() {
               <Label htmlFor="sms-updates">Receive text message updates</Label>
             </div>
 
-            <div className="space-y-2 pt-2 border-t">
-                <Label className="text-sm font-medium text-gray-700">Privacy</Label>
-                <div className="flex items-center justify-between bg-gray-50 p-3 rounded-lg border border-gray-100">
-                    <div className="text-sm">
-                        <span className="font-medium text-gray-900">Who can see this?</span>
-                        <p className="text-xs text-gray-500">Help your network grow</p>
-                    </div>
-                    <Select value={newConnectionVisibility} onValueChange={setNewConnectionVisibility}>
-                        <SelectTrigger className="w-[160px] h-8 bg-white">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="private">Only Me</SelectItem>
-                            <SelectItem value="connections">My Network</SelectItem>
-                            <SelectItem value="public">Public</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
+
 
             <Button
               onClick={() => addConnectionMutation.mutate()}
