@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
 
         const bodyData = await req.json();
         const email = bodyData.email ? bodyData.email.trim() : null;
-        const { firstName, lastName, mobilePhone, receivesSms } = bodyData;
+        const { firstName, lastName, mobilePhone, receivesSms, visibility = 'connections' } = bodyData;
 
         console.log(`InviteUser called by ${user.email} for target: ${email}`);
 
@@ -63,7 +63,8 @@ Deno.serve(async (req) => {
             mobile_phone: mobilePhone,
             receives_sms_updates: receivesSms,
             status: 'accepted',
-            invited: true, 
+            invited: true,
+            visibility: visibility,
             unsubscribe_token: unsubscribeToken // Refresh token on re-invite
         };
 
