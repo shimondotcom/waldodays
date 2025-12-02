@@ -31,7 +31,7 @@ export default function Home() {
     const checkAuth = async () => {
       const isAuth = await base44.auth.isAuthenticated();
       if (isAuth) {
-        window.location.href = createPageUrl('Location');
+        window.location.href = createPageUrl('Newsfeed');
       } else {
         setIsReady(true);
       }
@@ -41,7 +41,7 @@ export default function Home() {
 
   const handleLogin = () => {
     // Construct absolute URL to ensure correct redirect after login
-    const targetUrl = new URL(createPageUrl('Location'), window.location.origin).toString();
+    const targetUrl = new URL(createPageUrl('Newsfeed'), window.location.origin).toString();
     base44.auth.redirectToLogin(targetUrl);
   };
 

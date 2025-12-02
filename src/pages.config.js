@@ -29,7 +29,7 @@ export const PAGES = {
 }
 
 export const pagesConfig = {
-    mainPage: "Newsfeed",
+    mainPage: "Location",
     Pages: PAGES,
     Layout: __Layout,
 };
