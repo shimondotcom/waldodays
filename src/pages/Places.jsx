@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Compass, Search, Plus, MapPin, Star, ExternalLink, Trash2, List, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Compass, Search, Plus, MapPin, Star, ExternalLink, Trash2, List, CheckCircle2, RefreshCw, ArrowLeft } from 'lucide-react';
+import CityCard from '@/components/places/CityCard';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -16,6 +17,7 @@ export default function Places() {
     const [searchResults, setSearchResults] = useState([]);
     const [showSearchDialog, setShowSearchDialog] = useState(false);
     const [selectedList, setSelectedList] = useState('My Places');
+    const [selectedCity, setSelectedCity] = useState(null); // New state for city drill-down
     const [user, setUser] = useState(null);
     const [isSyncing, setIsSyncing] = useState(false);
     
@@ -138,18 +140,76 @@ export default function Places() {
         }
     };
 
-    // Group places by list
-    const lists = [...new Set(savedPlaces.map(p => p.list_name || 'My Places'))];
+    // Group places by City
+    const cities = React.useMemo(() => {
+        const groups = {};
+        savedPlaces.forEach(place => {
+            if (!place.city) return; // Skip places without city
+            const key = `${place.city}::${place.country}`;
+            if (!groups[key]) {
+                groups[key] = {
+                    id: key,
+                    city: place.city,
+                    country: place.country,
+                    places: [],
+                    image: null
+                };
+            }
+            groups[key].places.push(place);
+        });
+        
+        // Determine showcase image for each city
+        return Object.values(groups).map(group => {
+            // Find best image: prefer highly rated places with images
+            const placeWithImage = group.places
+                .filter(p => p.image_url)
+                .sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
+            
+            return {
+                ...group,
+                image: placeWithImage?.image_url,
+                count: group.places.length
+            };
+        }).sort((a, b) => b.count - a.count); // Sort by most places
+    }, [savedPlaces]);
+
+    // Filter logic
+    const placesToDisplay = selectedCity 
+        ? savedPlaces.filter(p => p.city === selectedCity.city && p.country === selectedCity.country)
+        : savedPlaces;
+
+    const lists = [...new Set(placesToDisplay.map(p => p.list_name || 'My Places'))];
+    
     const filteredPlaces = selectedList === 'All' 
-        ? savedPlaces 
-        : savedPlaces.filter(p => (p.list_name || 'My Places') === selectedList);
+        ? placesToDisplay 
+        : placesToDisplay.filter(p => (p.list_name || 'My Places') === selectedList);
 
     return (
-        <div className="max-w-5xl mx-auto p-6 space-y-8">
+        <div className="max-w-6xl mx-auto p-6 space-y-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900">Places</h1>
-                    <p className="text-gray-500">Discover and save fun things to do.</p>
+                    {selectedCity ? (
+                        <div className="flex items-center gap-3">
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => setSelectedCity(null)}
+                                className="-ml-2 rounded-full"
+                            >
+                                <ArrowLeft className="w-6 h-6" />
+                            </Button>
+                            <div>
+                                <h1 className="text-3xl font-bold text-gray-900">{selectedCity.city}</h1>
+                                <p className="text-gray-500">{selectedCity.country}</p>
+                            </div>
+                        </div>
+                    ) : (
+                        <div>
+                            <h1 className="text-3xl font-bold text-gray-900">Places</h1>
+                            <p className="text-gray-500">Discover and save fun things to do.</p>
+                        </div>
+                    )}
+
                     <div className="mt-2">
                         {!user?.foursquare_access_token ? (
                             <Button 
@@ -263,31 +323,109 @@ export default function Places() {
                 </Dialog>
             </div>
 
-            {/* List Filter */}
-            <div className="flex gap-2 overflow-x-auto pb-2">
-                <Button 
-                    variant={selectedList === 'All' ? "default" : "outline"}
-                    onClick={() => setSelectedList('All')}
-                    className={selectedList === 'All' ? "bg-gray-900" : ""}
-                >
-                    All Places
-                </Button>
-                {lists.map(list => (
-                    <Button 
-                        key={list}
-                        variant={selectedList === list ? "default" : "outline"}
-                        onClick={() => setSelectedList(list)}
-                        className={selectedList === list ? "bg-gray-900" : ""}
-                    >
-                        {list}
-                    </Button>
-                ))}
-            </div>
+            {!selectedCity && cities.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {cities.map((city) => (
+                        <CityCard
+                            key={city.id}
+                            city={city.city}
+                            country={city.country}
+                            count={city.count}
+                            imageUrl={city.image}
+                            onClick={() => setSelectedCity(city)}
+                        />
+                    ))}
+                </div>
+            )}
 
-            {/* Places Grid */}
-            {isLoading ? (
-                <div className="text-center py-12 text-gray-500">Loading places...</div>
-            ) : filteredPlaces.length === 0 ? (
+            {selectedCity && (
+                <div className="animate-in fade-in slide-in-from-right-4 duration-500">
+                    {/* List Filter (only show when viewing a city) */}
+                    <div className="flex gap-2 overflow-x-auto pb-4 mb-2">
+                        <Button 
+                            variant={selectedList === 'All' ? "default" : "outline"}
+                            onClick={() => setSelectedList('All')}
+                            className={selectedList === 'All' ? "bg-gray-900" : ""}
+                        >
+                            All in {selectedCity.city}
+                        </Button>
+                        {lists.map(list => (
+                            <Button 
+                                key={list}
+                                variant={selectedList === list ? "default" : "outline"}
+                                onClick={() => setSelectedList(list)}
+                                className={selectedList === list ? "bg-gray-900" : ""}
+                            >
+                                {list}
+                            </Button>
+                        ))}
+                    </div>
+
+                    {/* Places Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {filteredPlaces.map((place) => (
+                            <div key={place.id} className="bg-white border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group relative">
+                                <div className="aspect-video bg-gray-100 relative">
+                                    {place.image_url ? (
+                                        <img src={place.image_url} alt={place.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                                            <Compass className="w-12 h-12 text-gray-300" />
+                                        </div>
+                                    )}
+                                    <div className="absolute top-3 right-3">
+                                        <span className="px-2 py-1 bg-white/90 backdrop-blur rounded text-xs font-medium shadow-sm">
+                                            {place.list_name}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="p-4">
+                                    <div className="flex justify-between items-start mb-1">
+                                        <h3 className="font-bold text-gray-900 line-clamp-1">{place.name}</h3>
+                                        {place.rating && (
+                                            <span className="flex items-center text-xs font-medium text-green-600 bg-green-50 px-1.5 py-0.5 rounded">
+                                                <Star className="w-3 h-3 mr-0.5 fill-current" />
+                                                {place.rating}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="text-sm text-gray-500 mb-2">{place.category}</p>
+                                    <div className="flex items-center text-xs text-gray-400 mb-4">
+                                        <MapPin className="w-3 h-3 mr-1" />
+                                        <span className="line-clamp-1">{place.address}, {place.city}</span>
+                                    </div>
+                                    
+                                    <div className="flex justify-between items-center pt-3 border-t border-gray-100">
+                                        {place.website_url && (
+                                            <a 
+                                                href={place.website_url} 
+                                                target="_blank" 
+                                                rel="noopener noreferrer"
+                                                className="text-sm text-[#E53935] hover:underline flex items-center"
+                                            >
+                                                Visit Website <ExternalLink className="w-3 h-3 ml-1" />
+                                            </a>
+                                        )}
+                                        <Button 
+                                            variant="ghost" 
+                                            size="icon" 
+                                            className="text-gray-400 hover:text-red-500 ml-auto"
+                                            onClick={() => {
+                                                if(confirm("Remove this place?")) deletePlaceMutation.mutate(place.id);
+                                            }}
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Empty State (Global) */}
+            {!isLoading && savedPlaces.length === 0 && (
                 <div className="text-center py-12 border-2 border-dashed rounded-xl bg-gray-50">
                     <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                         <Compass className="w-8 h-8 text-gray-400" />
@@ -297,66 +435,6 @@ export default function Places() {
                     <Button onClick={() => setShowSearchDialog(true)} className="bg-[#E53935]">
                         Find Places
                     </Button>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {filteredPlaces.map((place) => (
-                        <div key={place.id} className="bg-white border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group relative">
-                            <div className="aspect-video bg-gray-100 relative">
-                                {place.image_url ? (
-                                    <img src={place.image_url} alt={place.name} className="w-full h-full object-cover" />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                                        <Compass className="w-12 h-12 text-gray-300" />
-                                    </div>
-                                )}
-                                <div className="absolute top-3 right-3">
-                                    <span className="px-2 py-1 bg-white/90 backdrop-blur rounded text-xs font-medium shadow-sm">
-                                        {place.list_name}
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="p-4">
-                                <div className="flex justify-between items-start mb-1">
-                                    <h3 className="font-bold text-gray-900 line-clamp-1">{place.name}</h3>
-                                    {place.rating && (
-                                        <span className="flex items-center text-xs font-medium text-green-600 bg-green-50 px-1.5 py-0.5 rounded">
-                                            <Star className="w-3 h-3 mr-0.5 fill-current" />
-                                            {place.rating}
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-sm text-gray-500 mb-2">{place.category}</p>
-                                <div className="flex items-center text-xs text-gray-400 mb-4">
-                                    <MapPin className="w-3 h-3 mr-1" />
-                                    <span className="line-clamp-1">{place.address}, {place.city}</span>
-                                </div>
-                                
-                                <div className="flex justify-between items-center pt-3 border-t border-gray-100">
-                                    {place.website_url && (
-                                        <a 
-                                            href={place.website_url} 
-                                            target="_blank" 
-                                            rel="noopener noreferrer"
-                                            className="text-sm text-[#E53935] hover:underline flex items-center"
-                                        >
-                                            Visit Website <ExternalLink className="w-3 h-3 ml-1" />
-                                        </a>
-                                    )}
-                                    <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="text-gray-400 hover:text-red-500 ml-auto"
-                                        onClick={() => {
-                                            if(confirm("Remove this place?")) deletePlaceMutation.mutate(place.id);
-                                        }}
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                    </Button>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
                 </div>
             )}
         </div>
