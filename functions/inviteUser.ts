@@ -128,10 +128,10 @@ Deno.serve(async (req) => {
                     }
 
                     console.log(`Sending email to ${email} from ${inviterName}`);
-                    await base44.integrations.Core.SendEmail({
+                    await base44.functions.invoke('sendEmailResend', {
                         to: email,
                         subject: subject,
-                        body: body,
+                        html: body,
                         from_name: "Waldo"
                     });
                     console.log("Email sent successfully");

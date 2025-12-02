@@ -141,11 +141,11 @@ Deno.serve(async (req) => {
                 subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);
                 subject = subject.replaceAll('{{city}}', event.city);
 
-                // Using Core.SendEmail
-                await base44.integrations.Core.SendEmail({
+                // Using Resend via backend function
+                await base44.functions.invoke('sendEmailResend', {
                     to: recipientEmail,
                     subject: subject,
-                    body: body,
+                    html: body,
                     from_name: "Waldo"
                 });
                 emailCount++;

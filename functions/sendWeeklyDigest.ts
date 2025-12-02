@@ -75,10 +75,10 @@ Deno.serve(async (req) => {
                 `;
 
                 // 5. Send Email
-                await base44.integrations.Core.SendEmail({
+                await base44.functions.invoke('sendEmailResend', {
                     to: user.email,
                     subject: `Waldo Weekly Digest`,
-                    body: emailBody,
+                    html: emailBody,
                     from_name: "Waldo"
                 });
                 emailsSent++;
