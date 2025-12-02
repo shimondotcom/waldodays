@@ -4,6 +4,7 @@ import { format, parseISO, formatDistanceToNow } from "date-fns";
 import { X, MapPin, Calendar, ChevronRight, ChevronLeft, Lock, Globe, Map as MapIcon, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createPageUrl } from "@/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export default function FeedCard({ 
   type = 'location', // 'location' | 'place' | 'connection_group'
@@ -12,6 +13,7 @@ export default function FeedCard({
   onDismiss
 }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [showConnectionsDialog, setShowConnectionsDialog] = useState(false);
 
   const formatDate = (date) => {
     if (!date) return 'Open Ended';
@@ -150,7 +152,12 @@ export default function FeedCard({
                     )}
                     </div>
                     <div className="mt-2">
-                    <Button variant="link" size="sm" className="h-auto p-0 text-xs text-blue-600">
+                    <Button 
+                        variant="link" 
+                        size="sm" 
+                        className="h-auto p-0 text-xs text-blue-600"
+                        onClick={() => setShowConnectionsDialog(true)}
+                    >
                        See all {count} connections
                     </Button>
                     </div>
@@ -199,6 +206,47 @@ export default function FeedCard({
 
       {/* Content */}
       {renderContent()}
+
+      {/* Connections List Dialog */}
+      {type === 'connection_group' && (
+          <Dialog open={showConnectionsDialog} onOpenChange={setShowConnectionsDialog}>
+              <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                      <DialogTitle>New Connections</DialogTitle>
+                  </DialogHeader>
+                  <div className="max-h-[60vh] overflow-y-auto pr-2 space-y-3 mt-2">
+                      {data.connections.map(conn => (
+                          <div key={conn.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-gray-50">
+                              <div className="flex items-center gap-3">
+                                  <a href={createPageUrl('UserProfile') + `?userId=${conn.connected_user_email}`}>
+                                      <Avatar className="h-10 w-10 border border-gray-100">
+                                          <AvatarImage src={conn.connected_user_avatar} />
+                                          <AvatarFallback>{conn.connected_user_name?.charAt(0)}</AvatarFallback>
+                                      </Avatar>
+                                  </a>
+                                  <div>
+                                      <a 
+                                          href={createPageUrl('UserProfile') + `?userId=${conn.connected_user_email}`}
+                                          className="font-medium text-gray-900 hover:underline block"
+                                      >
+                                          {conn.connected_user_name}
+                                      </a>
+                                      <span className="text-xs text-gray-500">
+                                          {conn.mutual_count ? `${conn.mutual_count} mutual friends` : 'Connected recently'}
+                                      </span>
+                                  </div>
+                              </div>
+                              <Button variant="ghost" size="icon" asChild>
+                                  <a href={createPageUrl('UserProfile') + `?userId=${conn.connected_user_email}`}>
+                                      <ChevronRight className="w-4 h-4 text-gray-400" />
+                                  </a>
+                              </Button>
+                          </div>
+                      ))}
+                  </div>
+              </DialogContent>
+          </Dialog>
+      )}
     </div>
   );
 }
