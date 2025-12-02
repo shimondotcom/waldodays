@@ -36,8 +36,6 @@ export default function Newsfeed() {
     onError: () => toast.error("Failed to update settings")
   });
 
-
-
   const hideMutation = useMutation({
     mutationFn: (id) => base44.entities.LocationEvent.update(id, { visibility: 'private' }),
     onSuccess: () => {
@@ -47,6 +45,7 @@ export default function Newsfeed() {
     onError: () => toast.error("Failed to remove update")
   });
 
+  // Fetch connections to know who to show
   const { data: connections = [] } = useQuery({
     queryKey: ['connections'],
     queryFn: async () => {
@@ -54,18 +53,6 @@ export default function Newsfeed() {
       return base44.entities.Connection.filter({ user_id: u.id, status: 'accepted' });
     },
     enabled: !!user,
-  });
-
-  // Fetch Friends' Places
-  const { data: allPlaces = [] } = useQuery({
-    queryKey: ['feedPlaces'],
-    queryFn: () => base44.entities.Place.list('-created_date', 50),
-  });
-
-  // Fetch Friends' Connections (to see when they add someone)
-  const { data: allConnections = [] } = useQuery({
-    queryKey: ['feedConnections'],
-    queryFn: () => base44.entities.Connection.list('-created_date', 100),
   });
 
   const { data: allLocations = [] } = useQuery({
@@ -95,90 +82,8 @@ export default function Newsfeed() {
       }
     });
 
-    // 2. Places
-    allPlaces.forEach(place => {
-      if (place.visibility === 'private') return;
-      if (allowedEmails.includes(place.created_by)) {
-        items.push({
-          type: 'place',
-          date: place.created_date,
-          data: place,
-          user_email: place.created_by
-        });
-      }
-    });
-
-    // 3. Connections (Grouped)
-    // Filter connections created by my friends (excluding my own for now to reduce noise, or include? User said "in my newsfeed", usually implies friends' activity)
-    // Assuming we want to see "Friend X connected with Y"
-    const friendConnections = allConnections.filter(c => friendEmails.includes(c.user_id)); // Only friends' actions
-    
-    // Group by User + Date (within 1 hour window)
-    const groups = {};
-    friendConnections.forEach(conn => {
-      if (conn.visibility === 'private') return;
-
-      const date = new Date(conn.created_date);
-      // Round to hour
-      const key = `${conn.user_id}_${date.getFullYear()}${date.getMonth()}${date.getDate()}${date.getHours()}`;
-      if (!groups[key]) {
-        groups[key] = {
-          user_id: conn.user_id,
-          date: conn.created_date, // use most recent
-          connections: []
-        };
-      }
-      groups[key].connections.push(conn);
-      // keep most recent date
-      if (new Date(conn.created_date) > new Date(groups[key].date)) {
-        groups[key].date = conn.created_date;
-      }
-    });
-
-    Object.values(groups).forEach(group => {
-      items.push({
-        type: 'connection_group',
-        date: group.date,
-        data: group,
-        user_email: group.user_id
-      });
-    });
-
-    // Mock Data for Visual Verification (Multiple Connections)
-    items.push({
-      type: 'connection_group',
-      date: new Date().toISOString(),
-      user_email: 'alice.traveler@example.com',
-      data: {
-        user_id: 'alice.traveler@example.com',
-        date: new Date().toISOString(),
-        connections: [
-          {
-            id: 'mc1',
-            connected_user_name: 'Sarah Connor',
-            connected_user_avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces'
-          },
-          {
-            id: 'mc2',
-            connected_user_name: 'John Wick',
-            connected_user_avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=faces'
-          },
-          {
-            id: 'mc3',
-            connected_user_name: 'Ellen Ripley',
-            connected_user_avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&h=150&fit=crop&crop=faces'
-          },
-          {
-            id: 'mc4',
-            connected_user_name: 'James Bond',
-            connected_user_avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=faces'
-          }
-        ]
-      }
-    });
-
     return items.sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [allLocations, allPlaces, allConnections, connections, user]);
+  }, [allLocations, connections, user]);
 
   // Create user lookup
   const usersMap = React.useMemo(() => {
@@ -202,25 +107,6 @@ export default function Newsfeed() {
       };
     });
 
-    // Mock Users for Demo
-    map['alice.traveler@example.com'] = {
-        name: 'Alice Traveler',
-        email: 'alice.traveler@example.com',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=faces'
-    };
-
-    // Fallback for any missing users found in feed items
-    feedItems.forEach(item => {
-      const email = item.user_email;
-      if (email && !map[email]) {
-        map[email] = {
-          email: email,
-          name: email.split('@')[0].split('.').map(n => 
-            n.charAt(0).toUpperCase() + n.slice(1)
-          ).join(' '),
-        };
-      }
-    });
     return map;
   }, [allLocations, connections, user]);
 
