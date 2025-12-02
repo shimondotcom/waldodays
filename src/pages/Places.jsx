@@ -1,21 +1,31 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Compass, Search, Plus, MapPin, Star, ExternalLink, Trash2, List, CheckCircle2, RefreshCw, ArrowLeft } from 'lucide-react';
+import { Compass, Search, Plus, MapPin, Star, ExternalLink, Trash2, List, CheckCircle2, RefreshCw, ArrowLeft, Link as LinkIcon, Map as MapIcon } from 'lucide-react';
 import CityCard from '@/components/places/CityCard';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 
 export default function Places() {
     const [searchQuery, setSearchQuery] = useState('');
     const [searchLocation, setSearchLocation] = useState('');
+    const [urlQuery, setUrlQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
+    const [isResolvingUrl, setIsResolvingUrl] = useState(false);
     const [searchResults, setSearchResults] = useState([]);
     const [showSearchDialog, setShowSearchDialog] = useState(false);
+    const [showUrlDialog, setShowUrlDialog] = useState(false);
     const [selectedList, setSelectedList] = useState('My Places');
     const [selectedCity, setSelectedCity] = useState(null); // New state for city drill-down
     const [user, setUser] = useState(null);
@@ -103,6 +113,31 @@ export default function Places() {
             console.error(error);
         } finally {
             setIsSearching(false);
+        }
+    };
+
+    const handleUrlImport = async (e) => {
+        e.preventDefault();
+        if (!urlQuery) return;
+
+        setIsResolvingUrl(true);
+        try {
+            const { data } = await base44.functions.invoke('resolvePlaceFromUrl', {
+                url: urlQuery
+            });
+            if (data.place) {
+                // Directly check if saved or show in a "results" like view
+                // For simplicity, let's set it as the single result in the search results and reuse that UI or show a specific confirmation
+                setSearchResults([data.place]);
+                setShowUrlDialog(false);
+                setShowSearchDialog(true); // Reuse the search dialog to show the result and allow adding
+                toast.success("Place found!");
+            }
+        } catch (error) {
+            toast.error("Could not resolve place from URL. Try searching manually.");
+        } finally {
+            setIsResolvingUrl(false);
+            setUrlQuery('');
         }
     };
 
@@ -210,64 +245,74 @@ export default function Places() {
                         </div>
                     )}
 
-                    <div className="mt-2">
-                        {!user?.foursquare_access_token ? (
-                            <Button 
-                                variant="outline" 
-                                size="sm" 
-                                onClick={handleConnectFoursquare}
-                                className="text-[#F94877] border-[#F94877] hover:bg-[#F94877] hover:text-white"
-                            >
-                                <RefreshCw className="w-3 h-3 mr-2" />
-                                Connect Swarm
-                            </Button>
-                        ) : (
-                            <div className="flex gap-2 items-center">
-                                <div className="text-xs text-green-600 flex items-center bg-green-50 px-2 py-1 rounded-full">
-                                    <CheckCircle2 className="w-3 h-3 mr-1" />
-                                    Swarm Connected
-                                </div>
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    onClick={handleSyncCheckins}
-                                    disabled={isSyncing}
-                                    className="text-gray-500 hover:text-gray-900"
-                                >
-                                    {isSyncing ? (
-                                        <RefreshCw className="w-3 h-3 mr-1 animate-spin" />
-                                    ) : (
-                                        <RefreshCw className="w-3 h-3 mr-1" />
-                                    )}
-                                    {isSyncing ? 'Syncing...' : 'Sync Now'}
-                                </Button>
-                            </div>
-                        )}
-                    </div>
+                    {/* Swarm status indicator - kept minimal */}
+                    {user?.foursquare_access_token && (
+                         <div className="mt-2 text-xs text-green-600 flex items-center bg-green-50 px-2 py-1 rounded-full w-fit">
+                            <CheckCircle2 className="w-3 h-3 mr-1" />
+                            Swarm Connected
+                        </div>
+                    )}
                 </div>
                 
-                <Dialog open={showSearchDialog} onOpenChange={setShowSearchDialog}>
-                    <DialogTrigger asChild>
+                {/* Add Place Dropdown */}
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
                         <Button className="bg-[#E53935] hover:bg-[#D32F2F] gap-2">
                             <Plus className="w-4 h-4" /> Add Place
                         </Button>
-                    </DialogTrigger>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                        {/* Swarm Option */}
+                        <DropdownMenuItem 
+                            onClick={() => {
+                                if (user?.foursquare_access_token) {
+                                    handleSyncCheckins();
+                                } else {
+                                    handleConnectFoursquare();
+                                }
+                            }}
+                            className="cursor-pointer"
+                        >
+                            <RefreshCw className={`w-4 h-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
+                            <span>Import from Swarm</span>
+                        </DropdownMenuItem>
+
+                        <DropdownMenuSeparator />
+
+                        {/* Map Link Option */}
+                        <DropdownMenuItem onClick={() => setShowUrlDialog(true)} className="cursor-pointer">
+                            <LinkIcon className="w-4 h-4 mr-2" />
+                            <span>Paste Maps Link</span>
+                        </DropdownMenuItem>
+
+                        {/* Manual Search Option */}
+                        <DropdownMenuItem onClick={() => setShowSearchDialog(true)} className="cursor-pointer">
+                            <Search className="w-4 h-4 mr-2" />
+                            <span>Search Manually</span>
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+
+                {/* Search Dialog (Reused for Manual + URL Result Display) */}
+                <Dialog open={showSearchDialog} onOpenChange={setShowSearchDialog}>
                     <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                         <DialogHeader>
                             <DialogTitle>Search Places</DialogTitle>
                         </DialogHeader>
-                        
+
                         <form onSubmit={handleSearch} className="flex flex-col gap-4 my-4">
                             <div className="flex gap-2">
                                 <Input 
-                                    placeholder="What are you looking for? (e.g., Pizza, Park)" 
+                                    placeholder="What? (e.g., Pizza)" 
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="flex-1"
                                 />
                                 <Input 
-                                    placeholder="Where? (e.g., New York, Tokyo)" 
+                                    placeholder="Where? (e.g., NYC)" 
                                     value={searchLocation}
                                     onChange={(e) => setSearchLocation(e.target.value)}
+                                    className="flex-1"
                                 />
                             </div>
                             <Button type="submit" disabled={isSearching} className="w-full bg-[#E53935]">
@@ -299,7 +344,7 @@ export default function Places() {
                                             </div>
                                             <p className="text-sm text-gray-600">{place.category}</p>
                                             <p className="text-xs text-gray-500 mt-1">{place.address}</p>
-                                            
+
                                             <div className="mt-3">
                                                 <Button 
                                                     size="sm" 
@@ -316,9 +361,42 @@ export default function Places() {
                                 );
                             })}
                             {searchResults.length === 0 && !isSearching && (
-                                <p className="text-center text-gray-500 text-sm">Search for places to add them to your lists.</p>
+                                <p className="text-center text-gray-500 text-sm">Results will appear here.</p>
                             )}
                         </div>
+                    </DialogContent>
+                </Dialog>
+
+                {/* URL Import Dialog */}
+                <Dialog open={showUrlDialog} onOpenChange={setShowUrlDialog}>
+                    <DialogContent className="max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Import from Map Link</DialogTitle>
+                        </DialogHeader>
+                        <form onSubmit={handleUrlImport} className="space-y-4 mt-4">
+                            <p className="text-sm text-gray-500">
+                                Paste a link from Google Maps or Apple Maps to import a place.
+                            </p>
+                            <Input 
+                                placeholder="https://maps.google.com/..." 
+                                value={urlQuery}
+                                onChange={(e) => setUrlQuery(e.target.value)}
+                            />
+                            <Button 
+                                type="submit" 
+                                disabled={isResolvingUrl || !urlQuery} 
+                                className="w-full bg-[#E53935]"
+                            >
+                                {isResolvingUrl ? (
+                                    <>
+                                        <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                                        Resolving...
+                                    </>
+                                ) : (
+                                    "Import Place"
+                                )}
+                            </Button>
+                        </form>
                     </DialogContent>
                 </Dialog>
             </div>
