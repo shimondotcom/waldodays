@@ -97,6 +97,7 @@ export default function Newsfeed() {
 
     // 2. Places
     allPlaces.forEach(place => {
+      if (place.visibility === 'private') return;
       if (allowedEmails.includes(place.created_by)) {
         items.push({
           type: 'place',
@@ -115,6 +116,8 @@ export default function Newsfeed() {
     // Group by User + Date (within 1 hour window)
     const groups = {};
     friendConnections.forEach(conn => {
+      if (conn.visibility === 'private') return;
+
       const date = new Date(conn.created_date);
       // Round to hour
       const key = `${conn.user_id}_${date.getFullYear()}${date.getMonth()}${date.getDate()}${date.getHours()}`;
