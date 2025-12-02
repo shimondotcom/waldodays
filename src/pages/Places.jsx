@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Compass, Search, Plus, MapPin, Star, ExternalLink, Trash2, List } from 'lucide-react';
+import { Compass, Search, Plus, MapPin, Star, ExternalLink, Trash2, List, CheckCircle2, RefreshCw } from 'lucide-react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -16,8 +16,41 @@ export default function Places() {
     const [searchResults, setSearchResults] = useState([]);
     const [showSearchDialog, setShowSearchDialog] = useState(false);
     const [selectedList, setSelectedList] = useState('My Places');
+    const [user, setUser] = useState(null);
+    const [isSyncing, setIsSyncing] = useState(false);
     
     const queryClient = useQueryClient();
+
+    // Fetch user
+    React.useEffect(() => {
+        base44.auth.me().then(setUser);
+    }, []);
+
+    // Handle OAuth Code
+    React.useEffect(() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get('code');
+        if (code) {
+            const exchange = async () => {
+                try {
+                    await base44.functions.invoke('foursquare', {
+                        action: 'exchange_token',
+                        code,
+                        redirect_uri: window.location.origin + '/places'
+                    });
+                    toast.success("Connected to Foursquare!");
+                    // Refresh user to get the token
+                    const updatedUser = await base44.auth.me();
+                    setUser(updatedUser);
+                    // Clean URL
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                } catch (err) {
+                    toast.error("Failed to connect: " + err.message);
+                }
+            };
+            exchange();
+        }
+    }, []);
 
     // Fetch saved places
     const { data: savedPlaces = [], isLoading } = useQuery({
@@ -78,6 +111,33 @@ export default function Places() {
         });
     };
 
+    const handleConnectFoursquare = async () => {
+        try {
+            const { data } = await base44.functions.invoke('foursquare', {
+                action: 'get_auth_url',
+                redirect_uri: window.location.origin + '/places'
+            });
+            window.location.href = data.url;
+        } catch (err) {
+            toast.error("Error starting connection: " + err.message);
+        }
+    };
+
+    const handleSyncCheckins = async () => {
+        setIsSyncing(true);
+        try {
+            const { data } = await base44.functions.invoke('foursquare', {
+                action: 'sync_checkins'
+            });
+            toast.success(`Imported ${data.count} new places from Swarm!`);
+            queryClient.invalidateQueries({ queryKey: ['myPlaces'] });
+        } catch (err) {
+            toast.error("Sync failed: " + err.message);
+        } finally {
+            setIsSyncing(false);
+        }
+    };
+
     // Group places by list
     const lists = [...new Set(savedPlaces.map(p => p.list_name || 'My Places'))];
     const filteredPlaces = selectedList === 'All' 
@@ -90,6 +150,40 @@ export default function Places() {
                 <div>
                     <h1 className="text-3xl font-bold text-gray-900">Places</h1>
                     <p className="text-gray-500">Discover and save fun things to do.</p>
+                    <div className="mt-2">
+                        {!user?.foursquare_access_token ? (
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={handleConnectFoursquare}
+                                className="text-[#F94877] border-[#F94877] hover:bg-[#F94877] hover:text-white"
+                            >
+                                <RefreshCw className="w-3 h-3 mr-2" />
+                                Connect Swarm
+                            </Button>
+                        ) : (
+                            <div className="flex gap-2 items-center">
+                                <div className="text-xs text-green-600 flex items-center bg-green-50 px-2 py-1 rounded-full">
+                                    <CheckCircle2 className="w-3 h-3 mr-1" />
+                                    Swarm Connected
+                                </div>
+                                <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={handleSyncCheckins}
+                                    disabled={isSyncing}
+                                    className="text-gray-500 hover:text-gray-900"
+                                >
+                                    {isSyncing ? (
+                                        <RefreshCw className="w-3 h-3 mr-1 animate-spin" />
+                                    ) : (
+                                        <RefreshCw className="w-3 h-3 mr-1" />
+                                    )}
+                                    {isSyncing ? 'Syncing...' : 'Sync Now'}
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </div>
                 
                 <Dialog open={showSearchDialog} onOpenChange={setShowSearchDialog}>
