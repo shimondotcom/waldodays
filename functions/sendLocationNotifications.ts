@@ -142,13 +142,19 @@ Deno.serve(async (req) => {
                 subject = subject.replaceAll('{{city}}', event.city);
 
                 // Using Resend via backend function
-                await base44.functions.invoke('sendEmailResend', {
+                const res = await base44.functions.invoke('sendEmailResend', {
                     to: recipientEmail,
                     subject: subject,
                     html: body,
                     from_name: "Waldo"
                 });
-                emailCount++;
+
+                if (res.data && res.data.error) {
+                    console.error(`Failed to send email to ${recipientEmail}:`, res.data.error);
+                    // Don't throw here to allow other emails to proceed, but don't increment count
+                } else {
+                    emailCount++;
+                }
             }
 
             // Send SMS (Placeholder logic)

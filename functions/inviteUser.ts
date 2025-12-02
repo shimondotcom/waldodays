@@ -128,12 +128,17 @@ Deno.serve(async (req) => {
                     }
 
                     console.log(`Sending email to ${email} from ${inviterName}`);
-                    await base44.functions.invoke('sendEmailResend', {
+                    const res = await base44.functions.invoke('sendEmailResend', {
                         to: email,
                         subject: subject,
                         html: body,
                         from_name: "Waldo"
                     });
+                    
+                    if (res.data && res.data.error) {
+                        throw new Error(res.data.error);
+                    }
+                    
                     console.log("Email sent successfully");
                     emailSent = true;
             } catch (emailError) {
