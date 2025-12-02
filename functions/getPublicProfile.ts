@@ -47,8 +47,7 @@ Deno.serve(async (req) => {
         // Use connected_user_id from the record found above if available.
         const targetUserId = anyConnection[0].connected_user_id;
         
-        let stats = { places: 0, countries: 0, connections: 0 };
-        let publicPlaces = [];
+        let stats = { connections: 0 };
         let mutualConnections = 0;
 
         if (targetUserId) {
@@ -66,23 +65,7 @@ Deno.serve(async (req) => {
                 mutualConnections = [...myEmails].filter(x => theirEmails.has(x)).length;
             }
 
-            // Places
-            // If connected: show 'connections' and 'public' places
-            // If not: show 'public' only
-            const visibilityFilter = isConnected ? ['public', 'connections'] : ['public'];
-            
-            // Fetch places
-            const allPlaces = await base44.asServiceRole.entities.Place.filter({ created_by: email });
-            
-            // Filter by visibility
-            const visiblePlaces = allPlaces.filter(p => visibilityFilter.includes(p.visibility || 'connections'));
-            
-            publicPlaces = visiblePlaces;
-            stats.places = allPlaces.length; // Total count might be private, but let's show total or visible? Visible is safer.
-            stats.places = visiblePlaces.length; 
-
-            const countries = new Set(visiblePlaces.map(p => p.country).filter(Boolean));
-            stats.countries = countries.size;
+            // Places logic removed
         }
 
         return Response.json({
@@ -90,7 +73,6 @@ Deno.serve(async (req) => {
                 user: targetUserData,
                 isConnected,
                 mutualConnections,
-                publicPlaces,
                 stats
             }
         });

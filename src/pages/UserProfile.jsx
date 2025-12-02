@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MapPin, Calendar, UserPlus, Shield, Users } from 'lucide-react';
 import { toast } from "sonner";
-import CityCard from '@/components/places/CityCard';
+
 
 export default function UserProfile() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -54,7 +54,7 @@ export default function UserProfile() {
     if (isLoading) return <div className="flex justify-center p-12"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div></div>;
     if (error || !profileData) return <div className="p-12 text-center">User not found or private.</div>;
 
-    const { user: targetUser, isConnected, mutualConnections, publicPlaces, stats } = profileData;
+    const { user: targetUser, isConnected, mutualConnections, stats } = profileData;
 
     if (currentUser?.email === targetUserId) {
         window.location.href = createPageUrl('Profile');
@@ -100,16 +100,8 @@ export default function UserProfile() {
                     </div>
 
                     {/* Stats */}
-                    <div className="grid grid-cols-3 gap-4 mt-8 border-t pt-6">
+                    <div className="grid grid-cols-1 gap-4 mt-8 border-t pt-6">
                         <div className="text-center">
-                            <div className="text-2xl font-bold text-gray-900">{stats.places}</div>
-                            <div className="text-xs text-gray-500 uppercase tracking-wider">Places</div>
-                        </div>
-                        <div className="text-center border-l border-gray-100">
-                            <div className="text-2xl font-bold text-gray-900">{stats.countries}</div>
-                            <div className="text-xs text-gray-500 uppercase tracking-wider">Countries</div>
-                        </div>
-                        <div className="text-center border-l border-gray-100">
                             <div className="text-2xl font-bold text-gray-900">{stats.connections}</div>
                             <div className="text-xs text-gray-500 uppercase tracking-wider">Friends</div>
                         </div>
