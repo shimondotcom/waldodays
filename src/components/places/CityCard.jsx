@@ -3,6 +3,8 @@ import { MapPin } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 export default function CityCard({ city, country, count, imageUrl, onClick }) {
+    const [imgError, setImgError] = React.useState(false);
+
     return (
         <div 
             onClick={onClick}
@@ -10,10 +12,11 @@ export default function CityCard({ city, country, count, imageUrl, onClick }) {
         >
             {/* Background Image */}
             <div className="absolute inset-0 bg-gray-200">
-                {imageUrl ? (
+                {imageUrl && !imgError ? (
                     <img 
                         src={imageUrl} 
                         alt={city} 
+                        onError={() => setImgError(true)}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
                 ) : (
