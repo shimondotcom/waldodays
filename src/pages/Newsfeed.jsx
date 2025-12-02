@@ -36,19 +36,7 @@ export default function Newsfeed() {
     onError: () => toast.error("Failed to update settings")
   });
 
-  const generateDataMutation = useMutation({
-    mutationFn: () => base44.functions.invoke('generateTestData'),
-    onSuccess: (res) => {
-        if (res.data.success) {
-            queryClient.invalidateQueries({ queryKey: ['connections'] });
-            queryClient.invalidateQueries({ queryKey: ['feedLocations'] });
-            toast.success(`Created ${res.data.connections} connections and ${res.data.events} events!`);
-        } else {
-            toast.error("Failed to generate data");
-        }
-    },
-    onError: (err) => toast.error("Error: " + err.message)
-  });
+
 
   const hideMutation = useMutation({
     mutationFn: (id) => base44.entities.LocationEvent.update(id, { visibility: 'private' }),
@@ -80,10 +68,46 @@ export default function Newsfeed() {
       user.email, 
       ...connections.map(c => c.connected_user_email)
     ];
-    return allLocations.filter(loc => {
+    
+    const realEvents = allLocations.filter(loc => {
       // Exclude private/hidden events
       if (loc.visibility === 'private') return false;
       return allowedEmails.includes(loc.created_by);
+    });
+
+    // Test Data (injected for demo)
+    const mockEvents = [
+        {
+            id: 'mock-1',
+            city: 'Paris',
+            country: 'France',
+            created_by: 'alice.traveler@example.com',
+            start_date: new Date().toISOString(),
+            end_date: new Date(Date.now() + 86400000 * 5).toISOString(), // +5 days
+            updated_date: new Date().toISOString(),
+            image_url: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800&q=80',
+            description: 'Finally made it to Paris! The croissants are amazing. 🥐🇫🇷',
+            visibility: 'connections'
+        },
+        {
+            id: 'mock-2',
+            city: 'Kyoto',
+            country: 'Japan',
+            created_by: 'bob.explorer@example.com',
+            start_date: new Date(Date.now() - 86400000 * 2).toISOString(), // started 2 days ago
+            end_date: new Date(Date.now() + 86400000 * 10).toISOString(),
+            updated_date: new Date(Date.now() - 86400000).toISOString(), // updated yesterday
+            image_url: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800&q=80',
+            description: 'The temples here are breathtaking. ⛩️',
+            visibility: 'connections'
+        }
+    ];
+
+    // Combine and sort by most recent update/start date
+    return [...realEvents, ...mockEvents].sort((a, b) => {
+        const dateA = new Date(a.updated_date || a.start_date);
+        const dateB = new Date(b.updated_date || b.start_date);
+        return dateB - dateA;
     });
   }, [allLocations, connections, user]);
 
@@ -108,6 +132,18 @@ export default function Newsfeed() {
         avatar: conn.connected_user_avatar,
       };
     });
+
+    // Add Mock Users
+    map['alice.traveler@example.com'] = {
+        name: 'Alice Traveler',
+        email: 'alice.traveler@example.com',
+        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces'
+    };
+    map['bob.explorer@example.com'] = {
+        name: 'Bob Explorer',
+        email: 'bob.explorer@example.com',
+        avatar: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=150&h=150&fit=crop&crop=faces'
+    };
 
     // Fallback for any missing users found in locations (shouldn't happen with filter but good for safety)
     allLocations.forEach(loc => {
@@ -143,18 +179,7 @@ export default function Newsfeed() {
               <DialogTitle>Notification Preferences</DialogTitle>
             </DialogHeader>
             <div className="py-4">
-              <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-100">
-                  <h4 className="text-sm font-medium mb-2">Developer Tools</h4>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => generateDataMutation.mutate()}
-                    disabled={generateDataMutation.isPending}
-                    className="w-full"
-                  >
-                    {generateDataMutation.isPending ? "Generating..." : "Generate Test Data"}
-                  </Button>
-              </div>
+
               <RadioGroup 
                 defaultValue={user?.notification_frequency || "instant"}
                 onValueChange={(val) => updateSettingsMutation.mutate(val)}
