@@ -3,6 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { format, parseISO, formatDistanceToNow } from "date-fns";
 import { X, MapPin, Calendar, ChevronRight, ChevronLeft, Lock, Globe, Map as MapIcon, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { createPageUrl } from "@/utils";
 
 export default function FeedCard({ 
   type = 'location', // 'location' | 'place' | 'connection_group'
@@ -133,25 +134,32 @@ export default function FeedCard({
                 </h3>
                 <div className="flex items-center mt-2 -space-x-2 overflow-hidden">
                     {firstFew.map(conn => (
-                        <Avatar key={conn.id} className="inline-block w-6 h-6 ring-2 ring-white">
-                            <AvatarImage src={conn.connected_user_avatar} />
-                            <AvatarFallback className="bg-gray-200 text-[10px]">
-                                {conn.connected_user_name?.charAt(0) || '?'}
-                            </AvatarFallback>
-                        </Avatar>
+                       <a key={conn.id} href={createPageUrl('UserProfile') + `?userId=${conn.connected_user_email}`}>
+                           <Avatar className="inline-block w-6 h-6 ring-2 ring-white hover:scale-110 transition-transform">
+                               <AvatarImage src={conn.connected_user_avatar} />
+                               <AvatarFallback className="bg-gray-200 text-[10px]">
+                                   {conn.connected_user_name?.charAt(0) || '?'}
+                               </AvatarFallback>
+                           </Avatar>
+                       </a>
                     ))}
                     {count > 3 && (
-                        <div className="flex items-center justify-center w-6 h-6 text-[10px] font-medium text-white bg-gray-400 border-2 border-white rounded-full hover:bg-gray-500">
-                            +{count - 3}
-                        </div>
+                       <div className="flex items-center justify-center w-6 h-6 text-[10px] font-medium text-white bg-gray-400 border-2 border-white rounded-full hover:bg-gray-500">
+                           +{count - 3}
+                       </div>
                     )}
-                </div>
-             </div>
-          </div>
-        </div>
-      );
-    }
-  };
+                    </div>
+                    <div className="mt-2">
+                    <Button variant="link" size="sm" className="h-auto p-0 text-xs text-blue-600">
+                       See all {count} connections
+                    </Button>
+                    </div>
+                    </div>
+                    </div>
+                    </div>
+                    );
+                    }
+                    };
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-200">
@@ -165,9 +173,9 @@ export default function FeedCard({
             </AvatarFallback>
           </Avatar>
           <div>
-            <div className="font-semibold text-gray-900 text-sm leading-tight">
+            <a href={createPageUrl('UserProfile') + `?userId=${user?.email}`} className="font-semibold text-gray-900 text-sm leading-tight hover:underline">
               {user?.name || 'Unknown User'}
-            </div>
+            </a>
             <div className="text-xs text-gray-500 mt-0.5">
               {getTimestamp()}
               {type === 'location' && data.is_edited && <span className="ml-1.5 text-gray-400">• Edited</span>}

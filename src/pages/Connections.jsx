@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Plus, Mail, Loader2 } from "lucide-react";
+import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ConnectionsList from '../components/connections/ConnectionsList';
@@ -17,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
@@ -29,6 +32,7 @@ export default function Connections() {
   const [newConnectionLastName, setNewConnectionLastName] = useState('');
   const [newConnectionPhone, setNewConnectionPhone] = useState('');
   const [receivesSms, setReceivesSms] = useState(false);
+  const [newConnectionVisibility, setNewConnectionVisibility] = useState('connections');
   
   // Edit state
   const [editingConnection, setEditingConnection] = useState(null);
@@ -59,6 +63,15 @@ export default function Connections() {
 
   const connections = connectionsData || [];
 
+  const { data: suggestions = [] } = useQuery({
+      queryKey: ['suggestedConnections'],
+      queryFn: async () => {
+          const res = await base44.functions.invoke('getSuggestedConnections');
+          return res.data.suggestions || [];
+      },
+      enabled: !!user
+  });
+
   // Also fetch pending count for the button
   const { data: pendingCount = 0 } = useQuery({
     queryKey: ['pendingCount'],
@@ -79,7 +92,8 @@ export default function Connections() {
         firstName: newConnectionFirstName,
         lastName: newConnectionLastName,
         mobilePhone: newConnectionPhone,
-        receivesSms: receivesSms
+        receivesSms: receivesSms,
+        visibility: newConnectionVisibility
       });
       
       if (data.error) {
@@ -221,6 +235,51 @@ export default function Connections() {
               Add
             </Button>
           </div>
+          {/* Suggestions */}
+          {suggestions.length > 0 && (
+              <div className="mb-8 animate-in fade-in slide-in-from-top-4 duration-500">
+                  <div className="flex items-center gap-2 mb-3 text-sm font-semibold text-gray-600 uppercase tracking-wider">
+                      <Sparkles className="w-4 h-4 text-[#E53935]" />
+                      Suggested for you
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {suggestions.map((person) => (
+                          <Card key={person.email} className="overflow-hidden border-l-4 border-l-[#E53935]">
+                              <CardContent className="p-4 flex items-center justify-between">
+                                  <div className="flex items-center gap-3">
+                                      <Avatar>
+                                          <AvatarImage src={person.avatar} />
+                                          <AvatarFallback>{person.name?.charAt(0)}</AvatarFallback>
+                                      </Avatar>
+                                      <div>
+                                          <div className="font-medium text-gray-900">{person.name}</div>
+                                          {person.mutual_count > 0 && (
+                                              <div className="text-xs text-gray-500">
+                                                  {person.mutual_count} mutual friends including {person.mutual_friends_names[0]}
+                                              </div>
+                                          )}
+                                      </div>
+                                  </div>
+                                  <Button 
+                                      size="sm" 
+                                      variant="outline"
+                                      className="text-[#E53935] border-red-100 hover:bg-red-50"
+                                      onClick={() => {
+                                          setNewConnectionEmail(person.email);
+                                          setNewConnectionFirstName(person.name.split(' ')[0]);
+                                          setNewConnectionLastName(person.name.split(' ').slice(1).join(' '));
+                                          setShowAddDialog(true);
+                                      }}
+                                  >
+                                      <UserPlus className="w-4 h-4" />
+                                  </Button>
+                              </CardContent>
+                          </Card>
+                      ))}
+                  </div>
+              </div>
+          )}
+
           <ConnectionsList 
             connections={connections}
             isLoading={isLoading}
@@ -292,6 +351,26 @@ export default function Connections() {
                 onCheckedChange={setReceivesSms}
               />
               <Label htmlFor="sms-updates">Receive text message updates</Label>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t">
+                <Label className="text-sm font-medium text-gray-700">Privacy</Label>
+                <div className="flex items-center justify-between bg-gray-50 p-3 rounded-lg border border-gray-100">
+                    <div className="text-sm">
+                        <span className="font-medium text-gray-900">Who can see this?</span>
+                        <p className="text-xs text-gray-500">Help your network grow</p>
+                    </div>
+                    <Select value={newConnectionVisibility} onValueChange={setNewConnectionVisibility}>
+                        <SelectTrigger className="w-[160px] h-8 bg-white">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="private">Only Me</SelectItem>
+                            <SelectItem value="connections">My Network</SelectItem>
+                            <SelectItem value="public">Public</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
             </div>
 
             <Button

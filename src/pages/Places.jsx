@@ -30,7 +30,8 @@ export default function Places() {
     const [selectedCity, setSelectedCity] = useState(null); // New state for city drill-down
     const [user, setUser] = useState(null);
     const [isSyncing, setIsSyncing] = useState(false);
-    
+    const [defaultVisibility, setDefaultVisibility] = useState('connections');
+
     const queryClient = useQueryClient();
 
     // Fetch user
@@ -144,7 +145,8 @@ export default function Places() {
     const handleSave = (place) => {
         savePlaceMutation.mutate({
             ...place,
-            list_name: selectedList
+            list_name: selectedList,
+            visibility: defaultVisibility
         });
     };
 
@@ -315,6 +317,24 @@ export default function Places() {
                                     className="flex-1"
                                 />
                             </div>
+                            
+                            <div className="flex items-center justify-between bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <div className="text-sm">
+                                    <span className="font-medium text-gray-900">Visibility</span>
+                                    <p className="text-xs text-gray-500">Who can see this place?</p>
+                                </div>
+                                <Select value={defaultVisibility} onValueChange={setDefaultVisibility}>
+                                    <SelectTrigger className="w-[180px] h-8 bg-white">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="private">Private (Only Me)</SelectItem>
+                                        <SelectItem value="connections">My Connections</SelectItem>
+                                        <SelectItem value="public">Public</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
                             <Button type="submit" disabled={isSearching} className="w-full bg-[#E53935]">
                                 {isSearching ? "Searching..." : "Search Foursquare"}
                             </Button>
