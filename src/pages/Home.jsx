@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Share2, Globe, User, Compass, Shield } from 'lucide-react';
+import { MapPin, Share2, Globe, User, Shield } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -104,15 +104,7 @@ export default function Home() {
             </div>
           </div>
           
-          <div className="flex flex-col items-center gap-3 text-center">
-            <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
-              <Compass className="w-7 h-7 text-[#E53935]" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="font-medium text-gray-900">Discover Places</span>
-              <span className="text-sm text-gray-500">Find fun things to do</span>
-            </div>
-          </div>
+
           
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-14 h-14 bg-white rounded-xl border border-gray-100 flex items-center justify-center shadow-sm">
