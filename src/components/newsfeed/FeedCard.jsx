@@ -94,31 +94,7 @@ export default function FeedCard({
       );
     }
 
-    if (type === 'place') {
-      return (
-        <div className="px-4 pb-4">
-          <div className="flex gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
-             {data.image_url ? (
-                 <img src={data.image_url} alt={data.name} className="w-20 h-20 object-cover rounded-lg" />
-             ) : (
-                 <div className="w-20 h-20 bg-gray-200 rounded-lg flex items-center justify-center">
-                     <MapIcon className="w-8 h-8 text-gray-400" />
-                 </div>
-             )}
-             <div>
-                 <div className="text-xs font-medium text-[#E53935] uppercase tracking-wider mb-1">Added a new place</div>
-                 <h3 className="font-bold text-gray-900">{data.name}</h3>
-                 <p className="text-sm text-gray-600">{data.city}, {data.country}</p>
-                 {data.rating && (
-                     <div className="mt-2 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full w-fit font-medium">
-                         ★ {data.rating} / 10
-                     </div>
-                 )}
-             </div>
-          </div>
-        </div>
-      );
-    }
+    // Place card removed
 
     if (type === 'connection_group') {
       const count = data.connections.length;

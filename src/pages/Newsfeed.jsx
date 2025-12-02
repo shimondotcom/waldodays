@@ -56,11 +56,7 @@ export default function Newsfeed() {
     enabled: !!user,
   });
 
-  // Fetch Friends' Places
-  const { data: allPlaces = [] } = useQuery({
-    queryKey: ['feedPlaces'],
-    queryFn: () => base44.entities.Place.list('-created_date', 50),
-  });
+  // Places fetch removed
 
   // Fetch Friends' Connections (to see when they add someone)
   const { data: allConnections = [] } = useQuery({
@@ -95,18 +91,7 @@ export default function Newsfeed() {
       }
     });
 
-    // 2. Places
-    allPlaces.forEach(place => {
-      if (place.visibility === 'private') return;
-      if (allowedEmails.includes(place.created_by)) {
-        items.push({
-          type: 'place',
-          date: place.created_date,
-          data: place,
-          user_email: place.created_by
-        });
-      }
-    });
+    // Places logic removed
 
     // 3. Connections (Grouped)
     // Filter connections created by my friends (excluding my own for now to reduce noise, or include? User said "in my newsfeed", usually implies friends' activity)
@@ -178,7 +163,7 @@ export default function Newsfeed() {
     });
 
     return items.sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [allLocations, allPlaces, allConnections, connections, user]);
+  }, [allLocations, allConnections, connections, user]);
 
   // Create user lookup
   const usersMap = React.useMemo(() => {

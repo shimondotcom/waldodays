@@ -10,7 +10,6 @@ const navItems = [
   { name: 'Newsfeed', icon: Radio, page: 'Newsfeed' },
   { name: 'Location', icon: MapPin, page: 'Location' },
   { name: 'Map', icon: Globe, page: 'Map' },
-  { name: 'Places', icon: Landmark, page: 'Places' },
   { name: 'Connections', icon: Share2, page: 'Connections' },
 ];
 

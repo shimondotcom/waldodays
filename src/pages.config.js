@@ -9,7 +9,6 @@ import Unsubscribe from './pages/Unsubscribe';
 import NotFound from './pages/NotFound';
 import _404 from './pages/404';
 import PendingInvites from './pages/PendingInvites';
-import Places from './pages/Places';
 import UserProfile from './pages/UserProfile';
 import __Layout from './Layout.jsx';
 
@@ -26,7 +25,6 @@ export const PAGES = {
     "NotFound": NotFound,
     "404": _404,
     "PendingInvites": PendingInvites,
-    "Places": Places,
     "UserProfile": UserProfile,
 }
 
