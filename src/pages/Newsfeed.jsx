@@ -129,38 +129,7 @@ export default function Newsfeed() {
       });
     });
 
-    // Mock Data for Visual Verification (Multiple Connections)
-    items.push({
-      type: 'connection_group',
-      date: new Date().toISOString(),
-      user_email: 'alice.traveler@example.com',
-      data: {
-        user_id: 'alice.traveler@example.com',
-        date: new Date().toISOString(),
-        connections: [
-          {
-            id: 'mc1',
-            connected_user_name: 'Sarah Connor',
-            connected_user_avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces'
-          },
-          {
-            id: 'mc2',
-            connected_user_name: 'John Wick',
-            connected_user_avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=faces'
-          },
-          {
-            id: 'mc3',
-            connected_user_name: 'Ellen Ripley',
-            connected_user_avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&h=150&fit=crop&crop=faces'
-          },
-          {
-            id: 'mc4',
-            connected_user_name: 'James Bond',
-            connected_user_avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=faces'
-          }
-        ]
-      }
-    });
+    // Mock Data removed
 
     return items.sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [allLocations, allConnections, connections, user]);
@@ -187,12 +156,7 @@ export default function Newsfeed() {
       };
     });
 
-    // Mock Users for Demo
-    map['alice.traveler@example.com'] = {
-        name: 'Alice Traveler',
-        email: 'alice.traveler@example.com',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=faces'
-    };
+    // Mock Users removed
 
     // Fallback for any missing users found in feed items
     feedItems.forEach(item => {
