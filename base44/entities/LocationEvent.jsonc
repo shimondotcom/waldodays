@@ -1,0 +1,104 @@
+{
+  "name": "LocationEvent",
+  "type": "object",
+  "properties": {
+    "city": {
+      "type": "string",
+      "description": "City name"
+    },
+    "state": {
+      "type": "string",
+      "description": "State or province name (e.g. New York)"
+    },
+    "state_code": {
+      "type": "string",
+      "description": "State code (e.g. NY, CA)"
+    },
+    "country": {
+      "type": "string",
+      "description": "Country name"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "ISO country code (e.g., IL, US, PT)"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Start date of the location event"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "End date (mandatory)"
+    },
+    "coordinates": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        }
+      }
+    },
+    "is_precise": {
+      "type": "boolean",
+      "default": false,
+      "description": "True if precise coordinates are provided and used"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "public",
+        "connections",
+        "private"
+      ],
+      "default": "public"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "Primary image URL (for backward compatibility)"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "List of image URLs for this location"
+    },
+    "description": {
+      "type": "string",
+      "description": "Journal entry or description of the trip"
+    },
+    "is_edited": {
+      "type": "boolean",
+      "default": false
+    },
+    "notification_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the arrival notification has been sent"
+    },
+    "reminder_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the end-of-trip reminder has been sent"
+    },
+    "shared_with": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "User IDs who can see this event on their timeline"
+    }
+  },
+  "required": [
+    "city",
+    "country",
+    "start_date",
+    "end_date"
+  ]
+}

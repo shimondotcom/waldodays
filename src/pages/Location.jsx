@@ -91,8 +91,7 @@ export default function Location() {
   });
 
   const handlePost = async (locationData) => {
-    // Force private visibility initially
-    const dataToSave = { ...locationData, visibility: 'private' };
+    const dataToSave = { ...locationData, visibility: 'public' };
 
     // Check for existing location in same city with overlapping dates (not adjacent)
     const existingInCity = locations.find(loc => {

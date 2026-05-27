@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
 
         // Fetch all non-private location events created by Shimon
         const allEvents = await base44.asServiceRole.entities.LocationEvent.list('-start_date', 200);
-        const events = allEvents.filter(e => e.created_by === shimon.email && e.visibility !== 'private');
+        const events = allEvents.filter(e => e.created_by === shimon.email && (e.visibility === 'public' || e.visibility === 'connections' || !e.visibility));
 
         return Response.json({ events });
     } catch (error) {
