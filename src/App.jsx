@@ -61,7 +61,7 @@ const AuthenticatedApp = () => {
           }
         />
       ))}
-      <Route path="/u/:userEmail" element={<PublicProfile />} />
+      <Route path="/u/:profileId" element={<PublicProfile />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

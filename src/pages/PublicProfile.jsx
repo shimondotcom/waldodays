@@ -7,35 +7,31 @@ import { Input } from '@/components/ui/input';
 import { format, parseISO } from 'date-fns';
 
 export default function PublicProfile() {
-    const { userEmail } = useParams();
-    const email = userEmail ? decodeURIComponent(userEmail) : null;
+    const { profileId } = useParams();
 
     const [events, setEvents] = useState([]);
     const [ownerName, setOwnerName] = useState('');
+    const [ownerEmail, setOwnerEmail] = useState('');
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
 
     const [subscriberEmail, setSubscriberEmail] = useState('');
-    const [subscribeStatus, setSubscribeStatus] = useState(null); // null | 'loading' | 'success' | 'error'
+    const [subscribeStatus, setSubscribeStatus] = useState(null);
     const [subscribeMessage, setSubscribeMessage] = useState('');
 
     useEffect(() => {
-        if (!email) { setNotFound(true); setLoading(false); return; }
+        if (!profileId) { setNotFound(true); setLoading(false); return; }
         loadProfile();
-    }, [email]);
+    }, [profileId]);
 
     const loadProfile = async () => {
         try {
-            const res = await base44.functions.invoke('getPublicTimeline', { email });
-            const evts = res.data?.events || [];
-            setEvents(evts);
-
-            // Try to get owner name from profile
-            const profileRes = await base44.functions.invoke('getPublicProfile', { target_email: email }).catch(() => null);
-            const name = profileRes?.data?.profile?.full_name || profileRes?.data?.profile?.connected_user_name || email;
-            setOwnerName(name);
-
-            if (evts.length === 0 && !name) setNotFound(true);
+            const res = await base44.functions.invoke('getProfileByProfileId', { profile_id: profileId });
+            const data = res.data;
+            setEvents(data.events || []);
+            setOwnerName(data.owner_name || '');
+            setOwnerEmail(data.owner_email || '');
+            if (!data.owner_email) setNotFound(true);
         } catch (e) {
             setNotFound(true);
         } finally {
@@ -45,11 +41,11 @@ export default function PublicProfile() {
 
     const handleSubscribe = async (e) => {
         e.preventDefault();
-        if (!subscriberEmail.trim()) return;
+        if (!subscriberEmail.trim() || !ownerEmail) return;
         setSubscribeStatus('loading');
         try {
             const res = await base44.functions.invoke('subscribeToProfile', {
-                profileOwnerEmail: email,
+                profileOwnerEmail: ownerEmail,
                 subscriberEmail: subscriberEmail.trim()
             });
             if (res.data?.success) {
@@ -68,7 +64,7 @@ export default function PublicProfile() {
 
     const currentLocation = events.find(e => {
         const today = new Date().toISOString().split('T')[0];
-        return e.start_date <= today && e.end_date >= today;
+        return e.start_date <= today && (!e.end_date || e.end_date >= today);
     });
 
     if (loading) {

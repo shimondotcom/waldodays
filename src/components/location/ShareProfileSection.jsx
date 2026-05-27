@@ -1,14 +1,41 @@
-import React, { useState } from 'react';
-import { Copy, CheckCircle, Share2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Copy, CheckCircle, Share2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { base44 } from '@/api/base44Client';
+
+function generateProfileId() {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let id = '';
+    for (let i = 0; i < 10; i++) {
+        id += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return id;
+}
 
 export default function ShareProfileSection({ user }) {
     const [copied, setCopied] = useState(false);
+    const [profileId, setProfileId] = useState(user.profile_id || null);
+    const [generating, setGenerating] = useState(false);
 
-    const profileUrl = `${window.location.origin}/u/${encodeURIComponent(user.email)}`;
+    useEffect(() => {
+        if (!profileId) {
+            generateAndSave();
+        }
+    }, []);
+
+    const generateAndSave = async () => {
+        setGenerating(true);
+        const newId = generateProfileId();
+        await base44.auth.updateMe({ profile_id: newId });
+        setProfileId(newId);
+        setGenerating(false);
+    };
+
+    const profileUrl = profileId ? `${window.location.origin}/u/${profileId}` : '';
 
     const handleCopy = () => {
+        if (!profileUrl) return;
         navigator.clipboard.writeText(profileUrl);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
@@ -24,20 +51,27 @@ export default function ShareProfileSection({ user }) {
                 <p className="text-sm text-gray-400 mb-5">
                     Share this link with anyone — they can see your travel timeline and subscribe to your updates without needing a Waldo account.
                 </p>
-                <div className="flex gap-2">
-                    <Input value={profileUrl} readOnly className="flex-1 text-sm text-gray-600 bg-gray-50" />
-                    <Button
-                        onClick={handleCopy}
-                        variant="outline"
-                        className="shrink-0 gap-1.5"
-                    >
-                        {copied ? (
-                            <><CheckCircle className="w-4 h-4 text-green-500" /> Copied</>
-                        ) : (
-                            <><Copy className="w-4 h-4" /> Copy</>
-                        )}
-                    </Button>
-                </div>
+                {generating ? (
+                    <div className="flex items-center gap-2 text-gray-400 text-sm">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Generating your link...
+                    </div>
+                ) : (
+                    <div className="flex gap-2">
+                        <Input value={profileUrl} readOnly className="flex-1 text-sm text-gray-600 bg-gray-50" />
+                        <Button
+                            onClick={handleCopy}
+                            variant="outline"
+                            className="shrink-0 gap-1.5"
+                        >
+                            {copied ? (
+                                <><CheckCircle className="w-4 h-4 text-green-500" /> Copied</>
+                            ) : (
+                                <><Copy className="w-4 h-4" /> Copy</>
+                            )}
+                        </Button>
+                    </div>
+                )}
             </div>
         </div>
     );

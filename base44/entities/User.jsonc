@@ -1,0 +1,15 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "foursquare_access_token": {
+      "type": "string",
+      "description": "Foursquare OAuth Access Token"
+    },
+    "profile_id": {
+      "type": "string",
+      "description": "Unique public profile identifier (random, non-PII)"
+    }
+  },
+  "required": []
+}
