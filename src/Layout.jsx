@@ -2,14 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Globe, Share2, Radio, User, Shield, Landmark } from 'lucide-react';
+import { MapPin, Share2, User, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { name: 'Newsfeed', icon: Radio, page: 'Newsfeed' },
   { name: 'Location', icon: MapPin, page: 'Location' },
-  { name: 'Map', icon: Globe, page: 'Map' },
   { name: 'Connections', icon: Share2, page: 'Connections' },
 ];
 
@@ -33,6 +31,7 @@ export default function Layout({ children, currentPageName }) {
         } else if (currentPageName !== 'Home') {
           // Redirect to home if not authenticated
           window.location.replace(createPageUrl('Home'));
+
           return;
         }
         setIsAuthChecked(true);
