@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, Users, Calculator } from 'lucide-react';
+import { MapPin, Bell, Calculator } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
@@ -58,7 +58,7 @@ export default function Home() {
         </Button>
 
         {/* Features */}
-        <div className="mt-20 grid grid-cols-1 md:grid-cols-4 gap-8 max-w-3xl mx-auto text-center">
+        <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-8 max-w-2xl mx-auto text-center">
           <div className="flex flex-col items-center gap-2">
             <div className="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center mb-1">
               <MapPin className="w-5 h-5 text-[#E53935]" />
@@ -70,15 +70,8 @@ export default function Home() {
             <div className="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center mb-1">
               <Bell className="w-5 h-5 text-[#E53935]" />
             </div>
-            <h3 className="font-semibold text-gray-900 text-sm">Auto-notify your connections</h3>
-            <p className="text-sm text-gray-400 leading-relaxed">When you arrive somewhere new, your subscribers get a simple email update.</p>
-          </div>
-          <div className="flex flex-col items-center gap-2">
-            <div className="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center mb-1">
-              <Users className="w-5 h-5 text-[#E53935]" />
-            </div>
-            <h3 className="font-semibold text-gray-900 text-sm">Your own friend group</h3>
-            <p className="text-sm text-gray-400 leading-relaxed">Add contacts manually or by email. You control who gets notified.</p>
+            <h3 className="font-semibold text-gray-900 text-sm">Keep your people in the loop</h3>
+            <p className="text-sm text-gray-400 leading-relaxed">Add contacts by email, then get automatic notifications sent whenever you arrive somewhere new.</p>
           </div>
           <div className="flex flex-col items-center gap-2">
             <div className="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center mb-1">
