@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Copy, CheckCircle, Share2, Loader2 } from 'lucide-react';
+import { Copy, CheckCircle, Share2, Loader2, Code2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { base44 } from '@/api/base44Client';
@@ -42,7 +42,7 @@ export default function ShareProfileSection({ user }) {
     };
 
     return (
-        <div className="max-w-lg mx-auto py-8">
+        <div className="max-w-lg mx-auto py-8 space-y-0">
             <div className="bg-white rounded-xl border border-gray-200 p-6">
                 <div className="flex items-center gap-2 mb-2">
                     <Share2 className="w-5 h-5 text-[#E53935]" />
@@ -73,6 +73,65 @@ export default function ShareProfileSection({ user }) {
                     </div>
                 )}
             </div>
+
+            {/* API / Embed section */}
+            {profileId && (
+                <div className="bg-white rounded-xl border border-gray-200 p-6 mt-4">
+                    <div className="flex items-center gap-2 mb-2">
+                        <Code2 className="w-5 h-5 text-[#E53935]" />
+                        <h2 className="font-semibold text-gray-900">Embed your location on another website</h2>
+                    </div>
+                    <p className="text-sm text-gray-400 mb-4">
+                        Paste this snippet into any webpage to show your current location as a clickable link — it updates automatically as you travel.
+                    </p>
+                    <EmbedSnippet profileId={profileId} />
+                </div>
+            )}
+        </div>
+    );
+}
+
+function EmbedSnippet({ profileId }) {
+    const [copied, setCopied] = useState(false);
+    const apiUrl = `${window.location.origin}/functions/v1/getCurrentLocation`;
+    const profileUrl = `${window.location.origin}/u/${profileId}`;
+
+    const snippet = `<a id="waldo-location" href="${profileUrl}" target="_blank">📍 Loading...</a>
+
+<script>
+  fetch('${apiUrl}', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ profile_id: '${profileId}' })
+  })
+  .then(r => r.json())
+  .then(data => {
+    const link = document.getElementById('waldo-location');
+    if (data.city) {
+      link.textContent = '📍 ' + data.city + ', ' + data.country;
+      link.href = data.profile_url;
+    }
+  });
+<\/script>`;
+
+    const handleCopy = () => {
+        navigator.clipboard.writeText(snippet);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    };
+
+    return (
+        <div>
+            <pre className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-xs text-gray-700 overflow-x-auto whitespace-pre-wrap break-all leading-relaxed mb-3">
+                {snippet}
+            </pre>
+            <Button onClick={handleCopy} variant="outline" size="sm" className="gap-1.5">
+                {copied ? (
+                    <><CheckCircle className="w-4 h-4 text-green-500" /> Copied!</>
+                ) : (
+                    <><Copy className="w-4 h-4" /> Copy snippet</>
+                )}
+            </Button>
         </div>
     );
 }
