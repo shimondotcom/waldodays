@@ -26,13 +26,13 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */}
-      <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-center relative">
+      <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-between">
         <img
           src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png"
           alt="Waldo"
           className="h-10"
         />
-        <Button variant="ghost" onClick={handleLogin} className="absolute right-6 text-gray-500 hover:text-gray-800 text-sm">
+        <Button variant="ghost" onClick={handleLogin} className="text-gray-500 hover:text-gray-800 text-sm">
           Sign In
         </Button>
       </header>
