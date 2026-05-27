@@ -1,24 +1,56 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
-// Public endpoint — no auth required
-// Returns Shimon's full location timeline sorted by most recent
+/**
+ * Public API — no authentication required.
+ *
+ * GET /getPublicTimeline?email=you@example.com
+ *
+ * Returns all public location events for the given user email.
+ *
+ * Response: { events: LocationEvent[] }
+ *
+ * Example (from your personal website):
+ *   const res = await fetch('https://<your-function-url>/getPublicTimeline?email=you@example.com');
+ *   const { events } = await res.json();
+ */
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Content-Type': 'application/json',
+};
+
 Deno.serve(async (req) => {
-    try {
-        const base44 = createClientFromRequest(req);
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
 
-        // Find Shimon's user account
-        const users = await base44.asServiceRole.entities.User.filter({ email: 'hello@waldodays.com' });
-        if (users.length === 0) {
-            return Response.json({ error: 'Not found' }, { status: 404 });
-        }
-        const shimon = users[0];
+  try {
+    const url = new URL(req.url);
+    const email = url.searchParams.get('email');
 
-        // Fetch all non-private location events created by Shimon
-        const allEvents = await base44.asServiceRole.entities.LocationEvent.list('-start_date', 200);
-        const events = allEvents.filter(e => e.created_by === shimon.email && (e.visibility === 'public' || e.visibility === 'connections' || !e.visibility));
-
-        return Response.json({ events });
-    } catch (error) {
-        return Response.json({ error: error.message }, { status: 500 });
+    if (!email) {
+      return new Response(
+        JSON.stringify({ error: 'Missing required query param: email' }),
+        { status: 400, headers: CORS_HEADERS }
+      );
     }
+
+    const base44 = createClientFromRequest(req);
+
+    // Fetch all public location events for this user
+    const allEvents = await base44.asServiceRole.entities.LocationEvent.list('-start_date', 200);
+    const events = allEvents.filter(
+      (e) => e.created_by === email && (e.visibility === 'public' || !e.visibility)
+    );
+
+    return new Response(JSON.stringify({ events }), { status: 200, headers: CORS_HEADERS });
+  } catch (error) {
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: CORS_HEADERS }
+    );
+  }
 });
