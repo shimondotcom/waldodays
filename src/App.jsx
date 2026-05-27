@@ -10,6 +10,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import PublicProfile from './pages/PublicProfile';
+import NotFound from './pages/NotFound';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -62,7 +63,7 @@ const AuthenticatedApp = () => {
         />
       ))}
       <Route path="/u/:profileId" element={<PublicProfile />} />
-      <Route path="*" element={<PageNotFound />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 };

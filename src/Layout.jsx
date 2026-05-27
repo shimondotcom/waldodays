@@ -62,7 +62,7 @@ export default function Layout({ children, currentPageName }) {
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-white border-r border-gray-100">
           {/* Logo */}
-          <Link to={createPageUrl('Newsfeed')} className="flex items-center gap-2 px-6 py-6">
+          <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 py-6">
             <img 
               src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
               alt="Waldo" 
@@ -120,7 +120,7 @@ export default function Layout({ children, currentPageName }) {
           {/* Mobile Header Only */}
           <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
             {/* Mobile Logo */}
-            <Link to={createPageUrl('Newsfeed')} className="flex items-center gap-2">
+            <Link to={createPageUrl('Location')} className="flex items-center gap-2">
               <img 
                 src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
                 alt="Waldo" 
