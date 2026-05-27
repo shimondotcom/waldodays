@@ -5,20 +5,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LogOut, Camera, Save, Loader2 } from 'lucide-react';
 import { toast } from "sonner";
 
-const VISIBILITY_OPTIONS = [
-  { value: 'connections', label: 'Connections Only' },
-  { value: 'private', label: 'Private - Only me' },
-];
-
 export default function Profile() {
   const [formData, setFormData] = useState({
     display_name: '',
-    default_visibility: 'connections',
   });
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = React.useRef(null);
@@ -33,10 +26,6 @@ export default function Profile() {
     if (user) {
       setFormData({
         display_name: user.display_name || user.full_name || '',
-        // Default to connections if public was previously set or no default exists
-        default_visibility: (user.default_visibility === 'public' || !user.default_visibility) 
-          ? 'connections' 
-          : user.default_visibility,
       });
     }
   }, [user]);
@@ -137,25 +126,6 @@ export default function Profile() {
               onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
               className="mt-1"
             />
-          </div>
-
-          <div>
-            <Label>Default Location Visibility</Label>
-            <Select
-              value={formData.default_visibility}
-              onValueChange={(value) => setFormData({ ...formData, default_visibility: value })}
-            >
-              <SelectTrigger className="mt-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {VISIBILITY_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
 
           <Button
