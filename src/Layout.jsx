@@ -148,18 +148,22 @@ export default function Layout({ children, currentPageName }) {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[9999] px-6 pb-safe w-full shadow-[0_-1px_2px_rgba(0,0,0,0.05)]">
-        <div className="flex flex-row justify-between items-center h-16">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[9999] pb-safe w-full shadow-[0_-1px_2px_rgba(0,0,0,0.05)]">
+        <div className="flex flex-row justify-around items-center h-16">
           {navItems.map((item) => (
             <Link
               key={item.name}
               to={createPageUrl(item.page)}
-              className="flex flex-col items-center justify-center w-12 h-full space-y-1"
+              className="flex flex-col items-center justify-center gap-1 flex-1 h-full"
             >
               <item.icon className={cn(
-                "w-6 h-6 transition-colors",
+                "w-5 h-5 transition-colors",
                 isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
               )} />
+              <span className={cn(
+                "text-[10px] font-medium",
+                isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
+              )}>{item.name}</span>
             </Link>
           ))}
         </div>
