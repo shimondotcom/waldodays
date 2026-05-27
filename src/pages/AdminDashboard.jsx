@@ -2,18 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
-import { Shield, Mail, AlertCircle, LayoutTemplate, Users, UserPlus, Loader2 } from 'lucide-react';
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Shield, Mail } from 'lucide-react';
 import EmailTemplateViewer from '../components/admin/EmailTemplateViewer';
 import { toast } from "sonner";
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState('templates'); // templates, waitlist
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const queryClient = useQueryClient();
 
-  // 1. Auth & Role Check
   const { data: currentUser, isLoading: isUserLoading } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
@@ -22,42 +18,39 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (!isUserLoading && (!currentUser || currentUser.role !== 'admin')) {
-      // Redirect non-admins to home
       window.location.href = createPageUrl('Home');
     }
   }, [currentUser, isUserLoading]);
 
-  // 2. Fetch Templates
   const { data: templates = [], isLoading: isTemplatesLoading } = useQuery({
     queryKey: ['emailTemplates'],
     queryFn: () => base44.entities.EmailTemplate.list('name', 100),
     enabled: currentUser?.role === 'admin',
+    select: (data) => data.filter(t => ['location_update_email', 'next_location_reminder', 'invite_email'].includes(t.name)),
   });
 
-  // 2.5 Waitlist fetching removed
-
-  // 3. Update Mutation
   const updateTemplateMutation = useMutation({
     mutationFn: (data) => base44.entities.EmailTemplate.update(data.id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['emailTemplates'] });
-      toast.success("Template updated successfully");
+      toast.success("Template saved");
     },
-    onError: (error) => {
-      toast.error(`Failed to update: ${error.message}`);
-    }
-    });
+    onError: (error) => toast.error(`Failed to save: ${error.message}`),
+  });
 
-    // 4. Invite mutation removed
-
-    if (isUserLoading || !currentUser || currentUser.role !== 'admin') {
-    return <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="animate-pulse flex flex-col items-center">
-        <div className="h-8 w-8 bg-gray-200 rounded-full mb-4"></div>
-        <div className="h-4 w-32 bg-gray-200 rounded"></div>
+  if (isUserLoading || !currentUser || currentUser.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-gray-200 border-t-gray-800 rounded-full animate-spin" />
       </div>
-    </div>;
+    );
   }
+
+  const templateLabels = {
+    location_update_email: 'Location Update',
+    next_location_reminder: 'End of Trip Reminder',
+    invite_email: 'Invite Email',
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -67,77 +60,50 @@ export default function AdminDashboard() {
             <Shield className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-            <p className="text-gray-500">Manage system settings and email templates</p>
+            <h1 className="text-2xl font-bold text-gray-900">Admin</h1>
+            <p className="text-gray-500">Manage your email templates</p>
           </div>
         </div>
 
-        <div className="flex gap-4 mb-6">
-                <Button
-                  variant={activeTab === 'templates' ? 'default' : 'outline'}
-                  onClick={() => setActiveTab('templates')}
-                  className="gap-2"
-                >
-                  <Mail className="w-4 h-4" /> Templates
-                </Button>
-{/* Waitlist tab button removed */}
-                <div className="ml-auto">
-                   <Button
-                    variant="outline"
-                    onClick={() => window.location.href = '/NotFound'}
-                    className="gap-2"
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-220px)]">
+          {/* Template List */}
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100 bg-gray-50">
+              <h3 className="font-medium text-gray-900 flex items-center gap-2 text-sm">
+                <Mail className="w-4 h-4" /> Email Templates
+              </h3>
+            </div>
+            <div className="overflow-y-auto flex-1 p-2 space-y-1">
+              {isTemplatesLoading ? (
+                <div className="p-4 text-sm text-gray-400 text-center">Loading...</div>
+              ) : (
+                templates.map(template => (
+                  <button
+                    key={template.id}
+                    onClick={() => setSelectedTemplate(template)}
+                    className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                      selectedTemplate?.id === template.id
+                        ? 'bg-red-50 text-[#E53935] font-medium'
+                        : 'text-gray-600 hover:bg-gray-50'
+                    }`}
                   >
-                    <AlertCircle className="w-4 h-4" /> Test 404
-                  </Button>
-                </div>
-              </div>
-
-              {activeTab === 'templates' && (
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-250px)]">
-                  {/* Sidebar / List */}
-                  <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
-                    <div className="p-4 border-b border-gray-100 bg-gray-50">
-                      <h3 className="font-medium text-gray-900 flex items-center gap-2">
-                        <Mail className="w-4 h-4" />
-                        Templates
-                      </h3>
-                    </div>
-                    <div className="overflow-y-auto flex-1 p-2 space-y-1">
-                      {isTemplatesLoading ? (
-                        <div className="p-4 text-sm text-gray-400 text-center">Loading...</div>
-                      ) : templates.length === 0 ? (
-                         <div className="p-4 text-sm text-gray-400 text-center">No templates found.</div>
-                      ) : (
-                        templates.map(template => (
-                          <button
-                            key={template.id}
-                            onClick={() => setSelectedTemplate(template)}
-                            className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                              selectedTemplate?.id === template.id 
-                                ? 'bg-blue-50 text-blue-700 font-medium' 
-                                : 'text-gray-600 hover:bg-gray-50'
-                            }`}
-                          >
-                            {template.name}
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Main Content / Editor */}
-                  <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 p-6 overflow-y-auto">
-                    <EmailTemplateViewer 
-                      key={selectedTemplate?.id}
-                      template={selectedTemplate} 
-                      onSave={(data) => updateTemplateMutation.mutate(data)}
-                      isSaving={updateTemplateMutation.isPending}
-                    />
-                  </div>
-                </div>
+                    {templateLabels[template.name] || template.name}
+                  </button>
+                ))
               )}
+            </div>
+          </div>
 
-{/* Waitlist content removed */}
+          {/* Editor */}
+          <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 p-6 overflow-y-auto">
+            <EmailTemplateViewer
+              key={selectedTemplate?.id}
+              template={selectedTemplate}
+              onSave={(data) => updateTemplateMutation.mutate(data)}
+              isSaving={updateTemplateMutation.isPending}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );
