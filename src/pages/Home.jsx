@@ -26,15 +26,13 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */}
-      <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <img
-            src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png"
-            alt="Waldo"
-            className="h-10"
-          />
-        </div>
-        <Button variant="ghost" onClick={handleLogin} className="text-gray-500 hover:text-gray-800 text-sm">
+      <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-center relative">
+        <img
+          src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png"
+          alt="Waldo"
+          className="h-10"
+        />
+        <Button variant="ghost" onClick={handleLogin} className="absolute right-6 text-gray-500 hover:text-gray-800 text-sm">
           Sign In
         </Button>
       </header>
@@ -60,22 +58,22 @@ export default function Home() {
         </Button>
 
         {/* Features */}
-        <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-8 max-w-2xl mx-auto text-left">
-          <div className="flex flex-col gap-2">
+        <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-8 max-w-2xl mx-auto text-center">
+          <div className="flex flex-col items-center gap-2">
             <div className="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center mb-1">
               <MapPin className="w-5 h-5 text-[#E53935]" />
             </div>
             <h3 className="font-semibold text-gray-900 text-sm">Log your travels</h3>
             <p className="text-sm text-gray-400 leading-relaxed">Add where you are and when. Your full travel timeline lives in one place.</p>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col items-center gap-2">
             <div className="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center mb-1">
               <Bell className="w-5 h-5 text-[#E53935]" />
             </div>
             <h3 className="font-semibold text-gray-900 text-sm">Auto-notify your connections</h3>
             <p className="text-sm text-gray-400 leading-relaxed">When you arrive somewhere new, your subscribers get a simple email update.</p>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col items-center gap-2">
             <div className="w-9 h-9 bg-red-50 rounded-lg flex items-center justify-center mb-1">
               <Users className="w-5 h-5 text-[#E53935]" />
             </div>
