@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Calendar, Bell, CheckCircle, Loader2 } from 'lucide-react';
+import { MapPin, Bell, CheckCircle, Loader2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { format, parseISO } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
+import { format, parseISO, differenceInDays, isWithinInterval, isAfter, addDays, subDays } from 'date-fns';
 
 export default function PublicProfile() {
     const { profileId } = useParams();
@@ -155,39 +156,95 @@ export default function PublicProfile() {
                         <p className="text-sm">No public trips yet.</p>
                     </div>
                 ) : (
-                    <div className="space-y-3">
-                        {events.map(event => (
-                            <div key={event.id} className="bg-white rounded-xl border border-gray-100 p-4 flex items-start gap-4">
-                                {event.image_url || (event.images && event.images[0]) ? (
-                                    <img
-                                        src={event.image_url || event.images[0]}
-                                        alt={event.city}
-                                        className="w-14 h-14 rounded-lg object-cover flex-shrink-0"
-                                    />
-                                ) : (
-                                    <div className="w-14 h-14 rounded-lg bg-red-50 flex items-center justify-center flex-shrink-0">
-                                        <MapPin className="w-6 h-6 text-[#E53935]" />
-                                    </div>
-                                )}
-                                <div className="flex-1 min-w-0">
-                                    <h3 className="font-semibold text-gray-900 text-sm">
-                                        {event.city}{event.country ? `, ${event.country}` : ''}
-                                    </h3>
-                                    <div className="flex items-center gap-1 mt-0.5 text-xs text-gray-400">
-                                        <Calendar className="w-3 h-3" />
-                                        <span>
-                                            {format(parseISO(event.start_date), 'MMM d, yyyy')}
-                                            {event.end_date && event.end_date !== event.start_date && (
-                                                <> — {format(parseISO(event.end_date), 'MMM d, yyyy')}</>
-                                            )}
-                                        </span>
-                                    </div>
-                                    {event.description && (
-                                        <p className="text-sm text-gray-500 mt-1 line-clamp-2">{event.description}</p>
-                                    )}
-                                </div>
-                            </div>
-                        ))}
+                    <div className="bg-white rounded-xl overflow-hidden border border-gray-100">
+                        {/* Desktop Header */}
+                        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
+                            <div className="col-span-2">Start</div>
+                            <div className="col-span-2">Duration</div>
+                            <div className="col-span-2">End</div>
+                            <div className="col-span-3">City</div>
+                            <div className="col-span-3">Country</div>
+                        </div>
+                        {/* Mobile Header */}
+                        <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 bg-[#E53935] text-white text-sm font-medium">
+                            <div className="col-span-5">Dates</div>
+                            <div className="col-span-7">City</div>
+                        </div>
+
+                        <div className="divide-y divide-gray-50">
+                            {events.map((event, index) => {
+                                const today = new Date();
+                                const startDate = parseISO(event.start_date);
+                                const isCurrent = event.end_date
+                                    ? isWithinInterval(today, { start: startDate, end: parseISO(event.end_date) })
+                                    : isAfter(today, startDate) || format(today, 'yyyy-MM-dd') === event.start_date;
+
+                                const calculateDuration = (start, end) => {
+                                    if (!end) {
+                                        const days = differenceInDays(today, parseISO(start)) + 1;
+                                        return `${days} days`;
+                                    }
+                                    const days = differenceInDays(parseISO(end), parseISO(start)) + 1;
+                                    return days === 1 ? '1 day' : `${days} days`;
+                                };
+
+                                const formatDate = (date) => {
+                                    if (!date) return 'Open Ended';
+                                    return format(parseISO(date), "dd MMM ''yy");
+                                };
+
+                                const nextEvent = events[index + 1];
+                                let gapElement = null;
+                                if (nextEvent && nextEvent.end_date) {
+                                    const diff = differenceInDays(startDate, parseISO(nextEvent.end_date));
+                                    if (diff > 1) {
+                                        const gapStart = addDays(parseISO(nextEvent.end_date), 1);
+                                        const gapEnd = subDays(startDate, 1);
+                                        gapElement = (
+                                            <div className="bg-yellow-50 border-y border-yellow-100 px-6 py-2 flex items-center justify-center gap-2 text-sm text-yellow-800">
+                                                <AlertTriangle className="w-4 h-4 text-yellow-600" />
+                                                <span>Missing location data between <strong>{format(gapStart, "d MMM")}</strong> and <strong>{format(gapEnd, "d MMM")}</strong></span>
+                                            </div>
+                                        );
+                                    }
+                                }
+
+                                return (
+                                    <React.Fragment key={event.id}>
+                                        {/* Desktop Row */}
+                                        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-gray-50 transition-colors">
+                                            <div className="col-span-2 text-sm text-gray-700">{formatDate(event.start_date)}</div>
+                                            <div className="col-span-2">
+                                                <Badge variant="outline" className={isCurrent ? "bg-green-50 text-green-700 border-green-200" : "bg-gray-50 text-gray-600 border-gray-200"}>
+                                                    {calculateDuration(event.start_date, event.end_date)}
+                                                </Badge>
+                                            </div>
+                                            <div className="col-span-2 text-sm text-gray-700">{formatDate(event.end_date)}</div>
+                                            <div className="col-span-3 text-sm text-gray-900 font-medium">
+                                                {event.city}{event.state_code ? `, ${event.state_code}` : (event.state ? `, ${event.state}` : '')}
+                                            </div>
+                                            <div className="col-span-3 text-sm text-gray-700">{event.country}</div>
+                                        </div>
+
+                                        {/* Mobile Row */}
+                                        <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 items-center hover:bg-gray-50 transition-colors">
+                                            <div className="col-span-5 flex items-stretch gap-2">
+                                                <div className={`w-0.5 rounded-full ${isCurrent ? 'bg-green-500' : 'bg-transparent'}`} />
+                                                <div className="flex flex-col text-sm text-gray-700">
+                                                    <span>{formatDate(event.end_date)}</span>
+                                                    <span>{formatDate(event.start_date)}</span>
+                                                </div>
+                                            </div>
+                                            <div className="col-span-7 text-sm text-gray-900 font-medium">
+                                                {event.city}{event.state_code ? `, ${event.state_code}` : (event.state ? `, ${event.state}` : '')}
+                                            </div>
+                                        </div>
+
+                                        {gapElement}
+                                    </React.Fragment>
+                                );
+                            })}
+                        </div>
                     </div>
                 )}
             </div>
