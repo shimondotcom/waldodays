@@ -9,6 +9,7 @@ import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 // OnboardingFlow removed
 import CSVImportExport from '../components/location/CSVImportExport';
+import ShareProfileSection from '../components/location/ShareProfileSection';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -30,7 +31,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { format, parseISO } from 'date-fns';
-import { Trash2 } from "lucide-react";
+import { Trash2, Share2, Copy, CheckCircle } from "lucide-react";
 
 export default function Location() {
   const [activeTab, setActiveTab] = useState('location');
@@ -232,10 +233,8 @@ export default function Location() {
         </div>
       )}
 
-      {activeTab === 'share' && (
-        <div className="text-center py-12 text-gray-500">
-          Share settings coming soon...
-        </div>
+      {activeTab === 'share' && user && (
+        <ShareProfileSection user={user} />
       )}
 
       {/* Edit Dialog */}
