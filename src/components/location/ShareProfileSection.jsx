@@ -76,7 +76,7 @@ export default function ShareProfileSection({ user }) {
 
             {/* API / Embed section */}
             {profileId && (
-                <div className="bg-white rounded-xl border border-gray-200 p-6 mt-8">
+                <div className="bg-white rounded-xl border border-gray-200 p-6 mt-16">
                     <div className="flex items-center gap-2 mb-2">
                         <Code2 className="w-5 h-5 text-[#E53935]" />
                         <h2 className="font-semibold text-gray-900">Embed your location on another website</h2>
