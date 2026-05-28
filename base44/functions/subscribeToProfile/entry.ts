@@ -43,27 +43,32 @@ Deno.serve(async (req) => {
             await base44.asServiceRole.entities.Connection.create(connectionData);
         }
 
-        // Send confirmation email
-        const origin = req.headers.get("origin") || "https://waldo.app";
-        const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
+        // Send confirmation email (non-blocking - don't fail subscription if email fails)
+        try {
+            const origin = req.headers.get("origin") || "https://waldo.app";
+            const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
 
-        const emailBody = `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2>You're now following ${ownerName}'s travels!</h2>
-                <p>You'll receive an email whenever ${ownerName} travels to a new location.</p>
-                <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-                <p style="font-size: 12px; color: #888;">
-                    Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe here</a>
-                </p>
-            </div>
-        `;
+            const emailBody = `
+                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+                    <h2>You're now following ${ownerName}'s travels!</h2>
+                    <p>You'll receive an email whenever ${ownerName} travels to a new location.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #888;">
+                        Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe here</a>
+                    </p>
+                </div>
+            `;
 
-        await base44.asServiceRole.functions.invoke('sendEmailResend', {
-            to: subEmail,
-            subject: `You're following ${ownerName}'s travels`,
-            html: emailBody,
-            from_name: `${ownerName} via Waldo`
-        });
+            await base44.asServiceRole.functions.invoke('sendEmailResend', {
+                to: subEmail,
+                subject: `You're following ${ownerName}'s travels`,
+                html: emailBody,
+                from_name: `${ownerName} via Waldo`
+            });
+        } catch (emailError) {
+            console.warn("Email send failed (Resend testing mode):", emailError.message);
+            // Don't fail the subscription - email is secondary
+        }
 
         return Response.json({ success: true, alreadySubscribed: existing.length > 0 });
 
