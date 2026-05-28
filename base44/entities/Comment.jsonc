@@ -1,0 +1,31 @@
+{
+  "name": "Comment",
+  "type": "object",
+  "properties": {
+    "location_event_id": {
+      "type": "string",
+      "description": "ID of the location event being commented on"
+    },
+    "text": {
+      "type": "string",
+      "description": "Comment text"
+    },
+    "author_email": {
+      "type": "string",
+      "description": "Email of the comment author"
+    },
+    "author_name": {
+      "type": "string",
+      "description": "Name of the comment author"
+    },
+    "author_avatar": {
+      "type": "string",
+      "description": "Avatar URL of the comment author"
+    }
+  },
+  "required": [
+    "location_event_id",
+    "text",
+    "author_email"
+  ]
+}

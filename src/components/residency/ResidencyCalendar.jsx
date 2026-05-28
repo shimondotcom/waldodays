@@ -332,18 +332,18 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
   const renderCell = (code, days, isTotal = false, isUnassigned = false) => {
     if (isTotal) {
       return (
-        <div className="border border-gray-200 bg-gray-50 px-2 py-2 text-center w-14">
-          <div className="text-[10px] text-gray-500 font-medium">Total</div>
-          <div className="text-xs font-semibold text-gray-900">{days}d</div>
+        <div className="border border-gray-200 bg-gray-50 px-3 py-3 text-center w-20 md:w-24">
+          <div className="text-xs text-gray-500 font-medium">Total</div>
+          <div className="text-sm font-semibold text-gray-900">{days}d</div>
         </div>
       );
     }
     
     if (isUnassigned || code === 'Unknown') {
       return (
-        <div className="border border-gray-200 bg-gray-50 px-2 py-2 text-center w-14">
-          <div className="text-[10px] text-gray-400">{code === 'Unknown' ? '??' : 'NA'}</div>
-          <div className="text-xs font-semibold text-gray-500">{days}d</div>
+        <div className="border border-gray-200 bg-gray-50 px-3 py-3 text-center w-20 md:w-24">
+          <div className="text-xs text-gray-400">{code === 'Unknown' ? '??' : 'NA'}</div>
+          <div className="text-sm font-semibold text-gray-500">{days}d</div>
         </div>
       );
     }
@@ -351,12 +351,12 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     const showFlag = view !== 'us';
 
     return (
-      <div className="border border-gray-200 bg-white px-2 py-2 text-center w-14">
-        <div className="flex items-center justify-center gap-0.5">
-          <span className="text-xs font-bold text-gray-800 truncate">{code}</span>
-          {showFlag && <span className="text-sm">{getFlagEmoji(code)}</span>}
+      <div className="border border-gray-200 bg-white px-3 py-3 text-center w-20 md:w-24">
+        <div className="flex items-center justify-center gap-1">
+          <span className="text-sm font-bold text-gray-800 truncate">{code}</span>
+          {showFlag && <span className="text-lg">{getFlagEmoji(code)}</span>}
         </div>
-        <div className="text-xs font-semibold text-gray-900">{days}d</div>
+        <div className="text-sm font-semibold text-gray-900">{days}d</div>
       </div>
     );
   };
@@ -379,7 +379,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     return (
       <div className="flex items-stretch">
         {/* Label */}
-        <div className="w-16 shrink-0 flex items-center justify-end pr-2 text-xs font-medium text-gray-500 text-right whitespace-pre-line leading-tight">
+        <div className="w-20 md:w-24 shrink-0 flex items-center justify-end pr-3 text-sm md:text-base font-medium text-gray-500 text-right whitespace-pre-line leading-tight">
           {label}
         </div>
         
@@ -415,8 +415,8 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
   });
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-3 overflow-x-auto">
-      <div className="space-y-2 min-w-fit">
+    <div className="bg-white rounded-xl border border-gray-100 p-4 md:p-6 overflow-x-auto">
+      <div className="space-y-3 md:space-y-4 min-w-fit">
         {rows.map(({ label, data }) => {
           const row = renderRow(label, data);
           return row ? <div key={label}>{row}</div> : null;

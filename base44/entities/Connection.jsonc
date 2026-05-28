@@ -1,0 +1,65 @@
+{
+  "name": "Connection",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "The user who owns this connection"
+    },
+    "connected_user_id": {
+      "type": "string",
+      "description": "The connected user's ID"
+    },
+    "connected_user_email": {
+      "type": "string",
+      "description": "The connected user's email"
+    },
+    "connected_user_name": {
+      "type": "string",
+      "description": "The connected user's display name"
+    },
+    "connected_user_avatar": {
+      "type": "string",
+      "description": "Avatar URL"
+    },
+    "first_name": {
+      "type": "string",
+      "description": "First name of the connected user"
+    },
+    "last_name": {
+      "type": "string",
+      "description": "Last name of the connected user"
+    },
+    "mobile_phone": {
+      "type": "string",
+      "description": "Mobile phone number of the connected user"
+    },
+    "receives_sms_updates": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the connected user receives SMS updates"
+    },
+    "invited": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether an invite email has been sent"
+    },
+    "unsubscribe_token": {
+      "type": "string",
+      "description": "Token used for one-click unsubscribe"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "public",
+        "connections",
+        "private"
+      ],
+      "default": "connections",
+      "description": "Who can see this connection"
+    }
+  },
+  "required": [
+    "user_id"
+  ]
+}
