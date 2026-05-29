@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
             await base44.asServiceRole.entities.Connection.create(connectionData);
         }
 
-        // Send confirmation email (non-blocking - don't fail subscription if email fails)
+        // Send confirmation email to subscriber (non-blocking)
         try {
             const origin = req.headers.get("origin") || "https://waldo.app";
             const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
@@ -66,8 +66,31 @@ Deno.serve(async (req) => {
                 from_name: `${ownerName} via Waldo`
             });
         } catch (emailError) {
-            console.warn("Email send failed (Resend testing mode):", emailError.message);
-            // Don't fail the subscription - email is secondary
+            console.warn("Subscriber email send failed:", emailError.message);
+        }
+
+        // Send notification email to Waldo user (non-blocking)
+        try {
+            const notificationBody = `
+                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+                    <h2>Someone is following your travels!</h2>
+                    <p><strong>${subEmail}</strong> has subscribed to receive updates about your location changes.</p>
+                    <p>You now have <em>${existing.length > 0 ? 'a returning' : 'a new'}</em> follower on Waldo.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #888;">
+                        Manage your connections from your Waldo dashboard.
+                    </p>
+                </div>
+            `;
+
+            await base44.asServiceRole.functions.invoke('sendEmailResend', {
+                to: ownerEmail,
+                subject: `${subEmail} is following your travels`,
+                html: notificationBody,
+                from_name: 'Waldo'
+            });
+        } catch (emailError) {
+            console.warn("Waldo user notification email failed:", emailError.message);
         }
 
         return Response.json({ success: true, alreadySubscribed: existing.length > 0 });
