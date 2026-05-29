@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, Calculator, Globe, Twitter, Link, BarChart2, CheckCircle } from 'lucide-react';
+import { MapPin, Bell, Calculator, Globe, Twitter, Link, BarChart2, CheckCircle, EyeOff, Users } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 
 const HERO_IMAGES = [
@@ -96,8 +96,11 @@ export default function Home() {
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight drop-shadow-md">
               Keep your people in the loop.
             </h1>
-            <p className="text-base md:text-lg text-white/85 max-w-md mx-auto mb-8 leading-relaxed drop-shadow">
+            <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-3 leading-relaxed drop-shadow">
               Waldo lets you log where you are in the world and automatically notify your friends and family.
+            </p>
+            <p className="text-sm text-white/60 max-w-md mx-auto mb-8 leading-relaxed drop-shadow">
+              City-level sharing — close enough to feel connected, private enough to share with everyone.
             </p>
             <Button
               onClick={handleLogin}
@@ -123,6 +126,42 @@ export default function Home() {
             📍 {HERO_IMAGES[heroIndex].caption}
           </div>
         </div>
+
+        {/* Why Waldo: Differentiation from Find My Friends */}
+        <section className="px-6 py-16 bg-white border-b border-gray-100">
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-10">
+              <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">A different kind of location sharing</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">Not Find My Friends. Better for more people.</h2>
+              <p className="text-gray-500 max-w-2xl mx-auto leading-relaxed">
+                Find My Friends shares your exact GPS location — great for family, but too much to share with everyone else. Waldo works at the city level, so you can keep a much wider circle in the loop without giving away more than you want.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="text-center p-6 rounded-2xl bg-gray-50">
+                <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
+                  <EyeOff className="w-5 h-5 text-[#E53935]" />
+                </div>
+                <h3 className="font-semibold text-gray-900 mb-2">City-level, not GPS</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Share the city you're in — not your street address, not your building. Enough to feel present, nothing more.</p>
+              </div>
+              <div className="text-center p-6 rounded-2xl bg-gray-50">
+                <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
+                  <Users className="w-5 h-5 text-[#E53935]" />
+                </div>
+                <h3 className="font-semibold text-gray-900 mb-2">Share with everyone</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Colleagues, friends, fans, newsletter readers — people you'd never hand your live GPS feed to. Waldo is comfortable to share broadly.</p>
+              </div>
+              <div className="text-center p-6 rounded-2xl bg-gray-50">
+                <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
+                  <Bell className="w-5 h-5 text-[#E53935]" />
+                </div>
+                <h3 className="font-semibold text-gray-900 mb-2">They only hear when it matters</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">No constant pinging. Waldo notifies your connections when you arrive somewhere new — not every time you move.</p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Feature 1: Location Table */}
         <section className="px-6 py-20 bg-white">
