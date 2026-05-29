@@ -259,7 +259,7 @@ export default function Home() {
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">Public Profile Link</h3>
                 <p className="text-sm text-gray-500 leading-relaxed mb-4">Share a simple link with anyone — no sign-up needed. They can see your current location and recent travel history.</p>
-                <div className="bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-400 font-mono">waldo.app/u/yourname</div>
+                <div className="bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-400 font-mono">waldo.community/u/yourname</div>
               </div>
               {/* Embed */}
               <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
