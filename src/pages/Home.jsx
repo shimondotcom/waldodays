@@ -86,7 +86,7 @@ export default function Home() {
             </div>
           ))}
           {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/75" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/60 to-black/85" />
 
           {/* Hero text on top of image */}
           <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
