@@ -21,7 +21,7 @@ function wrapWithTemplate(html) {
           </tr>
           <tr>
             <td style="padding:20px 32px;border-top:1px solid #f3f4f6;text-align:center;color:#9ca3af;font-size:12px;line-height:1.8;">
-              <a href="https://waldo.community" style="color:#9ca3af;text-decoration:none;font-weight:500;">waldo.community</a><br/>
+              <a href="https://www.waldo.community/" style="color:#9ca3af;text-decoration:underline;font-weight:500;">www.waldo.community</a><br/>
               © ${new Date().getFullYear()} The Waldo Community Company<br/>
               401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103
             </td>
