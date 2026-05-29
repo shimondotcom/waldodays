@@ -96,8 +96,8 @@ export default function Home() {
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight drop-shadow-md">
               Keep your people in the loop.
             </h1>
-            <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-3 leading-relaxed drop-shadow">
-              Waldo lets you log where you are in the world and automatically notify your friends and family.
+            <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-8 leading-relaxed drop-shadow">
+              Log where you are in the world and automatically notify your friends and family.
             </p>
 
             <Button
