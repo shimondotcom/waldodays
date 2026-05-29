@@ -242,11 +242,11 @@ export default function Home() {
                   ))}
                 </div>
                 {[
-                  { flag: '🇵🇹', country: 'Portugal', days: 74, pct: 40 },
-                  { flag: '🇪🇸', country: 'Spain', days: 46, pct: 25 },
-                  { flag: '🇮🇹', country: 'Italy', days: 20, pct: 11 },
-                  { flag: '🇫🇷', country: 'France', days: 9, pct: 5 },
-                  { flag: '🇺🇸', country: 'United States', days: 34, pct: 19 },
+                  { flag: '🇵🇹', country: 'Portugal', days: 74, pct: 40, color: 'bg-[#E53935]' },
+                  { flag: '🇪🇸', country: 'Spain', days: 46, pct: 25, color: 'bg-[#FF9800]' },
+                  { flag: '🇮🇹', country: 'Italy', days: 20, pct: 11, color: 'bg-[#4CAF50]' },
+                  { flag: '🇫🇷', country: 'France', days: 9, pct: 5, color: 'bg-[#2196F3]' },
+                  { flag: '🇺🇸', country: 'United States', days: 34, pct: 19, color: 'bg-[#9C27B0]' },
                 ].map(row => (
                   <div key={row.country}>
                     <div className="flex items-center justify-between mb-1">
@@ -254,7 +254,7 @@ export default function Home() {
                       <span className="text-xs font-semibold text-gray-600">{row.days} days</span>
                     </div>
                     <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#E53935] rounded-full" style={{ width: `${row.pct}%` }} />
+                      <div className={`h-full ${row.color} rounded-full`} style={{ width: `${row.pct}%` }} />
                     </div>
                   </div>
                 ))}
@@ -270,7 +270,7 @@ export default function Home() {
               <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">Know exactly where you stand on residency</h2>
               <p className="text-gray-500 leading-relaxed mb-6">Waldo automatically calculates your days in each country across rolling 183-day windows, 365-day windows, and calendar years — so you always know where you stand.</p>
               <ul className="space-y-2">
-                {['Rolling 183 & 365-day windows', 'Per-country and per-state breakdowns', 'Warnings when approaching tax thresholds'].map(item => (
+                {['Rolling 183 & 365-day windows', 'Per-country and per-state breakdowns'].map(item => (
                   <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
                     {item}
