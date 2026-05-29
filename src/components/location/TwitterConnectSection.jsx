@@ -5,15 +5,14 @@ import { Switch } from '@/components/ui/switch';
 import { Loader2, Twitter, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
 
 export default function TwitterConnectSection({ locations = [] }) {
-  const [connection, setConnection] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [connection, setConnection] = useState({ connected: false });
+  const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState(null);
 
   const fetchConnection = useCallback(async () => {
     const res = await base44.functions.invoke('twitterGetConnection', {});
     setConnection(res.data);
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -36,10 +35,8 @@ export default function TwitterConnectSection({ locations = [] }) {
   };
 
   const handleDisconnect = async () => {
-    setLoading(true);
     await base44.functions.invoke('twitterDisconnect', {});
     setConnection({ connected: false });
-    setLoading(false);
   };
 
   const handleToggleAutoSync = async (value) => {
@@ -77,14 +74,6 @@ export default function TwitterConnectSection({ locations = [] }) {
     }
     setSyncing(false);
   };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
-      </div>
-    );
-  }
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6">
