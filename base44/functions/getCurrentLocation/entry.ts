@@ -43,10 +43,7 @@ Deno.serve(async (req) => {
 
         const location = currentEvent || pastEvents[0] || null;
 
-        // Build the profile URL from the request URL (strip /functions/v1/getCurrentLocation)
-        const reqUrl = new URL(req.url);
-        const baseUrl = `${reqUrl.protocol}//${reqUrl.host}`.replace('/functions/v1', '');
-        const profileUrl = `${baseUrl}/u/${profile_id}`;
+        const profileUrl = `https://waldo.community/u/${profile_id}`;
 
         return Response.json({
             city: location?.city || null,
