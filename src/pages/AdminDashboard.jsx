@@ -2,18 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
-import { Shield, Mail, Users, MapPin, Calendar, TrendingUp, ChevronDown, ChevronRight, Globe, Activity, Clock } from 'lucide-react';
+import { Shield, Mail, Users, MapPin, Calendar, TrendingUp, Globe, Activity, Clock } from 'lucide-react';
 import EmailTemplateViewer from '../components/admin/EmailTemplateViewer';
 import { toast } from "sonner";
 
 export default function AdminDashboard() {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
-  const [expandedSections, setExpandedSections] = useState({
-    overview: true,
-    emailTemplates: false,
-    locations: false,
-    users: false,
-  });
+  const [selectedPanel, setSelectedPanel] = useState('overview');
   const queryClient = useQueryClient();
 
   const { data: currentUser, isLoading: isUserLoading } = useQuery({
@@ -130,12 +125,11 @@ export default function AdminDashboard() {
     location_request: 'Location Request',
   };
 
-  const toggleSection = (section) => {
-    setExpandedSections(prev => ({
-      ...prev,
-      [section]: !prev[section]
-    }));
-  };
+  const panelItems = [
+    { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'activity', label: 'Recent Activity', icon: TrendingUp },
+    { id: 'emailTemplates', label: 'Email Templates', icon: Mail },
+  ];
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }) => {
     return (
@@ -157,7 +151,7 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex items-center gap-3 mb-8">
+        <div className="flex items-center gap-3 mb-6">
           <div className="p-3 bg-gray-900 rounded-xl">
             <Shield className="w-6 h-6 text-white" />
           </div>
@@ -167,151 +161,154 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Overview Section */}
-        <div className="mb-6">
-          <button
-            onClick={() => toggleSection('overview')}
-            className="flex items-center gap-2 mb-4 text-left"
-          >
-            {expandedSections.overview ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-            <h2 className="text-lg font-semibold text-gray-900">Overview</h2>
-          </button>
-          
-          {expandedSections.overview && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-              <StatCard
-                icon={Users}
-                label="Total Users"
-                value={analytics.totalUsers}
-                sublabel={`${analytics.activeUsers} active in last 30 days`}
-                color="bg-blue-500"
-              />
-              <StatCard
-                icon={MapPin}
-                label="Total Trips"
-                value={analytics.totalTrips}
-                sublabel={`${analytics.tripsLast7Days} added in last 7 days`}
-                color="bg-[#E53935]"
-              />
-              <StatCard
-                icon={Globe}
-                label="Countries Visited"
-                value={analytics.uniqueCountries}
-                sublabel={`${analytics.uniqueCities} unique cities`}
-                color="bg-green-500"
-              />
-              <StatCard
-                icon={TrendingUp}
-                label="Avg Trips per User"
-                value={analytics.avgTripsPerUser}
-                sublabel="Lifetime average"
-                color="bg-purple-500"
-              />
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Side Panel Navigation */}
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-100 bg-gray-50">
+              <h3 className="font-medium text-gray-900 text-sm">Dashboard</h3>
             </div>
-          )}
-        </div>
+            <div className="overflow-y-auto flex-1 p-2 space-y-1">
+              {panelItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setSelectedPanel(item.id)}
+                  className={`w-full flex items-center gap-3 text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                    selectedPanel === item.id
+                      ? 'bg-red-50 text-[#E53935] font-medium'
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <item.icon className="w-4 h-4" />
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        {/* Recent Activity Section */}
-        <div className="mb-6">
-          <button
-            onClick={() => toggleSection('activity')}
-            className="flex items-center gap-2 mb-4 text-left"
-          >
-            {expandedSections.activity ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-            <h2 className="text-lg font-semibold text-gray-900">Recent Activity</h2>
-          </button>
-          
-          {expandedSections.activity && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
+          {/* Main Content Panel */}
+          <div className="lg:col-span-3">
+            {selectedPanel === 'overview' && (
               <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
-                  <Activity className="w-4 h-4" /> Trip Growth
+                <h3 className="font-medium text-gray-900 mb-6 flex items-center gap-2">
+                  <Activity className="w-5 h-5" /> Overview
                 </h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Last 7 days</span>
-                    <span className="text-lg font-semibold text-gray-900">{analytics.tripsLast7Days}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Last 30 days</span>
-                    <span className="text-lg font-semibold text-gray-900">{analytics.tripsLast30Days}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">All time</span>
-                    <span className="text-lg font-semibold text-gray-900">{analytics.totalTrips}</span>
-                  </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <StatCard
+                    icon={Users}
+                    label="Total Users"
+                    value={analytics.totalUsers}
+                    sublabel={`${analytics.activeUsers} active in last 30 days`}
+                    color="bg-blue-500"
+                  />
+                  <StatCard
+                    icon={MapPin}
+                    label="Total Trips"
+                    value={analytics.totalTrips}
+                    sublabel={`${analytics.tripsLast7Days} added in last 7 days`}
+                    color="bg-[#E53935]"
+                  />
+                  <StatCard
+                    icon={Globe}
+                    label="Countries Visited"
+                    value={analytics.uniqueCountries}
+                    sublabel={`${analytics.uniqueCities} unique cities`}
+                    color="bg-green-500"
+                  />
+                  <StatCard
+                    icon={TrendingUp}
+                    label="Avg Trips per User"
+                    value={analytics.avgTripsPerUser}
+                    sublabel="Lifetime average"
+                    color="bg-purple-500"
+                  />
                 </div>
               </div>
+            )}
 
+            {selectedPanel === 'activity' && (
               <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
-                  <Globe className="w-4 h-4" /> Top Countries
+                <h3 className="font-medium text-gray-900 mb-6 flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5" /> Recent Activity
                 </h3>
-                <div className="space-y-2">
-                  {analytics.topCountries.map(([country, count], idx) => (
-                    <div key={country} className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">{idx + 1}. {country}</span>
-                      <span className="text-sm font-medium text-gray-900">{count} trips</span>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
+                      <Activity className="w-4 h-4" /> Trip Growth
+                    </h3>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Last 7 days</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.tripsLast7Days}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Last 30 days</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.tripsLast30Days}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">All time</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.totalTrips}</span>
+                      </div>
                     </div>
-                  ))}
-                  {analytics.topCountries.length === 0 && (
-                    <p className="text-sm text-gray-400 text-center py-4">No trips yet</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+                  </div>
 
-        {/* Email Templates Section */}
-        <div className="mb-6">
-          <button
-            onClick={() => toggleSection('emailTemplates')}
-            className="flex items-center gap-2 mb-4 text-left"
-          >
-            {expandedSections.emailTemplates ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-            <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-              <Mail className="w-5 h-5" /> Email Templates
-            </h2>
-          </button>
-          
-          {expandedSections.emailTemplates && (
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
-                <div className="p-4 border-b border-gray-100 bg-gray-50">
-                  <h3 className="font-medium text-gray-900 text-sm">Templates</h3>
-                </div>
-                <div className="overflow-y-auto flex-1 p-2 space-y-1 max-h-96">
-                  {isTemplatesLoading ? (
-                    <div className="p-4 text-sm text-gray-400 text-center">Loading...</div>
-                  ) : (
-                    templates.map(template => (
-                      <button
-                        key={template.id}
-                        onClick={() => setSelectedTemplate(template)}
-                        className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                          selectedTemplate?.id === template.id
-                            ? 'bg-red-50 text-[#E53935] font-medium'
-                            : 'text-gray-600 hover:bg-gray-50'
-                        }`}
-                      >
-                        {templateLabels[template.name] || template.name}
-                      </button>
-                    ))
-                  )}
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
+                      <Globe className="w-4 h-4" /> Top Countries
+                    </h3>
+                    <div className="space-y-2">
+                      {analytics.topCountries.map(([country, count], idx) => (
+                        <div key={country} className="flex justify-between items-center">
+                          <span className="text-sm text-gray-600">{idx + 1}. {country}</span>
+                          <span className="text-sm font-medium text-gray-900">{count} trips</span>
+                        </div>
+                      ))}
+                      {analytics.topCountries.length === 0 && (
+                        <p className="text-sm text-gray-400 text-center py-4">No trips yet</p>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
+            )}
 
-              <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 p-6 overflow-y-auto">
-                <EmailTemplateViewer
-                  key={selectedTemplate?.id}
-                  template={selectedTemplate}
-                  onSave={(data) => updateTemplateMutation.mutate(data)}
-                  isSaving={updateTemplateMutation.isPending}
-                />
+            {selectedPanel === 'emailTemplates' && (
+              <div className="grid grid-cols-1 gap-6">
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
+                  <div className="p-4 border-b border-gray-100 bg-gray-50">
+                    <h3 className="font-medium text-gray-900 text-sm">Templates</h3>
+                  </div>
+                  <div className="overflow-y-auto flex-1 p-2 space-y-1 max-h-96">
+                    {isTemplatesLoading ? (
+                      <div className="p-4 text-sm text-gray-400 text-center">Loading...</div>
+                    ) : (
+                      templates.map(template => (
+                        <button
+                          key={template.id}
+                          onClick={() => setSelectedTemplate(template)}
+                          className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                            selectedTemplate?.id === template.id
+                              ? 'bg-red-50 text-[#E53935] font-medium'
+                              : 'text-gray-600 hover:bg-gray-50'
+                          }`}
+                        >
+                          {templateLabels[template.name] || template.name}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-xl border border-gray-200 p-6 overflow-y-auto">
+                  <EmailTemplateViewer
+                    key={selectedTemplate?.id}
+                    template={selectedTemplate}
+                    onSave={(data) => updateTemplateMutation.mutate(data)}
+                    isSaving={updateTemplateMutation.isPending}
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>
