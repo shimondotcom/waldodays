@@ -99,9 +99,7 @@ export default function Home() {
             <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-3 leading-relaxed drop-shadow">
               Waldo lets you log where you are in the world and automatically notify your friends and family.
             </p>
-            <p className="text-sm text-white/60 max-w-md mx-auto mb-8 leading-relaxed drop-shadow">
-              City-level sharing — close enough to feel connected, private enough to share with everyone.
-            </p>
+
             <Button
               onClick={handleLogin}
               className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg"
