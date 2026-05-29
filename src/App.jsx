@@ -13,6 +13,7 @@ import PublicProfile from './pages/PublicProfile';
 import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
 import Share from './pages/Share';
+import AdminDashboard from './pages/AdminDashboard';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -68,6 +69,7 @@ const AuthenticatedApp = () => {
       <Route path="/u/:profileId" element={<PublicProfile />} />
       <Route path="/twitter/callback" element={<TwitterCallback />} />
       <Route path="/Share" element={<LayoutWrapper currentPageName="Share"><Share /></LayoutWrapper>} />
+      <Route path="/AdminDashboard" element={<LayoutWrapper currentPageName="AdminDashboard"><AdminDashboard /></LayoutWrapper>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
