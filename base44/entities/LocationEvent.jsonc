@@ -87,6 +87,11 @@
       "default": false,
       "description": "Whether the end-of-trip reminder has been sent"
     },
+    "reminder_pre_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the 3-day advance reminder has been sent"
+    },
     "shared_with": {
       "type": "array",
       "items": {

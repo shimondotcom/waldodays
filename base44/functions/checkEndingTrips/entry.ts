@@ -9,20 +9,24 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Date();
+        const todayStr = today.toISOString().split('T')[0];
+        
+        // Calculate date 3 days from now
+        const threeDaysFromNow = new Date(today);
+        threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3);
+        const threeDaysStr = threeDaysFromNow.toISOString().split('T')[0];
 
-        // 1. Find trips ending today for the current user
-        // We are looking for events where end_date is today or earlier (if we missed it), 
-        // but let's stick to "ending today" to avoid spamming old trips.
-        // Also check reminder_sent is false.
-        const endingTrips = await base44.entities.LocationEvent.filter({ 
+        // 1. Find trips ending in exactly 3 days for the current user
+        // Check reminder_pre_sent is false
+        const upcomingTrips = await base44.entities.LocationEvent.filter({ 
             created_by: user.email,
-            end_date: today,
-            reminder_sent: false
+            end_date: threeDaysStr,
+            reminder_pre_sent: false
         });
 
-        if (!endingTrips || endingTrips.length === 0) {
-            return Response.json({ message: "No trips ending today" });
+        if (!upcomingTrips || upcomingTrips.length === 0) {
+            return Response.json({ message: "No trips ending in 3 days" });
         }
 
         // 2. Get the email template
@@ -35,21 +39,18 @@ Deno.serve(async (req) => {
 
         let sentCount = 0;
 
-        for (const trip of endingTrips) {
+        for (const trip of upcomingTrips) {
             // 3. Check if there is a FUTURE trip (start_date > today)
             // We filter for events by this user that start AFTER today
             const futureTrips = await base44.entities.LocationEvent.filter({
                 created_by: user.email,
-                start_date: { $gt: today }
+                start_date: { $gt: todayStr }
             });
 
             // If we found future trips, the user has already updated their next location.
             // So we DON'T send the reminder.
-            // We might still want to mark reminder_sent=true to avoid re-checking? 
-            // Or just leave it, and tomorrow it won't match "end_date: today".
-            // Let's mark it true so we don't process it again if the function runs multiple times today.
             if (futureTrips && futureTrips.length > 0) {
-                 await base44.entities.LocationEvent.update(trip.id, { reminder_sent: true });
+                 await base44.entities.LocationEvent.update(trip.id, { reminder_pre_sent: true });
                  continue;
             }
 
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
             let body = template.body;
             body = body.replaceAll('{{user_name}}', user.full_name || user.email);
             body = body.replaceAll('{{city}}', trip.city);
-            body = body.replaceAll('{{url}}', `https://waldo.app/Location`); // Direct to location management page
+            body = body.replaceAll('{{url}}', `https://waldo.app/Location`);
 
             let subject = template.subject;
             subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);
@@ -70,7 +71,7 @@ Deno.serve(async (req) => {
             });
 
             // 5. Mark as sent
-            await base44.entities.LocationEvent.update(trip.id, { reminder_sent: true });
+            await base44.entities.LocationEvent.update(trip.id, { reminder_pre_sent: true });
             sentCount++;
         }
 
