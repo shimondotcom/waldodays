@@ -1,5 +1,37 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 
+function wrapWithTemplate(html) {
+    return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#f9f9f9;font-family:sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9f9f9;padding:32px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
+          <tr>
+            <td style="padding:28px 32px 20px 32px;border-bottom:1px solid #f3f4f6;text-align:center;">
+              <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" alt="Waldo" style="height:48px;" />
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px;">
+              ${html}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 32px;border-top:1px solid #f3f4f6;text-align:center;color:#9ca3af;font-size:12px;">
+              © ${new Date().getFullYear()} Waldo &nbsp;·&nbsp; <a href="https://waldo.community" style="color:#9ca3af;">waldo.community</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 export default async function sendEmail(to, subject, html, fromName = 'Waldo App') {
     const apiKey = Deno.env.get("RESEND_API_KEY");
     if (!apiKey) {
@@ -16,7 +48,7 @@ export default async function sendEmail(to, subject, html, fromName = 'Waldo App
             from: `${fromName} <noreply@waldo.community>`,
             to: [to],
             subject: subject,
-            html: html
+            html: wrapWithTemplate(html)
         })
     });
 
