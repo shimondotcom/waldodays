@@ -36,6 +36,12 @@ export default function AdminDashboard() {
     enabled: currentUser?.role === 'admin',
   });
 
+  const { data: allConnections = [] } = useQuery({
+    queryKey: ['allConnections'],
+    queryFn: () => base44.entities.Connection.list('-created_date', 10000),
+    enabled: currentUser?.role === 'admin',
+  });
+
   const { data: templates = [], isLoading: isTemplatesLoading } = useQuery({
     queryKey: ['emailTemplates'],
     queryFn: () => base44.entities.EmailTemplate.list('name', 100),
@@ -88,9 +94,31 @@ export default function AdminDashboard() {
       ? (allLocations.length / allUsers.length).toFixed(1)
       : 0;
 
+    // Subscriber connections (unique email subscribers)
+    const totalSubscribers = allConnections.length;
+    const subscribersLast7Days = allConnections.filter(conn => 
+      new Date(conn.created_date) > last7Days
+    ).length;
+    const subscribersLast30Days = allConnections.filter(conn => 
+      new Date(conn.created_date) > last30Days
+    ).length;
+
+    // Unique subscribers per user (to show growth vs user count)
+    const subscribersByUser = {};
+    allConnections.forEach(conn => {
+      subscribersByUser[conn.user_id] = (subscribersByUser[conn.user_id] || 0) + 1;
+    });
+    const avgSubscribersPerUser = allUsers.length > 0 
+      ? (totalSubscribers / allUsers.length).toFixed(1)
+      : 0;
+
     return {
       totalUsers: allUsers.length,
       activeUsers: activeUserIds.size,
+      totalSubscribers,
+      subscribersLast7Days,
+      subscribersLast30Days,
+      avgSubscribersPerUser,
       totalTrips: allLocations.length,
       uniqueCountries: countries.size,
       uniqueCities: cities.size,
@@ -99,7 +127,7 @@ export default function AdminDashboard() {
       topCountries,
       avgTripsPerUser,
     };
-  }, [allLocations, allUsers]);
+  }, [allLocations, allUsers, allConnections]);
 
   const updateTemplateMutation = useMutation({
     mutationFn: (data) => base44.entities.EmailTemplate.update(data.id, data),
@@ -201,10 +229,10 @@ export default function AdminDashboard() {
                     color="bg-blue-500"
                   />
                   <StatCard
-                    icon={MapPin}
-                    label="Total Trips"
-                    value={analytics.totalTrips}
-                    sublabel={`${analytics.tripsLast7Days} added in last 7 days`}
+                    icon={Mail}
+                    label="Total Subscribers"
+                    value={analytics.totalSubscribers}
+                    sublabel={`${analytics.subscribersLast7Days} added in last 7 days`}
                     color="bg-[#E53935]"
                   />
                   <StatCard
@@ -216,8 +244,8 @@ export default function AdminDashboard() {
                   />
                   <StatCard
                     icon={TrendingUp}
-                    label="Avg Trips per User"
-                    value={analytics.avgTripsPerUser}
+                    label="Avg Subscribers per User"
+                    value={analytics.avgSubscribersPerUser}
                     sublabel="Lifetime average"
                     color="bg-purple-500"
                   />
@@ -253,6 +281,26 @@ export default function AdminDashboard() {
 
                   <div className="bg-white rounded-xl border border-gray-200 p-6">
                     <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
+                      <Mail className="w-4 h-4" /> Subscriber Growth
+                    </h3>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Last 7 days</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.subscribersLast7Days}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Last 30 days</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.subscribersLast30Days}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">All time</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.totalSubscribers}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
                       <Globe className="w-4 h-4" /> Top Countries
                     </h3>
                     <div className="space-y-2">
@@ -265,6 +313,26 @@ export default function AdminDashboard() {
                       {analytics.topCountries.length === 0 && (
                         <p className="text-sm text-gray-400 text-center py-4">No trips yet</p>
                       )}
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
+                      <Users className="w-4 h-4" /> User Stats
+                    </h3>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Total users</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.totalUsers}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Active (last 30 days)</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.activeUsers}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-600">Avg subscribers per user</span>
+                        <span className="text-lg font-semibold text-gray-900">{analytics.avgSubscribersPerUser}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
