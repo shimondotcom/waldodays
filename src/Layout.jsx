@@ -58,6 +58,7 @@ export default function Layout({ children, currentPageName }) {
               alt="Waldo" 
               className="h-12"
             />
+            <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
           </Link>
 
           <nav className="flex-1 px-3 py-4 space-y-1">
@@ -112,6 +113,7 @@ export default function Layout({ children, currentPageName }) {
                 alt="Waldo" 
                 className="h-10"
               />
+              <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
             </Link>
             <Link to={createPageUrl('Profile')}>
               <Avatar className="w-9 h-9 border-2 border-gray-100">
