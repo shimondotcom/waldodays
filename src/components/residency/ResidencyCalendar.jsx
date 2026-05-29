@@ -159,6 +159,107 @@ const CITY_TO_STATE = {
   'virginia': 'VA', 'richmond': 'VA',
 };
 
+// Primary color derived from each country's flag
+const COUNTRY_COLORS = {
+  US: '#B22234', // red stripes
+  GB: '#C8102E', // red cross
+  DE: '#000000', // black
+  FR: '#002395', // blue
+  IT: '#009246', // green
+  ES: '#AA151B', // red
+  PT: '#006600', // green
+  GR: '#0D5EAF', // blue
+  NL: '#AE1C28', // red
+  BE: '#000000', // black
+  CH: '#FF0000', // red
+  AT: '#ED2939', // red
+  SE: '#006AA7', // blue
+  NO: '#EF2B2D', // red
+  DK: '#C60C30', // red
+  FI: '#003580', // blue
+  IE: '#169B62', // green
+  PL: '#DC143C', // red
+  CZ: '#D7141A', // red
+  HU: '#CE2939', // red
+  RO: '#002B7F', // blue
+  HR: '#FF0000', // red
+  UA: '#005BBB', // blue
+  RU: '#003DA5', // blue
+  SK: '#0B4EA2', // blue
+  SI: '#003DA5', // blue
+  BG: '#00966E', // green
+  RS: '#C6363C', // red
+  ME: '#D4AF37', // gold
+  AL: '#E41E20', // red
+  MK: '#CE2028', // red
+  BA: '#002395', // blue
+  IS: '#003897', // blue
+  LU: '#EF3340', // red
+  MT: '#CF142B', // red
+  CY: '#4E3629', // brown (olive branch)
+  EE: '#0072CE', // blue
+  LV: '#9E3039', // dark red
+  LT: '#FDB913', // yellow
+  IL: '#0038B8', // blue
+  TR: '#E30A17', // red
+  AE: '#00732F', // green
+  SA: '#006C35', // green
+  QA: '#8D1B3D', // maroon
+  KW: '#007A3D', // green
+  BH: '#CE1126', // red
+  OM: '#DB161B', // red
+  JO: '#007A3D', // green
+  LB: '#00A651', // green
+  EG: '#CE1126', // red
+  MA: '#C1272D', // red
+  ZA: '#007A4D', // green
+  KE: '#006600', // green
+  NG: '#008751', // green
+  GH: '#006B3F', // green
+  ET: '#078930', // green
+  TZ: '#1EB53A', // green
+  JP: '#BC002D', // red
+  CN: '#DE2910', // red
+  KR: '#CD2E3A', // red
+  TH: '#A51931', // red
+  VN: '#DA251D', // red
+  IN: '#FF9933', // orange
+  SG: '#EF3340', // red
+  MY: '#CC0001', // red
+  PH: '#0038A8', // blue
+  ID: '#CE1126', // red
+  AU: '#00008B', // navy
+  NZ: '#00247D', // navy
+  CA: '#FF0000', // red
+  MX: '#006847', // green
+  BR: '#009C3B', // green
+  AR: '#74ACDF', // light blue
+  CL: '#D52B1E', // red
+  CO: '#FCD116', // yellow
+  PE: '#D91023', // red
+  UY: '#5BA4CF', // blue
+  PY: '#D52B1E', // red
+  BO: '#D52B1E', // red
+  EC: '#FFD100', // yellow
+  VE: '#CF142B', // red
+  GT: '#4997D0', // blue
+  HN: '#0073CF', // blue
+  SV: '#0F47AF', // blue
+  NI: '#3E6EB4', // blue
+  CR: '#002B7F', // blue
+  PA: '#003087', // blue
+  CU: '#002A8F', // blue
+  DO: '#002D62', // blue
+  JM: '#000000', // black
+  BS: '#00778B', // teal
+  PR: '#ED0C13', // red
+  HK: '#DE2910', // red
+  TW: '#FE0000', // red
+  MO: '#3D9970', // green
+};
+
+const getCountryColor = (code) => COUNTRY_COLORS[code] || '#6B7280';
+
 // Country code to flag emoji
 const getFlagEmoji = (countryCode) => {
   if (!countryCode || countryCode.length !== 2) return '🏳️';
@@ -405,8 +506,11 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
                 </div>
                 <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${isNearLimit ? 'bg-amber-400' : 'bg-[#E53935]'}`}
-                    style={{ width: `${pct}%` }}
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: isNearLimit ? '#F59E0B' : getCountryColor(displayCode),
+                    }}
                   />
                 </div>
               </div>
