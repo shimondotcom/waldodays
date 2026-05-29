@@ -23,7 +23,13 @@ function wrapWithTemplate(html) {
             <td style="padding:20px 32px;border-top:1px solid #f3f4f6;text-align:center;color:#9ca3af;font-size:12px;line-height:1.8;">
               <a href="https://www.waldo.community/" style="color:#9ca3af;text-decoration:underline;font-weight:500;">www.waldo.community</a><br/>
               © ${new Date().getFullYear()} The Waldo Community Company<br/>
-              401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103
+              401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103<br/>
+              <a href="https://twitter.com/WaldoCommunity" target="_blank" rel="noopener noreferrer" style="color:#9ca3af;text-decoration:none;font-weight:500;display:inline-flex;align-items:center;gap:4px;margin-top:8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:middle;">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+                @WaldoCommunity
+              </a>
             </td>
           </tr>
         </table>

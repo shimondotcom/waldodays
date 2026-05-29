@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, Calculator, Globe, Twitter, Link, BarChart2, CheckCircle, EyeOff, Users } from 'lucide-react';
+import { MapPin, Bell, Calculator, Globe, Twitter, Link, BarChart2, CheckCircle, EyeOff, Users, ExternalLink } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 
 const HERO_IMAGES = [
@@ -339,8 +339,18 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-gray-100 px-6 py-4 text-center text-xs text-gray-300">
-        © {new Date().getFullYear()} Waldo
+      <footer className="border-t border-gray-100 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-gray-400">
+        <div className="text-gray-300">© {new Date().getFullYear()} Waldo</div>
+        <a 
+          href="https://twitter.com/WaldoCommunity" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 text-gray-400 hover:text-[#E53935] transition-colors"
+        >
+          <Twitter className="w-4 h-4" />
+          <span>@WaldoCommunity</span>
+          <ExternalLink className="w-3 h-3" />
+        </a>
       </footer>
     </div>
   );
