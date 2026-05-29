@@ -345,7 +345,7 @@ export default function Home() {
           href="https://x.com/waldocommunity" 
           target="_blank" 
           rel="noopener noreferrer"
-          className="text-gray-400 hover:text-[#E53935] transition-colors"
+          className="text-gray-400 hover:text-[#E53935] transition-all duration-200 hover:scale-110 inline-block"
         >
           <Twitter className="w-4 h-4" />
         </a>
