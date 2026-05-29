@@ -223,7 +223,6 @@ export default function Home() {
                 ))}
                 <div className="pt-2 border-t border-gray-100 flex justify-between text-xs text-gray-400">
                   <span>183 days tracked</span>
-                  <span className="text-amber-500 font-medium">⚠️ PT approaching limit</span>
                 </div>
               </div>
             </div>
