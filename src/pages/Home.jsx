@@ -341,12 +341,14 @@ export default function Home() {
 
       <footer className="border-t border-gray-100 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-gray-400">
         <div className="text-gray-300">© {new Date().getFullYear()} Waldo</div>
-        <button 
-          onClick={() => window.open('https://x.com/waldocommunity', '_blank', 'noopener,noreferrer')}
-          className="text-gray-400 hover:text-[#E53935] transition-all duration-200 hover:scale-110 bg-transparent border-none p-0 cursor-pointer"
+        <a
+          href="https://x.com/waldocommunity"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-gray-400 hover:text-[#E53935] transition-all duration-200 hover:scale-110 inline-block"
         >
           <Twitter className="w-4 h-4" />
-        </button>
+        </a>
       </footer>
     </div>
   );
