@@ -234,7 +234,7 @@ export default function Location() {
       )}
 
       {activeTab === 'share' && user && (
-        <ShareProfileSection user={user} />
+        <ShareProfileSection user={user} locations={locations} />
       )}
 
       {/* Edit Dialog */}

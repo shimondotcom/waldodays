@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import PublicProfile from './pages/PublicProfile';
 import NotFound from './pages/NotFound';
+import TwitterCallback from './pages/TwitterCallback';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -63,6 +64,7 @@ const AuthenticatedApp = () => {
         />
       ))}
       <Route path="/u/:profileId" element={<PublicProfile />} />
+      <Route path="/twitter/callback" element={<TwitterCallback />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

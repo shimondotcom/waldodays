@@ -3,6 +3,7 @@ import { Copy, CheckCircle, Share2, Loader2, Code2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { base44 } from '@/api/base44Client';
+import TwitterConnectSection from './TwitterConnectSection';
 
 function generateProfileId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -13,7 +14,7 @@ function generateProfileId() {
     return id;
 }
 
-export default function ShareProfileSection({ user }) {
+export default function ShareProfileSection({ user, locations }) {
     const [copied, setCopied] = useState(false);
     const [profileId, setProfileId] = useState(user.profile_id || null);
     const [generating, setGenerating] = useState(false);
@@ -43,6 +44,8 @@ export default function ShareProfileSection({ user }) {
 
     return (
         <div className="max-w-lg mx-auto py-8 space-y-8">
+            <TwitterConnectSection locations={locations} />
+
             <div className="bg-white rounded-xl border border-gray-200 p-6">
                 <div className="flex items-center gap-2 mb-2">
                     <Share2 className="w-5 h-5 text-[#E53935]" />
