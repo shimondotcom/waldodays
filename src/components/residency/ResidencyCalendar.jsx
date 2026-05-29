@@ -360,7 +360,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
   const threshold = activeTab === 'last183' ? 183 : activeTab === 'last365' ? 365 : null;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-4 md:p-6">
+    <div className="bg-white rounded-xl border border-gray-100 p-4 md:p-6 max-w-xl">
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 mb-6">
         {tabs.map(tab => (
