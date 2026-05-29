@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { parseISO, differenceInDays, subDays, startOfYear, endOfYear, isWithinInterval, eachDayOfInterval } from 'date-fns';
 
 // Country name to ISO 2-letter code mapping
@@ -320,6 +320,22 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     };
   }, [locations, view]);
 
+  // Build tab list dynamically
+  const tabs = useMemo(() => {
+    if (!calculations) return [];
+    const t = [
+      { key: 'last183', label: 'Last 183 days' },
+      { key: 'last365', label: 'Last 365 days' },
+    ];
+    const yearKeys = Object.keys(calculations)
+      .filter(k => k.startsWith('year'))
+      .sort((a, b) => parseInt(b.replace('year', '')) - parseInt(a.replace('year', '')));
+    yearKeys.forEach(k => t.push({ key: k, label: k.replace('year', '') }));
+    return t;
+  }, [calculations]);
+
+  const [activeTab, setActiveTab] = useState('last183');
+
   if (!calculations) {
     return (
       <div className="bg-white rounded-xl border border-gray-100 p-12 text-center">
@@ -329,99 +345,80 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     );
   }
 
-  const renderCell = (code, days, isTotal = false, isUnassigned = false) => {
-    if (isTotal) {
-      return (
-        <div className="border border-gray-200 bg-gray-50 px-3 py-3 text-center w-20 md:w-24">
-          <div className="text-xs text-gray-500 font-medium">Total</div>
-          <div className="text-sm font-semibold text-gray-900">{days}d</div>
-        </div>
-      );
-    }
-    
-    if (isUnassigned || code === 'Unknown') {
-      return (
-        <div className="border border-gray-200 bg-gray-50 px-3 py-3 text-center w-20 md:w-24">
-          <div className="text-xs text-gray-400">{code === 'Unknown' ? '??' : 'NA'}</div>
-          <div className="text-sm font-semibold text-gray-500">{days}d</div>
-        </div>
-      );
-    }
+  const activeData = calculations[activeTab] || {};
 
-    const showFlag = view !== 'us';
+  const entries = Object.entries(activeData)
+    .filter(([region]) => {
+      if (view === 'us') return region.startsWith('US-');
+      return region !== 'NA' && !region.startsWith('US-');
+    })
+    .sort((a, b) => b[1] - a[1]);
 
-    return (
-      <div className="border border-gray-200 bg-white px-3 py-3 text-center w-20 md:w-24">
-        <div className="flex items-center justify-center gap-1">
-          <span className="text-sm font-bold text-gray-800 truncate">{code}</span>
-          {showFlag && <span className="text-lg">{getFlagEmoji(code)}</span>}
-        </div>
-        <div className="text-sm font-semibold text-gray-900">{days}d</div>
-      </div>
-    );
-  };
+  const totalDays = entries.reduce((sum, [, days]) => sum + days, 0);
 
-  const renderRow = (label, data) => {
-    const entries = Object.entries(data)
-      .filter(([region]) => {
-        if (view === 'us') {
-          return region.startsWith('US-');
-        }
-        return region !== 'NA' && !region.startsWith('US-'); // Filter out state entries in global view if any leaked (shouldn't happen due to view dependency)
-      })
-      .sort((a, b) => b[1] - a[1]);
-    
-    // Calculate total based on filtered entries (sum of displayed days)
-    const total = entries.reduce((sum, [_, days]) => sum + days, 0);
-
-    if (entries.length === 0) return null;
-
-    return (
-      <div className="flex items-stretch">
-        {/* Label */}
-        <div className="w-20 md:w-24 shrink-0 flex items-center justify-end pr-3 text-sm md:text-base font-medium text-gray-500 text-right whitespace-pre-line leading-tight">
-          {label}
-        </div>
-        
-        {/* Data cells */}
-        <div className="flex flex-wrap gap-0">
-          {entries.slice(0, 6).map(([region, days]) => (
-            <div key={region}>
-              {renderCell(region.startsWith('US-') ? region.replace('US-', '') : region, days)}
-            </div>
-          ))}
-          
-          {/* Total */}
-          {entries.length > 0 && renderCell(null, total, true)}
-        </div>
-      </div>
-    );
-  };
-
-  // Build rows dynamically based on available year data
-  const rows = [
-    { label: 'Last 183\ndays', data: calculations.last183 },
-    { label: 'Last 365\ndays', data: calculations.last365 },
-  ];
-  
-  // Add year rows dynamically
-  const yearKeys = Object.keys(calculations)
-    .filter(key => key.startsWith('year'))
-    .sort((a, b) => parseInt(b.replace('year', '')) - parseInt(a.replace('year', '')));
-  
-  yearKeys.forEach(key => {
-    const year = key.replace('year', '');
-    rows.push({ label: year, data: calculations[key] });
-  });
+  // Threshold for warning: 183-day window → warn at 130+, 365-day → warn at 270+
+  const threshold = activeTab === 'last183' ? 183 : activeTab === 'last365' ? 365 : null;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-4 md:p-6 overflow-x-auto">
-      <div className="space-y-3 md:space-y-4 min-w-fit">
-        {rows.map(({ label, data }) => {
-          const row = renderRow(label, data);
-          return row ? <div key={label}>{row}</div> : null;
-        })}
+    <div className="bg-white rounded-xl border border-gray-100 p-4 md:p-6">
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2 mb-6">
+        {tabs.map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors ${
+              activeTab === tab.key
+                ? 'bg-[#E53935] text-white'
+                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
+
+      {/* Rows */}
+      {entries.length === 0 ? (
+        <p className="text-sm text-gray-400 text-center py-4">No data for this period.</p>
+      ) : (
+        <div className="space-y-4">
+          {entries.map(([region, days]) => {
+            const displayCode = region.startsWith('US-') ? region.replace('US-', '') : region;
+            const flag = view !== 'us' ? getFlagEmoji(displayCode) : null;
+            const pct = totalDays > 0 ? Math.round((days / totalDays) * 100) : 0;
+            const isNearLimit = threshold && days >= Math.round(threshold * 0.7);
+
+            return (
+              <div key={region}>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-sm text-gray-700 flex items-center gap-1.5">
+                    {flag && <span>{flag}</span>}
+                    <span className="font-medium">{displayCode}</span>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {isNearLimit && (
+                      <span className="text-xs text-amber-500 font-medium">⚠️ approaching limit</span>
+                    )}
+                    <span className="text-xs font-semibold text-gray-600">{days} days</span>
+                  </div>
+                </div>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${isNearLimit ? 'bg-amber-400' : 'bg-[#E53935]'}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="pt-3 border-t border-gray-100 flex justify-between text-xs text-gray-400">
+            <span>{totalDays} days tracked</span>
+            {threshold && <span>{threshold - totalDays > 0 ? `${threshold - totalDays} days remaining in window` : 'Window full'}</span>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
