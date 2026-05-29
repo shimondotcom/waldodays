@@ -168,8 +168,8 @@ export default function AdminDashboard() {
             <p className="text-3xl font-bold text-gray-900">{value}</p>
             {sublabel && <p className="text-xs text-gray-400 mt-2">{sublabel}</p>}
           </div>
-          <div className={`p-3 rounded-xl ${color}`}>
-            <Icon className="w-6 h-6 text-white" />
+          <div className={`p-2.5 rounded-xl ${color}`}>
+            <Icon className="w-5 h-5 text-white" />
           </div>
         </div>
       </div>
