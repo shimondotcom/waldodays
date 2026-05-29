@@ -513,7 +513,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
 
           <div className="pt-3 border-t border-gray-100 flex justify-between text-xs text-gray-400">
             <span>{totalDays} days tracked</span>
-            {threshold && <span>{threshold - totalDays > 0 ? `${threshold - totalDays} days remaining in window` : 'Window full'}</span>}
+            {threshold && totalDays < threshold && <span>{threshold - totalDays} days remaining in window</span>}
           </div>
         </div>
       )}
