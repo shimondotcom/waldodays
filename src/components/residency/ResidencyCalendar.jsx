@@ -450,14 +450,13 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
 
   const entries = Object.entries(activeData)
     .filter(([region]) => {
-      if (view === 'us') return region.startsWith('US-');
-      return region !== 'NA' && !region.startsWith('US-');
+      if (view === 'us') return region.startsWith('US-') || region === 'NA';
+      return !region.startsWith('US-');
     })
     .sort((a, b) => b[1] - a[1]);
 
   const totalDays = entries.reduce((sum, [, days]) => sum + days, 0);
 
-  // Threshold for warning: 183-day window → warn at 130+, 365-day → warn at 270+
   const threshold = activeTab === 'last183' ? 183 : activeTab === 'last365' ? 365 : null;
 
   return (
@@ -485,31 +484,26 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
       ) : (
         <div className="space-y-4">
           {entries.map(([region, days]) => {
-            const displayCode = region.startsWith('US-') ? region.replace('US-', '') : region;
-            const flag = view !== 'us' ? getFlagEmoji(displayCode) : null;
+            const isNA = region === 'NA';
+            const displayCode = isNA ? 'Unaccounted' : region.startsWith('US-') ? region.replace('US-', '') : region;
+            const flag = !isNA && view !== 'us' ? getFlagEmoji(displayCode) : null;
             const pct = totalDays > 0 ? Math.round((days / totalDays) * 100) : 0;
-            const isNearLimit = threshold && days >= Math.round(threshold * 0.7);
 
             return (
               <div key={region}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm text-gray-700 flex items-center gap-1.5">
                     {flag && <span>{flag}</span>}
-                    <span className="font-medium">{displayCode}</span>
+                    <span className={`font-medium ${isNA ? 'text-gray-400' : ''}`}>{displayCode}</span>
                   </span>
-                  <div className="flex items-center gap-2">
-                    {isNearLimit && (
-                      <span className="text-xs text-amber-500 font-medium">⚠️ approaching limit</span>
-                    )}
-                    <span className="text-xs font-semibold text-gray-600">{days} days</span>
-                  </div>
+                  <span className="text-xs font-semibold text-gray-600">{days} days</span>
                 </div>
                 <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{
                       width: `${pct}%`,
-                      backgroundColor: isNearLimit ? '#F59E0B' : getCountryColor(displayCode),
+                      backgroundColor: isNA ? '#D1D5DB' : getCountryColor(displayCode),
                     }}
                   />
                 </div>
