@@ -98,7 +98,7 @@ function EmbedSnippet({ profileId }) {
     const [copied, setCopied] = useState(false);
     const [locationData, setLocationData] = useState(null);
     const [loadingPreview, setLoadingPreview] = useState(true);
-    const apiUrl = `${window.location.origin}/functions/v1/getCurrentLocation`;
+    const apiUrl = `https://waldo.community/functions/getCurrentLocation`;
     const profileUrl = `${window.location.origin}/u/${profileId}`;
 
     useEffect(() => {
