@@ -342,7 +342,7 @@ export default function Home() {
       <footer className="border-t border-gray-100 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-gray-400">
         <div className="text-gray-300">© {new Date().getFullYear()} Waldo</div>
         <a 
-          href="https://twitter.com/WaldoCommunity" 
+          href="https://x.com/waldocommunity" 
           target="_blank" 
           rel="noopener noreferrer"
           className="text-gray-400 hover:text-[#E53935] transition-colors"
