@@ -13,7 +13,7 @@ export default async function sendEmail(to, subject, html, fromName = 'Waldo App
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            from: `${fromName} <onboarding@resend.dev>`, // Default Resend testing domain, user should change this if they have a domain
+            from: `${fromName} <noreply@waldo.community>`,
             to: [to],
             subject: subject,
             html: html
