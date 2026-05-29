@@ -345,11 +345,9 @@ export default function Home() {
           href="https://twitter.com/WaldoCommunity" 
           target="_blank" 
           rel="noopener noreferrer"
-          className="flex items-center gap-2 text-gray-400 hover:text-[#E53935] transition-colors"
+          className="text-gray-400 hover:text-[#E53935] transition-colors"
         >
           <Twitter className="w-4 h-4" />
-          <span>@WaldoCommunity</span>
-          <ExternalLink className="w-3 h-3" />
         </a>
       </footer>
     </div>
