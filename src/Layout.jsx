@@ -2,18 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Share2, User, Shield } from 'lucide-react';
+import { MapPin, Share2, Users, User, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
-  { name: 'Connections', icon: Share2, page: 'Connections' },
+  { name: 'Connections', icon: Users, page: 'Connections' },
+  { name: 'Share', icon: Share2, page: 'Share' },
 ];
 
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
-  // mobileMenuOpen state removed
   const [isAuthChecked, setIsAuthChecked] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
@@ -25,13 +25,8 @@ export default function Layout({ children, currentPageName }) {
         if (isAuth) {
           const userData = await base44.auth.me();
           setUser(userData);
-
-          // Invite verification check removed for less friction
-          // Users can now join freely without a code
         } else if (currentPageName !== 'Home') {
-          // Redirect to home if not authenticated
           window.location.replace(createPageUrl('Home'));
-
           return;
         }
         setIsAuthChecked(true);
@@ -44,24 +39,19 @@ export default function Layout({ children, currentPageName }) {
 
   const isActivePage = (pageName) => currentPageName === pageName;
 
-  // Home page has no layout (logged out landing page)
   if (currentPageName === 'Home') {
     return <>{children}</>;
   }
 
-  // Show nothing until auth is checked OR if not authenticated (will redirect)
   if (!isAuthChecked || !isAuthenticated) {
     return null;
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-
-
       <div className="flex">
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-white border-r border-gray-100">
-          {/* Logo */}
           <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 py-6">
             <img 
               src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
@@ -70,7 +60,6 @@ export default function Layout({ children, currentPageName }) {
             />
           </Link>
 
-          {/* Navigation */}
           <nav className="flex-1 px-3 py-4 space-y-1">
             {navItems.map((item) => (
               <Link
@@ -91,7 +80,6 @@ export default function Layout({ children, currentPageName }) {
               </Link>
             ))}
 
-            {/* Admin Link - Only visible to admins */}
             {user?.role === 'admin' && (
               <Link
                 to={createPageUrl('AdminDashboard')}
@@ -111,15 +99,13 @@ export default function Layout({ children, currentPageName }) {
             )}
           </nav>
           
-          <div className="p-6 border-t border-gray-100">
-          </div>
+          <div className="p-6 border-t border-gray-100"></div>
         </aside>
 
         {/* Main Content */}
         <main className="flex-1 min-h-[calc(100vh-24px)]">
-          {/* Mobile Header Only */}
+          {/* Mobile Header */}
           <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-            {/* Mobile Logo */}
             <Link to={createPageUrl('Location')} className="flex items-center gap-2">
               <img 
                 src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
@@ -127,8 +113,6 @@ export default function Layout({ children, currentPageName }) {
                 className="h-10"
               />
             </Link>
-
-            {/* User Avatar */}
             <Link to={createPageUrl('Profile')}>
               <Avatar className="w-9 h-9 border-2 border-gray-100">
                 <AvatarImage src={user?.avatar} />
@@ -139,11 +123,9 @@ export default function Layout({ children, currentPageName }) {
             </Link>
           </header>
 
-          {/* Page Content */}
           <div className="p-4 md:p-6 pb-24">
             {children}
           </div>
-
         </main>
       </div>
 

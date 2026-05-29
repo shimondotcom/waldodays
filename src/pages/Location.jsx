@@ -9,7 +9,6 @@ import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 // OnboardingFlow removed
 import CSVImportExport from '../components/location/CSVImportExport';
-import ShareProfileSection from '../components/location/ShareProfileSection';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -231,10 +230,6 @@ export default function Location() {
 
           <ResidencyCalendar locations={locations} view={residencyView} />
         </div>
-      )}
-
-      {activeTab === 'share' && user && (
-        <ShareProfileSection user={user} locations={locations} />
       )}
 
       {/* Edit Dialog */}
