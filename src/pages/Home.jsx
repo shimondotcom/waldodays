@@ -100,7 +100,7 @@ export default function Home() {
               Keep your people in the loop.
             </h1>
             <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-8 leading-relaxed drop-shadow">
-              Log where you are in the world and automatically notify your friends and family.
+              Share your travels with friends, family, and fans — without live GPS tracking.
             </p>
 
             <Button
