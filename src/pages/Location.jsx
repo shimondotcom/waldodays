@@ -7,7 +7,7 @@ import LocationSearchInput from '../components/location/LocationSearchInput';
 import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
-// OnboardingFlow removed
+import TutorialModal from '../components/onboarding/TutorialModal';
 import CSVImportExport from '../components/location/CSVImportExport';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -40,6 +40,7 @@ export default function Location() {
   const [isAuthChecked, setIsAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -52,6 +53,9 @@ export default function Location() {
       const userData = await base44.auth.me();
       setUser(userData);
       setIsAuthChecked(true);
+      if (!userData.has_seen_tutorial) {
+        setShowTutorial(true);
+      }
     };
     checkAuth();
   }, []);
@@ -165,8 +169,14 @@ export default function Location() {
 
 
 
+  const handleCloseTutorial = async () => {
+    setShowTutorial(false);
+    await base44.auth.updateMe({ has_seen_tutorial: true });
+  };
+
   return (
     <div className="max-w-5xl mx-auto space-y-6">
+      {showTutorial && <TutorialModal onClose={handleCloseTutorial} />}
       {/* Tabs */}
       <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} user={user} />
 
