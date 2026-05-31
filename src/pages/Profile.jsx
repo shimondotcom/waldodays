@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LogOut, Camera, Save, Loader2 } from 'lucide-react';
 import { toast } from "sonner";
+import BillingSettings from '@/components/profile/BillingSettings';
 
 export default function Profile() {
   const [formData, setFormData] = useState({
@@ -138,6 +139,9 @@ export default function Profile() {
           </Button>
         </CardContent>
       </Card>
+
+      {/* Billing */}
+      <BillingSettings />
 
       {/* Logout */}
       <Card>

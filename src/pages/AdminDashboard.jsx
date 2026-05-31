@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
-import { Shield, Mail, Users, MapPin, Calendar, TrendingUp, Globe, Activity, Clock } from 'lucide-react';
+import { Shield, Mail, Users, MapPin, Calendar, TrendingUp, Globe, Activity, Clock, CreditCard } from 'lucide-react';
 import EmailTemplateViewer from '../components/admin/EmailTemplateViewer';
 import { toast } from "sonner";
 
@@ -39,6 +39,15 @@ export default function AdminDashboard() {
   const { data: allConnections = [] } = useQuery({
     queryKey: ['allConnections'],
     queryFn: () => base44.entities.Connection.list('-created_date', 10000),
+    enabled: currentUser?.role === 'admin',
+  });
+
+  const { data: subscriptionStats } = useQuery({
+    queryKey: ['subscriptionStats'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getSubscriptionStats', {});
+      return res.data;
+    },
     enabled: currentUser?.role === 'admin',
   });
 
@@ -156,6 +165,7 @@ export default function AdminDashboard() {
   const panelItems = [
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'activity', label: 'Recent Activity', icon: TrendingUp },
+    { id: 'subscriptions', label: 'Subscriptions', icon: CreditCard },
     { id: 'emailTemplates', label: 'Email Templates', icon: Mail },
   ];
 
@@ -336,6 +346,78 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {selectedPanel === 'subscriptions' && (
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h3 className="font-medium text-gray-900 mb-6 flex items-center gap-2">
+                  <CreditCard className="w-5 h-5" /> Subscription Overview
+                </h3>
+                {!subscriptionStats ? (
+                  <div className="text-sm text-gray-400 text-center py-8">Loading subscription data...</div>
+                ) : (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <StatCard
+                        icon={CreditCard}
+                        label="Paying (Active)"
+                        value={subscriptionStats.active ?? 0}
+                        sublabel="Live subscribers"
+                        color="bg-green-500"
+                      />
+                      <StatCard
+                        icon={Clock}
+                        label="Free Trial"
+                        value={subscriptionStats.trialing ?? 0}
+                        sublabel="Not yet converted"
+                        color="bg-blue-500"
+                      />
+                      <StatCard
+                        icon={Activity}
+                        label="Past Due"
+                        value={subscriptionStats.pastDue ?? 0}
+                        sublabel="Payment failed"
+                        color="bg-orange-500"
+                      />
+                      <StatCard
+                        icon={Users}
+                        label="Canceled"
+                        value={subscriptionStats.canceled ?? 0}
+                        sublabel="Churned"
+                        color="bg-gray-500"
+                      />
+                    </div>
+
+                    <div className="bg-gray-50 rounded-xl p-5 space-y-3">
+                      <h4 className="text-sm font-semibold text-gray-700">Conversion Funnel</h4>
+                      {(() => {
+                        const total = (subscriptionStats.active ?? 0) + (subscriptionStats.trialing ?? 0) + (subscriptionStats.pastDue ?? 0) + (subscriptionStats.canceled ?? 0) + (subscriptionStats.unpaid ?? 0);
+                        const conversionRate = total > 0 ? ((subscriptionStats.active / total) * 100).toFixed(1) : '0.0';
+                        return (
+                          <>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-gray-600">Total ever subscribed</span>
+                              <span className="font-semibold text-gray-900">{total}</span>
+                            </div>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-gray-600">Currently paying</span>
+                              <span className="font-semibold text-green-700">{subscriptionStats.active ?? 0}</span>
+                            </div>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-gray-600">Still in trial (not converted)</span>
+                              <span className="font-semibold text-blue-700">{subscriptionStats.trialing ?? 0}</span>
+                            </div>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-gray-600">Conversion rate</span>
+                              <span className="font-semibold text-gray-900">{conversionRate}%</span>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
