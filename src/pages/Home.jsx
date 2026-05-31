@@ -303,7 +303,7 @@ export default function Home() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Public Profile */}
-              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
+              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow flex flex-col items-center text-center">
                 <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center mb-4">
                    <Link2 className="w-5 h-5 text-[#E53935]" />
                  </div>
@@ -312,7 +312,7 @@ export default function Home() {
                 <div className="bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-400 font-mono">waldo.community/u/yourname</div>
               </div>
               {/* Embed */}
-              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
+              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow flex flex-col items-center text-center">
                 <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center mb-4">
                   <Globe className="w-5 h-5 text-[#E53935]" />
                 </div>
@@ -323,7 +323,7 @@ export default function Home() {
                 </div>
               </div>
               {/* Twitter */}
-              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
+              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow flex flex-col items-center text-center">
                 <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center mb-4">
                   <Twitter className="w-5 h-5 text-[#E53935]" />
                 </div>
