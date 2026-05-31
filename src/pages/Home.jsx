@@ -210,10 +210,10 @@ export default function Home() {
                 </thead>
                 <tbody>
                   {[
-                    { flag: '🇵🇹', city: 'Lisbon', country: 'Portugal', dates: 'Jan 1 – Mar 15', days: 74, active: false },
-                    { flag: '🇪🇸', city: 'Barcelona', country: 'Spain', dates: 'Mar 15 – Apr 30', days: 46, active: false },
-                    { flag: '🇮🇹', city: 'Rome', country: 'Italy', dates: 'May 1 – May 20', days: 20, active: false },
                     { flag: '🇫🇷', city: 'Paris', country: 'France', dates: 'May 20 – now', days: 9, active: true },
+                    { flag: '🇮🇹', city: 'Rome', country: 'Italy', dates: 'May 1 – May 20', days: 20, active: false },
+                    { flag: '🇪🇸', city: 'Barcelona', country: 'Spain', dates: 'Mar 15 – Apr 30', days: 46, active: false },
+                    { flag: '🇵🇹', city: 'Lisbon', country: 'Portugal', dates: 'Jan 1 – Mar 15', days: 74, active: false },
                   ].map((row) => (
                     <tr key={row.city} className={`border-b border-gray-50 ${row.active ? 'bg-red-50/40' : ''}`}>
                       <td className="px-4 py-2.5 font-medium text-gray-800 flex items-center gap-2">
