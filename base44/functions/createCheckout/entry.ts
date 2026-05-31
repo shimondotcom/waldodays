@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe@14';
 
-const PRICE_ID = 'price_1Td33y5AZUxLEn65jkMizdzo';
+const PRICE_ID = 'price_1Td37u5AZUxLEn656OwmaG6G';
 
 Deno.serve(async (req) => {
   try {
@@ -19,6 +19,7 @@ Deno.serve(async (req) => {
       mode: 'subscription',
       payment_method_types: ['card'],
       line_items: [{ price: PRICE_ID, quantity: 1 }],
+      subscription_data: { trial_period_days: 14 },
       customer_email: user.email,
       success_url: success_url || `${req.headers.get('origin')}/Location?subscribed=true`,
       cancel_url: cancel_url || `${req.headers.get('origin')}/Pricing`,

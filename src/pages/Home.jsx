@@ -66,9 +66,16 @@ export default function Home() {
           />
           <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
         </div>
-        <Button variant="ghost" onClick={handleLogin} className="text-gray-500 hover:text-gray-800 text-sm">
-          Sign In
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" onClick={handleLogin} className="text-gray-500 hover:text-gray-800 text-sm">
+            Sign In
+          </Button>
+          <Link to="/Pricing">
+            <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg">
+              Try free
+            </Button>
+          </Link>
+        </div>
       </header>
 
       {/* Hero */}
@@ -103,12 +110,11 @@ export default function Home() {
               Share your travels with friends, family, and fans — without live GPS tracking.
             </p>
 
-            <Button
-              onClick={handleLogin}
-              className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg"
-            >
-              Get started
-            </Button>
+            <Link to="/Pricing">
+              <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg">
+                Start 14-day free trial
+              </Button>
+            </Link>
           </div>
 
           {/* Dot indicators */}
@@ -331,10 +337,13 @@ export default function Home() {
         <section className="px-6 py-20 bg-[#E53935]">
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-3xl font-bold text-white mb-4">Ready to get started?</h2>
-            <p className="text-white/80 mb-8 text-lg">Join Waldo and always know — and share — where you are in the world.</p>
-            <Button onClick={handleLogin} className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
-              Get started for free
-            </Button>
+            <p className="text-white/80 mb-2 text-lg">Join Waldo and always know — and share — where you are in the world.</p>
+            <p className="text-white/60 mb-8 text-sm">14-day free trial, then $9.99/month. Cancel anytime.</p>
+            <Link to="/Pricing">
+              <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
+                Start your free trial
+              </Button>
+            </Link>
           </div>
         </section>
       </main>

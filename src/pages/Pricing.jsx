@@ -92,6 +92,9 @@ export default function Pricing() {
           <div className="p-8">
             {/* Price */}
             <div className="text-center mb-6">
+              <div className="inline-block bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full mb-3 uppercase tracking-wide">
+                14-day free trial
+              </div>
               <div className="flex items-end justify-center gap-1">
                 <span className="text-gray-400 text-xl line-through mb-1">$14.99</span>
               </div>
@@ -99,7 +102,7 @@ export default function Pricing() {
                 <span className="text-5xl font-bold text-gray-900">$9.99</span>
                 <span className="text-gray-400 mb-2">/month</span>
               </div>
-              <p className="text-sm text-gray-400 mt-1">Cancel anytime</p>
+              <p className="text-sm text-gray-400 mt-1">Free for 14 days, then $9.99/mo. Cancel anytime.</p>
             </div>
 
             {/* Features */}
@@ -121,7 +124,7 @@ export default function Pricing() {
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
               ) : null}
-              {user ? 'Subscribe Now' : 'Get Started'}
+              {user ? 'Start Free Trial' : 'Start 14-Day Free Trial'}
             </Button>
 
             <p className="text-center text-xs text-gray-400 mt-3">
