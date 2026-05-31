@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe@14';
 
-const PRICE_ID = 'price_1Td37u5AZUxLEn656OwmaG6G';
+const PRICE_ID = 'price_1Td3IkKEmjrfLxvGpFQ9Elo0'; // Live: Waldo Subscription $9.99/month
 
 Deno.serve(async (req) => {
   try {
