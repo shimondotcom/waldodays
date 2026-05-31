@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, Calculator, Globe, Twitter, Link, BarChart2, CheckCircle, EyeOff, Users, ExternalLink } from 'lucide-react';
+import { MapPin, Bell, Calculator, Globe, Twitter, Link2, BarChart2, CheckCircle, EyeOff, Users, ExternalLink } from 'lucide-react';
 import { Button } from "@/components/ui/button";
+import { Link } from 'react-router-dom';
 
 const HERO_IMAGES = [
   {
@@ -66,7 +67,10 @@ export default function Home() {
           />
           <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <Link to="/Pricing" className="text-sm text-gray-500 hover:text-gray-800 font-medium">
+            Pricing
+          </Link>
           <Button variant="ghost" onClick={handleLogin} className="text-gray-500 hover:text-gray-800 text-sm">
             Sign In
           </Button>
@@ -301,8 +305,8 @@ export default function Home() {
               {/* Public Profile */}
               <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
                 <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center mb-4">
-                  <Link className="w-5 h-5 text-[#E53935]" />
-                </div>
+                   <Link2 className="w-5 h-5 text-[#E53935]" />
+                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">Public Profile Link</h3>
                 <p className="text-sm text-gray-500 leading-relaxed mb-4">Share a simple link with anyone — no sign-up needed. They can see your current location and recent travel history.</p>
                 <div className="bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-400 font-mono">waldo.community/u/yourname</div>
