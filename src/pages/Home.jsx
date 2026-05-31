@@ -59,14 +59,14 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */}
-      <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-between relative">
-        <div className="flex items-center gap-2">
+      <header className="border-b border-gray-100 px-4 md:px-6 py-4 flex items-center justify-between relative">
+        <div className="flex items-center gap-2 min-w-0">
           <img
             src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png"
             alt="Waldo"
-            className="h-10"
+            className="h-9 shrink-0"
           />
-          <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
+          <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full shrink-0">in beta</span>
         </div>
 
         {/* Desktop nav */}
