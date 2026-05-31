@@ -308,7 +308,7 @@ export default function Home() {
                    <Link2 className="w-5 h-5 text-[#E53935]" />
                  </div>
                 <h3 className="font-semibold text-gray-900 mb-2">Public Profile Link</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">Share a simple link with anyone — no sign-up needed. They can see your current location and recent travel history.</p>
+                <p className="text-sm text-gray-500 leading-relaxed mb-4">A simple link anyone can open — no sign-up needed.</p>
                 <div className="bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-400 font-mono">waldo.community/u/yourname</div>
               </div>
               {/* Embed */}
@@ -317,7 +317,7 @@ export default function Home() {
                   <Globe className="w-5 h-5 text-[#E53935]" />
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">Live Website Embed</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">Drop a small code snippet into any website to show your live location. It updates automatically — no maintenance needed.</p>
+                <p className="text-sm text-gray-500 leading-relaxed mb-4">Paste one line of code into your site. It updates automatically.</p>
                 <div className="bg-gray-900 rounded-lg px-3 py-2 text-xs text-green-400 font-mono overflow-hidden">
                   {'<script src="waldo.app/embed/...">'}
                 </div>
@@ -328,7 +328,7 @@ export default function Home() {
                   <Twitter className="w-5 h-5 text-[#E53935]" />
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">X / Twitter Sync</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">Connect your X account and Waldo will automatically post your location when you arrive somewhere new. Let your followers know where you are.</p>
+                <p className="text-sm text-gray-500 leading-relaxed mb-4">Auto-post your location to X whenever you arrive somewhere new.</p>
                 <div className="flex items-center gap-2 text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
                   <span className="text-base">🌍</span> Now in Paris, France
                 </div>
