@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, Calculator, Globe, Twitter, Link2, BarChart2, CheckCircle, EyeOff, Users, ExternalLink } from 'lucide-react';
+import { MapPin, Bell, Calculator, Globe, Twitter, Link2, BarChart2, CheckCircle, EyeOff, Users, ExternalLink, Menu, X } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Link } from 'react-router-dom';
 
@@ -31,6 +31,7 @@ const HERO_IMAGES = [
 export default function Home() {
   const [isReady, setIsReady] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     base44.auth.isAuthenticated().then((isAuth) => {
@@ -58,7 +59,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */}
-      <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+      <header className="border-b border-gray-100 px-6 py-4 flex items-center justify-between relative">
         <div className="flex items-center gap-2">
           <img
             src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png"
@@ -67,7 +68,9 @@ export default function Home() {
           />
           <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
         </div>
-        <div className="flex items-center gap-3">
+
+        {/* Desktop nav */}
+        <div className="hidden md:flex items-center gap-3">
           <Link to="/Pricing" className="text-sm text-gray-500 hover:text-gray-800 font-medium">
             Pricing
           </Link>
@@ -80,6 +83,32 @@ export default function Home() {
             </Button>
           </Link>
         </div>
+
+        {/* Mobile hamburger */}
+        <button
+          className="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+          onClick={() => setMenuOpen(o => !o)}
+          aria-label="Menu"
+        >
+          {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+
+        {/* Mobile dropdown */}
+        {menuOpen && (
+          <div className="md:hidden absolute top-full right-0 left-0 bg-white border-b border-gray-100 shadow-lg z-50 flex flex-col px-6 py-4 gap-3">
+            <Link to="/Pricing" className="text-sm text-gray-700 font-medium py-2" onClick={() => setMenuOpen(false)}>
+              Pricing
+            </Link>
+            <button onClick={() => { setMenuOpen(false); handleLogin(); }} className="text-left text-sm text-gray-700 font-medium py-2">
+              Sign In
+            </button>
+            <Link to="/Pricing?checkout=1" onClick={() => setMenuOpen(false)}>
+              <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg w-full">
+                Try free
+              </Button>
+            </Link>
+          </div>
+        )}
       </header>
 
       {/* Hero */}
