@@ -1,77 +1,75 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 Deno.serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
-        const user = await base44.auth.me();
-        
-        if (!user) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
 
         const today = new Date();
         const todayStr = today.toISOString().split('T')[0];
-        
+
         // Calculate date 3 days from now
         const threeDaysFromNow = new Date(today);
         threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3);
         const threeDaysStr = threeDaysFromNow.toISOString().split('T')[0];
 
-        // 1. Find trips ending in exactly 3 days for the current user
-        // Check reminder_pre_sent is false
-        const upcomingTrips = await base44.entities.LocationEvent.filter({ 
-            created_by: user.email,
+        // Find ALL trips ending in exactly 3 days that haven't had a reminder sent
+        const upcomingTrips = await base44.asServiceRole.entities.LocationEvent.filter({
             end_date: threeDaysStr,
             reminder_pre_sent: false
         });
 
         if (!upcomingTrips || upcomingTrips.length === 0) {
-            return Response.json({ message: "No trips ending in 3 days" });
+            return Response.json({ message: "No trips ending in 3 days", remindersSent: 0 });
         }
 
-        // 2. Get the email template
-        const templates = await base44.entities.EmailTemplate.filter({ name: 'next_location_reminder' });
+        // Get the email template
+        const templates = await base44.asServiceRole.entities.EmailTemplate.filter({ name: 'next_location_reminder' });
         const template = templates.length > 0 ? templates[0] : null;
 
         if (!template) {
-             return Response.json({ error: "Template not found" }, { status: 500 });
+            return Response.json({ error: "Email template 'next_location_reminder' not found" }, { status: 500 });
         }
 
         let sentCount = 0;
 
         for (const trip of upcomingTrips) {
-            // 3. Check if there is a FUTURE trip (start_date > today)
-            // We filter for events by this user that start AFTER today
-            const futureTrips = await base44.entities.LocationEvent.filter({
-                created_by: user.email,
+            const userEmail = trip.created_by;
+
+            // Check if user already has a future trip planned
+            const futureTrips = await base44.asServiceRole.entities.LocationEvent.filter({
+                created_by: userEmail,
                 start_date: { $gt: todayStr }
             });
 
-            // If we found future trips, the user has already updated their next location.
-            // So we DON'T send the reminder.
             if (futureTrips && futureTrips.length > 0) {
-                 await base44.entities.LocationEvent.update(trip.id, { reminder_pre_sent: true });
-                 continue;
+                // User already has next location set — just mark as sent, skip email
+                await base44.asServiceRole.entities.LocationEvent.update(trip.id, { reminder_pre_sent: true });
+                continue;
             }
 
-            // 4. Send Reminder Email
+            // Get user info
+            const users = await base44.asServiceRole.entities.User.filter({ email: userEmail });
+            const user = users.length > 0 ? users[0] : null;
+            const userName = user?.full_name || userEmail;
+
+            // Build email
             let body = template.body;
-            body = body.replaceAll('{{user_name}}', user.full_name || user.email);
+            body = body.replaceAll('{{user_name}}', userName);
             body = body.replaceAll('{{city}}', trip.city);
-            body = body.replaceAll('{{url}}', `https://waldo.app/Location`);
+            body = body.replaceAll('{{url}}', 'https://waldo.community/Location');
 
             let subject = template.subject;
-            subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);
+            subject = subject.replaceAll('{{user_name}}', userName);
+            subject = subject.replaceAll('{{city}}', trip.city);
 
-            await base44.integrations.Core.SendEmail({
-                to: user.email,
+            await base44.asServiceRole.integrations.Core.SendEmail({
+                to: userEmail,
                 subject: subject,
                 body: body,
                 from_name: "Waldo"
             });
 
-            // 5. Mark as sent
-            await base44.entities.LocationEvent.update(trip.id, { reminder_pre_sent: true });
+            await base44.asServiceRole.entities.LocationEvent.update(trip.id, { reminder_pre_sent: true });
             sentCount++;
         }
 
