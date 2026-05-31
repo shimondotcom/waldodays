@@ -20,22 +20,25 @@ export default function Pricing() {
 
   useEffect(() => {
     base44.auth.isAuthenticated().then(async (authed) => {
-      if (authed) setUser(await base44.auth.me());
+      if (authed) {
+        const u = await base44.auth.me();
+        setUser(u);
+        // Auto-trigger checkout if redirected back after login with ?checkout=1
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('checkout') === '1') {
+          // Remove param from URL then start checkout
+          window.history.replaceState({}, '', window.location.pathname);
+          triggerCheckout();
+        }
+      }
     });
   }, []);
 
-  const handleSubscribe = async () => {
-    // Block if inside iframe (preview mode)
+  const triggerCheckout = async () => {
     if (window.self !== window.top) {
       alert('Checkout only works from the published app, not the preview.');
       return;
     }
-
-    if (!user) {
-      base44.auth.redirectToLogin(window.location.href);
-      return;
-    }
-
     setLoading(true);
     try {
       const res = await base44.functions.invoke('createCheckout', {
@@ -50,6 +53,21 @@ export default function Pricing() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubscribe = async () => {
+    if (window.self !== window.top) {
+      alert('Checkout only works from the published app, not the preview.');
+      return;
+    }
+
+    if (!user) {
+      // Redirect to login, then come back to /Pricing?checkout=1 to auto-trigger
+      base44.auth.redirectToLogin(`${window.location.origin}/Pricing?checkout=1`);
+      return;
+    }
+
+    triggerCheckout();
   };
 
   return (

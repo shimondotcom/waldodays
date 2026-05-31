@@ -74,7 +74,7 @@ export default function Home() {
           <Button variant="ghost" onClick={handleLogin} className="text-gray-500 hover:text-gray-800 text-sm">
             Sign In
           </Button>
-          <Link to="/Pricing">
+          <Link to="/Pricing?checkout=1">
             <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg">
               Try free
             </Button>
@@ -114,7 +114,7 @@ export default function Home() {
               Share your travels with friends, family, and fans — without live GPS tracking.
             </p>
 
-            <Link to="/Pricing">
+            <Link to="/Pricing?checkout=1">
               <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg">
                 Start 14-day free trial
               </Button>
@@ -343,7 +343,7 @@ export default function Home() {
             <h2 className="text-3xl font-bold text-white mb-4">Ready to get started?</h2>
             <p className="text-white/80 mb-2 text-lg">Join Waldo and always know — and share — where you are in the world.</p>
             <p className="text-white/60 mb-8 text-sm">14-day free trial, then $9.99/month. Cancel anytime.</p>
-            <Link to="/Pricing">
+            <Link to="/Pricing?checkout=1">
               <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
                 Start your free trial
               </Button>
