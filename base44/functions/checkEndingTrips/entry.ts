@@ -7,19 +7,19 @@ Deno.serve(async (req) => {
         const today = new Date();
         const todayStr = today.toISOString().split('T')[0];
 
-        // Calculate date 3 days from now
-        const threeDaysFromNow = new Date(today);
-        threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3);
-        const threeDaysStr = threeDaysFromNow.toISOString().split('T')[0];
+        // Calculate date 1 day from now (tomorrow)
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
-        // Find ALL trips ending in exactly 3 days that haven't had a reminder sent
+        // Find ALL trips ending tomorrow that haven't had a reminder sent
         const upcomingTrips = await base44.asServiceRole.entities.LocationEvent.filter({
-            end_date: threeDaysStr,
+            end_date: tomorrowStr,
             reminder_pre_sent: false
         });
 
         if (!upcomingTrips || upcomingTrips.length === 0) {
-            return Response.json({ message: "No trips ending in 3 days", remindersSent: 0 });
+            return Response.json({ message: "No trips ending tomorrow", remindersSent: 0 });
         }
 
         // Get the email template
