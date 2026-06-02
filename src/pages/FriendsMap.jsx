@@ -1,15 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Loader2, RefreshCw, Clock } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { MapPin, Loader2, RefreshCw, Clock, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { differenceInDays } from 'date-fns';
 
 function daysUntilExpiry(expiresAt) {
   if (!expiresAt) return null;
   return differenceInDays(new Date(expiresAt), new Date());
+}
+
+function getInitials(name) {
+  if (!name) return '?';
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+}
+
+// Assign a consistent color per person based on their name
+const AVATAR_COLORS = [
+  '#E53935', '#8E24AA', '#1E88E5', '#00897B',
+  '#F4511E', '#6D4C41', '#3949AB', '#039BE5',
+];
+function avatarColor(name) {
+  if (!name) return AVATAR_COLORS[0];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
 export default function FriendsMap() {
@@ -18,6 +33,7 @@ export default function FriendsMap() {
   const markersRef = useRef([]);
   const [mapboxToken, setMapboxToken] = useState(null);
   const [mapReady, setMapReady] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -34,14 +50,13 @@ export default function FriendsMap() {
     refetchInterval: 5 * 60 * 1000,
   });
 
-  // Fetch Mapbox token
   useEffect(() => {
     base44.functions.invoke('getMapConfig').then(res => {
       if (res.data?.token) setMapboxToken(res.data.token);
     });
   }, []);
 
-  // Initialize Mapbox map
+  // Initialize Mapbox
   useEffect(() => {
     if (!mapboxToken || !mapContainerRef.current || mapRef.current) return;
 
@@ -57,11 +72,13 @@ export default function FriendsMap() {
       const map = new window.mapboxgl.Map({
         container: mapContainerRef.current,
         style: 'mapbox://styles/mapbox/light-v11',
-        center: [0, 20],
-        zoom: 1.5,
+        center: [10, 25],
+        zoom: 1.6,
+        projection: 'globe',
       });
-      map.addControl(new window.mapboxgl.NavigationControl(), 'top-right');
+      map.addControl(new window.mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
       map.on('load', () => {
+        map.setFog({ color: 'rgb(240,245,255)', 'high-color': 'rgb(200,215,255)', 'horizon-blend': 0.04 });
         mapRef.current = map;
         setMapReady(true);
       });
@@ -69,125 +86,229 @@ export default function FriendsMap() {
     document.head.appendChild(script);
   }, [mapboxToken]);
 
-  // Add/update markers when locations change
+  // Place markers
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
 
-    // Remove old markers
     markersRef.current.forEach(m => m.remove());
     markersRef.current = [];
 
     const mappable = locations.filter(l => l.lat && l.lng);
+
     mappable.forEach((loc) => {
-      const initials = (loc.friend_name || '?').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      const name = loc.friend_name || loc.friend_email || '?';
+      const initials = getInitials(name);
+      const color = avatarColor(name);
       const daysLeft = daysUntilExpiry(loc.expires_at);
-      const expiryText = daysLeft !== null
-        ? (daysLeft > 0 ? `Expires in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}` : 'Expires today')
-        : '';
 
-      const el = document.createElement('div');
-      el.style.cssText = 'width:36px;height:36px;border-radius:50%;background:#E53935;color:white;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.25);cursor:pointer;';
-      el.textContent = initials;
+      // Outer pulse ring
+      const wrapper = document.createElement('div');
+      wrapper.style.cssText = 'position:relative;width:44px;height:44px;cursor:pointer;';
 
-      const popup = new window.mapboxgl.Popup({ offset: 20, closeButton: false }).setHTML(`
-        <div style="font-family:sans-serif;padding:2px 4px;">
-          <p style="font-weight:600;color:#111;margin:0 0 2px 0;">${loc.friend_name || loc.friend_email}</p>
-          <p style="color:#555;margin:0 0 2px 0;font-size:13px;">${loc.city}${loc.country ? `, ${loc.country}` : ''}</p>
-          ${expiryText ? `<p style="color:#999;font-size:12px;margin:0;">${expiryText}</p>` : ''}
-        </div>
-      `);
+      const pulse = document.createElement('div');
+      pulse.style.cssText = `
+        position:absolute;inset:-6px;border-radius:50%;
+        background:${color}22;
+        animation:pulse 2s ease-out infinite;
+      `;
 
-      const marker = new window.mapboxgl.Marker(el)
+      const avatar = document.createElement('div');
+      avatar.style.cssText = `
+        width:44px;height:44px;border-radius:50%;
+        background:${color};color:white;
+        font-weight:700;font-size:14px;letter-spacing:0.5px;
+        display:flex;align-items:center;justify-content:center;
+        border:3px solid white;
+        box-shadow:0 4px 14px rgba(0,0,0,0.2);
+        position:relative;z-index:1;
+        transition:transform 0.15s ease;
+      `;
+      avatar.textContent = initials;
+      avatar.addEventListener('mouseenter', () => { avatar.style.transform = 'scale(1.1)'; });
+      avatar.addEventListener('mouseleave', () => { avatar.style.transform = 'scale(1)'; });
+
+      // Pin tail
+      const pin = document.createElement('div');
+      pin.style.cssText = `
+        width:0;height:0;
+        border-left:5px solid transparent;
+        border-right:5px solid transparent;
+        border-top:8px solid ${color};
+        position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);
+        z-index:1;
+      `;
+
+      wrapper.appendChild(pulse);
+      wrapper.appendChild(avatar);
+      wrapper.appendChild(pin);
+
+      wrapper.addEventListener('click', () => setSelectedLocation(loc));
+
+      const marker = new window.mapboxgl.Marker({ element: wrapper, anchor: 'bottom', offset: [0, 4] })
         .setLngLat([loc.lng, loc.lat])
-        .setPopup(popup)
         .addTo(mapRef.current);
 
       markersRef.current.push(marker);
     });
 
-    // Fit bounds to markers
-    if (mappable.length > 0) {
-      if (mappable.length === 1) {
-        mapRef.current.flyTo({ center: [mappable[0].lng, mappable[0].lat], zoom: 5, duration: 1000 });
-      } else {
-        const bounds = mappable.reduce((b, loc) => b.extend([loc.lng, loc.lat]),
-          new window.mapboxgl.LngLatBounds([mappable[0].lng, mappable[0].lat], [mappable[0].lng, mappable[0].lat])
-        );
-        mapRef.current.fitBounds(bounds, { padding: 80, duration: 1000 });
-      }
+    // Inject pulse animation once
+    if (!document.getElementById('waldo-pulse-style')) {
+      const style = document.createElement('style');
+      style.id = 'waldo-pulse-style';
+      style.textContent = `@keyframes pulse { 0%{opacity:0.7;transform:scale(1)} 70%{opacity:0;transform:scale(1.8)} 100%{opacity:0;transform:scale(1.8)} }`;
+      document.head.appendChild(style);
+    }
+
+    if (mappable.length === 1) {
+      mapRef.current.flyTo({ center: [mappable[0].lng, mappable[0].lat], zoom: 5, duration: 1200 });
+    } else if (mappable.length > 1) {
+      const bounds = mappable.reduce(
+        (b, loc) => b.extend([loc.lng, loc.lat]),
+        new window.mapboxgl.LngLatBounds([mappable[0].lng, mappable[0].lat], [mappable[0].lng, mappable[0].lat])
+      );
+      mapRef.current.fitBounds(bounds, { padding: 100, duration: 1200, maxZoom: 8 });
     }
   }, [mapReady, locations]);
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6 mt-6">
+    <div className="max-w-5xl mx-auto space-y-5 pb-10">
+      {/* Header */}
+      <div className="flex items-center justify-between pt-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Map</h1>
-          <p className="text-sm text-gray-500 mt-0.5">See where your friends are right now</p>
+          <h1 className="text-2xl font-bold text-gray-900">Where's everyone?</h1>
+          <p className="text-sm text-gray-400 mt-0.5">
+            {locations.length > 0
+              ? `${locations.length} friend${locations.length !== 1 ? 's' : ''} sharing their city`
+              : 'No friend locations yet'}
+          </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-2">
-          <RefreshCw className="w-4 h-4" />
+        <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-2 text-gray-500">
+          <RefreshCw className="w-3.5 h-3.5" />
           Refresh
         </Button>
       </div>
 
-      {/* Map — always shown */}
-      <div className="rounded-2xl overflow-hidden border border-gray-100 shadow-sm mb-6 relative" style={{ height: '440px' }}>
+      {/* Map */}
+      <div className="rounded-2xl overflow-hidden shadow-md border border-gray-100 relative" style={{ height: '460px' }}>
         <div ref={mapContainerRef} style={{ height: '100%', width: '100%' }} />
+
         {!mapboxToken && (
           <div className="absolute inset-0 flex items-center justify-center bg-gray-50">
             <Loader2 className="w-8 h-8 text-gray-300 animate-spin" />
           </div>
         )}
-        {mapboxToken && locations.length === 0 && mapReady && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white/90 backdrop-blur-sm rounded-xl px-5 py-3 shadow-md text-sm text-gray-500 text-center pointer-events-none">
-            No friend locations yet — request locations from the <strong>Connections</strong> tab
+
+        {mapboxToken && !isLoading && locations.length === 0 && mapReady && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="bg-white/90 backdrop-blur-sm rounded-2xl px-6 py-5 shadow-lg text-center max-w-xs mx-4">
+              <Users className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+              <p className="text-sm font-medium text-gray-700">No locations yet</p>
+              <p className="text-xs text-gray-400 mt-1">Request locations from friends on the <strong>Connections</strong> tab</p>
+            </div>
+          </div>
+        )}
+
+        {/* Selected location popup overlay */}
+        {selectedLocation && (
+          <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-72">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-4 relative">
+              <button
+                onClick={() => setSelectedLocation(null)}
+                className="absolute top-3 right-3 text-gray-300 hover:text-gray-500 text-lg leading-none"
+              >×</button>
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-white shadow"
+                  style={{ background: avatarColor(selectedLocation.friend_name || selectedLocation.friend_email) }}
+                >
+                  {getInitials(selectedLocation.friend_name || selectedLocation.friend_email)}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-gray-900 text-sm truncate">
+                    {selectedLocation.friend_name || selectedLocation.friend_email}
+                  </p>
+                  <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                    <MapPin className="w-3 h-3 flex-shrink-0 text-[#E53935]" />
+                    {selectedLocation.city}{selectedLocation.state ? `, ${selectedLocation.state}` : ''}{selectedLocation.country ? `, ${selectedLocation.country}` : ''}
+                  </p>
+                </div>
+              </div>
+              {(() => {
+                const d = daysUntilExpiry(selectedLocation.expires_at);
+                if (d === null) return null;
+                return (
+                  <div className={`mt-3 text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${d <= 2 ? 'bg-amber-50 text-amber-600' : 'bg-gray-50 text-gray-400'}`}>
+                    <Clock className="w-3 h-3" />
+                    {d > 0 ? `Sharing for ${d} more day${d !== 1 ? 's' : ''}` : 'Expires today'}
+                  </div>
+                );
+              })()}
+            </div>
           </div>
         )}
       </div>
 
-      {/* Friend list */}
+      {/* Friend grid */}
       {isLoading ? (
-        <div className="flex items-center justify-center h-24">
-          <Loader2 className="w-6 h-6 text-[#E53935] animate-spin" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="bg-white rounded-2xl border border-gray-100 p-4 flex items-center gap-3 animate-pulse">
+              <div className="w-11 h-11 rounded-full bg-gray-100 flex-shrink-0" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 bg-gray-100 rounded w-2/3" />
+                <div className="h-3 bg-gray-100 rounded w-1/2" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : locations.length > 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 divide-y divide-gray-50">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {locations.map((loc) => {
+            const name = loc.friend_name || loc.friend_email || '?';
+            const color = avatarColor(name);
             const daysLeft = daysUntilExpiry(loc.expires_at);
             const isExpiringSoon = daysLeft !== null && daysLeft <= 2;
+            const isSelected = selectedLocation?.id === loc.id;
+
             return (
-              <div key={loc.id} className="flex items-center justify-between px-6 py-4">
-                <div className="flex items-center gap-4">
-                  <Avatar className="w-10 h-10">
-                    <AvatarFallback className="bg-[#E53935] text-white font-semibold text-sm">
-                      {(loc.friend_name || '?').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div className="font-medium text-gray-900 text-sm">{loc.friend_name || loc.friend_email}</div>
-                    <div className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3 h-3" />
-                      {loc.city}{loc.state ? `, ${loc.state}` : ''}{loc.country ? `, ${loc.country}` : ''}
-                      {!loc.lat && <span className="text-gray-300 ml-1">(city only)</span>}
-                    </div>
-                  </div>
+              <button
+                key={loc.id}
+                onClick={() => {
+                  setSelectedLocation(isSelected ? null : loc);
+                  if (loc.lat && loc.lng && mapRef.current) {
+                    mapRef.current.flyTo({ center: [loc.lng, loc.lat], zoom: 6, duration: 800 });
+                  }
+                }}
+                className={`bg-white rounded-2xl border text-left p-4 flex items-center gap-3 transition-all hover:shadow-md ${
+                  isSelected ? 'border-gray-300 shadow-md' : 'border-gray-100 hover:border-gray-200'
+                }`}
+              >
+                <div
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-white shadow-sm"
+                  style={{ background: color }}
+                >
+                  {getInitials(name)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-900 text-sm truncate">{name}</p>
+                  <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5 truncate">
+                    <MapPin className="w-3 h-3 flex-shrink-0 text-[#E53935]" />
+                    {loc.city}{loc.state ? `, ${loc.state}` : ''}{loc.country ? `, ${loc.country}` : ''}
+                  </p>
                 </div>
                 {daysLeft !== null && (
-                  <Badge variant="outline" className={`text-xs gap-1 ${isExpiringSoon ? 'border-amber-300 text-amber-600' : 'text-gray-400'}`}>
+                  <div className={`text-xs flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded-lg flex-shrink-0 ${
+                    isExpiringSoon ? 'bg-amber-50 text-amber-600' : 'bg-gray-50 text-gray-400'
+                  }`}>
                     <Clock className="w-3 h-3" />
-                    {daysLeft > 0 ? `${daysLeft}d left` : 'Expires today'}
-                  </Badge>
+                    {daysLeft > 0 ? `${daysLeft}d` : 'today'}
+                  </div>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
-      ) : (
-        <p className="text-center text-sm text-gray-400 py-4">
-          Request locations from friends on the <strong>Connections</strong> tab to see them here.
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
