@@ -115,124 +115,158 @@ export default function FriendsMap() {
     markersRef.current.forEach(m => m.remove());
     markersRef.current = [];
 
-    const mappable = (locations || []).filter(l => l.lat && l.lng);
+    // Combine user location with friend locations for clustering
+    const allLocations = [];
     
-    // Add user's own location marker first (if available)
+    // Add user's own location if available
     if (userLocations && userLocations.coordinates?.lat && userLocations.coordinates?.lng) {
-      const userWrapper = document.createElement('div');
-      userWrapper.style.cssText = 'position:relative;width:52px;height:52px;cursor:pointer;z-index:1000;';
-      
-      const userPulse = document.createElement('div');
-      userPulse.style.cssText = `
-        position:absolute;inset:-8px;border-radius:50%;
-        background:#10B98133;
-        animation:pulse 2s ease-out infinite;
-      `;
-      
-      const userAvatar = document.createElement('div');
-      userAvatar.style.cssText = `
-        width:52px;height:52px;border-radius:50%;
-        background:#10B981;color:white;
-        font-weight:700;font-size:16px;letter-spacing:0.5px;
-        display:flex;align-items:center;justify-content:center;
-        border:3px solid white;
-        box-shadow:0 4px 14px rgba(0,0,0,0.25);
-        position:relative;z-index:1;
-        transition:transform 0.15s ease;
-      `;
-      userAvatar.textContent = 'You';
-      userAvatar.addEventListener('mouseenter', () => { userAvatar.style.transform = 'scale(1.1)'; });
-      userAvatar.addEventListener('mouseleave', () => { userAvatar.style.transform = 'scale(1)'; });
-      
-      const userPin = document.createElement('div');
-      userPin.style.cssText = `
-        width:0;height:0;
-        border-left:6px solid transparent;
-        border-right:6px solid transparent;
-        border-top:10px solid #10B981;
-        position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
-        z-index:1;
-      `;
-      
-      userWrapper.appendChild(userPulse);
-      userWrapper.appendChild(userAvatar);
-      userWrapper.appendChild(userPin);
-      
-      userWrapper.addEventListener('click', () => {
-        setSelectedLocation({
-          friend_name: 'You',
-          city: userLocations.city,
-          state: userLocations.state,
-          country: userLocations.country,
-          is_user: true
-        });
+      allLocations.push({
+        lat: userLocations.coordinates.lat,
+        lng: userLocations.coordinates.lng,
+        friend_name: 'You',
+        city: userLocations.city,
+        state: userLocations.state,
+        country: userLocations.country,
+        is_user: true,
+        _isUserLocation: true
       });
-      
-      const userMarker = new window.mapboxgl.Marker({ element: userWrapper, anchor: 'bottom', offset: [0, 4] })
-        .setLngLat([userLocations.coordinates.lng, userLocations.coordinates.lat])
-        .addTo(mapRef.current);
-      
-      markersRef.current.push(userMarker);
     }
+    
+    // Add friend locations
+    const mappable = (locations || []).filter(l => l.lat && l.lng);
+    allLocations.push(...mappable);
 
-    mappable.forEach((loc) => {
-      const name = loc.friend_name || loc.friend_email || '?';
-      const initials = getInitials(name);
-      const color = avatarColor(name);
-      const daysLeft = daysUntilExpiry(loc.expires_at);
-      const opacity = getFadeOpacity(daysLeft, loc.duration_days);
-      const isFading = opacity < 0.7;
+    // Group locations by coordinates for clustering (use 2 decimal precision for city-level clustering)
+    const locationGroups = new Map();
+    allLocations.forEach((loc) => {
+      const key = `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`;
+      if (!locationGroups.has(key)) {
+        locationGroups.set(key, []);
+      }
+      locationGroups.get(key).push(loc);
+    });
 
-      // Outer wrapper — fade opacity based on remaining time
-      const wrapper = document.createElement('div');
-      wrapper.style.cssText = `position:relative;width:44px;height:44px;cursor:pointer;opacity:${opacity};`;
+    // Create clustered markers
+    locationGroups.forEach((locs, key) => {
+      const [lat, lng] = key.split(',').map(Number);
+      const isCluster = locs.length > 1;
 
-      const pulse = document.createElement('div');
-      pulse.style.cssText = `
-        position:absolute;inset:-6px;border-radius:50%;
-        background:#E5393522;
-        ${!isFading ? 'animation:pulse 2s ease-out infinite;' : ''}
-      `;
+      if (isCluster) {
+        // Cluster marker with count badge
+        const clusterWrapper = document.createElement('div');
+        clusterWrapper.style.cssText = 'position:relative;width:52px;height:52px;cursor:pointer;';
+        
+        const clusterPulse = document.createElement('div');
+        clusterPulse.style.cssText = `
+          position:absolute;inset:-8px;border-radius:50%;
+          background:#E5393533;
+          animation:pulse 2s ease-out infinite;
+        `;
+        
+        const clusterAvatar = document.createElement('div');
+        clusterAvatar.style.cssText = `
+          width:52px;height:52px;border-radius:50%;
+          background:#E53935;color:white;
+          font-weight:700;font-size:18px;letter-spacing:0.5px;
+          display:flex;align-items:center;justify-content:center;
+          border:3px solid white;
+          box-shadow:0 4px 14px rgba(0,0,0,0.25);
+          position:relative;z-index:1;
+          transition:transform 0.15s ease;
+        `;
+        clusterAvatar.textContent = locs.length;
+        clusterAvatar.addEventListener('mouseenter', () => { clusterAvatar.style.transform = 'scale(1.1)'; });
+        clusterAvatar.addEventListener('mouseleave', () => { clusterAvatar.style.transform = 'scale(1)'; });
+        
+        const clusterPin = document.createElement('div');
+        clusterPin.style.cssText = `
+          width:0;height:0;
+          border-left:6px solid transparent;
+          border-right:6px solid transparent;
+          border-top:10px solid #E53935;
+          position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+          z-index:1;
+        `;
+        
+        clusterWrapper.appendChild(clusterPulse);
+        clusterWrapper.appendChild(clusterAvatar);
+        clusterWrapper.appendChild(clusterPin);
+        
+        clusterWrapper.addEventListener('click', () => {
+          // Zoom in to show individual markers
+          const currentZoom = mapRef.current.getZoom();
+          const newZoom = Math.min(currentZoom + 2, 13);
+          mapRef.current.flyTo({ center: [lng, lat], zoom: newZoom, duration: 800 });
+          // Select the first location in the cluster to show details
+          setSelectedLocation(locs[0]);
+        });
+        
+        const clusterMarker = new window.mapboxgl.Marker({ element: clusterWrapper, anchor: 'bottom', offset: [0, 4] })
+          .setLngLat([lng, lat])
+          .addTo(mapRef.current);
+        
+        markersRef.current.push(clusterMarker);
+      } else {
+        // Single marker
+        const loc = locs[0];
+        const isUser = loc._isUserLocation;
+        const name = loc.friend_name || loc.friend_email || '?';
+        const initials = getInitials(name);
+        const color = avatarColor(name);
+        const daysLeft = isUser ? null : daysUntilExpiry(loc.expires_at);
+        const opacity = isUser ? 1 : getFadeOpacity(daysLeft, loc.duration_days);
+        const isFading = !isUser && opacity < 0.7;
 
-      const avatar = document.createElement('div');
-      const markerBg = isFading ? '#9ca3af' : '#E53935';
-      avatar.style.cssText = `
-        width:44px;height:44px;border-radius:50%;
-        background:${markerBg};color:white;
-        font-weight:700;font-size:14px;letter-spacing:0.5px;
-        display:flex;align-items:center;justify-content:center;
-        border:3px solid white;
-        box-shadow:0 4px 14px rgba(0,0,0,0.2);
-        position:relative;z-index:1;
-        transition:transform 0.15s ease;
-        ${isFading ? 'filter:grayscale(50%);' : ''}
-      `;
-      avatar.textContent = initials;
-      avatar.addEventListener('mouseenter', () => { avatar.style.transform = 'scale(1.1)'; });
-      avatar.addEventListener('mouseleave', () => { avatar.style.transform = 'scale(1)'; });
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = `position:relative;width:${isUser ? '52' : '44'}px;height:${isUser ? '52' : '44'}px;cursor:pointer;opacity:${opacity};`;
 
-      // Pin tail
-      const pin = document.createElement('div');
-      pin.style.cssText = `
-        width:0;height:0;
-        border-left:5px solid transparent;
-        border-right:5px solid transparent;
-        border-top:8px solid ${markerBg};
-        position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);
-        z-index:1;
-      `;
+        const pulse = document.createElement('div');
+        pulse.style.cssText = `
+          position:absolute;inset:${isUser ? '-8px' : '-6px'};border-radius:50%;
+          background:${isUser ? '#10B98133' : '#E5393522'};
+          ${!isFading && !isUser ? 'animation:pulse 2s ease-out infinite;' : ''}
+        `;
 
-      wrapper.appendChild(pulse);
-      wrapper.appendChild(avatar);
-      wrapper.appendChild(pin);
+        const avatar = document.createElement('div');
+        const size = isUser ? 52 : 44;
+        const markerBg = isUser ? '#10B981' : (isFading ? '#9ca3af' : '#E53935');
+        avatar.style.cssText = `
+          width:${size}px;height:${size}px;border-radius:50%;
+          background:${markerBg};color:white;
+          font-weight:700;font-size:${isUser ? '16px' : '14px'};letter-spacing:0.5px;
+          display:flex;align-items:center;justify-content:center;
+          border:3px solid white;
+          box-shadow:0 4px 14px rgba(0,0,0,0.2);
+          position:relative;z-index:1;
+          transition:transform 0.15s ease;
+          ${isFading ? 'filter:grayscale(50%);' : ''}
+        `;
+        avatar.textContent = isUser ? 'You' : initials;
+        avatar.addEventListener('mouseenter', () => { avatar.style.transform = 'scale(1.1)'; });
+        avatar.addEventListener('mouseleave', () => { avatar.style.transform = 'scale(1)'; });
 
-      wrapper.addEventListener('click', () => setSelectedLocation(loc));
+        const pin = document.createElement('div');
+        pin.style.cssText = `
+          width:0;height:0;
+          border-left:${isUser ? '6px' : '5px'} solid transparent;
+          border-right:${isUser ? '6px' : '5px'} solid transparent;
+          border-top:${isUser ? '10px' : '8px'} solid ${markerBg};
+          position:absolute;bottom:${isUser ? '-10px' : '-8px'};left:50%;transform:translateX(-50%);
+          z-index:1;
+        `;
 
-      const marker = new window.mapboxgl.Marker({ element: wrapper, anchor: 'bottom', offset: [0, 4] })
-        .setLngLat([loc.lng, loc.lat])
-        .addTo(mapRef.current);
+        wrapper.appendChild(pulse);
+        wrapper.appendChild(avatar);
+        wrapper.appendChild(pin);
 
-      markersRef.current.push(marker);
+        wrapper.addEventListener('click', () => setSelectedLocation(loc));
+
+        const marker = new window.mapboxgl.Marker({ element: wrapper, anchor: 'bottom', offset: [0, isUser ? 4 : 4] })
+          .setLngLat([loc.lng, loc.lat])
+          .addTo(mapRef.current);
+
+        markersRef.current.push(marker);
+      }
     });
 
     // Inject pulse animation once
@@ -243,12 +277,13 @@ export default function FriendsMap() {
       document.head.appendChild(style);
     }
 
-    if (mappable.length === 1) {
-      mapRef.current.flyTo({ center: [mappable[0].lng, mappable[0].lat], zoom: 5, duration: 1200 });
-    } else if (mappable.length > 1) {
-      const bounds = mappable.reduce(
+    const locationsWithUser = allLocations.filter(l => l.lat && l.lng);
+    if (locationsWithUser.length === 1) {
+      mapRef.current.flyTo({ center: [locationsWithUser[0].lng, locationsWithUser[0].lat], zoom: 5, duration: 1200 });
+    } else if (locationsWithUser.length > 1) {
+      const bounds = locationsWithUser.reduce(
         (b, loc) => b.extend([loc.lng, loc.lat]),
-        new window.mapboxgl.LngLatBounds([mappable[0].lng, mappable[0].lat], [mappable[0].lng, mappable[0].lat])
+        new window.mapboxgl.LngLatBounds([locationsWithUser[0].lng, locationsWithUser[0].lat], [locationsWithUser[0].lng, locationsWithUser[0].lat])
       );
       mapRef.current.fitBounds(bounds, { padding: 100, duration: 1200, maxZoom: 8 });
     }
