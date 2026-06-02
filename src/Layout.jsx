@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Share2, Users, User, Shield, Globe, Clock } from 'lucide-react';
+import { MapPin, Share2, Users, User, Shield, Globe, Activity } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
   { name: 'Connections', icon: Users, page: 'Connections' },
   { name: 'Map', icon: Globe, page: 'map', path: '/map' },
-  { name: 'Activity', icon: Clock, page: 'Activity' },
+  { name: 'Activity', icon: Activity, page: 'Activity' },
   { name: 'Share', icon: Share2, page: 'Share' },
 ];
 
