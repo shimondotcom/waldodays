@@ -125,8 +125,10 @@ export default function Pricing() {
                 </div>
               </div>
 
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Free</h3>
-              <p className="text-sm text-gray-500 mb-6">Perfect for trying out Waldo</p>
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Free</h3>
+                <p className="text-sm text-gray-500">Perfect for trying out Waldo</p>
+              </div>
 
               <div className="flex items-baseline justify-center gap-1 mb-6">
                 <span className="text-5xl font-bold text-gray-900">$0</span>
@@ -142,13 +144,19 @@ export default function Pricing() {
                 ))}
               </ul>
 
-              <Button
-                onClick={() => user ? window.location.href = createPageUrl('Location') : base44.auth.redirectToLogin()}
-                variant="outline"
-                className="w-full h-12 border-2 text-base font-semibold"
-              >
-                {user ? 'Get Started' : 'Sign Up Free'}
-              </Button>
+              <div>
+                <Button
+                  onClick={() => user ? window.location.href = createPageUrl('Location') : base44.auth.redirectToLogin()}
+                  variant="outline"
+                  className="w-full h-12 border-2 text-base font-semibold"
+                >
+                  {user ? 'Get Started' : 'Sign Up Free'}
+                </Button>
+
+                <p className="text-center text-xs text-gray-400 mt-3 opacity-0">
+                  Secure payment via Stripe. No hidden fees.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -158,8 +166,10 @@ export default function Pricing() {
               Most Popular
             </div>
             <div className="p-8 flex flex-col" style={{ minHeight: '420px' }}>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Pro</h3>
-              <p className="text-sm text-gray-500 mb-6">For power users</p>
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Pro</h3>
+                <p className="text-sm text-gray-500">For power users</p>
+              </div>
 
               <div className="flex justify-center mb-3">
                 <div className="inline-block bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
