@@ -98,10 +98,11 @@ export default function Connections() {
 
   const addConnectionMutation = useMutation({
     mutationFn: async () => {
-      // Check connection limit for free users
-      const isPro = subscriptionData?.is_subscribed;
-      if (!isPro && connections.length >= 5) {
-        throw new Error('Free plan limit reached. Upgrade to Pro for unlimited connections.');
+      // Check connection limit: Free = 5, Pro = 150
+      const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.status === 'trialing';
+      const connectionLimit = hasActiveSubscription ? 150 : 5;
+      if (connections.length >= connectionLimit) {
+        throw new Error(hasActiveSubscription ? 'Pro plan limit (150) reached.' : `Free plan limit (${connectionLimit}) reached. Upgrade to Pro for up to 150 connections.`);
       }
       
       const { data } = await base44.functions.invoke('inviteUser', {
@@ -141,11 +142,12 @@ export default function Connections() {
 
   const bulkImportMutation = useMutation({
     mutationFn: async (contacts) => {
-      // Check connection limit for free users
-      const isPro = subscriptionData?.is_subscribed;
+      // Check connection limit: Free = 5, Pro = 150
+      const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.status === 'trialing';
+      const connectionLimit = hasActiveSubscription ? 150 : 5;
       const currentConnections = queryClient.getQueryData(['connectionsWithStatus']) || [];
-      if (!isPro && currentConnections.length >= 5) {
-        throw new Error('Free plan limit reached. Upgrade to Pro for unlimited connections.');
+      if (currentConnections.length >= connectionLimit) {
+        throw new Error(hasActiveSubscription ? 'Pro plan limit (150) reached.' : `Free plan limit (${connectionLimit}) reached.`);
       }
       
       const u = await base44.auth.me();
@@ -156,8 +158,8 @@ export default function Connections() {
       if (newContacts.length === 0) return [];
       
       // For free users, also check if importing would exceed limit
-      if (!isPro && currentConnections.length + newContacts.length > 5) {
-        throw new Error(`You can only import ${5 - currentConnections.length} more connections on the free plan.`);
+      if (!hasActiveSubscription && currentConnections.length + newContacts.length > connectionLimit) {
+        throw new Error(`You can only import ${connectionLimit - currentConnections.length} more connections on the free plan.`);
       }
       
       return base44.entities.Connection.bulkCreate(
@@ -267,8 +269,9 @@ export default function Connections() {
             </Button>
             <Button
               onClick={() => {
-                const isPro = subscriptionData?.is_subscribed;
-                if (!isPro && connections.length >= 5) {
+                const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.status === 'trialing';
+                const connectionLimit = hasActiveSubscription ? 150 : 5;
+                if (connections.length >= connectionLimit) {
                   setShowLimitDialog(true);
                 } else {
                   setShowAddDialog(true);
@@ -519,12 +522,12 @@ export default function Connections() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <p className="text-sm text-gray-600">
-              You've reached the <strong>5 connection limit</strong> on the free plan. Upgrade to Pro for unlimited connections and premium features.
+              You've reached the <strong>5 connection limit</strong> on the free plan. Upgrade to Pro for up to 150 connections and premium features.
             </p>
             <ul className="space-y-2 text-sm text-gray-700">
               <li className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-[#E53935]" />
-                Unlimited connections
+                Up to 150 connections
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-[#E53935]" />
