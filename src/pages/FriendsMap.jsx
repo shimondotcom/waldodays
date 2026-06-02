@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Loader2, RefreshCw, Clock, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { MapPin, Loader2, Clock, Users } from 'lucide-react';
 import { differenceInDays } from 'date-fns';
 
 function daysUntilExpiry(expiresAt) {
@@ -50,7 +49,7 @@ export default function FriendsMap() {
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: locations, isLoading, refetch } = useQuery({
+  const { data: locations, isLoading } = useQuery({
     queryKey: ['friendsLocations'],
     queryFn: async () => {
       const res = await base44.functions.invoke('getFriendsLocations');
@@ -198,10 +197,7 @@ export default function FriendsMap() {
                 : 'No friend locations yet'}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-2 text-gray-500">
-          <RefreshCw className="w-3.5 h-3.5" />
-          Refresh
-        </Button>
+
       </div>
 
       {/* Map */}
