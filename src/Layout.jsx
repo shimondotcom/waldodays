@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
   { name: 'Connections', icon: Users, page: 'Connections' },
-  { name: 'Friends Map', icon: Globe, page: 'FriendsMap' },
+  { name: 'Map', icon: Globe, page: 'FriendsMap' },
   { name: 'Share', icon: Share2, page: 'Share' },
 ];
 
