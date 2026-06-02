@@ -150,7 +150,18 @@ export default function FriendLocationRequest() {
             <strong>{requesterName}</strong> can now see your city for the next <strong>{duration} {duration === 1 ? 'day' : 'days'}</strong>.
           </p>
           <p className="text-sm text-gray-400 mt-4">Your location is automatically removed after that. No tracking, ever.</p>
-          <div className="mt-6 text-xs text-gray-300">Powered by <a href="https://www.waldo.community" className="underline">Waldo</a></div>
+          <div className="mt-6 pt-6 border-t border-gray-100">
+            <p className="text-sm text-gray-500 mb-3">Want to track where <em>your</em> friends are too?</p>
+            <a
+              href="https://www.waldo.community"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block w-full py-2.5 px-4 rounded-xl bg-[#E53935] text-white text-sm font-semibold hover:bg-[#D32F2F] transition-colors"
+            >
+              Join Waldo — it's free to try
+            </a>
+            <p className="text-xs text-gray-300 mt-3">Powered by <a href="https://www.waldo.community" className="underline">Waldo</a></p>
+          </div>
         </div>
       </div>
     );

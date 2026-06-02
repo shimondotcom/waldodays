@@ -50,7 +50,7 @@ export default function FriendsMap() {
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: locations = [], isLoading, refetch } = useQuery({
+  const { data: locations, isLoading, refetch } = useQuery({
     queryKey: ['friendsLocations'],
     queryFn: async () => {
       const res = await base44.functions.invoke('getFriendsLocations');
@@ -103,7 +103,7 @@ export default function FriendsMap() {
     markersRef.current.forEach(m => m.remove());
     markersRef.current = [];
 
-    const mappable = locations.filter(l => l.lat && l.lng);
+    const mappable = (locations || []).filter(l => l.lat && l.lng);
 
     mappable.forEach((loc) => {
       const name = loc.friend_name || loc.friend_email || '?';
@@ -120,12 +120,12 @@ export default function FriendsMap() {
       const pulse = document.createElement('div');
       pulse.style.cssText = `
         position:absolute;inset:-6px;border-radius:50%;
-        background:${color}22;
+        background:#E5393522;
         ${!isFading ? 'animation:pulse 2s ease-out infinite;' : ''}
       `;
 
       const avatar = document.createElement('div');
-      const markerBg = isFading ? '#9ca3af' : color;
+      const markerBg = isFading ? '#9ca3af' : '#E53935';
       avatar.style.cssText = `
         width:44px;height:44px;border-radius:50%;
         background:${markerBg};color:white;
@@ -191,9 +191,11 @@ export default function FriendsMap() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Where's everyone?</h1>
           <p className="text-sm text-gray-400 mt-0.5">
-            {locations.length > 0
-              ? `${locations.length} friend${locations.length !== 1 ? 's' : ''} sharing their city`
-              : 'No friend locations yet'}
+            {isLoading
+              ? 'Loading...'
+              : locations && locations.length > 0
+                ? `${locations.length} friend${locations.length !== 1 ? 's' : ''} sharing their city`
+                : 'No friend locations yet'}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-2 text-gray-500">
@@ -275,7 +277,7 @@ export default function FriendsMap() {
             </div>
           ))}
         </div>
-      ) : locations.length > 0 ? (
+      ) : locations && locations.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {locations.map((loc) => {
             const name = loc.friend_name || loc.friend_email || '?';
