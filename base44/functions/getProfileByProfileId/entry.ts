@@ -1,4 +1,4 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -19,15 +19,17 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'profile_id is required' }, { status: 400, headers: corsHeaders });
         }
 
-        // Find user by profile_id
-        const users = await base44.asServiceRole.entities.User.filter({ profile_id });
+        // First try to find by custom username, then fall back to profile_id
+        let users = await base44.asServiceRole.entities.User.filter({ username: profile_id });
+        if (!users || users.length === 0) {
+            users = await base44.asServiceRole.entities.User.filter({ profile_id });
+        }
         const user = users?.[0];
 
         if (!user) {
             return Response.json({ error: 'Profile not found' }, { status: 404, headers: corsHeaders });
         }
 
-        // Get their public location events
         const allEvents = await base44.asServiceRole.entities.LocationEvent.filter({ created_by: user.email });
         const publicEvents = allEvents.filter(e => e.visibility === 'public');
         publicEvents.sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
@@ -35,10 +37,11 @@ Deno.serve(async (req) => {
         return Response.json({
             events: publicEvents,
             owner_email: user.email,
-            owner_name: user.full_name || user.email,
+            owner_name: user.display_name || user.full_name || user.email,
         }, { headers: corsHeaders });
 
     } catch (error) {
+        console.error('getProfileByProfileId error:', error);
         return Response.json({ error: error.message }, { status: 500, headers: corsHeaders });
     }
 });

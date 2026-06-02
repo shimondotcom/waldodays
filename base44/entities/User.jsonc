@@ -10,6 +10,10 @@
       "type": "string",
       "description": "Unique public profile identifier (random, non-PII)"
     },
+    "username": {
+      "type": "string",
+      "description": "Custom username for public profile URL (e.g. waldo.community/u/username)"
+    },
     "has_seen_tutorial": {
       "type": "boolean",
       "default": false,

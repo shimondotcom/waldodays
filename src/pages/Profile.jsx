@@ -6,14 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LogOut, Camera, Save, Loader2 } from 'lucide-react';
+import { LogOut, Camera, Save, Loader2, Link } from 'lucide-react';
 import { toast } from "sonner";
 import BillingSettings from '@/components/profile/BillingSettings';
 
 export default function Profile() {
   const [formData, setFormData] = useState({
     display_name: '',
+    username: '',
   });
+  const [usernameError, setUsernameError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = React.useRef(null);
   const queryClient = useQueryClient();
@@ -27,6 +29,7 @@ export default function Profile() {
     if (user) {
       setFormData({
         display_name: user.display_name || user.full_name || '',
+        username: user.username || '',
       });
     }
   }, [user]);
@@ -39,8 +42,23 @@ export default function Profile() {
     },
   });
 
+  const handleUsernameChange = (val) => {
+    const cleaned = val.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    setFormData(f => ({ ...f, username: cleaned }));
+    setUsernameError('');
+  };
+
   const handleSave = () => {
-    updateMutation.mutate(formData);
+    if (formData.username && formData.username.length < 3) {
+      setUsernameError('Username must be at least 3 characters');
+      return;
+    }
+    updateMutation.mutate(formData, {
+      onError: (err) => {
+        const msg = err?.response?.data?.error || err?.message || 'Failed to save';
+        if (msg.includes('taken')) setUsernameError('Username is already taken');
+      }
+    });
   };
 
   const handleFileSelect = async (e) => {
@@ -127,6 +145,35 @@ export default function Profile() {
               onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
               className="mt-1"
             />
+          </div>
+
+          <div>
+            <Label>Username</Label>
+            <p className="text-xs text-gray-400 mb-1">Only lowercase letters, numbers, - and _</p>
+            <div className="flex items-center gap-2 mt-1">
+              <div className="flex items-center flex-1 border border-input rounded-md overflow-hidden focus-within:ring-1 focus-within:ring-ring">
+                <span className="px-3 py-2 bg-gray-50 text-gray-400 text-sm border-r border-input whitespace-nowrap">waldo.community/u/</span>
+                <input
+                  type="text"
+                  value={formData.username}
+                  onChange={(e) => handleUsernameChange(e.target.value)}
+                  placeholder="yourname"
+                  className="flex-1 px-3 py-2 text-sm outline-none bg-white"
+                />
+              </div>
+              {formData.username && (
+                <a
+                  href={`/u/${formData.username}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-gray-400 hover:text-[#E53935] transition-colors"
+                  title="Preview profile URL"
+                >
+                  <Link className="w-4 h-4" />
+                </a>
+              )}
+            </div>
+            {usernameError && <p className="text-red-500 text-xs mt-1">{usernameError}</p>}
           </div>
 
           <Button

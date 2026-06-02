@@ -11,37 +11,48 @@ Deno.serve(async (req) => {
 
         const data = await req.json();
         
-        // 1. Update User Entity
         const updateData = {};
         if (data.display_name !== undefined) updateData.display_name = data.display_name;
         if (data.default_visibility !== undefined) updateData.default_visibility = data.default_visibility;
         if (data.avatar !== undefined) updateData.avatar = data.avatar;
         if (data.onboarding_complete !== undefined) updateData.onboarding_complete = data.onboarding_complete;
 
-        await base44.asServiceRole.entities.User.update(user.id, updateData);
-
-        // 2. Propagate to Connections
-        // If name or avatar changed, update all connections where this user is the "connected_user"
-        if (data.display_name || data.avatar) {
-             const connections = await base44.asServiceRole.entities.Connection.filter({ 
-                 connected_user_email: user.email 
-             });
-             
-             const updates = [];
-             for (const conn of connections) {
-                 const connUpdate = {};
-                 if (data.display_name) connUpdate.connected_user_name = data.display_name;
-                 if (data.avatar) connUpdate.connected_user_avatar = data.avatar;
-                 
-                 updates.push(base44.asServiceRole.entities.Connection.update(conn.id, connUpdate));
-             }
-             
-             await Promise.all(updates);
+        // Handle username update with uniqueness check
+        if (data.username !== undefined) {
+            const raw = data.username.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+            if (raw.length < 3) {
+                return Response.json({ error: 'Username must be at least 3 characters' }, { status: 400 });
+            }
+            const existing = await base44.asServiceRole.entities.User.filter({ username: raw });
+            const takenByOther = existing.filter(u => u.id !== user.id);
+            if (takenByOther.length > 0) {
+                return Response.json({ error: 'Username is already taken' }, { status: 409 });
+            }
+            updateData.username = raw;
         }
 
-        return Response.json({ success: true });
+        await base44.asServiceRole.entities.User.update(user.id, updateData);
+
+        // Propagate display_name / avatar to Connections
+        if (data.display_name || data.avatar) {
+            const connections = await base44.asServiceRole.entities.Connection.filter({ 
+                connected_user_email: user.email 
+            });
+            
+            const updates = [];
+            for (const conn of connections) {
+                const connUpdate = {};
+                if (data.display_name) connUpdate.connected_user_name = data.display_name;
+                if (data.avatar) connUpdate.connected_user_avatar = data.avatar;
+                updates.push(base44.asServiceRole.entities.Connection.update(conn.id, connUpdate));
+            }
+            await Promise.all(updates);
+        }
+
+        return Response.json({ success: true, username: updateData.username });
 
     } catch (error) {
+        console.error('updateProfile error:', error);
         return Response.json({ error: error.message }, { status: 500 });
     }
 });
