@@ -14,11 +14,11 @@ export default function Activity() {
   const { data: activities, isLoading } = useQuery({
     queryKey: ['activities', user?.id],
     queryFn: async () => {
-      const res = await base44.entities.Activity.filter({ user_id: user.id }, '-created_date', 50);
+      const res = await base44.entities.Activity.filter({ user_id: user.id }, '-created_date', 100);
       return res;
     },
     enabled: !!user,
-    refetchInterval: 30000, // Refresh every 30 seconds
+    refetchInterval: 15000, // Refresh every 15 seconds
   });
 
   const getActivityIcon = (type) => {
@@ -51,11 +51,7 @@ export default function Activity() {
         return (
           <>
             <span className="font-medium text-gray-900">{friendName}</span>
-            <span className="text-gray-600"> shared their location in </span>
-            <span className="font-medium text-gray-900">
-              {activity.location_city}{activity.location_state ? `, ${activity.location_state}` : ''}
-              {activity.location_country ? `, ${activity.location_country}` : ''}
-            </span>
+            <span className="text-gray-600"> shared their location</span>
           </>
         );
       default:

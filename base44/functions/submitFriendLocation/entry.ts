@@ -42,9 +42,10 @@ Deno.serve(async (req) => {
             user_id: record.requester_id,
             type: 'location_shared',
             friend_location_id: record.id,
-            friend_name: record.friend_name || friend_email,
-            friend_email,
+            friend_name: record.friend_name || '',
+            friend_email: record.friend_email,
             location_city: city,
+            location_state: state || '',
             location_country: country,
             metadata: {
                 city,
