@@ -81,8 +81,8 @@ Deno.serve(async (req) => {
             htmlBody = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f3f4f6;font-family:sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 16px;"><tr><td align="center">
 <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
-<tr><td style="background:#E53935;padding:28px 40px;text-align:center;">
-  <img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/Waldo_Icon_Red.png" alt="Waldo" height="44" />
+<tr><td style="background:#ffffff;padding:24px 40px;text-align:center;border-bottom:1px solid #f3f4f6;">
+  <a href="https://www.waldo.community/" target="_blank"><img src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" alt="Waldo" height="44" /></a>
 </td></tr>
 <tr><td style="padding:36px 40px;">
   <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#111827;">Hey ${friendFirstName}, where in the world are you? 🌍</h1>

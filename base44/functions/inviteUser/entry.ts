@@ -90,25 +90,22 @@ Deno.serve(async (req) => {
                     const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
                     const inviterName = user.display_name || user.full_name || user.email;
 
-                    let subject = `${inviterName} is sharing their location with you`;
+                    let subject = `${inviterName} is sharing their location with you on Waldo`;
                     let body = `
-                        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                            <h2>${inviterName} is sharing their location with you</h2>
-                            <p>Hey there,</p>
-                            <p><strong>${inviterName}</strong> has added you to their connections on Waldo. You will receive email updates when they travel to new locations.</p>
-                            <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-                            <p><strong>Want to join?</strong></p>
-                            <p>Waldo is a simple way to keep your network updated on where you are in the world. Join now to start sharing your journey.</p>
-                            <p style="margin: 30px 0;">
-                                <a href="${origin}/Location" style="background-color: #E53935; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
-                                    Join Waldo
-                                </a>
-                            </p>
-                            <br/>
-                            <p style="font-size: 12px; color: #888;">
-                                Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe</a>
-                            </p>
-                        </div>
+                        <h2 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;">Hey ${firstName || 'there'} 👋</h2>
+                        <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 12px;"><strong>${inviterName}</strong> has added you as a connection on Waldo and will be sharing their location updates with you going forward.</p>
+                        <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">You'll receive an email whenever they arrive somewhere new — no app required on your end.</p>
+                        <hr style="border:none;border-top:1px solid #f3f4f6;margin:24px 0;" />
+                        <p style="color:#374151;font-size:15px;font-weight:600;margin:0 0 8px;">What is Waldo?</p>
+                        <p style="color:#6b7280;font-size:14px;line-height:1.7;margin:0 0 24px;">Waldo is a privacy-first location-sharing service — think of it like a travel journal your network can follow. Unlike location-tracking apps, Waldo only shares the city you're in, and only when <em>you</em> choose to update it. No real-time tracking, no background access to your device.</p>
+                        <p style="margin:28px 0;text-align:left;">
+                            <a href="${origin}" style="background-color:#E53935;color:white;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:bold;display:inline-block;">
+                                Learn more about Waldo
+                            </a>
+                        </p>
+                        <p style="font-size:12px;color:#9ca3af;margin-top:24px;">
+                            Don't want these emails? <a href="${unsubscribeUrl}" style="color:#9ca3af;">Unsubscribe</a>
+                        </p>
                     `;
 
                     if (template) {
