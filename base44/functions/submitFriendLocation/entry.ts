@@ -37,24 +37,6 @@ Deno.serve(async (req) => {
             status: 'shared'
         });
 
-        // Log activity for the requester
-        await base44.asServiceRole.entities.Activity.create({
-            user_id: record.requester_id,
-            type: 'location_shared',
-            friend_location_id: record.id,
-            friend_name: record.friend_name || '',
-            friend_email: record.friend_email,
-            location_city: city,
-            location_state: state || '',
-            location_country: country,
-            metadata: {
-                city,
-                state: state || '',
-                country,
-                submitted_at: new Date().toISOString()
-            }
-        });
-
         console.log(`Friend location submitted for token ${token}: ${city}, ${country}`);
         return Response.json({ success: true, requester_name: record.requester_name });
 
