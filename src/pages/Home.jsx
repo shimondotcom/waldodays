@@ -142,7 +142,7 @@ export default function Home() {
               Keep your people in the loop.
             </h1>
             <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-8 leading-relaxed drop-shadow">
-              Share your travels with friends, family, and fans — without live GPS tracking.
+              Share where you are with friends, family, and fans — without sharing your exact GPS location.
             </p>
 
             <Link to="/Pricing?checkout=1">
@@ -174,9 +174,9 @@ export default function Home() {
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-10">
               <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">A different kind of location sharing</p>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Not Find My Friends. Better for more people.</h2>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">Not Find My Friends. Comfortable for everyone.</h2>
               <p className="text-gray-500 max-w-2xl mx-auto leading-relaxed">
-                Find My Friends shares your exact GPS location — great for family, but too much to share with everyone else. Waldo works at the city level, so you can keep a much wider circle in the loop without giving away more than you want.
+                Find My Friends shares your exact GPS location — great for family, but too much to share broadly. Waldo works at the city level, so you can let a much wider circle know where you are without giving away more than you want.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -185,7 +185,7 @@ export default function Home() {
                   <EyeOff className="w-5 h-5 text-[#E53935]" />
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">City-level, not GPS</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Share the city you're in — not your street address, not your building. Enough to feel present, nothing more.</p>
+                <p className="text-sm text-gray-500 leading-relaxed">Share the city you're in — not your street address, not your building. Enough for people to feel connected, nothing more.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
@@ -210,12 +210,12 @@ export default function Home() {
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div>
               <div className="inline-flex items-center gap-2 bg-red-50 text-[#E53935] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-                <MapPin className="w-3.5 h-3.5" /> Travel Log
+                <MapPin className="w-3.5 h-3.5" /> Location Log
               </div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">Your travel history, beautifully organized</h2>
-              <p className="text-gray-500 leading-relaxed mb-6">Log every city you visit with start and end dates. Waldo calculates your total days automatically and flags any gaps in your timeline so nothing slips through the cracks.</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">Your location history, beautifully organized</h2>
+              <p className="text-gray-500 leading-relaxed mb-6">Log every city you're in with start and end dates. Waldo calculates your total days automatically and flags any gaps in your timeline so nothing slips through the cracks.</p>
               <ul className="space-y-2">
-                {['Instantly see how long you spent anywhere', 'Active trip highlighted in real time', 'Edit or delete entries anytime'].map(item => (
+                {['Instantly see how long you spent anywhere', 'Current location highlighted in real time', 'Edit or delete entries anytime'].map(item => (
                   <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
                     {item}
@@ -257,7 +257,7 @@ export default function Home() {
                       <td className="px-4 py-2.5 text-xs text-gray-500">{row.dates}</td>
                       <td className="px-4 py-2.5">
                         <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${row.active ? 'bg-[#E53935] text-white' : 'bg-gray-100 text-gray-600'}`}>
-                          {row.days}d {row.active && '✈️'}
+                          {row.days}d {row.active && '📍'}
                         </span>
                       </td>
                     </tr>
@@ -372,7 +372,7 @@ export default function Home() {
         <section className="px-6 py-20 bg-[#E53935]">
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-3xl font-bold text-white mb-4">Ready to get started?</h2>
-            <p className="text-white/80 mb-2 text-lg">Join Waldo and always know — and share — where you are in the world.</p>
+            <p className="text-white/80 mb-2 text-lg">Let the people who matter know where you are — without giving away more than you want.</p>
             <p className="text-white/60 mb-8 text-sm">14-day free trial, then $9.99/month. Cancel anytime.</p>
             <Link to="/Pricing?checkout=1">
               <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
