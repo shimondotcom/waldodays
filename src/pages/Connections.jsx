@@ -96,8 +96,6 @@ export default function Connections() {
     enabled: !!user
   });
 
-  const [showLimitDialog, setShowLimitDialog] = useState(false);
-
   const addConnectionMutation = useMutation({
     mutationFn: async () => {
       // Check connection limit for free users
