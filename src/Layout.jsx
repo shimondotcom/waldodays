@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
   { name: 'Connections', icon: Users, page: 'Connections' },
-  { name: 'Map', icon: Globe, page: 'FriendsMap' },
+  { name: 'Map', icon: Globe, page: 'map', path: '/map' },
   { name: 'Share', icon: Share2, page: 'Share' },
 ];
 
@@ -66,7 +66,7 @@ export default function Layout({ children, currentPageName }) {
             {navItems.map((item) => (
               <Link
                 key={item.name}
-                to={createPageUrl(item.page)}
+                to={item.path || createPageUrl(item.page)}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
                   isActivePage(item.page)
@@ -138,7 +138,7 @@ export default function Layout({ children, currentPageName }) {
           {navItems.map((item) => (
             <Link
               key={item.name}
-              to={createPageUrl(item.page)}
+              to={item.path || createPageUrl(item.page)}
               className="flex flex-col items-center justify-center gap-1 flex-1 h-full"
             >
               <item.icon className={cn(

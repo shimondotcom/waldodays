@@ -74,7 +74,7 @@ const AuthenticatedApp = () => {
       <Route path="/Share" element={<LayoutWrapper currentPageName="Share"><Share /></LayoutWrapper>} />
       <Route path="/AdminDashboard" element={<LayoutWrapper currentPageName="AdminDashboard"><AdminDashboard /></LayoutWrapper>} />
       <Route path="/Pricing" element={<Pricing />} />
-      <Route path="/FriendsMap" element={<LayoutWrapper currentPageName="FriendsMap"><FriendsMap /></LayoutWrapper>} />
+      <Route path="/map" element={<LayoutWrapper currentPageName="FriendsMap"><FriendsMap /></LayoutWrapper>} />
       <Route path="/friend-location" element={<FriendLocationRequest />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
