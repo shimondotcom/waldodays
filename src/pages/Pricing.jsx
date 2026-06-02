@@ -5,13 +5,19 @@ import { CheckCircle, MapPin, Users, Calculator, Share2, Bell, Globe, Loader2 } 
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
-const FEATURES = [
+const FREE_FEATURES = [
+  { icon: MapPin, text: 'Up to 5 connections' },
   { icon: MapPin, text: 'Unlimited location entries & travel log' },
   { icon: Calculator, text: 'Residency calculator (183-day & annual)' },
-  { icon: Users, text: 'Connections & follower notifications' },
-  { icon: Share2, text: 'Public profile & embeddable widget' },
+  { icon: Share2, text: 'Public profile' },
+];
+
+const PRO_FEATURES = [
+  { icon: Users, text: 'Unlimited connections' },
   { icon: Bell, text: 'Email alerts when you arrive somewhere new' },
   { icon: Globe, text: 'X / Twitter auto-sync' },
+  { icon: Share2, text: 'Embeddable widget' },
+  { icon: MapPin, text: 'Everything in Free, plus:' },
 ];
 
 export default function Pricing() {
@@ -94,60 +100,83 @@ export default function Pricing() {
 
       {/* Hero */}
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-16">
-        <div className="text-center mb-10 max-w-xl">
-          <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">Simple pricing</p>
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">One plan. Everything included.</h1>
-          <p className="text-gray-500 text-lg">Know where you stand — and share it with the world.</p>
+        <div className="text-center mb-10 max-w-2xl">
+          <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">Freemium pricing</p>
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">Start free, upgrade as you grow</h1>
+          <p className="text-gray-500 text-lg">Get started with 5 connections for free. Unlock unlimited connections with Pro.</p>
         </div>
 
-        {/* Pricing Card */}
-        <div className="w-full max-w-sm border-2 border-[#E53935] rounded-2xl shadow-xl overflow-hidden">
-          {/* Badge */}
-          <div className="bg-[#E53935] text-white text-center text-xs font-bold py-2 tracking-widest uppercase">
-            Early Access — Limited Time
+        {/* Pricing Cards */}
+        <div className="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
+          {/* Free Plan */}
+          <div className="border border-gray-200 rounded-2xl shadow-lg overflow-hidden">
+            <div className="p-8">
+              <h3 className="text-xl font-bold text-gray-900 mb-2">Free</h3>
+              <p className="text-sm text-gray-500 mb-6">Perfect for trying out Waldo</p>
+              <div className="flex items-end justify-center gap-1 mb-6">
+                <span className="text-5xl font-bold text-gray-900">$0</span>
+                <span className="text-gray-400 mb-2">/forever</span>
+              </div>
+
+              <ul className="space-y-3 mb-8">
+                {FREE_FEATURES.map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-center gap-3 text-sm text-gray-700">
+                    <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+
+              <Button
+                onClick={() => user ? window.location.href = createPageUrl('Location') : base44.auth.redirectToLogin()}
+                variant="outline"
+                className="w-full h-12 border-2 text-base font-semibold"
+              >
+                {user ? 'Get Started' : 'Sign Up Free'}
+              </Button>
+            </div>
           </div>
 
-          <div className="p-8">
-            {/* Price */}
-            <div className="text-center mb-6">
+          {/* Pro Plan */}
+          <div className="border-2 border-[#E53935] rounded-2xl shadow-xl overflow-hidden relative">
+            <div className="bg-[#E53935] text-white text-center text-xs font-bold py-2 tracking-widest uppercase">
+              Most Popular
+            </div>
+            <div className="p-8">
+              <h3 className="text-xl font-bold text-gray-900 mb-2">Pro</h3>
+              <p className="text-sm text-gray-500 mb-6">For power users</p>
               <div className="inline-block bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full mb-3 uppercase tracking-wide">
                 14-day free trial
               </div>
-              <div className="flex items-end justify-center gap-1">
-                <span className="text-gray-400 text-xl line-through mb-1">$14.99</span>
-              </div>
-              <div className="flex items-end justify-center gap-1">
+              <div className="flex items-end justify-center gap-1 mb-6">
                 <span className="text-5xl font-bold text-gray-900">$9.99</span>
                 <span className="text-gray-400 mb-2">/month</span>
               </div>
-              <p className="text-sm text-gray-400 mt-1">Free for 14 days, then $9.99/mo. Cancel anytime.</p>
+
+              <ul className="space-y-3 mb-8">
+                {PRO_FEATURES.map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-center gap-3 text-sm text-gray-700">
+                    <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+
+              <Button
+                onClick={handleSubscribe}
+                disabled={loading}
+                className="w-full h-12 bg-[#E53935] hover:bg-[#D32F2F] text-white text-base font-semibold rounded-xl"
+              >
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : null}
+                {user ? 'Start Free Trial' : 'Start 14-Day Free Trial'}
+              </Button>
+
+              <p className="text-center text-xs text-gray-400 mt-3">
+                Secure payment via Stripe. No hidden fees.
+              </p>
             </div>
-
-            {/* Features */}
-            <ul className="space-y-3 mb-8">
-              {FEATURES.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-3 text-sm text-gray-700">
-                  <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
-                  {text}
-                </li>
-              ))}
-            </ul>
-
-            {/* CTA */}
-            <Button
-              onClick={handleSubscribe}
-              disabled={loading}
-              className="w-full h-12 bg-[#E53935] hover:bg-[#D32F2F] text-white text-base font-semibold rounded-xl"
-            >
-              {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              ) : null}
-              {user ? 'Start Free Trial' : 'Start 14-Day Free Trial'}
-            </Button>
-
-            <p className="text-center text-xs text-gray-400 mt-3">
-              Secure payment via Stripe. No hidden fees.
-            </p>
           </div>
         </div>
       </main>
