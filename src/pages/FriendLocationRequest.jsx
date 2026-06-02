@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Loader2, CheckCircle, AlertTriangle, Navigation } from 'lucide-react';
+import { MapPin, Loader2, CheckCircle, AlertTriangle, Navigation, Smartphone, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -18,10 +18,13 @@ export default function FriendLocationRequest() {
   const [duration, setDuration] = useState(7);
   const [detectedLocation, setDetectedLocation] = useState(null); // { city, country, state, country_code, lat, lng }
   const [gpsStatus, setGpsStatus] = useState('detecting'); // 'detecting' | 'found' | 'denied' | 'error'
-  const [manualCity, setManualCity] = useState('');
-  const [manualCountry, setManualCountry] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
   const [submitError, setSubmitError] = useState('');
   const hasRequestedGPS = useRef(false);
+  const searchTimeout = useRef(null);
 
   // On mount: parse token + immediately kick off GPS
   useEffect(() => {
@@ -116,9 +119,24 @@ export default function FriendLocationRequest() {
     }
   };
 
-  const handleManualSubmit = () => {
-    if (!manualCity || !manualCountry) return;
-    handleSubmit({ city: manualCity, country: manualCountry, state: '', country_code: '', lat: null, lng: null });
+  const handleSearchChange = (e) => {
+    const q = e.target.value;
+    setSearchQuery(q);
+    setSelectedLocation(null);
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    if (!q.trim()) { setSearchResults([]); return; }
+    searchTimeout.current = setTimeout(async () => {
+      setSearchLoading(true);
+      const res = await base44.functions.invoke('searchLocations', { query: q });
+      setSearchResults(res.data?.locations || []);
+      setSearchLoading(false);
+    }, 350);
+  };
+
+  const handleSelectLocation = (loc) => {
+    setSelectedLocation(loc);
+    setSearchQuery(`${loc.city}${loc.state ? ', ' + loc.state : ''}, ${loc.country}`);
+    setSearchResults([]);
   };
 
   // ── Screens ──────────────────────────────────────────────────────────
@@ -263,30 +281,51 @@ export default function FriendLocationRequest() {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
-        <div className="text-center mb-7">
+        <div className="text-center mb-6">
           <Logo />
           {requesterName && (
             <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mt-5 mb-1">From {requesterName}</p>
           )}
           <h1 className="text-2xl font-bold text-gray-900 mt-1">Share your city</h1>
-          {gpsStatus === 'denied' && (
-            <p className="text-xs text-gray-400 mt-2">Location access was denied — please enter your city below.</p>
-          )}
         </div>
 
-        <div className="space-y-3 mb-5">
-          <Input
-            placeholder="City (e.g. New York)"
-            value={manualCity}
-            onChange={(e) => setManualCity(e.target.value)}
-            className="h-11"
-          />
-          <Input
-            placeholder="Country (e.g. United States)"
-            value={manualCountry}
-            onChange={(e) => setManualCountry(e.target.value)}
-            className="h-11"
-          />
+        {/* Mobile tip banner */}
+        <div className="flex items-start gap-3 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-5">
+          <Smartphone className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-700 leading-relaxed">
+            <strong>Best on mobile.</strong> For automatic detection, open this link on your phone. Or just search for your city below.
+          </p>
+        </div>
+
+        {/* City search */}
+        <div className="relative mb-5">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Input
+              placeholder="Search your city…"
+              value={searchQuery}
+              onChange={handleSearchChange}
+              className="h-11 pl-9 pr-4"
+              autoComplete="off"
+            />
+            {searchLoading && (
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 animate-spin" />
+            )}
+          </div>
+          {searchResults.length > 0 && (
+            <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+              {searchResults.map((loc, i) => (
+                <button
+                  key={i}
+                  onClick={() => handleSelectLocation(loc)}
+                  className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-0 transition-colors"
+                >
+                  <p className="text-sm font-medium text-gray-900">{loc.city}{loc.state ? `, ${loc.state}` : ''}</p>
+                  <p className="text-xs text-gray-400">{loc.country}</p>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Duration */}
@@ -308,9 +347,9 @@ export default function FriendLocationRequest() {
         </div>
 
         <Button
-          onClick={handleManualSubmit}
-          disabled={!manualCity || !manualCountry}
-          className="w-full bg-[#E53935] hover:bg-[#D32F2F] h-12 text-base font-semibold"
+          onClick={() => selectedLocation && handleSubmit(selectedLocation)}
+          disabled={!selectedLocation}
+          className="w-full bg-[#E53935] hover:bg-[#D32F2F] h-12 text-base font-semibold disabled:opacity-40"
         >
           <MapPin className="w-4 h-4 mr-2" /> Share My City
         </Button>
@@ -320,7 +359,7 @@ export default function FriendLocationRequest() {
           className="w-full mt-3 text-sm text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1"
         >
           <Navigation className="w-3 h-3" />
-          {gpsStatus === 'denied' ? 'Want to try again? Use device location' : 'Use device location instead'}
+          Try auto-detect instead
         </button>
 
         <p className="text-center text-xs text-gray-400 mt-4">
