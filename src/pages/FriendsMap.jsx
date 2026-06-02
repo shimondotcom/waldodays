@@ -10,6 +10,16 @@ function daysUntilExpiry(expiresAt) {
   return differenceInDays(new Date(expiresAt), new Date());
 }
 
+// Returns 1.0 when fresh, fades to 0.25 as it approaches expiry
+function getFadeOpacity(daysLeft, durationDays) {
+  if (daysLeft === null || !durationDays) return 1;
+  if (daysLeft <= 0) return 0.25;
+  const fraction = daysLeft / durationDays;
+  if (fraction > 0.5) return 1;
+  // Fade from 1.0 → 0.25 over the last 50% of the duration
+  return 0.25 + (fraction / 0.5) * 0.75;
+}
+
 function getInitials(name) {
   if (!name) return '?';
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
@@ -100,28 +110,32 @@ export default function FriendsMap() {
       const initials = getInitials(name);
       const color = avatarColor(name);
       const daysLeft = daysUntilExpiry(loc.expires_at);
+      const opacity = getFadeOpacity(daysLeft, loc.duration_days);
+      const isFading = opacity < 0.7;
 
-      // Outer pulse ring
+      // Outer wrapper — fade opacity based on remaining time
       const wrapper = document.createElement('div');
-      wrapper.style.cssText = 'position:relative;width:44px;height:44px;cursor:pointer;';
+      wrapper.style.cssText = `position:relative;width:44px;height:44px;cursor:pointer;opacity:${opacity};`;
 
       const pulse = document.createElement('div');
       pulse.style.cssText = `
         position:absolute;inset:-6px;border-radius:50%;
         background:${color}22;
-        animation:pulse 2s ease-out infinite;
+        ${!isFading ? 'animation:pulse 2s ease-out infinite;' : ''}
       `;
 
       const avatar = document.createElement('div');
+      const markerBg = isFading ? '#9ca3af' : color;
       avatar.style.cssText = `
         width:44px;height:44px;border-radius:50%;
-        background:${color};color:white;
+        background:${markerBg};color:white;
         font-weight:700;font-size:14px;letter-spacing:0.5px;
         display:flex;align-items:center;justify-content:center;
         border:3px solid white;
         box-shadow:0 4px 14px rgba(0,0,0,0.2);
         position:relative;z-index:1;
         transition:transform 0.15s ease;
+        ${isFading ? 'filter:grayscale(50%);' : ''}
       `;
       avatar.textContent = initials;
       avatar.addEventListener('mouseenter', () => { avatar.style.transform = 'scale(1.1)'; });
@@ -133,7 +147,7 @@ export default function FriendsMap() {
         width:0;height:0;
         border-left:5px solid transparent;
         border-right:5px solid transparent;
-        border-top:8px solid ${color};
+        border-top:8px solid ${markerBg};
         position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);
         z-index:1;
       `;
@@ -267,6 +281,8 @@ export default function FriendsMap() {
             const name = loc.friend_name || loc.friend_email || '?';
             const color = avatarColor(name);
             const daysLeft = daysUntilExpiry(loc.expires_at);
+            const opacity = getFadeOpacity(daysLeft, loc.duration_days);
+            const isFading = opacity < 0.7;
             const isExpiringSoon = daysLeft !== null && daysLeft <= 2;
             const isSelected = selectedLocation?.id === loc.id;
 
@@ -279,13 +295,14 @@ export default function FriendsMap() {
                     mapRef.current.flyTo({ center: [loc.lng, loc.lat], zoom: 6, duration: 800 });
                   }
                 }}
+                style={{ opacity }}
                 className={`bg-white rounded-2xl border text-left p-4 flex items-center gap-3 transition-all hover:shadow-md ${
                   isSelected ? 'border-gray-300 shadow-md' : 'border-gray-100 hover:border-gray-200'
                 }`}
               >
                 <div
                   className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-white shadow-sm"
-                  style={{ background: color }}
+                  style={{ background: isFading ? '#9ca3af' : color, filter: isFading ? 'grayscale(50%)' : 'none' }}
                 >
                   {getInitials(name)}
                 </div>
