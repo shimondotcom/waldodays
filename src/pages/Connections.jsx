@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus } from "lucide-react";
+import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin } from "lucide-react";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,6 +38,7 @@ export default function Connections() {
   // Edit state
   const [editingConnection, setEditingConnection] = useState(null);
   const [requestLocationConnection, setRequestLocationConnection] = useState(null);
+  const [showRequestAllDialog, setShowRequestAllDialog] = useState(false);
   const [editForm, setEditForm] = useState({
     first_name: '',
     last_name: '',
@@ -206,18 +207,29 @@ export default function Connections() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="flex justify-end gap-2 mb-4 mt-6">
+      <div className="flex justify-end gap-2 mb-4 mt-6 flex-wrap">
             {pendingCount > 0 && (
                 <Link to={createPageUrl('PendingInvites')}>
                     <Button
                         variant="outline"
                         size="sm"
-                        className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50 mr-2"
+                        className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
                     >
                         <Mail className="w-4 h-4" />
                         Pending Invites ({pendingCount})
                     </Button>
                 </Link>
+            )}
+            {connections.filter(c => c.email || c.connected_user_email).length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 text-amber-700 border-amber-200 hover:bg-amber-50"
+              onClick={() => setShowRequestAllDialog(true)}
+            >
+              <MapPin className="w-4 h-4" />
+              Request All Locations
+            </Button>
             )}
             <Button
               onClick={() => setShowImportDialog(true)}
@@ -436,14 +448,25 @@ export default function Connections() {
         </DialogContent>
       </Dialog>
 
-      {/* Request Location Dialog */}
+      {/* Request Location (single contact) Dialog */}
       <RequestLocationDialog
         open={!!requestLocationConnection}
         onOpenChange={(open) => !open && setRequestLocationConnection(null)}
-        connections={requestLocationConnection ? [requestLocationConnection] : connections}
+        connections={requestLocationConnection ? [requestLocationConnection] : []}
         onSuccess={() => {
           setRequestLocationConnection(null);
           toast.success('Location request sent!');
+        }}
+      />
+
+      {/* Request All Locations Dialog */}
+      <RequestLocationDialog
+        open={showRequestAllDialog}
+        onOpenChange={setShowRequestAllDialog}
+        connections={connections}
+        onSuccess={() => {
+          setShowRequestAllDialog(false);
+          toast.success('Location requests sent!');
         }}
       />
 

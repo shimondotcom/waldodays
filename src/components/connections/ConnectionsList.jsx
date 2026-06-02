@@ -87,13 +87,13 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
         const SharingIcon = () => {
             if (!showStatus) return null;
             if (connection.sharing_with_them && connection.sharing_with_me) {
-                return <div className="bg-white border border-gray-200 rounded-full p-1.5" title="Sharing with each other"><ArrowLeftRight className="w-4 h-4 text-gray-700" /></div>;
+                return <div className="bg-green-50 border border-green-200 rounded-full p-1.5" title="Sharing location with each other"><ArrowLeftRight className="w-4 h-4 text-green-600" /></div>;
             }
             if (connection.sharing_with_them) {
-                return <div className="bg-white border border-gray-200 rounded-full p-1.5" title="You are sharing with them"><ArrowRight className="w-4 h-4 text-gray-700" /></div>;
+                return <div className="bg-blue-50 border border-blue-200 rounded-full p-1.5" title="You are sharing your location with them"><ArrowRight className="w-4 h-4 text-blue-500" /></div>;
             }
             if (connection.sharing_with_me) {
-                return <div className="bg-white border border-gray-200 rounded-full p-1.5" title="They are sharing with you"><ArrowLeft className="w-4 h-4 text-gray-700" /></div>;
+                return <div className="bg-amber-50 border border-amber-200 rounded-full p-1.5" title="They are sharing their location with you"><ArrowLeft className="w-4 h-4 text-amber-500" /></div>;
             }
             return null;
         };
