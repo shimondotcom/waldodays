@@ -38,6 +38,7 @@ Deno.serve(async (req) => {
             events: publicEvents,
             owner_email: user.email,
             owner_name: user.display_name || user.full_name || user.email,
+            owner_avatar: user.avatar || null,
         }, { headers: corsHeaders });
 
     } catch (error) {

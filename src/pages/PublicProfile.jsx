@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, CheckCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { MapPin, Bell, CheckCircle, Loader2, AlertTriangle, User } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +14,7 @@ export default function PublicProfile() {
     const [events, setEvents] = useState([]);
     const [ownerName, setOwnerName] = useState('');
     const [ownerEmail, setOwnerEmail] = useState('');
+    const [ownerAvatar, setOwnerAvatar] = useState('');
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
 
@@ -32,6 +34,7 @@ export default function PublicProfile() {
             setEvents(data.events || []);
             setOwnerName(data.owner_name || '');
             setOwnerEmail(data.owner_email || '');
+            setOwnerAvatar(data.owner_avatar || '');
             if (!data.owner_email) setNotFound(true);
         } catch (e) {
             setNotFound(true);
@@ -100,6 +103,12 @@ export default function PublicProfile() {
             <div className="max-w-2xl mx-auto px-4 py-10">
                 {/* Profile Header */}
                 <div className="mb-8 text-center">
+                    <Avatar className="w-20 h-20 mx-auto mb-3 border-4 border-white shadow-md">
+                        <AvatarImage src={ownerAvatar} />
+                        <AvatarFallback className="bg-[#E53935] text-white text-2xl">
+                            {ownerName?.charAt(0).toUpperCase() || <User className="w-8 h-8" />}
+                        </AvatarFallback>
+                    </Avatar>
                     <h1 className="text-2xl font-bold text-gray-900">{ownerName}</h1>
                     {currentLocation && (
                         <div className="flex items-center justify-center gap-1.5 mt-2 text-[#E53935]">
