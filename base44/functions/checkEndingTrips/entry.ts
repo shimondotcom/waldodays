@@ -62,10 +62,10 @@ Deno.serve(async (req) => {
             subject = subject.replaceAll('{{user_name}}', userName);
             subject = subject.replaceAll('{{city}}', trip.city);
 
-            await base44.asServiceRole.integrations.Core.SendEmail({
+            await base44.asServiceRole.functions.invoke('sendEmailResend', {
                 to: userEmail,
                 subject: subject,
-                body: body,
+                html: body,
                 from_name: "Waldo"
             });
 
