@@ -166,15 +166,15 @@ export default function Pricing() {
               Most Popular
             </div>
             <div className="p-8 flex flex-col" style={{ minHeight: '420px' }}>
-              <div className="mb-6">
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Pro</h3>
-                <p className="text-sm text-gray-500">For power users</p>
-              </div>
-
               <div className="flex justify-center mb-3">
                 <div className="inline-block bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
                   14-day free trial
                 </div>
+              </div>
+
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Pro</h3>
+                <p className="text-sm text-gray-500">For power users</p>
               </div>
 
               <div className="flex items-baseline justify-center gap-1 mb-6">
