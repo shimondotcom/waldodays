@@ -35,9 +35,14 @@ Deno.serve(async (req) => {
     // Fetch last 5 invoices for this customer only
     const invoices = await stripe.invoices.list({ customer: customerId, limit: 5 });
 
+    const now = Math.floor(Date.now() / 1000);
+    const is_in_trial = sub.status === 'trialing' || (sub.trial_end && sub.trial_end > now && sub.status !== 'active');
+
     return Response.json({
-      status: sub.status, // trialing, active, past_due, canceled, etc.
+      status: sub.status,
       trial_end: sub.trial_end,
+      is_in_trial: is_in_trial,
+      is_subscribed: sub.status === 'active' || is_in_trial,
       current_period_end: sub.current_period_end,
       cancel_at_period_end: sub.cancel_at_period_end,
       invoices: invoices.data.map(inv => ({

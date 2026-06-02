@@ -98,8 +98,8 @@ export default function Connections() {
 
   const addConnectionMutation = useMutation({
     mutationFn: async () => {
-      // Check connection limit: Free = 5, Pro = 150
-      const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.status === 'trialing';
+      // Check connection limit: Free = 5, Pro/Trial = 150
+      const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.is_in_trial;
       const connectionLimit = hasActiveSubscription ? 150 : 5;
       if (connections.length >= connectionLimit) {
         throw new Error(hasActiveSubscription ? 'Pro plan limit (150) reached.' : `Free plan limit (${connectionLimit}) reached. Upgrade to Pro for up to 150 connections.`);
@@ -142,8 +142,8 @@ export default function Connections() {
 
   const bulkImportMutation = useMutation({
     mutationFn: async (contacts) => {
-      // Check connection limit: Free = 5, Pro = 150
-      const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.status === 'trialing';
+      // Check connection limit: Free = 5, Pro/Trial = 150
+      const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.is_in_trial;
       const connectionLimit = hasActiveSubscription ? 150 : 5;
       const currentConnections = queryClient.getQueryData(['connectionsWithStatus']) || [];
       if (currentConnections.length >= connectionLimit) {
@@ -269,7 +269,7 @@ export default function Connections() {
             </Button>
             <Button
               onClick={() => {
-                const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.status === 'trialing';
+                const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.is_in_trial;
                 const connectionLimit = hasActiveSubscription ? 150 : 5;
                 if (connections.length >= connectionLimit) {
                   setShowLimitDialog(true);
@@ -523,12 +523,12 @@ export default function Connections() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <p className="text-sm text-gray-600">
-              You've reached the <strong>5 connection limit</strong> on the free plan. Upgrade to Pro for up to 150 connections and premium features.
+              You've reached the <strong>5 connection limit</strong> on the free plan. Start your free trial to unlock up to 150 connections and all premium features.
             </p>
             <ul className="space-y-2 text-sm text-gray-700">
               <li className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-[#E53935]" />
-                Up to 150 connections
+                Up to 150 connections (5 on free plan)
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-[#E53935]" />
@@ -554,7 +554,7 @@ export default function Connections() {
                 }}
                 className="flex-1 bg-[#E53935] hover:bg-[#D32F2F]"
               >
-                View Plans
+                Start Free Trial
               </Button>
             </div>
           </div>
