@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus } from "lucide-react";
+import RequestLocationDialog from '../components/connections/RequestLocationDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ export default function Connections() {
   
   // Edit state
   const [editingConnection, setEditingConnection] = useState(null);
+  const [requestLocationConnection, setRequestLocationConnection] = useState(null);
   const [editForm, setEditForm] = useState({
     first_name: '',
     last_name: '',
@@ -286,7 +288,8 @@ export default function Connections() {
             currentUserLocation={null}
             onDelete={(id) => deleteConnectionMutation.mutate(id)}
             onEdit={handleEdit}
-            onInvite={null} // No direct invite on this page, handled in Pending
+            onInvite={null}
+            onRequestLocation={(conn) => setRequestLocationConnection(conn)}
             showStatus={true}
           />
 
@@ -432,6 +435,17 @@ export default function Connections() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Request Location Dialog */}
+      <RequestLocationDialog
+        open={!!requestLocationConnection}
+        onOpenChange={(open) => !open && setRequestLocationConnection(null)}
+        connections={requestLocationConnection ? [requestLocationConnection] : connections}
+        onSuccess={() => {
+          setRequestLocationConnection(null);
+          toast.success('Location request sent!');
+        }}
+      />
 
       {/* Import Contacts Dialog */}
       <ContactImport

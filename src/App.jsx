@@ -10,6 +10,8 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import PublicProfile from './pages/PublicProfile';
+import FriendsMap from './pages/FriendsMap';
+import FriendLocationRequest from './pages/FriendLocationRequest';
 import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
 import Share from './pages/Share';
@@ -72,6 +74,8 @@ const AuthenticatedApp = () => {
       <Route path="/Share" element={<LayoutWrapper currentPageName="Share"><Share /></LayoutWrapper>} />
       <Route path="/AdminDashboard" element={<LayoutWrapper currentPageName="AdminDashboard"><AdminDashboard /></LayoutWrapper>} />
       <Route path="/Pricing" element={<Pricing />} />
+      <Route path="/FriendsMap" element={<LayoutWrapper currentPageName="FriendsMap"><FriendsMap /></LayoutWrapper>} />
+      <Route path="/friend-location" element={<FriendLocationRequest />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

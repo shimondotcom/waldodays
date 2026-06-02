@@ -1,0 +1,78 @@
+{
+  "name": "FriendLocation",
+  "type": "object",
+  "properties": {
+    "connection_id": {
+      "type": "string",
+      "description": "ID of the Connection record this belongs to"
+    },
+    "requester_id": {
+      "type": "string",
+      "description": "User ID of the person who requested the location"
+    },
+    "requester_name": {
+      "type": "string",
+      "description": "Display name of the requester"
+    },
+    "friend_email": {
+      "type": "string",
+      "description": "Email of the friend whose location was requested"
+    },
+    "friend_name": {
+      "type": "string",
+      "description": "Display name of the friend"
+    },
+    "city": {
+      "type": "string",
+      "description": "City the friend is in"
+    },
+    "state": {
+      "type": "string",
+      "description": "State or region"
+    },
+    "country": {
+      "type": "string",
+      "description": "Country the friend is in"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "ISO country code"
+    },
+    "lat": {
+      "type": "number",
+      "description": "Latitude (approximate city-level)"
+    },
+    "lng": {
+      "type": "number",
+      "description": "Longitude (approximate city-level)"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Date when this location sharing expires"
+    },
+    "duration_days": {
+      "type": "number",
+      "description": "How many days the friend chose to share their location"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "shared",
+        "expired"
+      ],
+      "default": "pending",
+      "description": "Whether the friend has responded"
+    },
+    "request_token": {
+      "type": "string",
+      "description": "Unique token for the friend to submit their location"
+    }
+  },
+  "required": [
+    "connection_id",
+    "requester_id",
+    "friend_email"
+  ]
+}

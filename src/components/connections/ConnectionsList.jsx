@@ -1,6 +1,6 @@
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeft, ArrowLeftRight } from "lucide-react";
+import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeft, ArrowLeftRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,7 +11,7 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, showStatus = true }) {
+export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, onRequestLocation, showStatus = true }) {
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
     if (!lat1 || !lng1 || !lat2 || !lng2) return null;
@@ -171,6 +171,14 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     <Pencil className="w-4 h-4 mr-2" />
                     Edit Connection
                   </DropdownMenuItem>
+                  {(connection.email || connection.connected_user_email) && (
+                    <DropdownMenuItem
+                      onClick={() => onRequestLocation && onRequestLocation(connection)}
+                    >
+                      <MapPin className="w-4 h-4 mr-2" />
+                      Request Location
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem 
                     className="text-red-600 focus:text-red-600 focus:bg-red-50"
                     onClick={() => onDelete && onDelete(connection.id)}
