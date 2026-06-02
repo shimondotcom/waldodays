@@ -74,6 +74,20 @@ Deno.serve(async (req) => {
             from_name: 'Waldo'
         });
 
+        // Log activity
+        await base44.asServiceRole.entities.Activity.create({
+            user_id: user.id,
+            type: 'location_requested',
+            friend_location_id: record.id,
+            connection_id,
+            friend_name: friend_name || '',
+            friend_email,
+            metadata: {
+                record_id: record.id,
+                sent_at: new Date().toISOString()
+            }
+        });
+
         console.log(`Location request sent to ${friend_email}, record id: ${record.id}`);
         return Response.json({ success: true, record_id: record.id });
 

@@ -1,0 +1,51 @@
+{
+  "name": "Activity",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "ID of the user this activity belongs to"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "location_requested",
+        "location_shared",
+        "email_opened"
+      ],
+      "description": "Type of activity"
+    },
+    "friend_location_id": {
+      "type": "string",
+      "description": "ID of the FriendLocation record (if applicable)"
+    },
+    "connection_id": {
+      "type": "string",
+      "description": "ID of the Connection record (if applicable)"
+    },
+    "friend_name": {
+      "type": "string",
+      "description": "Name of the friend"
+    },
+    "friend_email": {
+      "type": "string",
+      "description": "Email of the friend"
+    },
+    "location_city": {
+      "type": "string",
+      "description": "City where the friend is located"
+    },
+    "location_country": {
+      "type": "string",
+      "description": "Country where the friend is located"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional metadata about the activity"
+    }
+  },
+  "required": [
+    "user_id",
+    "type"
+  ]
+}

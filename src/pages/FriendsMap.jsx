@@ -59,6 +59,19 @@ export default function FriendsMap() {
     refetchInterval: 5 * 60 * 1000,
   });
 
+  // Get user's own location
+  const { data: userLocations } = useQuery({
+    queryKey: ['userLocations', user?.id],
+    queryFn: async () => {
+      const res = await base44.entities.LocationEvent.filter({ 
+        created_by_id: user.id 
+      }, '-start_date', 1);
+      return res.length > 0 ? res[0] : null;
+    },
+    enabled: !!user,
+    refetchInterval: 5 * 60 * 1000,
+  });
+
   useEffect(() => {
     base44.functions.invoke('getMapConfig').then(res => {
       if (res.data?.token) setMapboxToken(res.data.token);
@@ -103,6 +116,64 @@ export default function FriendsMap() {
     markersRef.current = [];
 
     const mappable = (locations || []).filter(l => l.lat && l.lng);
+    
+    // Add user's own location marker first (if available)
+    if (userLocations && userLocations.coordinates?.lat && userLocations.coordinates?.lng) {
+      const userWrapper = document.createElement('div');
+      userWrapper.style.cssText = 'position:relative;width:52px;height:52px;cursor:pointer;z-index:1000;';
+      
+      const userPulse = document.createElement('div');
+      userPulse.style.cssText = `
+        position:absolute;inset:-8px;border-radius:50%;
+        background:#10B98133;
+        animation:pulse 2s ease-out infinite;
+      `;
+      
+      const userAvatar = document.createElement('div');
+      userAvatar.style.cssText = `
+        width:52px;height:52px;border-radius:50%;
+        background:#10B981;color:white;
+        font-weight:700;font-size:16px;letter-spacing:0.5px;
+        display:flex;align-items:center;justify-content:center;
+        border:3px solid white;
+        box-shadow:0 4px 14px rgba(0,0,0,0.25);
+        position:relative;z-index:1;
+        transition:transform 0.15s ease;
+      `;
+      userAvatar.textContent = 'You';
+      userAvatar.addEventListener('mouseenter', () => { userAvatar.style.transform = 'scale(1.1)'; });
+      userAvatar.addEventListener('mouseleave', () => { userAvatar.style.transform = 'scale(1)'; });
+      
+      const userPin = document.createElement('div');
+      userPin.style.cssText = `
+        width:0;height:0;
+        border-left:6px solid transparent;
+        border-right:6px solid transparent;
+        border-top:10px solid #10B981;
+        position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+        z-index:1;
+      `;
+      
+      userWrapper.appendChild(userPulse);
+      userWrapper.appendChild(userAvatar);
+      userWrapper.appendChild(userPin);
+      
+      userWrapper.addEventListener('click', () => {
+        setSelectedLocation({
+          friend_name: 'You',
+          city: userLocations.city,
+          state: userLocations.state,
+          country: userLocations.country,
+          is_user: true
+        });
+      });
+      
+      const userMarker = new window.mapboxgl.Marker({ element: userWrapper, anchor: 'bottom', offset: [0, 4] })
+        .setLngLat([userLocations.coordinates.lng, userLocations.coordinates.lat])
+        .addTo(mapRef.current);
+      
+      markersRef.current.push(userMarker);
+    }
 
     mappable.forEach((loc) => {
       const name = loc.friend_name || loc.friend_email || '?';
@@ -237,7 +308,7 @@ export default function FriendsMap() {
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-gray-900 text-sm truncate">
-                    {selectedLocation.friend_name || selectedLocation.friend_email}
+                    {selectedLocation.is_user ? 'Your Location' : (selectedLocation.friend_name || selectedLocation.friend_email)}
                   </p>
                   <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
                     <MapPin className="w-3 h-3 flex-shrink-0 text-[#E53935]" />
@@ -245,7 +316,7 @@ export default function FriendsMap() {
                   </p>
                 </div>
               </div>
-              {(() => {
+              {!selectedLocation.is_user && (() => {
                 const d = daysUntilExpiry(selectedLocation.expires_at);
                 if (d === null) return null;
                 return (
