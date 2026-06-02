@@ -12,10 +12,16 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
-export default function RequestLocationDialog({ open, onOpenChange, connections, onSuccess }) {
+export default function RequestLocationDialog({ open, onOpenChange, connections, onSuccess, preSelectedConnection }) {
   const [selectedConnectionId, setSelectedConnectionId] = useState(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+
+  React.useEffect(() => {
+    if (open && preSelectedConnection) {
+      setSelectedConnectionId(preSelectedConnection.id);
+    }
+  }, [open, preSelectedConnection]);
 
   const emailableConnections = (connections || []).filter(c => c.email || c.connected_user_email);
 

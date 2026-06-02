@@ -453,6 +453,7 @@ export default function Connections() {
         open={!!requestLocationConnection}
         onOpenChange={(open) => !open && setRequestLocationConnection(null)}
         connections={requestLocationConnection ? [requestLocationConnection] : []}
+        preSelectedConnection={requestLocationConnection}
         onSuccess={() => {
           setRequestLocationConnection(null);
           toast.success('Location request sent!');
