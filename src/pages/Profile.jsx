@@ -96,11 +96,11 @@ export default function Profile() {
       {/* Profile Header */}
       <Card>
         <CardContent className="pt-6">
-          <div className="flex items-center gap-6">
-            <div className="relative">
-              <Avatar className="w-24 h-24 border-4 border-white shadow-lg">
+          <div className="flex items-center gap-4">
+            <div className="relative flex-shrink-0">
+              <Avatar className="w-16 h-16 sm:w-24 sm:h-24 border-4 border-white shadow-lg">
                 <AvatarImage src={user?.avatar} />
-                <AvatarFallback className="bg-[#E53935] text-white text-2xl">
+                <AvatarFallback className="bg-[#E53935] text-white text-xl sm:text-2xl">
                   {(user?.display_name || user?.full_name)?.charAt(0).toUpperCase() || '?'}
                 </AvatarFallback>
               </Avatar>
@@ -124,9 +124,9 @@ export default function Profile() {
               />
             </div>
             
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">{user?.display_name || user?.full_name || 'User'}</h2>
-              <p className="text-gray-500">{user?.email}</p>
+            <div className="min-w-0">
+              <h2 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">{user?.display_name || user?.full_name || 'User'}</h2>
+              <p className="text-gray-500 text-sm truncate">{user?.email}</p>
             </div>
           </div>
         </CardContent>
@@ -150,28 +150,28 @@ export default function Profile() {
           <div>
             <Label>Username</Label>
             <p className="text-xs text-gray-400 mb-1">Only lowercase letters, numbers, - and _</p>
-            <div className="flex items-center gap-2 mt-1">
-              <div className="flex items-center flex-1 border border-input rounded-md overflow-hidden focus-within:ring-1 focus-within:ring-ring">
-                <span className="px-3 py-2 bg-gray-50 text-gray-400 text-sm border-r border-input whitespace-nowrap">waldo.community/u/</span>
-                <input
-                  type="text"
-                  value={formData.username}
-                  onChange={(e) => handleUsernameChange(e.target.value)}
-                  placeholder="yourname"
-                  className="flex-1 px-3 py-2 text-sm outline-none bg-white"
-                />
+            <div className="mt-1 border border-input rounded-md overflow-hidden focus-within:ring-1 focus-within:ring-ring">
+              <div className="flex items-center border-b border-input bg-gray-50 px-3 py-1.5">
+                <span className="text-gray-400 text-xs">waldo.community/u/</span>
+                {formData.username && (
+                  <a
+                    href={`/u/${formData.username}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-auto text-gray-400 hover:text-[#E53935] transition-colors"
+                    title="Preview profile URL"
+                  >
+                    <Link className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
-              {formData.username && (
-                <a
-                  href={`/u/${formData.username}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-400 hover:text-[#E53935] transition-colors"
-                  title="Preview profile URL"
-                >
-                  <Link className="w-4 h-4" />
-                </a>
-              )}
+              <input
+                type="text"
+                value={formData.username}
+                onChange={(e) => handleUsernameChange(e.target.value)}
+                placeholder="yourname"
+                className="w-full px-3 py-2 text-sm outline-none bg-white"
+              />
             </div>
             {usernameError && <p className="text-red-500 text-xs mt-1">{usernameError}</p>}
           </div>
