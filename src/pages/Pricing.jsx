@@ -113,6 +113,8 @@ export default function Pricing() {
         <div className="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
           {/* Free Plan */}
           <div className="border border-gray-200 rounded-2xl shadow-lg overflow-hidden">
+            {/* Invisible spacer to match Pro's "Most Popular" banner */}
+            <div className="h-[42px]" />
             <div className="p-8 flex flex-col" style={{ minHeight: '420px' }}>
               {/* Title and description - aligned */}
               <div className="mb-6">
