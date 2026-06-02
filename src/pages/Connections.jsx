@@ -500,6 +500,7 @@ export default function Connections() {
         open={showRequestAllDialog}
         onOpenChange={setShowRequestAllDialog}
         connections={connections}
+        isBulkRequest={true}
         onSuccess={() => {
           setShowRequestAllDialog(false);
           toast.success('Location requests sent!');

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Send, Loader2, MapPin } from 'lucide-react';
+import { Send, Loader2, MapPin, Check } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -11,54 +11,83 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 
-export default function RequestLocationDialog({ open, onOpenChange, connections, onSuccess, preSelectedConnection }) {
-  const [selectedConnectionId, setSelectedConnectionId] = useState(null);
+export default function RequestLocationDialog({ open, onOpenChange, connections, onSuccess, preSelectedConnection, isBulkRequest = false }) {
+  const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
   React.useEffect(() => {
-    if (open && preSelectedConnection) {
-      setSelectedConnectionId(preSelectedConnection.id);
+    if (open) {
+      if (isBulkRequest) {
+        // Pre-select all connections for bulk request
+        const allIds = emailableConnections.map(c => c.id);
+        setSelectedConnectionIds(allIds);
+      } else if (preSelectedConnection) {
+        setSelectedConnectionIds([preSelectedConnection.id]);
+      } else {
+        setSelectedConnectionIds([]);
+      }
     }
-  }, [open, preSelectedConnection]);
+  }, [open, preSelectedConnection, isBulkRequest]);
 
   const emailableConnections = (connections || []).filter(c => c.email || c.connected_user_email);
 
-  const handleSend = async () => {
-    if (!selectedConnectionId) return;
-    const conn = emailableConnections.find(c => c.id === selectedConnectionId);
-    if (!conn) return;
+  const toggleSelection = (connectionId) => {
+    setSelectedConnectionIds(prev => 
+      prev.includes(connectionId) 
+        ? prev.filter(id => id !== connectionId)
+        : [...prev, connectionId]
+    );
+  };
 
+  const selectAll = () => {
+    setSelectedConnectionIds(emailableConnections.map(c => c.id));
+  };
+
+  const deselectAll = () => {
+    setSelectedConnectionIds([]);
+  };
+
+  const handleSend = async () => {
+    if (selectedConnectionIds.length === 0) return;
+    
     setSending(true);
     setError('');
-    const email = conn.email || conn.connected_user_email;
-    const name = conn.name || conn.connected_user_name || email;
 
-    const res = await base44.functions.invoke('requestFriendLocation', {
-      connection_id: conn.id,
-      friend_email: email,
-      friend_name: name,
+    const requests = selectedConnectionIds.map(async (connectionId) => {
+      const conn = emailableConnections.find(c => c.id === connectionId);
+      if (!conn) return;
+      
+      const email = conn.email || conn.connected_user_email;
+      const name = conn.name || conn.connected_user_name || email;
+
+      await base44.functions.invoke('requestFriendLocation', {
+        connection_id: conn.id,
+        friend_email: email,
+        friend_name: name,
+      });
     });
-    const data = res.data;
-    setSending(false);
 
-    if (data?.error) {
-      setError(data.error);
-    } else {
-      setSelectedConnectionId(null);
-      onOpenChange(false);
-      onSuccess && onSuccess();
-    }
+    await Promise.all(requests);
+    
+    setSending(false);
+    setSelectedConnectionIds([]);
+    onOpenChange(false);
+    onSuccess && onSuccess();
   };
 
   const handleClose = (open) => {
     if (!open) {
-      setSelectedConnectionId(null);
+      setSelectedConnectionIds([]);
       setError('');
     }
     onOpenChange(open);
   };
+
+  const allSelected = selectedConnectionIds.length === emailableConnections.length && emailableConnections.length > 0;
+  const someSelected = selectedConnectionIds.length > 0 && selectedConnectionIds.length < emailableConnections.length;
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -66,12 +95,36 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <MapPin className="w-5 h-5 text-[#E53935]" />
-            Request a Location
+            {isBulkRequest ? 'Request All Locations' : 'Request a Location'}
           </DialogTitle>
           <DialogDescription>
-            Choose a friend to send a location request to. They'll get an email and can share their city with you for a set period.
+            {isBulkRequest 
+              ? "Select connections to send location requests to. They'll get an email and can share their city with you for a set period."
+              : "Choose a friend to send a location request to. They'll get an email and can share their city with you for a set period."
+            }
           </DialogDescription>
         </DialogHeader>
+
+        <div className="flex justify-end gap-2 mb-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={selectAll}
+            disabled={allSelected}
+            className="text-xs h-8"
+          >
+            Select All
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={deselectAll}
+            disabled={selectedConnectionIds.length === 0}
+            className="text-xs h-8"
+          >
+            Deselect All
+          </Button>
+        </div>
 
         <div className="space-y-2 max-h-64 overflow-y-auto py-1 pr-1">
           {emailableConnections.length === 0 ? (
@@ -81,18 +134,22 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
               const name = conn.name || conn.connected_user_name || conn.email || conn.connected_user_email;
               const email = conn.email || conn.connected_user_email;
               const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-              const isSelected = selectedConnectionId === conn.id;
+              const isSelected = selectedConnectionIds.includes(conn.id);
               return (
-                <button
+                <div
                   key={conn.id}
-                  onClick={() => setSelectedConnectionId(isSelected ? null : conn.id)}
                   className={cn(
-                    'w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all outline-none focus:outline-none',
+                    'w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all',
                     isSelected
                       ? 'border-[#E53935] bg-red-50'
                       : 'border-gray-100 hover:border-gray-200 hover:bg-gray-50'
                   )}
                 >
+                  <Checkbox
+                    checked={isSelected}
+                    onCheckedChange={() => toggleSelection(conn.id)}
+                    className="border-2 border-gray-300 data-[state=checked]:bg-[#E53935] data-[state=checked]:border-[#E53935]"
+                  />
                   <Avatar className="w-9 h-9">
                     <AvatarImage src={conn.connected_user_avatar || conn.avatar} />
                     <AvatarFallback className="bg-[#E53935] text-white text-sm font-semibold">{initials}</AvatarFallback>
@@ -102,13 +159,9 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
                     <div className="text-xs text-gray-400 truncate">{email}</div>
                   </div>
                   {isSelected && (
-                    <div className="w-4 h-4 rounded-full bg-[#E53935] flex items-center justify-center flex-shrink-0">
-                      <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
+                    <Check className="w-4 h-4 text-[#E53935] flex-shrink-0" />
                   )}
-                </button>
+                </div>
               );
             })
           )}
@@ -116,16 +169,21 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={() => handleClose(false)}>Cancel</Button>
-          <Button
-            onClick={handleSend}
-            disabled={!selectedConnectionId || sending}
-            className="bg-[#E53935] hover:bg-[#D32F2F] gap-2"
-          >
-            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            Send Request
-          </Button>
+        <div className="flex justify-between items-center pt-2">
+          <span className="text-sm text-gray-600">
+            {selectedConnectionIds.length} of {emailableConnections.length} selected
+          </span>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => handleClose(false)}>Cancel</Button>
+            <Button
+              onClick={handleSend}
+              disabled={selectedConnectionIds.length === 0 || sending}
+              className="bg-[#E53935] hover:bg-[#D32F2F] gap-2"
+            >
+              {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Send {selectedConnectionIds.length > 1 ? `(${selectedConnectionIds.length})` : ''} Request{selectedConnectionIds.length !== 1 ? 's' : ''}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
