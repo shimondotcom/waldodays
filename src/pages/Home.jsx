@@ -147,7 +147,7 @@ export default function Home() {
 
             <Link to="/Pricing?checkout=1">
               <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg">
-                Start 14-day free trial
+                Try free - 5 connections included
               </Button>
             </Link>
           </div>
@@ -373,10 +373,10 @@ export default function Home() {
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-3xl font-bold text-white mb-4">Ready to get started?</h2>
             <p className="text-white/80 mb-2 text-lg">Let the people who matter know where you are — without giving away more than you want.</p>
-            <p className="text-white/60 mb-8 text-sm">14-day free trial, then $9.99/month. Cancel anytime.</p>
+            <p className="text-white/60 mb-8 text-sm">Start with 5 connections free. Upgrade to Pro for unlimited.</p>
             <Link to="/Pricing?checkout=1">
               <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
-                Start your free trial
+                Try free now
               </Button>
             </Link>
           </div>

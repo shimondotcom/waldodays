@@ -6,18 +6,21 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
 const FREE_FEATURES = [
-  { icon: MapPin, text: 'Up to 5 connections' },
-  { icon: MapPin, text: 'Unlimited location entries & travel log' },
-  { icon: Calculator, text: 'Residency calculator (183-day & annual)' },
-  { icon: Share2, text: 'Public profile' },
+  { icon: Users, text: 'Up to 5 connections' },
 ];
 
 const PRO_FEATURES = [
   { icon: Users, text: 'Unlimited connections' },
+  { icon: MapPin, text: 'Everything in Free' },
+];
+
+const ALL_FEATURES = [
+  { icon: MapPin, text: 'Unlimited location entries & travel log' },
+  { icon: Calculator, text: 'Residency calculator (183-day & annual)' },
+  { icon: Share2, text: 'Public profile' },
   { icon: Bell, text: 'Email alerts when you arrive somewhere new' },
   { icon: Globe, text: 'X / Twitter auto-sync' },
   { icon: Share2, text: 'Embeddable widget' },
-  { icon: MapPin, text: 'Everything in Free, plus:' },
 ];
 
 export default function Pricing() {
@@ -109,8 +112,8 @@ export default function Pricing() {
         {/* Pricing Cards */}
         <div className="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
           {/* Free Plan */}
-          <div className="border border-gray-200 rounded-2xl shadow-lg overflow-hidden">
-            <div className="p-8">
+          <div className="border border-gray-200 rounded-2xl shadow-lg overflow-hidden flex flex-col">
+            <div className="p-8 flex-1 flex flex-col">
               <h3 className="text-xl font-bold text-gray-900 mb-2">Free</h3>
               <p className="text-sm text-gray-500 mb-6">Perfect for trying out Waldo</p>
               <div className="flex items-end justify-center gap-1 mb-6">
@@ -118,7 +121,7 @@ export default function Pricing() {
                 <span className="text-gray-400 mb-2">/forever</span>
               </div>
 
-              <ul className="space-y-3 mb-8">
+              <ul className="space-y-3 mb-6 flex-1">
                 {FREE_FEATURES.map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-center gap-3 text-sm text-gray-700">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
@@ -130,7 +133,7 @@ export default function Pricing() {
               <Button
                 onClick={() => user ? window.location.href = createPageUrl('Location') : base44.auth.redirectToLogin()}
                 variant="outline"
-                className="w-full h-12 border-2 text-base font-semibold"
+                className="w-full h-12 border-2 text-base font-semibold mt-auto"
               >
                 {user ? 'Get Started' : 'Sign Up Free'}
               </Button>
@@ -138,11 +141,11 @@ export default function Pricing() {
           </div>
 
           {/* Pro Plan */}
-          <div className="border-2 border-[#E53935] rounded-2xl shadow-xl overflow-hidden relative">
+          <div className="border-2 border-[#E53935] rounded-2xl shadow-xl overflow-hidden relative flex flex-col">
             <div className="bg-[#E53935] text-white text-center text-xs font-bold py-2 tracking-widest uppercase">
               Most Popular
             </div>
-            <div className="p-8">
+            <div className="p-8 flex-1 flex flex-col">
               <h3 className="text-xl font-bold text-gray-900 mb-2">Pro</h3>
               <p className="text-sm text-gray-500 mb-6">For power users</p>
               <div className="inline-block bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full mb-3 uppercase tracking-wide">
@@ -153,7 +156,7 @@ export default function Pricing() {
                 <span className="text-gray-400 mb-2">/month</span>
               </div>
 
-              <ul className="space-y-3 mb-8">
+              <ul className="space-y-3 mb-6 flex-1">
                 {PRO_FEATURES.map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-center gap-3 text-sm text-gray-700">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
@@ -165,7 +168,7 @@ export default function Pricing() {
               <Button
                 onClick={handleSubscribe}
                 disabled={loading}
-                className="w-full h-12 bg-[#E53935] hover:bg-[#D32F2F] text-white text-base font-semibold rounded-xl"
+                className="w-full h-12 bg-[#E53935] hover:bg-[#D32F2F] text-white text-base font-semibold rounded-xl mt-auto"
               >
                 {loading ? (
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
@@ -177,6 +180,19 @@ export default function Pricing() {
                 Secure payment via Stripe. No hidden fees.
               </p>
             </div>
+          </div>
+        </div>
+
+        {/* All Features Section */}
+        <div className="w-full max-w-3xl mt-12">
+          <h3 className="text-xl font-bold text-gray-900 text-center mb-6">All plans include:</h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            {ALL_FEATURES.map(({ icon: Icon, text }) => (
+              <div key={text} className="flex items-center gap-3 text-sm text-gray-700">
+                <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
+                {text}
+              </div>
+            ))}
           </div>
         </div>
       </main>
