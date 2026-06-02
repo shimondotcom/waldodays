@@ -33,7 +33,8 @@ export default function ShareProfileSection({ user, locations }) {
         setGenerating(false);
     };
 
-    const profileUrl = profileId ? `${window.location.origin}/u/${profileId}` : '';
+    const profileSlug = user.username || profileId;
+    const profileUrl = profileSlug ? `${window.location.origin}/u/${profileSlug}` : '';
 
     const handleCopy = () => {
         if (!profileUrl) return;
@@ -99,7 +100,7 @@ function EmbedSnippet({ profileId }) {
     const [locationData, setLocationData] = useState(null);
     const [loadingPreview, setLoadingPreview] = useState(true);
     const apiUrl = `https://waldo.community/functions/getCurrentLocation`;
-    const profileUrl = `${window.location.origin}/u/${profileId}`;
+    const profileUrl = `${window.location.origin}/u/${profileId}`; // embed always uses stable profile_id
 
     useEffect(() => {
         base44.functions.invoke('getCurrentLocation', { profile_id: profileId })
