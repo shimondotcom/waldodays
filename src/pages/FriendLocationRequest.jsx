@@ -304,14 +304,13 @@ export default function FriendLocationRequest() {
           <MapPin className="w-4 h-4 mr-2" /> Share My City
         </Button>
 
-        {gpsStatus !== 'denied' && (
-          <button
-            onClick={() => { hasRequestedGPS.current = false; requestGPS(); }}
-            className="w-full mt-3 text-sm text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1"
-          >
-            <Navigation className="w-3 h-3" /> Use device location instead
-          </button>
-        )}
+        <button
+          onClick={() => { hasRequestedGPS.current = false; requestGPS(); }}
+          className="w-full mt-3 text-sm text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1"
+        >
+          <Navigation className="w-3 h-3" />
+          {gpsStatus === 'denied' ? 'Want to try again? Use device location' : 'Use device location instead'}
+        </button>
 
         <p className="text-center text-xs text-gray-400 mt-4">
           City-level only · Auto-expires · No tracking
