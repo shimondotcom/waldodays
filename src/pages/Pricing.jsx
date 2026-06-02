@@ -10,7 +10,7 @@ const FREE_FEATURES = [
 ];
 
 const PRO_FEATURES = [
-  { icon: Users, text: 'Unlimited connections' },
+  { icon: Users, text: 'Up to 150 connections' },
   { icon: MapPin, text: 'Everything in Free' },
 ];
 
@@ -174,7 +174,7 @@ export default function Pricing() {
 
               <div className="mb-6">
                 <h3 className="text-xl font-bold text-gray-900 mb-2">Pro</h3>
-                <p className="text-sm text-gray-500">For power users</p>
+                <p className="text-sm text-gray-500">For growing networks</p>
               </div>
 
               <div className="flex items-baseline justify-center gap-1 mb-6">
