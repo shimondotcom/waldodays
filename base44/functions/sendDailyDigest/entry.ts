@@ -66,8 +66,8 @@ Deno.serve(async (req) => {
                 // 4. Construct Email
                 let emailBody = `
                     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                        <h2>Daily Travel Updates</h2>
-                        <p>Here's what your friends have been up to in the last 24 hours:</p>
+                        <h2>Daily Location Updates</h2>
+                        <p>Here's where your connections are in the last 24 hours:</p>
                         <ul style="list-style: none; padding: 0;">
                 `;
 
@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
                 // 5. Send Email
                 await base44.functions.invoke('sendEmailResend', {
                     to: user.email,
-                    subject: `Daily Travel Updates - ${relevantEvents.length} new updates`,
+                    subject: `Daily Location Updates - ${relevantEvents.length} new updates`,
                     html: emailBody,
                     from_name: "Waldo Daily Digest"
                 });

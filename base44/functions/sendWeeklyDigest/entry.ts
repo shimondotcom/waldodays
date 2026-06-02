@@ -48,8 +48,8 @@ Deno.serve(async (req) => {
                 // 4. Construct Email
                 let emailBody = `
                     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                        <h2>Weekly Travel Summary</h2>
-                        <p>Here's where your network has been traveling this week:</p>
+                        <h2>Weekly Location Summary</h2>
+                        <p>Here's where your connections are located this week:</p>
                         <ul style="list-style: none; padding: 0;">
                 `;
 
