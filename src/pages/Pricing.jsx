@@ -118,6 +118,13 @@ export default function Pricing() {
               Placeholder
             </div>
             <div className="p-8 flex flex-col" style={{ minHeight: '420px' }}>
+              {/* Invisible badge placeholder to match Pro card spacing */}
+              <div className="flex justify-center mb-3" style={{ visibility: 'hidden' }}>
+                <div className="inline-block bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
+                  placeholder
+                </div>
+              </div>
+
               {/* Title and description - aligned */}
               <div className="mb-6">
                 <h3 className="text-xl font-bold text-gray-900 mb-2">Free</h3>
