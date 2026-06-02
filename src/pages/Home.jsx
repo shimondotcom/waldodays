@@ -373,7 +373,7 @@ export default function Home() {
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-3xl font-bold text-white mb-4">Ready to get started?</h2>
             <p className="text-white/80 mb-2 text-lg">Let the people who matter know where you are — without giving away more than you want.</p>
-            <p className="text-white/60 mb-8 text-sm">Start with 5 connections free. Upgrade to Pro for unlimited.</p>
+            <p className="text-white/60 mb-8 text-sm">Start with 5 connections free. Upgrade to Pro for up to 150 connections.</p>
             <Link to="/Pricing?checkout=1">
               <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
                 Try free now

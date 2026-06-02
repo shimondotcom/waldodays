@@ -106,7 +106,7 @@ export default function Pricing() {
         <div className="text-center mb-10 max-w-2xl">
           <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">Freemium pricing</p>
           <h1 className="text-4xl font-bold text-gray-900 mb-4">Start free, upgrade as you grow</h1>
-          <p className="text-gray-500 text-lg">Get started with 5 connections for free. Unlock unlimited connections with Pro.</p>
+          <p className="text-gray-500 text-lg">Get started with 5 connections for free. Upgrade to Pro for up to 150 connections.</p>
         </div>
 
         {/* Pricing Cards */}
