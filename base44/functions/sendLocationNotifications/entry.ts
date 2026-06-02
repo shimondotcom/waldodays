@@ -124,7 +124,10 @@ Deno.serve(async (req) => {
                 body = body.replaceAll('{{user_name}}', user.full_name || user.email);
                 body = body.replaceAll('{{city}}', event.city);
                 body = body.replaceAll('{{country}}', event.country);
-                body = body.replaceAll('{{url}}', `https://waldo.app/Map`); // Link to Map page
+                const profileUrl = user.username 
+                    ? `https://waldo.community/u/${user.username}` 
+                    : `https://waldo.community`;
+                body = body.replaceAll('{{url}}', profileUrl);
                 body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
                 body = body.replaceAll('{{duration}}', duration);
                 body = body.replaceAll('{{date_range}}', dateRange);
