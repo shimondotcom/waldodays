@@ -441,7 +441,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     return (
       <div className="bg-white rounded-xl border border-gray-100 p-12 text-center">
         <p className="text-gray-500">No location data yet.</p>
-        <p className="text-gray-400 text-sm mt-1">Add locations to track your residency status.</p>
+        <p className="text-gray-400 text-sm mt-1">Add locations to see your footprint.</p>
       </div>
     );
   }
