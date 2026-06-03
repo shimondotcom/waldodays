@@ -181,9 +181,6 @@ export default function Location() {
       {/* Tabs */}
       <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} user={user} />
 
-      {/* Home Base */}
-      <HomeBaseSection user={user} onUpdate={() => base44.auth.me().then(setUser)} />
-
       {/* Post Form */}
       <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} />
 
@@ -192,7 +189,8 @@ export default function Location() {
           {/* Title & Actions */}
           <div className="relative flex items-center justify-center mb-4">
             <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
-            <div className="absolute right-0">
+            <div className="absolute right-0 flex items-center gap-2">
+              <HomeBaseSection user={user} onUpdate={() => base44.auth.me().then(setUser)} compact />
               <CSVImportExport 
                 locations={locations}
                 onImport={(data) => importMutation.mutateAsync(data)}
