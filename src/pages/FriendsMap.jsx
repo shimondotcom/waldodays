@@ -108,19 +108,14 @@ export default function FriendsMap() {
     document.head.appendChild(script);
   }, [mapboxToken]);
 
-  // Place markers
+  const allLocationsRef = useRef([]);
+  const zoomClusterRef = useRef(null);
+
+  // Build the full locations array whenever data changes
   useEffect(() => {
-    if (!mapReady || !mapRef.current) return;
-
-    markersRef.current.forEach(m => m.remove());
-    markersRef.current = [];
-
-    // Combine user location with friend locations for clustering
-    const allLocations = [];
-    
-    // Add user's own location if available
+    const all = [];
     if (userLocations && userLocations.coordinates?.lat && userLocations.coordinates?.lng) {
-      allLocations.push({
+      all.push({
         lat: userLocations.coordinates.lat,
         lng: userLocations.coordinates.lng,
         friend_name: 'You',
@@ -128,46 +123,71 @@ export default function FriendsMap() {
         state: userLocations.state,
         country: userLocations.country,
         is_user: true,
-        _isUserLocation: true
+        _isUserLocation: true,
+        id: 'user-self',
       });
     }
-    
-    // Add friend locations
     const mappable = (locations || []).filter(l => l.lat && l.lng);
-    allLocations.push(...mappable);
+    all.push(...mappable);
+    allLocationsRef.current = all;
+  }, [locations, userLocations]);
 
-    // Group locations by coordinates for clustering (use 2 decimal precision for city-level clustering)
-    const locationGroups = new Map();
-    allLocations.forEach((loc) => {
-      const key = `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`;
-      if (!locationGroups.has(key)) {
-        locationGroups.set(key, []);
+  // Cluster locations based on current zoom level
+  const clusterLocations = (allLocs, zoom) => {
+    // Degrees per pixel at a given zoom (approx). At zoom 0 ~= 360deg per 256px.
+    // We want to cluster points within ~40px of each other.
+    const degreesPerPixel = 360 / (256 * Math.pow(2, zoom));
+    const threshold = degreesPerPixel * 40; // ~40px cluster radius
+
+    const used = new Array(allLocs.length).fill(false);
+    const groups = [];
+
+    for (let i = 0; i < allLocs.length; i++) {
+      if (used[i]) continue;
+      const group = [allLocs[i]];
+      used[i] = true;
+      for (let j = i + 1; j < allLocs.length; j++) {
+        if (used[j]) continue;
+        const dLat = Math.abs(allLocs[i].lat - allLocs[j].lat);
+        const dLng = Math.abs(allLocs[i].lng - allLocs[j].lng);
+        if (dLat < threshold && dLng < threshold) {
+          group.push(allLocs[j]);
+          used[j] = true;
+        }
       }
-      locationGroups.get(key).push(loc);
-    });
+      // Centroid
+      const lat = group.reduce((s, l) => s + l.lat, 0) / group.length;
+      const lng = group.reduce((s, l) => s + l.lng, 0) / group.length;
+      groups.push({ lat, lng, locs: group });
+    }
+    return groups;
+  };
 
-    // Create clustered markers
-    locationGroups.forEach((locs, key) => {
-      const [lat, lng] = key.split(',').map(Number);
+  const renderMarkers = (zoom) => {
+    if (!mapRef.current) return;
+    markersRef.current.forEach(m => m.remove());
+    markersRef.current = [];
+
+    const allLocs = allLocationsRef.current;
+    if (!allLocs.length) return;
+
+    const groups = clusterLocations(allLocs, zoom);
+
+    groups.forEach(({ lat, lng, locs }) => {
       const isCluster = locs.length > 1;
 
       if (isCluster) {
-        // Cluster marker with count badge
         const clusterWrapper = document.createElement('div');
-        clusterWrapper.style.cssText = 'position:relative;width:52px;height:52px;cursor:pointer;';
-        
+        clusterWrapper.style.cssText = 'position:relative;width:48px;height:48px;cursor:pointer;';
+
         const clusterPulse = document.createElement('div');
-        clusterPulse.style.cssText = `
-          position:absolute;inset:-8px;border-radius:50%;
-          background:#E5393533;
-          animation:pulse 2s ease-out infinite;
-        `;
-        
+        clusterPulse.style.cssText = `position:absolute;inset:-8px;border-radius:50%;background:#E5393533;animation:pulse 2s ease-out infinite;`;
+
         const clusterAvatar = document.createElement('div');
         clusterAvatar.style.cssText = `
-          width:52px;height:52px;border-radius:50%;
+          width:48px;height:48px;border-radius:50%;
           background:#E53935;color:white;
-          font-weight:700;font-size:18px;letter-spacing:0.5px;
+          font-weight:700;font-size:17px;
           display:flex;align-items:center;justify-content:center;
           border:3px solid white;
           box-shadow:0 4px 14px rgba(0,0,0,0.25);
@@ -177,37 +197,25 @@ export default function FriendsMap() {
         clusterAvatar.textContent = locs.length;
         clusterAvatar.addEventListener('mouseenter', () => { clusterAvatar.style.transform = 'scale(1.1)'; });
         clusterAvatar.addEventListener('mouseleave', () => { clusterAvatar.style.transform = 'scale(1)'; });
-        
+
         const clusterPin = document.createElement('div');
-        clusterPin.style.cssText = `
-          width:0;height:0;
-          border-left:6px solid transparent;
-          border-right:6px solid transparent;
-          border-top:10px solid #E53935;
-          position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
-          z-index:1;
-        `;
-        
+        clusterPin.style.cssText = `width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid #E53935;position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);z-index:1;`;
+
         clusterWrapper.appendChild(clusterPulse);
         clusterWrapper.appendChild(clusterAvatar);
         clusterWrapper.appendChild(clusterPin);
-        
+
         clusterWrapper.addEventListener('click', () => {
-          // Zoom in to show individual markers
-          const currentZoom = mapRef.current.getZoom();
-          const newZoom = Math.min(currentZoom + 2, 13);
-          mapRef.current.flyTo({ center: [lng, lat], zoom: newZoom, duration: 800 });
-          // Select the first location in the cluster to show details
-          setSelectedLocation(locs[0]);
+          const newZoom = Math.min(mapRef.current.getZoom() + 3, 14);
+          mapRef.current.flyTo({ center: [lng, lat], zoom: newZoom, duration: 700 });
         });
-        
-        const clusterMarker = new window.mapboxgl.Marker({ element: clusterWrapper, anchor: 'bottom', offset: [0, 4] })
+
+        const m = new window.mapboxgl.Marker({ element: clusterWrapper, anchor: 'bottom', offset: [0, 4] })
           .setLngLat([lng, lat])
           .addTo(mapRef.current);
-        
-        markersRef.current.push(clusterMarker);
+        markersRef.current.push(m);
+
       } else {
-        // Single marker
         const loc = locs[0];
         const isUser = loc._isUserLocation;
         const name = loc.friend_name || loc.friend_email || '?';
@@ -216,24 +224,20 @@ export default function FriendsMap() {
         const daysLeft = isUser ? null : daysUntilExpiry(loc.expires_at);
         const opacity = isUser ? 1 : getFadeOpacity(daysLeft, loc.duration_days);
         const isFading = !isUser && opacity < 0.7;
+        const size = isUser ? 50 : 42;
+        const markerBg = isUser ? '#10B981' : (isFading ? '#9ca3af' : '#E53935');
 
         const wrapper = document.createElement('div');
-        wrapper.style.cssText = `position:relative;width:${isUser ? '52' : '44'}px;height:${isUser ? '52' : '44'}px;cursor:pointer;opacity:${opacity};`;
+        wrapper.style.cssText = `position:relative;width:${size}px;height:${size}px;cursor:pointer;opacity:${opacity};`;
 
         const pulse = document.createElement('div');
-        pulse.style.cssText = `
-          position:absolute;inset:${isUser ? '-8px' : '-6px'};border-radius:50%;
-          background:${isUser ? '#10B98133' : '#E5393522'};
-          ${!isFading && !isUser ? 'animation:pulse 2s ease-out infinite;' : ''}
-        `;
+        pulse.style.cssText = `position:absolute;inset:-6px;border-radius:50%;background:${isUser ? '#10B98133' : '#E5393522'};${!isFading ? 'animation:pulse 2s ease-out infinite;' : ''}`;
 
         const avatar = document.createElement('div');
-        const size = isUser ? 52 : 44;
-        const markerBg = isUser ? '#10B981' : (isFading ? '#9ca3af' : '#E53935');
         avatar.style.cssText = `
           width:${size}px;height:${size}px;border-radius:50%;
           background:${markerBg};color:white;
-          font-weight:700;font-size:${isUser ? '16px' : '14px'};letter-spacing:0.5px;
+          font-weight:700;font-size:${isUser ? '14px' : '13px'};
           display:flex;align-items:center;justify-content:center;
           border:3px solid white;
           box-shadow:0 4px 14px rgba(0,0,0,0.2);
@@ -246,48 +250,52 @@ export default function FriendsMap() {
         avatar.addEventListener('mouseleave', () => { avatar.style.transform = 'scale(1)'; });
 
         const pin = document.createElement('div');
-        pin.style.cssText = `
-          width:0;height:0;
-          border-left:${isUser ? '6px' : '5px'} solid transparent;
-          border-right:${isUser ? '6px' : '5px'} solid transparent;
-          border-top:${isUser ? '10px' : '8px'} solid ${markerBg};
-          position:absolute;bottom:${isUser ? '-10px' : '-8px'};left:50%;transform:translateX(-50%);
-          z-index:1;
-        `;
+        const pinSize = isUser ? 6 : 5;
+        pin.style.cssText = `width:0;height:0;border-left:${pinSize}px solid transparent;border-right:${pinSize}px solid transparent;border-top:${pinSize + 3}px solid ${markerBg};position:absolute;bottom:-${pinSize + 2}px;left:50%;transform:translateX(-50%);z-index:1;`;
 
         wrapper.appendChild(pulse);
         wrapper.appendChild(avatar);
         wrapper.appendChild(pin);
-
         wrapper.addEventListener('click', () => setSelectedLocation(loc));
 
-        const marker = new window.mapboxgl.Marker({ element: wrapper, anchor: 'bottom', offset: [0, isUser ? 4 : 4] })
+        const m = new window.mapboxgl.Marker({ element: wrapper, anchor: 'bottom', offset: [0, 4] })
           .setLngLat([loc.lng, loc.lat])
           .addTo(mapRef.current);
-
-        markersRef.current.push(marker);
+        markersRef.current.push(m);
       }
     });
 
-    // Inject pulse animation once
     if (!document.getElementById('waldo-pulse-style')) {
       const style = document.createElement('style');
       style.id = 'waldo-pulse-style';
       style.textContent = `@keyframes pulse { 0%{opacity:0.7;transform:scale(1)} 70%{opacity:0;transform:scale(1.8)} 100%{opacity:0;transform:scale(1.8)} }`;
       document.head.appendChild(style);
     }
+  };
 
-    const locationsWithUser = allLocations.filter(l => l.lat && l.lng);
-    if (locationsWithUser.length === 1) {
-      mapRef.current.flyTo({ center: [locationsWithUser[0].lng, locationsWithUser[0].lat], zoom: 5, duration: 1200 });
-    } else if (locationsWithUser.length > 1) {
-      const bounds = locationsWithUser.reduce(
+  // Place markers — re-render on zoom change
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+
+    const allLocs = allLocationsRef.current;
+    renderMarkers(mapRef.current.getZoom());
+
+    // Re-cluster on zoom
+    if (zoomClusterRef.current) mapRef.current.off('zoomend', zoomClusterRef.current);
+    zoomClusterRef.current = () => renderMarkers(mapRef.current.getZoom());
+    mapRef.current.on('zoomend', zoomClusterRef.current);
+
+    const locationsWithCoords = allLocs.filter(l => l.lat && l.lng);
+    if (locationsWithCoords.length === 1) {
+      mapRef.current.flyTo({ center: [locationsWithCoords[0].lng, locationsWithCoords[0].lat], zoom: 5, duration: 1200 });
+    } else if (locationsWithCoords.length > 1) {
+      const bounds = locationsWithCoords.reduce(
         (b, loc) => b.extend([loc.lng, loc.lat]),
-        new window.mapboxgl.LngLatBounds([locationsWithUser[0].lng, locationsWithUser[0].lat], [locationsWithUser[0].lng, locationsWithUser[0].lat])
+        new window.mapboxgl.LngLatBounds([locationsWithCoords[0].lng, locationsWithCoords[0].lat], [locationsWithCoords[0].lng, locationsWithCoords[0].lat])
       );
       mapRef.current.fitBounds(bounds, { padding: 100, duration: 1200, maxZoom: 8 });
     }
-  }, [mapReady, locations]);
+  }, [mapReady, locations, userLocations]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-10">

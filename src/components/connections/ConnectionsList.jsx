@@ -143,9 +143,6 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                       : <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
                     }
                     {connection.current_location.city}{connection.current_location.state ? `, ${connection.current_location.state}` : ''}, {connection.current_location.country}
-                    {connection.current_location.is_home_base && (
-                      <span className="text-xs text-[#E53935] font-medium ml-1">home base</span>
-                    )}
                   </div>
                 ) : connection.home_base_status === 'pending' ? (
                   <div className="text-xs text-amber-500 flex items-center gap-1 mt-0.5">
