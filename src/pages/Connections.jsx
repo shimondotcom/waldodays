@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, CheckCircle } from "lucide-react";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
+import SetConnectionHomeBaseDialog from '../components/connections/SetConnectionHomeBaseDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ export default function Connections() {
   // Edit state
   const [editingConnection, setEditingConnection] = useState(null);
   const [requestLocationConnection, setRequestLocationConnection] = useState(null);
+  const [setHomeBaseConnection, setSetHomeBaseConnection] = useState(null);
   const [showRequestAllDialog, setShowRequestAllDialog] = useState(false);
   const [editForm, setEditForm] = useState({
     first_name: '',
@@ -337,6 +339,7 @@ export default function Connections() {
             onEdit={handleEdit}
             onInvite={null}
             onRequestLocation={(conn) => setRequestLocationConnection(conn)}
+            onSetHomeBase={(conn) => setSetHomeBaseConnection(conn)}
             showStatus={true}
           />
 
@@ -482,6 +485,17 @@ export default function Connections() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Set Home Base Manually */}
+      <SetConnectionHomeBaseDialog
+        open={!!setHomeBaseConnection}
+        onOpenChange={(open) => !open && setSetHomeBaseConnection(null)}
+        connection={setHomeBaseConnection}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+          toast.success('Home base saved!');
+        }}
+      />
 
       {/* Request Home Base (single contact) Dialog */}
       <RequestLocationDialog

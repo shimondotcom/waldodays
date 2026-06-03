@@ -11,7 +11,7 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, onRequestLocation, showStatus = true }) {
+export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, onRequestLocation, onSetHomeBase, showStatus = true }) {
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
     if (!lat1 || !lng1 || !lat2 || !lng2) return null;
@@ -184,11 +184,17 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     <Pencil className="w-4 h-4 mr-2" />
                     Edit Connection
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => onSetHomeBase && onSetHomeBase(connection)}
+                  >
+                    <Home className="w-4 h-4 mr-2" />
+                    Set Home Base
+                  </DropdownMenuItem>
                   {(connection.email || connection.connected_user_email) && (
                     <DropdownMenuItem
                       onClick={() => onRequestLocation && onRequestLocation(connection)}
                     >
-                      <Home className="w-4 h-4 mr-2" />
+                      <Mail className="w-4 h-4 mr-2" />
                       Request Home Base
                     </DropdownMenuItem>
                   )}
