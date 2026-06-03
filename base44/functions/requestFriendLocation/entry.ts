@@ -31,7 +31,8 @@ Deno.serve(async (req) => {
         });
 
         const appBaseUrl = 'https://www.waldo.community';
-        const submitUrl = `${appBaseUrl}/friend-location?token=${token}`;
+        const encodedName = encodeURIComponent(requesterName);
+        const submitUrl = `${appBaseUrl}/friend-location?token=${token}&from=${encodedName}`;
 
         // Fetch email template from DB
         const templates = await base44.asServiceRole.entities.EmailTemplate.filter({ name: 'home_base_request' });
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
             to: friend_email,
             subject,
             html: htmlBody,
-            from_name: 'Waldo'
+            from_name: requesterName
         });
 
         console.log(`Home base request sent to ${friend_email}, connection id: ${connection_id}`);

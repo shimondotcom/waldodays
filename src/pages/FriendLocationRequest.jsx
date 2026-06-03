@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export default function FriendLocationRequest() {
-  const [step, setStep] = useState('loading'); // 'loading' | 'ready' | 'manual' | 'submitting' | 'done' | 'error' | 'invalid'
+  const [step, setStep] = useState('loading'); // 'loading' | 'entry' | 'confirm' | 'submitting' | 'done' | 'error' | 'invalid'
   const [token, setToken] = useState('');
   const [requesterName, setRequesterName] = useState('');
   const [detectedLocation, setDetectedLocation] = useState(null);
@@ -14,6 +14,7 @@ export default function FriendLocationRequest() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [submitError, setSubmitError] = useState('');
+  const [gpsDetecting, setGpsDetecting] = useState(false);
   const hasRequestedGPS = useRef(false);
   const searchTimeout = useRef(null);
 
@@ -24,7 +25,9 @@ export default function FriendLocationRequest() {
     if (!t) { setStep('invalid'); return; }
     setToken(t);
     if (name) setRequesterName(decodeURIComponent(name));
-    requestGPS();
+    // Go straight to entry, silently try GPS in background
+    setStep('entry');
+    tryGPSInBackground();
   }, []);
 
   const reverseGeocode = async (lat, lng) => {
@@ -43,29 +46,32 @@ export default function FriendLocationRequest() {
     };
   };
 
-  const requestGPS = () => {
-    if (hasRequestedGPS.current) return;
+  // Silently try GPS in background — if it succeeds, surface the detected location as an option
+  const tryGPSInBackground = () => {
+    if (hasRequestedGPS.current || !navigator.geolocation) return;
     hasRequestedGPS.current = true;
-    setGpsStatus('detecting');
-    setStep('loading');
-
-    if (!navigator.geolocation) { setStep('manual'); return; }
-
+    setGpsDetecting(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
           const location = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-          if (!location.city) { setStep('manual'); return; }
-          setDetectedLocation(location);
-          setStep('ready');
-        } catch { setStep('manual'); }
+          if (location.city) {
+            setDetectedLocation(location);
+            setStep('confirm');
+          }
+        } catch { /* stay on entry */ }
+        setGpsDetecting(false);
       },
-      () => { setStep('manual'); },
-      { timeout: 10000 }
+      () => { setGpsDetecting(false); },
+      { timeout: 8000 }
     );
   };
 
-  const [gpsStatus, setGpsStatus] = useState('detecting');
+  const retryGPS = () => {
+    hasRequestedGPS.current = false;
+    setDetectedLocation(null);
+    tryGPSInBackground();
+  };
 
   const handleSubmit = async (locationData) => {
     setStep('submitting');
@@ -111,6 +117,16 @@ export default function FriendLocationRequest() {
 
   if (step === 'invalid') {
     return <Screen icon={<AlertTriangle className="w-12 h-12 text-amber-400" />} title="Invalid link" subtitle="This link is invalid or has already been used." />;
+  }
+
+  if (step === 'loading') {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="text-center">
+          <Loader2 className="w-10 h-10 text-[#E53935] animate-spin mx-auto mb-4" />
+        </div>
+      </div>
+    );
   }
 
   if (step === 'submitting') {
@@ -160,29 +176,14 @@ export default function FriendLocationRequest() {
           <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h2>
           <p className="text-gray-500 mb-4 text-sm">{submitError}</p>
-          <Button variant="outline" onClick={() => { hasRequestedGPS.current = false; setStep('loading'); requestGPS(); }}>Try again</Button>
+          <Button variant="outline" onClick={() => setStep('entry')}>Try again</Button>
         </div>
       </div>
     );
   }
 
-  if (step === 'loading') {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
-          <Logo />
-          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-5 mt-6">
-            <Loader2 className="w-8 h-8 text-[#E53935] animate-spin" />
-          </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Detecting your city…</h2>
-          <p className="text-gray-400 text-sm">Please allow location access when prompted</p>
-        </div>
-      </div>
-    );
-  }
-
-  // GPS found — confirm home base
-  if (step === 'ready' && detectedLocation) {
+  // GPS detected — confirm it's their actual home base (not a travel location)
+  if (step === 'confirm' && detectedLocation) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
@@ -195,28 +196,38 @@ export default function FriendLocationRequest() {
             <p className="text-sm text-gray-400 mt-2">Help {requesterName || 'your friend'} know where you're based in the world.</p>
           </div>
 
-          <div className="bg-gray-50 border border-gray-200 rounded-xl px-5 py-4 mb-6 flex items-center gap-3">
+          <div className="bg-gray-50 border border-gray-200 rounded-xl px-5 py-4 mb-3 flex items-center gap-3">
             <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center flex-shrink-0">
               <MapPin className="w-5 h-5 text-[#E53935]" />
             </div>
             <div>
-              <p className="font-semibold text-gray-900 text-base">{detectedLocation.city}</p>
+              <p className="text-xs text-gray-400 mb-0.5">Detected location</p>
+              <p className="font-semibold text-gray-900 text-base">{detectedLocation.city}{detectedLocation.state ? `, ${detectedLocation.state}` : ''}</p>
               <p className="text-sm text-gray-500">{detectedLocation.country}</p>
             </div>
-            <button
-              onClick={() => setStep('manual')}
-              className="ml-auto text-xs text-gray-400 underline underline-offset-2 hover:text-gray-600"
-            >
-              Change
-            </button>
+          </div>
+
+          {/* Traveling notice */}
+          <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-5">
+            <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-700 leading-relaxed">
+              <strong>Traveling right now?</strong> This is your current location — not necessarily where you're based. Use the button below to enter your actual home city instead.
+            </p>
           </div>
 
           <Button
             onClick={() => handleSubmit(detectedLocation)}
             className="w-full bg-[#E53935] hover:bg-[#D32F2F] h-12 text-base font-semibold"
           >
-            <MapPin className="w-4 h-4 mr-2" /> This is my home base
+            <MapPin className="w-4 h-4 mr-2" /> Yes, this is my home base
           </Button>
+
+          <button
+            onClick={() => setStep('entry')}
+            className="w-full mt-3 text-sm text-gray-500 hover:text-gray-700 flex items-center justify-center gap-1 font-medium"
+          >
+            I'm traveling — enter my home city instead
+          </button>
 
           <p className="text-center text-xs text-gray-400 mt-4">
             City-level only · No GPS tracking · You can update this anytime
@@ -226,7 +237,7 @@ export default function FriendLocationRequest() {
     );
   }
 
-  // Manual entry
+  // Default: manual entry (also shown when GPS unavailable, denied, or user is traveling)
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
@@ -239,14 +250,7 @@ export default function FriendLocationRequest() {
           <p className="text-sm text-gray-400 mt-2">Help {requesterName || 'your friend'} know where you're based in the world.</p>
         </div>
 
-        <div className="flex items-start gap-3 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-5">
-          <Smartphone className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-amber-700 leading-relaxed">
-            <strong>Best on mobile.</strong> For automatic detection, open this link on your phone. Or search for your city below.
-          </p>
-        </div>
-
-        <div className="relative mb-6">
+        <div className="relative mb-5">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
@@ -254,6 +258,7 @@ export default function FriendLocationRequest() {
               value={searchQuery}
               onChange={handleSearchChange}
               className="h-11 pl-9 pr-4"
+              autoFocus
               autoComplete="off"
             />
             {searchLoading && (
@@ -284,12 +289,16 @@ export default function FriendLocationRequest() {
           <MapPin className="w-4 h-4 mr-2" /> This is my home base
         </Button>
 
+        {/* GPS option — show if still detecting or detection failed */}
         <button
-          onClick={() => { hasRequestedGPS.current = false; requestGPS(); }}
-          className="w-full mt-3 text-sm text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1"
+          onClick={retryGPS}
+          disabled={gpsDetecting}
+          className="w-full mt-3 text-sm text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1 disabled:opacity-50"
         >
-          <Navigation className="w-3 h-3" />
-          Try auto-detect instead
+          {gpsDetecting
+            ? <><Loader2 className="w-3 h-3 animate-spin" /> Detecting your location…</>
+            : <><Navigation className="w-3 h-3" /> Detect my location automatically</>
+          }
         </button>
 
         <p className="text-center text-xs text-gray-400 mt-4">
