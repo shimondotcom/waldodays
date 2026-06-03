@@ -1,19 +1,18 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Calendar, User } from "lucide-react";
+import { MapPin, Footprints, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { createPageUrl } from '../../utils';
 
 const tabs = [
   { id: 'location', label: 'Location', icon: MapPin },
-  { id: 'residency', label: 'Residency', icon: Calendar },
+  { id: 'residency', label: 'Footprint', icon: Footprints },
 ];
 
 export default function LocationTabs({ activeTab, onTabChange, user }) {
   return (
     <div className="flex items-center justify-center relative mb-4 md:mb-0">
-      {/* Tabs */}
       <div className="flex items-center gap-4 md:gap-8 w-full md:w-auto justify-around md:justify-center">
         {tabs.map((tab) => (
           <button
@@ -31,8 +30,6 @@ export default function LocationTabs({ activeTab, onTabChange, user }) {
           </button>
         ))}
       </div>
-
-      {/* User Avatar - Desktop (positioned absolutely to right) */}
       <Link to={createPageUrl('Profile')} className="hidden md:block absolute right-0">
         <Avatar className="w-9 h-9 border-2 border-gray-100">
           <AvatarImage src={user?.avatar} />

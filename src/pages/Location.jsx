@@ -212,7 +212,7 @@ export default function Location() {
 
       {activeTab === 'residency' && (
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900 text-center">Residency Calendar</h2>
+          <h2 className="text-xl font-semibold text-gray-900 text-center">Your Footprint</h2>
 
           {/* View Toggle */}
           <div className="flex items-center justify-center gap-2">

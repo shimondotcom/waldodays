@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, Calculator, Globe, Twitter, Link2, BarChart2, CheckCircle, EyeOff, Users, ExternalLink, Menu, X } from 'lucide-react';
+import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Link } from 'react-router-dom';
 
@@ -268,20 +268,20 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Feature 2: Residency Calculator */}
+        {/* Feature 2: Footprint */}
         <section className="px-6 py-20 bg-gray-50">
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            {/* Residency Mockup */}
+            {/* Footprint Mockup */}
             <div className="rounded-2xl border border-gray-200 shadow-xl overflow-hidden bg-white order-2 md:order-1">
               <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-red-400" />
                 <div className="w-3 h-3 rounded-full bg-yellow-400" />
                 <div className="w-3 h-3 rounded-full bg-green-400" />
-                <span className="ml-2 text-xs text-gray-400 font-medium">Residency Calculator</span>
+                <span className="ml-2 text-xs text-gray-400 font-medium">Your Footprint</span>
               </div>
               <div className="p-4 space-y-3">
                 <div className="flex gap-2 mb-4">
-                  {['Last 183 days', 'Last 365 days', '2024'].map((tab, i) => (
+                  {['This year', 'Last 365 days', 'All time'].map((tab, i) => (
                     <span key={tab} className={`text-xs px-3 py-1 rounded-full font-medium ${i === 0 ? 'bg-[#E53935] text-white' : 'bg-gray-100 text-gray-500'}`}>{tab}</span>
                   ))}
                 </div>
@@ -303,18 +303,18 @@ export default function Home() {
                   </div>
                 ))}
                 <div className="pt-2 border-t border-gray-100 flex justify-between text-xs text-gray-400">
-                  <span>183 days tracked</span>
+                  <span>183 days · 5 countries</span>
                 </div>
               </div>
             </div>
             <div className="order-1 md:order-2">
               <div className="inline-flex items-center gap-2 bg-red-50 text-[#E53935] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-                <Calculator className="w-3.5 h-3.5" /> Residency Calculator
+                <Globe className="w-3.5 h-3.5" /> Footprint
               </div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">Know exactly where you stand on residency</h2>
-              <p className="text-gray-500 leading-relaxed mb-6">Waldo automatically calculates your days in each country across rolling 183-day windows, 365-day windows, and calendar years — so you always know where you stand.</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">Visualize your footprint across the world</h2>
+              <p className="text-gray-500 leading-relaxed mb-6">See exactly how you've spread across the globe — which countries you've called home, how long you spent there, and how your footprint has grown over time.</p>
               <ul className="space-y-2">
-                {['Rolling 183 & 365-day windows', 'Per-country and per-state breakdowns'].map(item => (
+                {['Days per country, beautifully visualized', 'Year-by-year and all-time views', 'US state-by-state breakdown too'].map(item => (
                   <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
                     {item}
