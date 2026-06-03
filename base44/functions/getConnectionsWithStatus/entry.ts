@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
                     : null;
 
                 const currentLocation = eventLocation || homeBaseLocation;
-                const sharingWithMe = !!homeBaseLocation || (conn.connected_user_id ? incoming.some(ic => ic.user_id === conn.connected_user_id) : false);
+                const sharingWithMe = conn.connected_user_id ? incoming.some(ic => ic.user_id === conn.connected_user_id) : false;
 
                 if (!combinedMap.has(email)) {
                     combinedMap.set(email, {
