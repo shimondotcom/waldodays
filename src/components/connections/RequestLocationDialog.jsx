@@ -21,8 +21,8 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
   React.useEffect(() => {
     if (open) {
       if (isBulkRequest) {
-        // Pre-select all connections for bulk request
-        const allIds = emailableConnections.map(c => c.id);
+        // Pre-select only connections without a home base set
+        const allIds = connectionsWithoutHomeBase.map(c => c.id);
         setSelectedConnectionIds(allIds);
       } else if (preSelectedConnection) {
         setSelectedConnectionIds([preSelectedConnection.id]);
@@ -33,6 +33,9 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
   }, [open, preSelectedConnection, isBulkRequest]);
 
   const emailableConnections = (connections || []).filter(c => c.email || c.connected_user_email);
+  const connectionsWithoutHomeBase = emailableConnections.filter(c => 
+    c.home_base_status !== 'provided' && !c.connection_obj?.home_city && !c.home_city
+  );
 
   const toggleSelection = (connectionId) => {
     setSelectedConnectionIds(prev => 
@@ -43,7 +46,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
   };
 
   const selectAll = () => {
-    setSelectedConnectionIds(emailableConnections.map(c => c.id));
+    setSelectedConnectionIds(connectionsWithoutHomeBase.map(c => c.id));
   };
 
   const deselectAll = () => {
@@ -86,8 +89,8 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
     onOpenChange(open);
   };
 
-  const allSelected = selectedConnectionIds.length === emailableConnections.length && emailableConnections.length > 0;
-  const someSelected = selectedConnectionIds.length > 0 && selectedConnectionIds.length < emailableConnections.length;
+  const allSelected = selectedConnectionIds.length === connectionsWithoutHomeBase.length && connectionsWithoutHomeBase.length > 0;
+  const someSelected = selectedConnectionIds.length > 0 && selectedConnectionIds.length < connectionsWithoutHomeBase.length;
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -110,7 +113,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
             variant="outline" 
             size="sm" 
             onClick={selectAll}
-            disabled={allSelected}
+            disabled={allSelected || connectionsWithoutHomeBase.length === 0}
             className="text-xs h-8"
           >
             Select All
@@ -127,10 +130,10 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
         </div>
 
         <div className="space-y-2 max-h-64 overflow-y-auto py-1 pr-1">
-          {emailableConnections.length === 0 ? (
-            <p className="text-sm text-gray-500 text-center py-6">No connections with email addresses found.</p>
+          {connectionsWithoutHomeBase.length === 0 ? (
+            <p className="text-sm text-gray-500 text-center py-6">All your connections already have a home base set!</p>
           ) : (
-            emailableConnections.map((conn) => {
+            connectionsWithoutHomeBase.map((conn) => {
               const name = conn.name || conn.connected_user_name || conn.email || conn.connected_user_email;
               const email = conn.email || conn.connected_user_email;
               const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
@@ -171,7 +174,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
 
         <div className="flex justify-between items-center pt-2">
           <span className="text-sm text-gray-600">
-            {selectedConnectionIds.length} of {emailableConnections.length} selected
+            {selectedConnectionIds.length} of {connectionsWithoutHomeBase.length} selected
           </span>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => handleClose(false)}>Cancel</Button>
