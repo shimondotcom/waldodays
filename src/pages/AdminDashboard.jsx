@@ -55,7 +55,7 @@ export default function AdminDashboard() {
     queryKey: ['emailTemplates'],
     queryFn: () => base44.entities.EmailTemplate.list('name', 100),
     enabled: currentUser?.role === 'admin',
-    select: (data) => data.filter(t => ['location_update_email', 'next_location_reminder', 'invite_email', 'location_request', 'friend_location_request'].includes(t.name)),
+    select: (data) => data.filter(t => ['location_update_email', 'next_location_reminder', 'invite_email', 'home_base_request', 'location_request', 'friend_location_request'].includes(t.name)),
   });
 
   // Calculate analytics
@@ -159,6 +159,7 @@ export default function AdminDashboard() {
     location_update_email: 'Location Update',
     next_location_reminder: 'End of Trip Reminder',
     invite_email: 'Invite Email',
+    home_base_request: 'Home Base Request',
     location_request: 'Location Request',
     friend_location_request: 'Friend Location Request',
   };
