@@ -57,6 +57,42 @@
       ],
       "default": "connections",
       "description": "Who can see this connection"
+    },
+    "home_city": {
+      "type": "string",
+      "description": "Friend's home base city"
+    },
+    "home_state": {
+      "type": "string",
+      "description": "Friend's home base state or region"
+    },
+    "home_country": {
+      "type": "string",
+      "description": "Friend's home base country"
+    },
+    "home_country_code": {
+      "type": "string",
+      "description": "Friend's home base ISO country code"
+    },
+    "home_lat": {
+      "type": "number",
+      "description": "Home base latitude"
+    },
+    "home_lng": {
+      "type": "number",
+      "description": "Home base longitude"
+    },
+    "home_base_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "provided"
+      ],
+      "description": "Status of home base request"
+    },
+    "home_base_request_token": {
+      "type": "string",
+      "description": "Token for one-time home base submission link"
     }
   },
   "required": [

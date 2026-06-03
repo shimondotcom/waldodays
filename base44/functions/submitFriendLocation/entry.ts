@@ -3,42 +3,41 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 Deno.serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
-        const { token, city, state, country, country_code, lat, lng, duration_days } = await req.json();
+        const { token, city, state, country, country_code, lat, lng } = await req.json();
 
-        if (!token || !city || !country || !duration_days) {
-            return Response.json({ error: 'token, city, country, and duration_days are required' }, { status: 400 });
+        if (!token || !city || !country) {
+            return Response.json({ error: 'token, city, and country are required' }, { status: 400 });
         }
 
-        // Find the pending record by token
-        const records = await base44.asServiceRole.entities.FriendLocation.filter({ request_token: token });
-        if (!records || records.length === 0) {
+        // Find the connection by home_base_request_token
+        const connections = await base44.asServiceRole.entities.Connection.filter({ home_base_request_token: token });
+        if (!connections || connections.length === 0) {
             return Response.json({ error: 'Invalid or expired token' }, { status: 404 });
         }
 
-        const record = records[0];
-        if (record.status !== 'pending') {
-            return Response.json({ error: 'This request has already been fulfilled' }, { status: 400 });
+        const connection = connections[0];
+        if (connection.home_base_status === 'provided') {
+            return Response.json({ error: 'Home base has already been set' }, { status: 400 });
         }
 
-        // Calculate expiry date
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + duration_days);
-        const expiresAtStr = expiresAt.toISOString().split('T')[0];
-
-        await base44.asServiceRole.entities.FriendLocation.update(record.id, {
-            city,
-            state: state || '',
-            country,
-            country_code: country_code || '',
-            lat: lat || null,
-            lng: lng || null,
-            duration_days,
-            expires_at: expiresAtStr,
-            status: 'shared'
+        // Update the connection with home base data
+        await base44.asServiceRole.entities.Connection.update(connection.id, {
+            home_city: city,
+            home_state: state || '',
+            home_country: country,
+            home_country_code: country_code || '',
+            home_lat: lat || null,
+            home_lng: lng || null,
+            home_base_status: 'provided',
+            home_base_request_token: null
         });
 
-        console.log(`Friend location submitted for token ${token}: ${city}, ${country}`);
-        return Response.json({ success: true, requester_name: record.requester_name });
+        // Fetch requester's name
+        const users = await base44.asServiceRole.entities.User.filter({ id: connection.user_id });
+        const requesterName = users[0]?.full_name || 'your friend';
+
+        console.log(`Home base submitted for connection ${connection.id}: ${city}, ${country}`);
+        return Response.json({ success: true, requester_name: requesterName });
 
     } catch (error) {
         console.error('submitFriendLocation error:', error);

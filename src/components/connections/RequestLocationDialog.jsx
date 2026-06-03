@@ -95,12 +95,12 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <MapPin className="w-5 h-5 text-[#E53935]" />
-            {isBulkRequest ? 'Request All Locations' : 'Request a Location'}
+            {isBulkRequest ? 'Request Home Bases' : 'Request Home Base'}
           </DialogTitle>
           <DialogDescription>
             {isBulkRequest 
-              ? "Select connections to send location requests to. They'll get an email and can share their city with you for a set period."
-              : "Choose a friend to send a location request to. They'll get an email and can share their city with you for a set period."
+              ? "Select connections to ask where they're based. They'll get a simple email and just tap their home city — no app needed."
+              : "Ask this friend where they're based. They'll get a simple email and just tap their home city — no app needed."
             }
           </DialogDescription>
         </DialogHeader>
@@ -181,7 +181,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
               className="bg-[#E53935] hover:bg-[#D32F2F] gap-2"
             >
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              Send {selectedConnectionIds.length > 1 ? `(${selectedConnectionIds.length})` : ''} Request{selectedConnectionIds.length !== 1 ? 's' : ''}
+              Ask {selectedConnectionIds.length > 1 ? `(${selectedConnectionIds.length})` : ''} Friend{selectedConnectionIds.length !== 1 ? 's' : ''}
             </Button>
           </div>
         </div>

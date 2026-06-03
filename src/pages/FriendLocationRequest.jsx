@@ -4,20 +4,11 @@ import { MapPin, Loader2, CheckCircle, AlertTriangle, Navigation, Smartphone, Se
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-const DURATION_OPTIONS = [
-  { label: '3 days', days: 3 },
-  { label: '7 days', days: 7 },
-  { label: '30 days', days: 30 },
-];
-
 export default function FriendLocationRequest() {
   const [step, setStep] = useState('loading'); // 'loading' | 'ready' | 'manual' | 'submitting' | 'done' | 'error' | 'invalid'
   const [token, setToken] = useState('');
   const [requesterName, setRequesterName] = useState('');
-  const [friendName, setFriendName] = useState('');
-  const [duration, setDuration] = useState(7);
-  const [detectedLocation, setDetectedLocation] = useState(null); // { city, country, state, country_code, lat, lng }
-  const [gpsStatus, setGpsStatus] = useState('detecting'); // 'detecting' | 'found' | 'denied' | 'error'
+  const [detectedLocation, setDetectedLocation] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -26,19 +17,13 @@ export default function FriendLocationRequest() {
   const hasRequestedGPS = useRef(false);
   const searchTimeout = useRef(null);
 
-  // On mount: parse token + immediately kick off GPS
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const t = params.get('token');
-    const name = params.get('from'); // requester name passed in URL if available
-    if (!t) {
-      setStep('invalid');
-      return;
-    }
+    const name = params.get('from');
+    if (!t) { setStep('invalid'); return; }
     setToken(t);
     if (name) setRequesterName(decodeURIComponent(name));
-
-    // Immediately request GPS — don't wait for user to click
     requestGPS();
   }, []);
 
@@ -54,8 +39,7 @@ export default function FriendLocationRequest() {
       state: addr.state || '',
       country: addr.country || '',
       country_code: (addr.country_code || '').toUpperCase(),
-      lat,
-      lng,
+      lat, lng,
     };
   };
 
@@ -65,36 +49,23 @@ export default function FriendLocationRequest() {
     setGpsStatus('detecting');
     setStep('loading');
 
-    if (!navigator.geolocation) {
-      setGpsStatus('denied');
-      setStep('manual');
-      return;
-    }
+    if (!navigator.geolocation) { setStep('manual'); return; }
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
           const location = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-          if (!location.city) {
-            setGpsStatus('error');
-            setStep('manual');
-            return;
-          }
+          if (!location.city) { setStep('manual'); return; }
           setDetectedLocation(location);
-          setGpsStatus('found');
           setStep('ready');
-        } catch {
-          setGpsStatus('error');
-          setStep('manual');
-        }
+        } catch { setStep('manual'); }
       },
-      () => {
-        setGpsStatus('denied');
-        setStep('manual');
-      },
+      () => { setStep('manual'); },
       { timeout: 10000 }
     );
   };
+
+  const [gpsStatus, setGpsStatus] = useState('detecting');
 
   const handleSubmit = async (locationData) => {
     setStep('submitting');
@@ -107,7 +78,6 @@ export default function FriendLocationRequest() {
       country_code: locationData.country_code || '',
       lat: locationData.lat || null,
       lng: locationData.lng || null,
-      duration_days: duration,
     });
     const data = res.data;
     if (data.error) {
@@ -139,8 +109,6 @@ export default function FriendLocationRequest() {
     setSearchResults([]);
   };
 
-  // ── Screens ──────────────────────────────────────────────────────────
-
   if (step === 'invalid') {
     return <Screen icon={<AlertTriangle className="w-12 h-12 text-amber-400" />} title="Invalid link" subtitle="This link is invalid or has already been used." />;
   }
@@ -150,7 +118,7 @@ export default function FriendLocationRequest() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="text-center">
           <Loader2 className="w-10 h-10 text-[#E53935] animate-spin mx-auto mb-4" />
-          <p className="text-gray-600 font-medium">Sharing your location…</p>
+          <p className="text-gray-600 font-medium">Saving your home base…</p>
         </div>
       </div>
     );
@@ -163,13 +131,13 @@ export default function FriendLocationRequest() {
           <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-9 h-9 text-green-500" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-3">Done! 🎉</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-3">Thanks! 🏡</h2>
           <p className="text-gray-600 text-base leading-relaxed">
-            <strong>{requesterName}</strong> can now see your city for the next <strong>{duration} {duration === 1 ? 'day' : 'days'}</strong>.
+            <strong>{requesterName}</strong> now knows where you're based. They'll be able to find you on the map!
           </p>
-          <p className="text-sm text-gray-400 mt-4">Your location is automatically removed after that. No tracking, ever.</p>
+          <p className="text-sm text-gray-400 mt-4">City-level only. No GPS, no tracking, ever.</p>
           <div className="mt-6 pt-6 border-t border-gray-100">
-            <p className="text-sm text-gray-500 mb-3">Want to track where <em>your</em> friends are too?</p>
+            <p className="text-sm text-gray-500 mb-3">Want to know where <em>your</em> friends are based too?</p>
             <a
               href="https://www.waldo.community"
               target="_blank"
@@ -198,7 +166,6 @@ export default function FriendLocationRequest() {
     );
   }
 
-  // ── Loading (GPS in progress) ──────────────────────────────────────
   if (step === 'loading') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -214,7 +181,7 @@ export default function FriendLocationRequest() {
     );
   }
 
-  // ── Main: GPS found → confirm ──────────────────────────────────────
+  // GPS found — confirm home base
   if (step === 'ready' && detectedLocation) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -224,10 +191,10 @@ export default function FriendLocationRequest() {
             {requesterName && (
               <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mt-5 mb-1">From {requesterName}</p>
             )}
-            <h1 className="text-2xl font-bold text-gray-900 mt-1">Share your city</h1>
+            <h1 className="text-2xl font-bold text-gray-900 mt-1">Where's your home base?</h1>
+            <p className="text-sm text-gray-400 mt-2">Help {requesterName || 'your friend'} know where you're based in the world.</p>
           </div>
 
-          {/* Detected city card */}
           <div className="bg-gray-50 border border-gray-200 rounded-xl px-5 py-4 mb-6 flex items-center gap-3">
             <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center flex-shrink-0">
               <MapPin className="w-5 h-5 text-[#E53935]" />
@@ -244,40 +211,22 @@ export default function FriendLocationRequest() {
             </button>
           </div>
 
-          {/* Duration */}
-          <p className="text-sm font-semibold text-gray-700 mb-2">Share for how long?</p>
-          <div className="grid grid-cols-3 gap-2 mb-6">
-            {DURATION_OPTIONS.map((opt) => (
-              <button
-                key={opt.days}
-                onClick={() => setDuration(opt.days)}
-                className={`rounded-lg border py-3 text-sm font-medium transition-all ${
-                  duration === opt.days
-                    ? 'border-[#E53935] bg-red-50 text-[#E53935]'
-                    : 'border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
           <Button
             onClick={() => handleSubmit(detectedLocation)}
             className="w-full bg-[#E53935] hover:bg-[#D32F2F] h-12 text-base font-semibold"
           >
-            <MapPin className="w-4 h-4 mr-2" /> Share My City
+            <MapPin className="w-4 h-4 mr-2" /> This is my home base
           </Button>
 
           <p className="text-center text-xs text-gray-400 mt-4">
-            City-level only · Auto-expires · No tracking
+            City-level only · No GPS tracking · You can update this anytime
           </p>
         </div>
       </div>
     );
   }
 
-  // ── Manual entry ──────────────────────────────────────────────────
+  // Manual entry
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
@@ -286,23 +235,22 @@ export default function FriendLocationRequest() {
           {requesterName && (
             <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mt-5 mb-1">From {requesterName}</p>
           )}
-          <h1 className="text-2xl font-bold text-gray-900 mt-1">Share your city</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mt-1">Where's your home base?</h1>
+          <p className="text-sm text-gray-400 mt-2">Help {requesterName || 'your friend'} know where you're based in the world.</p>
         </div>
 
-        {/* Mobile tip banner */}
         <div className="flex items-start gap-3 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-5">
           <Smartphone className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
           <p className="text-xs text-amber-700 leading-relaxed">
-            <strong>Best on mobile.</strong> For automatic detection, open this link on your phone. Or just search for your city below.
+            <strong>Best on mobile.</strong> For automatic detection, open this link on your phone. Or search for your city below.
           </p>
         </div>
 
-        {/* City search */}
-        <div className="relative mb-5">
+        <div className="relative mb-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
-              placeholder="Search your city…"
+              placeholder="Search your home city…"
               value={searchQuery}
               onChange={handleSearchChange}
               className="h-11 pl-9 pr-4"
@@ -328,30 +276,12 @@ export default function FriendLocationRequest() {
           )}
         </div>
 
-        {/* Duration */}
-        <p className="text-sm font-semibold text-gray-700 mb-2">Share for how long?</p>
-        <div className="grid grid-cols-3 gap-2 mb-6">
-          {DURATION_OPTIONS.map((opt) => (
-            <button
-              key={opt.days}
-              onClick={() => setDuration(opt.days)}
-              className={`rounded-lg border py-3 text-sm font-medium transition-all ${
-                duration === opt.days
-                  ? 'border-[#E53935] bg-red-50 text-[#E53935]'
-                  : 'border-gray-200 text-gray-600 hover:border-gray-300'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
         <Button
           onClick={() => selectedLocation && handleSubmit(selectedLocation)}
           disabled={!selectedLocation}
           className="w-full bg-[#E53935] hover:bg-[#D32F2F] h-12 text-base font-semibold disabled:opacity-40"
         >
-          <MapPin className="w-4 h-4 mr-2" /> Share My City
+          <MapPin className="w-4 h-4 mr-2" /> This is my home base
         </Button>
 
         <button
@@ -363,7 +293,7 @@ export default function FriendLocationRequest() {
         </button>
 
         <p className="text-center text-xs text-gray-400 mt-4">
-          City-level only · Auto-expires · No tracking
+          City-level only · No GPS tracking · You can update this anytime
         </p>
       </div>
     </div>

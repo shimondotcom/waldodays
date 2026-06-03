@@ -139,10 +139,10 @@ export default function Home() {
               <MapPin className="w-7 h-7 text-white" />
             </div>
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight drop-shadow-md">
-              Keep your people in the loop.
+              Always know where your people are.
             </h1>
             <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-8 leading-relaxed drop-shadow">
-              Share where you are with friends, family, and fans — without sharing your exact GPS location.
+              Build a living map of where your friends and family are based around the world — one city at a time.
             </p>
 
             <Link to="/Pricing?checkout=1">
@@ -174,9 +174,9 @@ export default function Home() {
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-10">
               <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">A different kind of location sharing</p>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Not Find My Friends. Comfortable for everyone.</h2>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">Know where your people are based. Stay connected.</h2>
               <p className="text-gray-500 max-w-2xl mx-auto leading-relaxed">
-                Find My Friends shares your exact GPS location — great for family, but too much to share broadly. Waldo works at the city level, so you can let a much wider circle know where you are without giving away more than you want.
+                Waldo helps you build a map of where your friends, family, and colleagues are actually based — not their real-time GPS, just their city. Ask once, know forever. Perfect for staying in touch with people scattered across the world.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -184,22 +184,22 @@ export default function Home() {
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <EyeOff className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">City-level, not GPS</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Share the city you're in — not your street address, not your building. Enough for people to feel connected, nothing more.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">Home base, not GPS</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Ask your friends where they're based — not their live GPS. Just a city. Enough to know where someone is in the world.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <Users className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Share with everyone</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Colleagues, friends, fans, newsletter readers — people you'd never hand your live GPS feed to. Waldo is comfortable to share broadly.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">Build your world map</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Add connections and see a live map of where everyone is based. Great for reconnecting, planning visits, and knowing who's nearby when you travel.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <Bell className="w-5 h-5 text-[#E53935]" />
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">They only hear when it matters</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">No constant pinging. Waldo notifies your connections when you arrive somewhere new — not every time you move.</p>
+                <p className="text-sm text-gray-500 leading-relaxed">No constant pinging. Waldo notifies your connections when you travel somewhere new — not every time you move.</p>
               </div>
             </div>
           </div>
@@ -372,7 +372,7 @@ export default function Home() {
         <section className="px-6 py-20 bg-[#E53935]">
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-3xl font-bold text-white mb-4">Ready to get started?</h2>
-            <p className="text-white/80 mb-2 text-lg">Let the people who matter know where you are — without giving away more than you want.</p>
+            <p className="text-white/80 mb-2 text-lg">Start building your map of where your friends are based around the world.</p>
             <p className="text-white/60 mb-8 text-sm">Start with 5 connections free. Upgrade to Pro for up to 150 connections.</p>
             <Link to="/Pricing?checkout=1">
               <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">

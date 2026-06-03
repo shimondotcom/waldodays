@@ -11,44 +11,25 @@ Deno.serve(async (req) => {
 
         const today = new Date().toISOString().split('T')[0];
 
-        // 1. Get Outgoing Connections (People I am sharing with)
+        // 1. Get Outgoing Connections (people I added)
         const outgoing = await base44.entities.Connection.filter({ user_id: user.id });
 
-        // 2. Get Incoming Connections (Waldo users sharing with me via Connection entity)
+        // 2. Get Incoming Connections (Waldo users who added me)
         const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id });
 
-        // 3. Get FriendLocation records — non-Waldo contacts who responded to a location request
-        const allFriendLocations = await base44.asServiceRole.entities.FriendLocation.filter({
-            requester_id: user.id,
-            status: 'shared'
-        });
-        // Mark expired ones and keep only active
-        const activeFriendLocations = [];
-        for (const fl of allFriendLocations) {
-            if (fl.expires_at < today) {
-                await base44.asServiceRole.entities.FriendLocation.update(fl.id, { status: 'expired' });
-            } else {
-                activeFriendLocations.push(fl);
-            }
-        }
-        // Map by friend_email for quick lookup
-        const friendLocationByEmail = new Map(activeFriendLocations.map(fl => [fl.friend_email, fl]));
-
-        // 4. Identify all User IDs to fetch for fresh profile data
-        const outgoingUserIds = outgoing.map(c => c.connected_user_id).filter(id => id);
-        const incomingUserIds = incoming.map(c => c.user_id).filter(id => id);
+        // 3. Fetch User Details for Waldo users
+        const outgoingUserIds = outgoing.map(c => c.connected_user_id).filter(Boolean);
+        const incomingUserIds = incoming.map(c => c.user_id).filter(Boolean);
         const allUserIds = [...new Set([...outgoingUserIds, ...incomingUserIds])];
 
-        // 5. Fetch User Details
         let usersById = new Map();
         if (allUserIds.length > 0) {
             const userPromises = allUserIds.map(id => base44.asServiceRole.entities.User.filter({ id }));
             const usersResults = await Promise.all(userPromises);
-            const flatUsers = usersResults.flat();
-            usersById = new Map(flatUsers.map(u => [u.id, u]));
+            usersById = new Map(usersResults.flat().map(u => [u.id, u]));
         }
 
-        // 6. Fetch current LocationEvent for Waldo users (latest active one)
+        // 4. Fetch current LocationEvent for Waldo users
         const locationsByUserId = new Map();
         if (allUserIds.length > 0) {
             const locationPromises = allUserIds.map(id =>
@@ -57,7 +38,6 @@ Deno.serve(async (req) => {
             const locationResults = await Promise.all(locationPromises);
             locationResults.forEach((events, idx) => {
                 const userId = allUserIds[idx];
-                // Find the most recent active event (end_date >= today)
                 const active = events
                     .filter(e => e.end_date >= today && e.visibility !== 'private')
                     .sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
@@ -65,7 +45,7 @@ Deno.serve(async (req) => {
             });
         }
 
-        // 7. Combine and Annotate
+        // 5. Combine and Annotate
         const combinedMap = new Map();
 
         // Process Outgoing
@@ -77,13 +57,18 @@ Deno.serve(async (req) => {
                 const name = localName || freshUser?.full_name || conn.connected_user_name || email;
                 const avatar = freshUser?.avatar || freshUser?.image || conn.connected_user_avatar;
 
-                // Check if this connection has shared their location back via FriendLocation
-                const friendLoc = friendLocationByEmail.get(email);
-                const currentLocation = friendLoc
-                    ? { city: friendLoc.city, state: friendLoc.state, country: friendLoc.country, lat: friendLoc.lat, lng: friendLoc.lng, expires_at: friendLoc.expires_at }
-                    : (conn.connected_user_id ? (() => { const ev = locationsByUserId.get(conn.connected_user_id); return ev ? { city: ev.city, state: ev.state, country: ev.country, lat: ev.coordinates?.lat, lng: ev.coordinates?.lng } : null; })() : null);
+                // Home base location from Connection
+                const homeBaseLocation = (conn.home_base_status === 'provided' && conn.home_city)
+                    ? { city: conn.home_city, state: conn.home_state, country: conn.home_country, lat: conn.home_lat, lng: conn.home_lng, is_home_base: true }
+                    : null;
 
-                const sharingWithMe = !!friendLoc || (conn.connected_user_id ? incoming.some(ic => ic.user_id === conn.connected_user_id) : false);
+                // Active LocationEvent for Waldo users
+                const eventLocation = conn.connected_user_id
+                    ? (() => { const ev = locationsByUserId.get(conn.connected_user_id); return ev ? { city: ev.city, state: ev.state, country: ev.country, lat: ev.coordinates?.lat, lng: ev.coordinates?.lng } : null; })()
+                    : null;
+
+                const currentLocation = homeBaseLocation || eventLocation;
+                const sharingWithMe = !!homeBaseLocation || (conn.connected_user_id ? incoming.some(ic => ic.user_id === conn.connected_user_id) : false);
 
                 if (!combinedMap.has(email)) {
                     combinedMap.set(email, {
@@ -96,7 +81,8 @@ Deno.serve(async (req) => {
                         connection_obj: conn,
                         sharing_with_them: true,
                         sharing_with_me: sharingWithMe,
-                        current_location: currentLocation
+                        current_location: currentLocation,
+                        home_base_status: conn.home_base_status || null
                     });
                 } else {
                     const entry = combinedMap.get(email);
@@ -105,11 +91,12 @@ Deno.serve(async (req) => {
                     if (!entry.current_location) entry.current_location = currentLocation;
                     if (sharingWithMe) entry.sharing_with_me = true;
                     if (freshUser) { entry.name = name; entry.avatar = avatar; }
+                    if (!entry.home_base_status) entry.home_base_status = conn.home_base_status || null;
                 }
             }
         });
 
-        // Process Incoming (Waldo users sharing with me)
+        // Process Incoming
         incoming.forEach(conn => {
             const sharer = usersById.get(conn.user_id);
             if (sharer) {
@@ -129,7 +116,8 @@ Deno.serve(async (req) => {
                         phone: null,
                         sharing_with_them: false,
                         sharing_with_me: true,
-                        current_location: currentLocation
+                        current_location: currentLocation,
+                        home_base_status: null
                     });
                 } else {
                     const entry = combinedMap.get(email);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeft, ArrowLeftRight, MapPin } from "lucide-react";
+import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeft, ArrowLeftRight, MapPin, Home, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -136,12 +136,24 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     {displayPhone}
                   </div>
                 )}
-                <div className="text-sm text-gray-500">
-                  {connection.current_location
-                    ? `${connection.current_location.city}${connection.current_location.state ? ', ' + connection.current_location.state : ''}, ${connection.current_location.country}`
-                    : 'No location posted'
-                  }
-                </div>
+                {connection.current_location ? (
+                  <div className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
+                    {connection.current_location.is_home_base
+                      ? <Home className="w-3 h-3 text-[#E53935] flex-shrink-0" />
+                      : <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                    }
+                    {connection.current_location.city}{connection.current_location.state ? `, ${connection.current_location.state}` : ''}, {connection.current_location.country}
+                    {connection.current_location.is_home_base && (
+                      <span className="text-xs text-[#E53935] font-medium ml-1">home base</span>
+                    )}
+                  </div>
+                ) : connection.home_base_status === 'pending' ? (
+                  <div className="text-xs text-amber-500 flex items-center gap-1 mt-0.5">
+                    <Clock className="w-3 h-3" /> Home base request pending
+                  </div>
+                ) : (
+                  <div className="text-sm text-gray-400 mt-0.5">No location yet</div>
+                )}
               </div>
             </div>
 
@@ -179,8 +191,8 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     <DropdownMenuItem
                       onClick={() => onRequestLocation && onRequestLocation(connection)}
                     >
-                      <MapPin className="w-4 h-4 mr-2" />
-                      Request Location
+                      <Home className="w-4 h-4 mr-2" />
+                      Request Home Base
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem 

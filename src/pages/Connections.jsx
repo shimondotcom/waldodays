@@ -255,7 +255,7 @@ export default function Connections() {
               onClick={() => setShowRequestAllDialog(true)}
             >
               <MapPin className="w-4 h-4" />
-              Request All Locations
+              Request Home Bases
             </Button>
             )}
             <Button
@@ -483,7 +483,7 @@ export default function Connections() {
         </DialogContent>
       </Dialog>
 
-      {/* Request Location (single contact) Dialog */}
+      {/* Request Home Base (single contact) Dialog */}
       <RequestLocationDialog
         open={!!requestLocationConnection}
         onOpenChange={(open) => !open && setRequestLocationConnection(null)}
@@ -491,11 +491,11 @@ export default function Connections() {
         preSelectedConnection={requestLocationConnection}
         onSuccess={() => {
           setRequestLocationConnection(null);
-          toast.success('Location request sent!');
+          toast.success('Home base request sent!');
         }}
       />
 
-      {/* Request All Locations Dialog */}
+      {/* Request All Home Bases Dialog */}
       <RequestLocationDialog
         open={showRequestAllDialog}
         onOpenChange={setShowRequestAllDialog}
@@ -503,7 +503,7 @@ export default function Connections() {
         isBulkRequest={true}
         onSuccess={() => {
           setShowRequestAllDialog(false);
-          toast.success('Location requests sent!');
+          toast.success('Home base requests sent!');
         }}
       />
 
