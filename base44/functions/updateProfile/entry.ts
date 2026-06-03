@@ -16,6 +16,12 @@ Deno.serve(async (req) => {
         if (data.default_visibility !== undefined) updateData.default_visibility = data.default_visibility;
         if (data.avatar !== undefined) updateData.avatar = data.avatar;
         if (data.onboarding_complete !== undefined) updateData.onboarding_complete = data.onboarding_complete;
+        if (data.home_city !== undefined) updateData.home_city = data.home_city;
+        if (data.home_state !== undefined) updateData.home_state = data.home_state;
+        if (data.home_country !== undefined) updateData.home_country = data.home_country;
+        if (data.home_country_code !== undefined) updateData.home_country_code = data.home_country_code;
+        if (data.home_lat !== undefined) updateData.home_lat = data.home_lat;
+        if (data.home_lng !== undefined) updateData.home_lng = data.home_lng;
 
         // Handle username update with uniqueness check
         if (data.username !== undefined) {

@@ -18,6 +18,30 @@
       "type": "boolean",
       "default": false,
       "description": "Whether the user has seen the onboarding tutorial"
+    },
+    "home_city": {
+      "type": "string",
+      "description": "User's home base city"
+    },
+    "home_state": {
+      "type": "string",
+      "description": "User's home base state or region"
+    },
+    "home_country": {
+      "type": "string",
+      "description": "User's home base country"
+    },
+    "home_country_code": {
+      "type": "string",
+      "description": "User's home base ISO country code"
+    },
+    "home_lat": {
+      "type": "number",
+      "description": "Home base latitude"
+    },
+    "home_lng": {
+      "type": "number",
+      "description": "Home base longitude"
     }
   },
   "required": []

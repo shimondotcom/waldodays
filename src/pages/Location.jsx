@@ -9,6 +9,7 @@ import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 import TutorialModal from '../components/onboarding/TutorialModal';
 import CSVImportExport from '../components/location/CSVImportExport';
+import HomeBaseSection from '../components/location/HomeBaseSection';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -179,6 +180,9 @@ export default function Location() {
       {showTutorial && <TutorialModal onClose={handleCloseTutorial} />}
       {/* Tabs */}
       <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} user={user} />
+
+      {/* Home Base */}
+      <HomeBaseSection user={user} onUpdate={() => base44.auth.me().then(setUser)} />
 
       {/* Post Form */}
       <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} />

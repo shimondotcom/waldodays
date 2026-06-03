@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LogOut, Camera, Save, Loader2, Link } from 'lucide-react';
 import { toast } from "sonner";
 import BillingSettings from '@/components/profile/BillingSettings';
+import HomeBaseSection from '@/components/location/HomeBaseSection';
 
 export default function Profile() {
   const [formData, setFormData] = useState({
@@ -186,6 +187,9 @@ export default function Profile() {
           </Button>
         </CardContent>
       </Card>
+
+      {/* Home Base */}
+      <HomeBaseSection user={user} onUpdate={() => queryClient.invalidateQueries({ queryKey: ['currentUser'] })} />
 
       {/* Billing */}
       <BillingSettings />

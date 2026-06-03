@@ -62,12 +62,18 @@ Deno.serve(async (req) => {
                     ? { city: conn.home_city, state: conn.home_state, country: conn.home_country, lat: conn.home_lat, lng: conn.home_lng, is_home_base: true }
                     : null;
 
-                // Active LocationEvent for Waldo users
+                // Active LocationEvent for Waldo users, fallback to home base from User record
                 const eventLocation = conn.connected_user_id
-                    ? (() => { const ev = locationsByUserId.get(conn.connected_user_id); return ev ? { city: ev.city, state: ev.state, country: ev.country, lat: ev.coordinates?.lat, lng: ev.coordinates?.lng } : null; })()
+                    ? (() => {
+                        const ev = locationsByUserId.get(conn.connected_user_id);
+                        if (ev) return { city: ev.city, state: ev.state, country: ev.country, lat: ev.coordinates?.lat, lng: ev.coordinates?.lng };
+                        const wu = usersById.get(conn.connected_user_id);
+                        if (wu?.home_city) return { city: wu.home_city, state: wu.home_state, country: wu.home_country, lat: wu.home_lat, lng: wu.home_lng, is_home_base: true };
+                        return null;
+                    })()
                     : null;
 
-                const currentLocation = homeBaseLocation || eventLocation;
+                const currentLocation = eventLocation || homeBaseLocation;
                 const sharingWithMe = !!homeBaseLocation || (conn.connected_user_id ? incoming.some(ic => ic.user_id === conn.connected_user_id) : false);
 
                 if (!combinedMap.has(email)) {
@@ -104,7 +110,7 @@ Deno.serve(async (req) => {
                 const locationEvent = locationsByUserId.get(sharer.id);
                 const currentLocation = locationEvent
                     ? { city: locationEvent.city, state: locationEvent.state, country: locationEvent.country, lat: locationEvent.coordinates?.lat, lng: locationEvent.coordinates?.lng }
-                    : null;
+                    : (sharer.home_city ? { city: sharer.home_city, state: sharer.home_state, country: sharer.home_country, lat: sharer.home_lat, lng: sharer.home_lng, is_home_base: true } : null);
 
                 if (!combinedMap.has(email)) {
                     combinedMap.set(email, {
