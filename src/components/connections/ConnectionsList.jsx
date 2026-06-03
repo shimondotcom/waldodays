@@ -84,9 +84,12 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
         const initials = displayName === "Unknown" ? "?" : displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
         // Status Icons
+        // Double arrow = they are actively sharing travel updates back with you
+        // Single arrow = you are sharing with them only
+        // Home base alone does NOT trigger the double arrow (shown separately via Home icon in location text)
         const SharingIcon = () => {
             if (!showStatus) return null;
-            if (connection.sharing_with_them && connection.sharing_with_me) {
+            if (connection.sharing_with_me) {
                 const expiresAt = connection.current_location?.expires_at;
                 const tooltip = expiresAt
                     ? `Sharing location with each other (their share expires ${expiresAt})`
@@ -95,9 +98,6 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
             }
             if (connection.sharing_with_them) {
                 return <div className="bg-blue-50 border border-blue-200 rounded-full p-1.5" title="You are sharing your location with them"><ArrowRight className="w-4 h-4 text-blue-500" /></div>;
-            }
-            if (connection.sharing_with_me) {
-                return <div className="bg-amber-50 border border-amber-200 rounded-full p-1.5" title="They are sharing their location with you"><ArrowLeft className="w-4 h-4 text-amber-500" /></div>;
             }
             return null;
         };
