@@ -12,14 +12,14 @@ Deno.serve(async (req) => {
         tomorrow.setDate(tomorrow.getDate() + 1);
         const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
-        // Find ALL trips ending tomorrow that haven't had a reminder sent
+        // Find ALL locations ending tomorrow that haven't had a reminder sent
         const upcomingTrips = await base44.asServiceRole.entities.LocationEvent.filter({
             end_date: tomorrowStr,
             reminder_pre_sent: false
         });
 
         if (!upcomingTrips || upcomingTrips.length === 0) {
-            return Response.json({ message: "No trips ending tomorrow", remindersSent: 0 });
+            return Response.json({ message: "No locations ending tomorrow", remindersSent: 0 });
         }
 
         // Get the email template
