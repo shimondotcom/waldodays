@@ -14,8 +14,11 @@ export default function SetConnectionHomeBaseDialog({ open, onOpenChange, connec
   const [selected, setSelected] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  const connectionId = connection?.connection_obj?.id || connection?.id;
-  const currentHomeCity = connection?.connection_obj?.home_city || connection?.current_location?.is_home_base ? connection?.current_location?.city : null;
+  // Use connection_obj.id if available (outgoing processed connection), else fall back to raw id
+  // Incoming-only connections have id prefixed with "incoming_" and can't be directly updated
+  const rawId = connection?.connection_obj?.id || connection?.id;
+  const connectionId = rawId?.startsWith?.('incoming_') ? null : rawId;
+  const currentHomeCity = connection?.connection_obj?.home_city || (connection?.current_location?.is_home_base ? connection?.current_location?.city : null);
   const displayName = connection?.name || connection?.connected_user_name || connection?.email || 'this contact';
 
   const handleSave = async () => {

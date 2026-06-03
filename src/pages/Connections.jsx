@@ -488,6 +488,7 @@ export default function Connections() {
 
       {/* Set Home Base Manually */}
       <SetConnectionHomeBaseDialog
+        key={setHomeBaseConnection?.id}
         open={!!setHomeBaseConnection}
         onOpenChange={(open) => !open && setSetHomeBaseConnection(null)}
         connection={setHomeBaseConnection}

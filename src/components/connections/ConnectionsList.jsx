@@ -184,12 +184,14 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     <Pencil className="w-4 h-4 mr-2" />
                     Edit Connection
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => onSetHomeBase && onSetHomeBase(connection)}
-                  >
-                    <Home className="w-4 h-4 mr-2" />
-                    Set Home Base
-                  </DropdownMenuItem>
+                  {!String(connection.id).startsWith('incoming_') && (
+                    <DropdownMenuItem
+                      onClick={() => onSetHomeBase && onSetHomeBase(connection)}
+                    >
+                      <Home className="w-4 h-4 mr-2" />
+                      Set Home Base
+                    </DropdownMenuItem>
+                  )}
                   {(connection.email || connection.connected_user_email) && (
                     <DropdownMenuItem
                       onClick={() => onRequestLocation && onRequestLocation(connection)}
