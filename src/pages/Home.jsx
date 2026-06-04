@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X } from 'lucide-react';
+import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X, Smartphone, Zap, Shield } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Link } from 'react-router-dom';
 
@@ -139,17 +139,23 @@ export default function Home() {
               <MapPin className="w-7 h-7 text-white" />
             </div>
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight drop-shadow-md">
-              Always know where your people are.
+              Your location, on autopilot.
             </h1>
-            <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-8 leading-relaxed drop-shadow">
-              Build a living map of where your friends and family are based around the world — one city at a time.
+            <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-3 leading-relaxed drop-shadow">
+              Install the app, enable location — Waldo does the rest. Your city updates automatically, so your people always know where you are in the world.
             </p>
+            <p className="text-sm text-white/60 mb-8 drop-shadow">No manual entry. No check-ins. Just open it once.</p>
 
-            <Link to="/Pricing?checkout=1">
-              <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg">
-                Try free - 5 connections included
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Link to="/Pricing?checkout=1">
+                <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg flex items-center gap-2">
+                  <Smartphone className="w-4 h-4" /> Get the app free
+                </Button>
+              </Link>
+              <Button variant="ghost" onClick={handleLogin} className="text-white/80 hover:text-white hover:bg-white/10 h-12 px-6 text-base rounded-xl border border-white/20">
+                Sign in
               </Button>
-            </Link>
+            </div>
           </div>
 
           {/* Dot indicators */}
@@ -169,37 +175,37 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Why Waldo: Differentiation from Find My Friends */}
+        {/* How it works */}
         <section className="px-6 py-16 bg-white border-b border-gray-100">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-10">
-              <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">A different kind of location sharing</p>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Know where your people are based. Stay connected.</h2>
+              <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">Zero effort, always up to date</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">Set it up once. Never think about it again.</h2>
               <p className="text-gray-500 max-w-2xl mx-auto leading-relaxed">
-                Waldo helps you build a map of where your friends, family, and colleagues are actually based — not their real-time GPS, just their city. Ask once, know forever. Perfect for staying in touch with people scattered across the world.
+                Waldo runs quietly in the background on your phone. When you land somewhere new, it detects the city and updates your location automatically — no check-ins, no manual entries, no fuss.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
-                  <EyeOff className="w-5 h-5 text-[#E53935]" />
+                  <Smartphone className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Home base, not GPS</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Ask your friends where they're based — not their live GPS. Just a city. Enough to know where someone is in the world.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">Install & allow location</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Download the app, enable background GPS once. That's it — Waldo takes care of everything from there.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
-                  <Users className="w-5 h-5 text-[#E53935]" />
+                  <Zap className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Build your world map</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Add connections and see a live map of where everyone is based. Great for reconnecting, planning visits, and knowing who's nearby when you travel.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">Auto-updates as you move</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">When you arrive in a new city, Waldo detects it and updates your location — city-level only, never street-level precision.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <Bell className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">They only hear when it matters</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">No constant pinging. Waldo notifies your connections when you travel somewhere new — not every time you move.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">Your people stay in the loop</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Waldo notifies your connections when you arrive somewhere new — so they always know where you are without you having to post anything.</p>
               </div>
             </div>
           </div>
@@ -212,10 +218,10 @@ export default function Home() {
               <div className="inline-flex items-center gap-2 bg-red-50 text-[#E53935] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
                 <MapPin className="w-3.5 h-3.5" /> Location Log
               </div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">Your location history, beautifully organized</h2>
-              <p className="text-gray-500 leading-relaxed mb-6">Log every city you're in with start and end dates. Waldo calculates your total days automatically and flags any gaps in your timeline so nothing slips through the cracks.</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">A living record of everywhere you've been</h2>
+              <p className="text-gray-500 leading-relaxed mb-6">Your location history builds itself as you travel. Every city, every stay — automatically logged with dates and duration. No manual entry needed.</p>
               <ul className="space-y-2">
-                {['Instantly see how long you spent anywhere', 'Current location highlighted in real time', 'Edit or delete entries anytime'].map(item => (
+                {['GPS auto-populates your location as you move', 'Instantly see how long you spent anywhere', 'Edit or add entries manually anytime'].map(item => (
                   <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
                     {item}
@@ -311,10 +317,10 @@ export default function Home() {
               <div className="inline-flex items-center gap-2 bg-red-50 text-[#E53935] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
                 <Globe className="w-3.5 h-3.5" /> Footprint
               </div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">Visualize your footprint across the world</h2>
-              <p className="text-gray-500 leading-relaxed mb-6">See exactly how you've spread across the globe — which countries you've called home, how long you spent there, and how your footprint has grown over time.</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">See the shape of your life in the world</h2>
+              <p className="text-gray-500 leading-relaxed mb-6">Because your location is always up to date, your footprint is too. Watch your world map grow in real time as you move — no input required.</p>
               <ul className="space-y-2">
-                {['Days per country, beautifully visualized', 'Year-by-year and all-time views', 'US state-by-state breakdown too'].map(item => (
+                {['Days per country, always current & accurate', 'Year-by-year and all-time views', 'US state-by-state breakdown too'].map(item => (
                   <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
                     {item}
@@ -371,14 +377,16 @@ export default function Home() {
         {/* CTA */}
         <section className="px-6 py-20 bg-[#E53935]">
           <div className="max-w-2xl mx-auto text-center">
-            <h2 className="text-3xl font-bold text-white mb-4">Ready to get started?</h2>
-            <p className="text-white/80 mb-2 text-lg">Start building your map of where your friends are based around the world.</p>
+            <h2 className="text-3xl font-bold text-white mb-4">Install once. Stay connected forever.</h2>
+            <p className="text-white/80 mb-2 text-lg">Download the app, enable location, and let Waldo handle the rest.</p>
             <p className="text-white/60 mb-8 text-sm">Start with 5 connections free. Upgrade to Pro for up to 150 connections.</p>
-            <Link to="/Pricing?checkout=1">
-              <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
-                Try free now
-              </Button>
-            </Link>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Link to="/Pricing?checkout=1">
+                <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg flex items-center gap-2">
+                  <Smartphone className="w-4 h-4" /> Get the app free
+                </Button>
+              </Link>
+            </div>
           </div>
         </section>
       </main>
