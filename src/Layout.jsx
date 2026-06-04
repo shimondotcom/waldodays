@@ -24,6 +24,12 @@ export default function Layout({ children, currentPageName }) {
   const isRootTab = ROOT_TABS.includes(currentPageName);
   const canGoBack = !isRootTab && window.history.length > 1;
 
+  const handleTabClick = (tabPageName) => {
+    if (currentPageName === tabPageName) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   useEffect(() => {
     const loadUser = async () => {
       try {
@@ -113,7 +119,7 @@ export default function Layout({ children, currentPageName }) {
         {/* Main Content */}
         <main className="flex-1 min-h-[calc(100vh-24px)]">
           {/* Mobile Header */}
-          <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+          <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             {canGoBack ? (
               <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-gray-600 -ml-1">
                 <ChevronLeft className="w-5 h-5" />
@@ -152,6 +158,7 @@ export default function Layout({ children, currentPageName }) {
             <Link
               key={item.name}
               to={item.path || createPageUrl(item.page)}
+              onClick={() => handleTabClick(item.page)}
               className="flex flex-col items-center justify-center gap-1 flex-1 h-full"
             >
               <item.icon className={cn(

@@ -166,3 +166,8 @@ button:focus-visible {
     -webkit-user-select: text;
   }
 }
+
+/* Dark mode support */
+.dark {
+  color-scheme: dark;
+}

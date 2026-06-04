@@ -74,20 +74,53 @@ export default function Location() {
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.LocationEvent.create(data),
+    onMutate: async (newData) => {
+      await queryClient.cancelQueries({ queryKey: ['myLocations'] });
+      const previous = queryClient.getQueryData(['myLocations']);
+      const tempId = 'temp-' + Date.now();
+      queryClient.setQueryData(['myLocations'], (old) => [
+        { ...newData, id: tempId, created_by: user?.email },
+        ...(old || [])
+      ]);
+      return { previous };
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['myLocations'] }),
+    onError: (err, newData, context) => {
+      queryClient.setQueryData(['myLocations'], context.previous);
+    },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => base44.entities.LocationEvent.update(id, data),
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ['myLocations'] });
+      const previous = queryClient.getQueryData(['myLocations']);
+      queryClient.setQueryData(['myLocations'], (old) => 
+        old.map(loc => loc.id === id ? { ...loc, ...data } : loc)
+      );
+      return { previous };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myLocations'] });
       setEditingLocation(null);
+    },
+    onError: (err, variables, context) => {
+      queryClient.setQueryData(['myLocations'], context.previous);
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.LocationEvent.delete(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['myLocations'] });
+      const previous = queryClient.getQueryData(['myLocations']);
+      queryClient.setQueryData(['myLocations'], (old) => old.filter(loc => loc.id !== id));
+      return { previous };
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['myLocations'] }),
+    onError: (err, variables, context) => {
+      queryClient.setQueryData(['myLocations'], context.previous);
+    },
   });
 
   const importMutation = useMutation({

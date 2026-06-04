@@ -191,12 +191,21 @@ export default function Connections() {
     mutationFn: async (id) => {
       return base44.entities.Connection.delete(id);
     },
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ['connectionsWithStatus'] });
+      const previous = queryClient.getQueryData(['connectionsWithStatus']);
+      queryClient.setQueryData(['connectionsWithStatus'], (old) => 
+        (old || []).filter(c => c.id !== id)
+      );
+      return { previous };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] }); // Updated query key
-      queryClient.invalidateQueries({ queryKey: ['pendingCount'] }); // Invalidate pending count
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       toast.success("Connection removed");
     },
-    onError: (error) => {
+    onError: (error, variables, context) => {
+      queryClient.setQueryData(['connectionsWithStatus'], context.previous);
       toast.error(error.message || "Failed to remove connection");
     }
   });
@@ -205,13 +214,22 @@ export default function Connections() {
     mutationFn: async ({ id, data }) => {
       return base44.entities.Connection.update(id, data);
     },
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: ['connectionsWithStatus'] });
+      const previous = queryClient.getQueryData(['connectionsWithStatus']);
+      queryClient.setQueryData(['connectionsWithStatus'], (old) => 
+        (old || []).map(c => c.id === id ? { ...c, ...data } : c)
+      );
+      return { previous };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] }); // Updated query key
-      queryClient.invalidateQueries({ queryKey: ['pendingCount'] }); // Invalidate pending count
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       setEditingConnection(null);
       toast.success("Connection updated");
     },
-    onError: (error) => {
+    onError: (error, variables, context) => {
+      queryClient.setQueryData(['connectionsWithStatus'], context.previous);
       toast.error(error.message || "Failed to update connection");
     }
   });
