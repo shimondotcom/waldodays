@@ -92,6 +92,11 @@
       "default": false,
       "description": "Whether the 3-day advance reminder has been sent"
     },
+    "proximity_notified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether proximity (same city as a connection) notification has been sent"
+    },
     "shared_with": {
       "type": "array",
       "items": {
