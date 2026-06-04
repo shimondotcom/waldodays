@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Share2, Users, User, Shield, Globe } from 'lucide-react';
+import { MapPin, Share2, Users, User, Shield, Globe, ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -13,10 +13,16 @@ const navItems = [
   { name: 'Share', icon: Share2, page: 'Share' },
 ];
 
+const ROOT_TABS = ['Location', 'Connections', 'map', 'Share'];
+
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
   const [isAuthChecked, setIsAuthChecked] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isRootTab = ROOT_TABS.includes(currentPageName);
+  const canGoBack = !isRootTab && window.history.length > 1;
 
   useEffect(() => {
     const loadUser = async () => {
@@ -108,14 +114,21 @@ export default function Layout({ children, currentPageName }) {
         <main className="flex-1 min-h-[calc(100vh-24px)]">
           {/* Mobile Header */}
           <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-            <Link to={createPageUrl('Location')} className="flex items-center gap-2">
-              <img 
-                src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
-                alt="Waldo" 
-                className="h-10"
-              />
-              <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
-            </Link>
+            {canGoBack ? (
+              <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-gray-600 -ml-1">
+                <ChevronLeft className="w-5 h-5" />
+                <span className="text-sm font-medium">Back</span>
+              </button>
+            ) : (
+              <Link to={createPageUrl('Location')} className="flex items-center gap-2">
+                <img 
+                  src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
+                  alt="Waldo" 
+                  className="h-10"
+                />
+                <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
+              </Link>
+            )}
             <Link to={createPageUrl('Profile')}>
               <Avatar className="w-9 h-9 border-2 border-gray-100">
                 <AvatarImage src={user?.avatar} />
@@ -133,7 +146,7 @@ export default function Layout({ children, currentPageName }) {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[9999] pb-safe w-full shadow-[0_-1px_2px_rgba(0,0,0,0.05)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[9999] w-full shadow-[0_-1px_2px_rgba(0,0,0,0.05)]" style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
         <div className="flex flex-row justify-around items-center h-16">
           {navItems.map((item) => (
             <Link

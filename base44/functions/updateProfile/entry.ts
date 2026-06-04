@@ -10,7 +10,30 @@ Deno.serve(async (req) => {
         }
 
         const data = await req.json();
-        
+
+        // Handle account deletion
+        if (data.delete_account === true) {
+            // Delete all user's location events
+            const events = await base44.asServiceRole.entities.LocationEvent.filter({ created_by_id: user.id });
+            await Promise.all(events.map(e => base44.asServiceRole.entities.LocationEvent.delete(e.id)));
+
+            // Delete all connections (both directions)
+            const outgoing = await base44.asServiceRole.entities.Connection.filter({ user_id: user.id });
+            const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id });
+            await Promise.all([...outgoing, ...incoming].map(c => base44.asServiceRole.entities.Connection.delete(c.id)));
+
+            // Mark user as deleted
+            await base44.asServiceRole.entities.User.update(user.id, { 
+                display_name: 'Deleted User', 
+                username: null, 
+                avatar: null,
+                deleted: true 
+            });
+
+            console.log(`Account deleted for user ${user.id} (${user.email})`);
+            return Response.json({ success: true, deleted: true });
+        }
+
         const updateData = {};
         if (data.display_name !== undefined) updateData.display_name = data.display_name;
         if (data.default_visibility !== undefined) updateData.default_visibility = data.default_visibility;

@@ -6,7 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LogOut, Camera, Save, Loader2, Link } from 'lucide-react';
+import { LogOut, Camera, Save, Loader2, Link, Trash2 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import BillingSettings from '@/components/profile/BillingSettings';
 import HomeBaseSection from '@/components/location/HomeBaseSection';
@@ -82,6 +93,15 @@ export default function Profile() {
 
   const handleLogout = () => {
     base44.auth.logout('/');
+  };
+
+  const handleDeleteAccount = async () => {
+    try {
+      await base44.functions.invoke('updateProfile', { delete_account: true });
+      base44.auth.logout('/');
+    } catch (err) {
+      toast.error('Failed to delete account. Please contact support.');
+    }
   };
 
   if (isLoading) {
@@ -194,9 +214,9 @@ export default function Profile() {
       {/* Billing */}
       <BillingSettings />
 
-      {/* Logout */}
+      {/* Logout & Account Deletion */}
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="pt-6 space-y-3">
           <Button
             variant="outline"
             onClick={handleLogout}
@@ -205,6 +225,32 @@ export default function Profile() {
             <LogOut className="w-4 h-4 mr-2" />
             Sign Out
           </Button>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" className="w-full text-gray-400 hover:text-red-600 hover:bg-red-50 text-sm">
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete Account
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete your account and all your data including trips, connections, and photos. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDeleteAccount}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                >
+                  Yes, delete my account
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </CardContent>
       </Card>
     </div>
