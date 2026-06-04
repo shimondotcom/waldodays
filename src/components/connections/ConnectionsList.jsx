@@ -8,10 +8,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, onRequestLocation, onSetHomeBase, showStatus = true }) {
+  const isMobile = useIsMobile();
+
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
     if (!lat1 || !lng1 || !lat2 || !lng2) return null;
@@ -35,8 +46,8 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
     return (
       <div className="bg-white rounded-xl border border-gray-100 divide-y divide-gray-50">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="flex items-center justify-between px-6 py-4">
-            <div className="flex items-center gap-4">
+          <div key={i} className="flex items-center justify-between px-4 py-4 md:px-6">
+            <div className="flex items-center gap-3 md:gap-4">
               <Skeleton className="w-10 h-10 rounded-full" />
               <div className="space-y-2">
                 <Skeleton className="h-4 w-32" />
@@ -69,7 +80,6 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
         );
 
         // Determine display name
-        // Handle both raw Connection entities (PendingInvites) and processed objects (Connections)
         let displayName = connection.name || connection.connected_user_name || connection.email || connection.connected_user_email || connection.phone || connection.mobile_phone || "Unknown";
         
         if (!connection.name && connection.first_name && connection.last_name) {
@@ -84,9 +94,6 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
         const initials = displayName === "Unknown" ? "?" : displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
         // Status Icons
-        // Double arrow = they are actively sharing travel updates back with you
-        // Single arrow = you are sharing with them only
-        // Home base alone does NOT trigger the double arrow (shown separately via Home icon in location text)
         const SharingIcon = () => {
             if (!showStatus) return null;
             if (connection.sharing_with_me) {
@@ -102,14 +109,64 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
             return null;
         };
 
+        // Action menu content (reused for both DropdownMenu and Drawer)
+        const ActionMenuContent = ({ closeMenu }) => (
+          <>
+            <div 
+              className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
+              onClick={() => {
+                closeMenu?.();
+                onEdit && onEdit(connection);
+              }}
+            >
+              <Pencil className="w-4 h-4 text-gray-600" />
+              <span className="text-sm font-medium text-gray-700">Edit Connection</span>
+            </div>
+            {!String(connection.id).startsWith('incoming_') && (
+              <div 
+                className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
+                onClick={() => {
+                  closeMenu?.();
+                  onSetHomeBase && onSetHomeBase(connection);
+                }}
+              >
+                <Home className="w-4 h-4 text-gray-600" />
+                <span className="text-sm font-medium text-gray-700">Set Home Base</span>
+              </div>
+            )}
+            {(connection.email || connection.connected_user_email) && (
+              <div 
+                className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
+                onClick={() => {
+                  closeMenu?.();
+                  onRequestLocation && onRequestLocation(connection);
+                }}
+              >
+                <Mail className="w-4 h-4 text-gray-600" />
+                <span className="text-sm font-medium text-gray-700">Request Home Base</span>
+              </div>
+            )}
+            <div 
+              className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-red-50 min-h-[44px]"
+              onClick={() => {
+                closeMenu?.();
+                onDelete && onDelete(connection.id);
+              }}
+            >
+              <Trash2 className="w-4 h-4 text-red-600" />
+              <span className="text-sm font-medium text-red-600">Delete Connection</span>
+            </div>
+          </>
+        );
+
         return (
           <div 
             key={connection.id}
-            className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors"
+            className="flex items-center justify-between px-4 py-4 md:px-6 hover:bg-gray-50 transition-colors"
           >
-            <div className="flex items-center gap-4 relative">
+            <div className="flex items-center gap-3 md:gap-4 relative">
               <div className="relative">
-                  <Avatar className="w-12 h-12">
+                  <Avatar className="w-10 h-10 md:w-12 md:h-12">
                     <AvatarImage src={connection.connected_user_avatar || connection.avatar} />
                     <AvatarFallback className="bg-[#E53935] text-white font-semibold">
                         {initials}
@@ -122,95 +179,125 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                   )}
               </div>
               
-              <div>
-                <div className="font-medium text-gray-900">
+              <div className="flex-1 min-w-0">
+                <div className="font-medium text-gray-900 text-sm md:text-base truncate">
                   {displayName}
                 </div>
                 {displayEmail && (
-                  <div className="text-xs text-gray-500 mb-0.5">
+                  <div className="text-xs text-gray-500 mb-0.5 truncate">
                     {displayEmail}
                   </div>
                 )}
                 {displayPhone && (
-                  <div className="text-xs text-gray-500 mb-0.5">
+                  <div className="text-xs text-gray-500 mb-0.5 truncate">
                     {displayPhone}
                   </div>
                 )}
                 {connection.current_location ? (
-                  <div className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
+                  <div className="text-xs md:text-sm text-gray-500 flex items-center gap-1 mt-0.5">
                     {connection.current_location.is_home_base
                       ? <Home className="w-3 h-3 text-[#E53935] flex-shrink-0" />
                       : <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
                     }
-                    {connection.current_location.city}{connection.current_location.state ? `, ${connection.current_location.state}` : ''}, {connection.current_location.country}
+                    <span className="truncate">
+                      {connection.current_location.city}{connection.current_location.state ? `, ${connection.current_location.state}` : ''}, {connection.current_location.country}
+                    </span>
                   </div>
                 ) : connection.home_base_status === 'pending' ? (
                   <div className="text-xs text-amber-500 flex items-center gap-1 mt-0.5">
                     <Clock className="w-3 h-3" /> Home base request pending
                   </div>
                 ) : (
-                  <div className="text-sm text-gray-400 mt-0.5">No location yet</div>
+                  <div className="text-xs md:text-sm text-gray-400 mt-0.5">No location yet</div>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 md:gap-3">
               {!connection.invited && connection.connected_user_email && (
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-8 gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50"
+                  className="h-9 w-9 md:h-8 md:w-auto md:gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50 px-0 md:px-3"
                   onClick={() => onInvite && onInvite(connection)}
                 >
-                  <Mail className="w-3.5 h-3.5" />
-                  Invite
+                  <Mail className="w-4 h-4" />
+                  <span className="hidden md:inline">Invite</span>
                 </Button>
               )}
               {distance && (
-                <div className="text-sm text-gray-500">
+                <div className="text-xs md:text-sm text-gray-500 hidden md:block">
                   {formatDistance(distance)}
                 </div>
               )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-600">
-                    <Settings className="w-4 h-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem 
-                    onClick={() => onEdit && onEdit(connection)}
-                  >
-                    <Pencil className="w-4 h-4 mr-2" />
-                    Edit Connection
-                  </DropdownMenuItem>
-                  {!String(connection.id).startsWith('incoming_') && (
-                    <DropdownMenuItem
-                      onClick={() => onSetHomeBase && onSetHomeBase(connection)}
+              
+              {/* Mobile: Drawer, Desktop: DropdownMenu */}
+              {isMobile ? (
+                <Drawer>
+                  <DrawerTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-9 w-9 text-gray-400 hover:text-gray-600">
+                      <Settings className="w-5 h-5" />
+                    </Button>
+                  </DrawerTrigger>
+                  <DrawerContent>
+                    <DrawerHeader className="text-left">
+                      <DrawerTitle className="text-base">{displayName}</DrawerTitle>
+                    </DrawerHeader>
+                    <div className="px-4 pb-4">
+                      <ActionMenuContent closeMenu={() => {}} />
+                    </div>
+                    <DrawerFooter className="border-t pt-2">
+                      <DrawerClose asChild>
+                        <Button variant="outline" className="w-full h-11">Close</Button>
+                      </DrawerClose>
+                    </DrawerFooter>
+                  </DrawerContent>
+                </Drawer>
+              ) : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-9 w-9 text-gray-400 hover:text-gray-600">
+                      <Settings className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem 
+                      onClick={() => onEdit && onEdit(connection)}
+                      className="min-h-[36px]"
                     >
-                      <Home className="w-4 h-4 mr-2" />
-                      Set Home Base
+                      <Pencil className="w-4 h-4 mr-2" />
+                      Edit Connection
                     </DropdownMenuItem>
-                  )}
-                  {(connection.email || connection.connected_user_email) && (
-                    <DropdownMenuItem
-                      onClick={() => onRequestLocation && onRequestLocation(connection)}
+                    {!String(connection.id).startsWith('incoming_') && (
+                      <DropdownMenuItem
+                        onClick={() => onSetHomeBase && onSetHomeBase(connection)}
+                        className="min-h-[36px]"
+                      >
+                        <Home className="w-4 h-4 mr-2" />
+                        Set Home Base
+                      </DropdownMenuItem>
+                    )}
+                    {(connection.email || connection.connected_user_email) && (
+                      <DropdownMenuItem
+                        onClick={() => onRequestLocation && onRequestLocation(connection)}
+                        className="min-h-[36px]"
+                      >
+                        <Mail className="w-4 h-4 mr-2" />
+                        Request Home Base
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem 
+                      className="text-red-600 focus:text-red-600 focus:bg-red-50 min-h-[36px]"
+                      onClick={() => onDelete && onDelete(connection.id)}
                     >
-                      <Mail className="w-4 h-4 mr-2" />
-                      Request Home Base
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Delete Connection
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem 
-                    className="text-red-600 focus:text-red-600 focus:bg-red-50"
-                    onClick={() => onDelete && onDelete(connection.id)}
-                  >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Delete Connection
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
-            </div>
+          </div>
         );
       })}
     </div>

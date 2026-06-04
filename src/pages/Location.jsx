@@ -10,6 +10,7 @@ import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 import TutorialModal from '../components/onboarding/TutorialModal';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
+import PullToRefresh from '../components/ui/PullToRefresh';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -31,7 +32,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { format, parseISO } from 'date-fns';
-import { Trash2, Share2, Copy, CheckCircle } from "lucide-react";
+import { Trash2, Share2, Copy, CheckCircle, RefreshCw } from "lucide-react";
 
 export default function Location() {
   const [activeTab, setActiveTab] = useState('location');
@@ -232,16 +233,23 @@ export default function Location() {
             </div>
           </div>
 
-          {/* Locations Table */}
-          {isLoading ? (
-            <div className="text-center py-12 text-gray-500">Loading...</div>
-          ) : (
-            <LocationsTable 
-              locations={locations} 
-              onEdit={handleEdit}
-              onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
-            />
-          )}
+          {/* Locations Table with Pull to Refresh */}
+          <PullToRefresh 
+            enabled={!isLoading && locations.length > 0}
+            onRefresh={async () => {
+              await queryClient.invalidateQueries({ queryKey: ['myLocations'] });
+            }}
+          >
+            {isLoading ? (
+              <div className="text-center py-12 text-gray-500">Loading...</div>
+            ) : (
+              <LocationsTable 
+                locations={locations} 
+                onEdit={handleEdit}
+                onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
+              />
+            )}
+          </PullToRefresh>
         </>
       )}
 

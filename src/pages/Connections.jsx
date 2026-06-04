@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, CheckCircle } from "lucide-react";
+import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, CheckCircle, RefreshCw } from "lucide-react";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
 import SetConnectionHomeBaseDialog from '../components/connections/SetConnectionHomeBaseDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ConnectionsList from '../components/connections/ConnectionsList';
+import PullToRefresh from '../components/ui/PullToRefresh';
 
 import ContactImport from '../components/connections/ContactImport';
 import { Button } from "@/components/ui/button";
@@ -349,17 +350,25 @@ export default function Connections() {
               </div>
           )}
 
-          <ConnectionsList 
-            connections={connections}
-            isLoading={isLoading}
-            currentUserLocation={null}
-            onDelete={(id) => deleteConnectionMutation.mutate(id)}
-            onEdit={handleEdit}
-            onInvite={null}
-            onRequestLocation={(conn) => setRequestLocationConnection(conn)}
-            onSetHomeBase={(conn) => setSetHomeBaseConnection(conn)}
-            showStatus={true}
-          />
+          {/* Connections List with Pull to Refresh */}
+          <PullToRefresh 
+            enabled={!isLoading && connections.length > 0}
+            onRefresh={async () => {
+              await queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus', 'pendingCount'] });
+            }}
+          >
+            <ConnectionsList 
+              connections={connections}
+              isLoading={isLoading}
+              currentUserLocation={null}
+              onDelete={(id) => deleteConnectionMutation.mutate(id)}
+              onEdit={handleEdit}
+              onInvite={null}
+              onRequestLocation={(conn) => setRequestLocationConnection(conn)}
+              onSetHomeBase={(conn) => setSetHomeBaseConnection(conn)}
+              showStatus={true}
+            />
+          </PullToRefresh>
 
       {/* Add Connection Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>

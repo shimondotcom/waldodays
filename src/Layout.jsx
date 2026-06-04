@@ -26,7 +26,11 @@ export default function Layout({ children, currentPageName }) {
 
   const handleTabClick = (tabPageName) => {
     if (currentPageName === tabPageName) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Navigate to root URL for this tab
+      const tabPage = navItems.find(item => item.page === tabPageName);
+      if (tabPage) {
+        navigate(tabPage.path || createPageUrl(tabPage.page));
+      }
     }
   };
 
