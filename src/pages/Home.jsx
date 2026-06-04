@@ -139,12 +139,12 @@ export default function Home() {
               <MapPin className="w-7 h-7 text-white" />
             </div>
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight drop-shadow-md">
-              Your location, on autopilot.
+              Your personal location journal.
             </h1>
             <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-3 leading-relaxed drop-shadow">
-              Track your location history and share it with the people who matter. Your city updates automatically, so your people always know where you are in the world.
+              Keep a beautiful record of everywhere you've been. Share your journey with the people who matter.
             </p>
-            <p className="text-sm text-white/60 mb-8 drop-shadow">Simple location tracking. No manual check-ins required.</p>
+            <p className="text-sm text-white/60 mb-8 drop-shadow">Simple, private, and always yours to control.</p>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link to="/Pricing?checkout=1">
@@ -179,10 +179,10 @@ export default function Home() {
         <section className="px-6 py-16 bg-white border-b border-gray-100">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-10">
-              <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">Simple & automatic</p>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Track your location history effortlessly</h2>
+              <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">Simple & private</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">Your location history, beautifully organized</h2>
               <p className="text-gray-500 max-w-2xl mx-auto leading-relaxed">
-                Waldo automatically detects when you're in a new city and updates your location. No manual check-ins required — just use the service and stay connected with your people.
+                Waldo is your personal location journal. Add places you've visited, track how long you stayed, and share your journey with friends and family.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -190,22 +190,22 @@ export default function Home() {
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <MapPin className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Automatic location tracking</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Waldo detects when you arrive in a new city and updates your location automatically. City-level only, never street-level precision.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">Add your locations</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Search for any city and add it to your journal. Include dates, photos, and notes about your trip.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <Zap className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Build your location history</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Every city you visit is automatically logged with dates and duration. Your complete travel history builds itself over time.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">See your footprint</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Visualize your travel history with beautiful charts showing time spent in each country and city.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <Bell className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Share with your connections</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Your connections get notified when you arrive somewhere new — so they always know where you are without you having to post anything.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">Share with connections</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">Invite friends and family to follow your journey. They'll see where you are and get updates when you travel.</p>
               </div>
             </div>
           </div>
@@ -221,7 +221,7 @@ export default function Home() {
               <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">A living record of everywhere you've been</h2>
               <p className="text-gray-500 leading-relaxed mb-6">Your location history builds itself as you travel. Every city, every stay — automatically logged with dates and duration. No manual entry needed.</p>
               <ul className="space-y-2">
-                {['Automatically tracks your location as you travel', 'Instantly see how long you spent anywhere', 'Edit or add entries manually anytime'].map(item => (
+                {['Add cities and track your travel history', 'See how long you spent in each place', 'Complete control over what you share'].map(item => (
                   <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
                     {item}
@@ -377,8 +377,8 @@ export default function Home() {
         {/* CTA */}
         <section className="px-6 py-20 bg-[#E53935]">
           <div className="max-w-2xl mx-auto text-center">
-            <h2 className="text-3xl font-bold text-white mb-4">Start tracking your location today</h2>
-            <p className="text-white/80 mb-2 text-lg">Simple location tracking that works automatically in the background.</p>
+            <h2 className="text-3xl font-bold text-white mb-4">Start your location journal</h2>
+            <p className="text-white/80 mb-2 text-lg">A beautiful way to remember and share your travels.</p>
             <p className="text-white/60 mb-8 text-sm">Start with 5 connections free. Upgrade to Pro for up to 150 connections.</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link to="/Pricing?checkout=1">
