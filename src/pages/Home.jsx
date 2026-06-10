@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
-import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X, Smartphone, Zap, Shield } from 'lucide-react';
+import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X, Smartphone, Zap, Shield, CalendarDays } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 
 const HERO_IMAGES = [
@@ -184,8 +184,8 @@ export default function Home() {
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <Zap className="w-5 h-5 text-[#E53935]" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">See your footprint</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Visualize your travel history with beautiful charts showing time spent in each country and city.</p>
+                <h3 className="font-semibold text-gray-900 mb-2">See your calendar</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">A visual calendar of where you were and when — a complete record of every stay, organized by date.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
                 <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
@@ -261,53 +261,60 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Feature 2: Footprint */}
+        {/* Feature 2: Calendar */}
         <section className="px-6 py-20 bg-gray-50">
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            {/* Footprint Mockup */}
+            {/* Calendar Mockup */}
             <div className="rounded-2xl border border-gray-200 shadow-xl overflow-hidden bg-white order-2 md:order-1">
               <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-red-400" />
                 <div className="w-3 h-3 rounded-full bg-yellow-400" />
                 <div className="w-3 h-3 rounded-full bg-green-400" />
-                <span className="ml-2 text-xs text-gray-400 font-medium">Your Footprint</span>
+                <span className="ml-2 text-xs text-gray-400 font-medium">May 2025</span>
               </div>
-              <div className="p-4 space-y-3">
-                <div className="flex gap-2 mb-4">
-                  {['This year', 'Last 365 days', 'All time'].map((tab, i) => (
-                    <span key={tab} className={`text-xs px-3 py-1 rounded-full font-medium ${i === 0 ? 'bg-[#E53935] text-white' : 'bg-gray-100 text-gray-500'}`}>{tab}</span>
+              <div className="p-4">
+                {/* Month header */}
+                <div className="grid grid-cols-7 mb-1">
+                  {['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => (
+                    <div key={d} className="text-center text-xs font-semibold text-gray-400 py-1">{d}</div>
                   ))}
                 </div>
-                {[
-                  { flag: '🇵🇹', country: 'Portugal', days: 74, pct: 40, color: 'bg-[#E53935]' },
-                  { flag: '🇪🇸', country: 'Spain', days: 46, pct: 25, color: 'bg-[#FF9800]' },
-                  { flag: '🇮🇹', country: 'Italy', days: 20, pct: 11, color: 'bg-[#4CAF50]' },
-                  { flag: '🇫🇷', country: 'France', days: 9, pct: 5, color: 'bg-[#2196F3]' },
-                  { flag: '🇺🇸', country: 'United States', days: 34, pct: 19, color: 'bg-[#9C27B0]' },
-                ].map(row => (
-                  <div key={row.country}>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm text-gray-700 flex items-center gap-1.5"><span>{row.flag}</span>{row.country}</span>
-                      <span className="text-xs font-semibold text-gray-600">{row.days} days</span>
+                {/* Calendar days — May 2025 starts on Thursday (col 5) */}
+                {(() => {
+                  const days = [];
+                  // Empty cells before May 1
+                  for (let i = 0; i < 3; i++) days.push({ day: null });
+                  // May 1–31: 1-19 = Lisbon 🇵🇹, 20-31 = Paris 🇫🇷
+                  for (let d = 1; d <= 31; d++) {
+                    const isLisbon = d <= 19;
+                    days.push({ day: d, isLisbon, isParis: !isLisbon, isToday: d === 28 });
+                  }
+                  return (
+                    <div className="grid grid-cols-7 gap-0.5">
+                      {days.map((cell, i) => (
+                        <div key={i} className={`relative aspect-square flex flex-col items-center justify-center rounded-lg text-xs font-medium
+                          ${!cell.day ? '' : cell.isToday ? 'bg-[#E53935] text-white' : cell.isLisbon ? 'bg-red-50 text-gray-700' : 'bg-blue-50 text-gray-700'}`}>
+                          {cell.day && <span>{cell.day}</span>}
+                          {cell.day && <span className="text-[8px] leading-none mt-0.5 opacity-70">{cell.isLisbon ? '🇵🇹' : '🇫🇷'}</span>}
+                        </div>
+                      ))}
                     </div>
-                    <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div className={`h-full ${row.color} rounded-full`} style={{ width: `${row.pct}%` }} />
-                    </div>
-                  </div>
-                ))}
-                <div className="pt-2 border-t border-gray-100 flex justify-between text-xs text-gray-400">
-                  <span>183 days · 5 countries</span>
+                  );
+                })()}
+                <div className="mt-3 pt-3 border-t border-gray-100 flex gap-4 text-xs text-gray-500">
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-50 border border-red-200 inline-block"></span> Lisbon</span>
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-50 border border-blue-200 inline-block"></span> Paris</span>
                 </div>
               </div>
             </div>
             <div className="order-1 md:order-2">
               <div className="inline-flex items-center gap-2 bg-red-50 text-[#E53935] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-                <Globe className="w-3.5 h-3.5" /> Footprint
+                <CalendarDays className="w-3.5 h-3.5" /> Calendar
               </div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">See the shape of your life in the world</h2>
-              <p className="text-gray-500 leading-relaxed mb-6">Because your location is always up to date, your footprint is too. Watch your world map grow in real time as you move — no input required.</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">A calendar of everywhere you've stayed</h2>
+              <p className="text-gray-500 leading-relaxed mb-6">See every day of the year mapped to a location. Waldo keeps a precise, date-by-date record of where you were — so you never have to guess.</p>
               <ul className="space-y-2">
-                {['Days per country, always current & accurate', 'Year-by-year and all-time views', 'US state-by-state breakdown too'].map(item => (
+                {['Every stay logged with exact dates', 'See any month, year, or your full history', 'Know exactly how many days in each place'].map(item => (
                   <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
                     <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
                     {item}
