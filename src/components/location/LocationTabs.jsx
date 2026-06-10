@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Footprints, User } from "lucide-react";
+import { MapPin, Calendar, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { createPageUrl } from '../../utils';
 
 const tabs = [
   { id: 'location', label: 'Location', icon: MapPin },
-  { id: 'residency', label: 'Footprint', icon: Footprints },
+  { id: 'residency', label: 'Calendar', icon: Calendar },
 ];
 
 export default function LocationTabs({ activeTab, onTabChange, user }) {

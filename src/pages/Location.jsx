@@ -42,6 +42,7 @@ export default function Location() {
   const [isAuthChecked, setIsAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [overlapError, setOverlapError] = useState(null);
   const [showTutorial, setShowTutorial] = useState(false);
   const queryClient = useQueryClient();
 
@@ -132,46 +133,22 @@ export default function Location() {
   const handlePost = async (locationData) => {
     const dataToSave = { ...locationData, visibility: 'public' };
 
-    // Check for existing location in same city with overlapping dates (not adjacent)
-    const existingInCity = locations.find(loc => {
-      if (loc.city.toLowerCase() !== locationData.city.toLowerCase()) return false;
-      
-      const newStart = new Date(locationData.start_date);
-      const newEnd = locationData.end_date ? new Date(locationData.end_date) : new Date('2099-12-31');
+    const newStart = new Date(locationData.start_date);
+    const newEnd = locationData.end_date ? new Date(locationData.end_date) : new Date('2099-12-31');
+
+    // Check for ANY date overlap with ANY existing location
+    const overlapping = locations.find(loc => {
       const existingStart = new Date(loc.start_date);
       const existingEnd = loc.end_date ? new Date(loc.end_date) : new Date('2099-12-31');
-      
-      // Check if dates actually overlap (not just adjacent)
-      const overlaps = newStart <= existingEnd && newEnd >= existingStart;
-      return overlaps;
+      return newStart <= existingEnd && newEnd >= existingStart;
     });
 
-    if (existingInCity) {
-      // Merge: extend the date range
-      const existingStart = new Date(existingInCity.start_date);
-      const existingEnd = existingInCity.end_date ? new Date(existingInCity.end_date) : null;
-      const newStart = new Date(locationData.start_date);
-      const newEnd = locationData.end_date ? new Date(locationData.end_date) : null;
-
-      const mergedStart = newStart < existingStart ? locationData.start_date : existingInCity.start_date;
-      const mergedEnd = (!existingEnd && !newEnd) ? null : 
-                        (!existingEnd) ? locationData.end_date :
-                        (!newEnd) ? null :
-                        (newEnd > existingEnd ? locationData.end_date : existingInCity.end_date);
-
-      updateMutation.mutate({
-        id: existingInCity.id,
-        data: { 
-          ...existingInCity,
-          start_date: mergedStart, 
-          end_date: mergedEnd,
-          description: locationData.description || existingInCity.description, // Update description if provided
-          is_edited: true 
-        },
-      });
-    } else {
-      createMutation.mutate(dataToSave);
+    if (overlapping) {
+      setOverlapError(overlapping);
+      return;
     }
+
+    createMutation.mutate(dataToSave);
   };
 
   const handleEdit = (location) => {
@@ -255,7 +232,7 @@ export default function Location() {
 
       {activeTab === 'residency' && (
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900 text-center">Your Footprint</h2>
+          <h2 className="text-xl font-semibold text-gray-900 text-center">Your Calendar</h2>
 
           {/* View Toggle */}
           <div className="flex items-center justify-center gap-2">
@@ -351,6 +328,21 @@ export default function Location() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Overlap Error Dialog */}
+      <AlertDialog open={!!overlapError} onOpenChange={() => setOverlapError(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Date Overlap</AlertDialogTitle>
+            <AlertDialogDescription>
+              These dates overlap with your existing trip to <strong>{overlapError?.city}, {overlapError?.country}</strong> ({overlapError?.start_date} – {overlapError?.end_date || 'present'}). Please adjust your dates so they don't conflict.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setOverlapError(null)}>Got it</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteConfirm} onOpenChange={setDeleteConfirm}>
