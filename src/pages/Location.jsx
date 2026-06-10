@@ -333,13 +333,24 @@ export default function Location() {
       <AlertDialog open={!!overlapError} onOpenChange={() => setOverlapError(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Date Overlap</AlertDialogTitle>
+            <AlertDialogTitle>Date Overlap Detected</AlertDialogTitle>
             <AlertDialogDescription>
-              These dates overlap with your existing trip to <strong>{overlapError?.city}, {overlapError?.country}</strong> ({overlapError?.start_date} – {overlapError?.end_date || 'present'}). Please adjust your dates so they don't conflict.
+              These dates overlap with your existing trip to <strong>{overlapError?.city}, {overlapError?.country}</strong> ({overlapError?.start_date} – {overlapError?.end_date || 'present'}).{'\n\n'}
+              Please update the end date of that trip before adding a new one.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setOverlapError(null)}>Got it</AlertDialogAction>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel onClick={() => setOverlapError(null)}>Dismiss</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-[#E53935] hover:bg-[#D32F2F]"
+              onClick={() => {
+                const conflict = overlapError;
+                setOverlapError(null);
+                handleEdit(conflict);
+              }}
+            >
+              Edit "{overlapError?.city}" end date
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
