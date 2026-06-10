@@ -19,7 +19,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import BillingSettings from '@/components/profile/BillingSettings';
 import HomeBaseSection from '@/components/location/HomeBaseSection';
 
 export default function Profile() {
@@ -210,9 +209,6 @@ export default function Profile() {
 
       {/* Home Base */}
       <HomeBaseSection user={user} onUpdate={() => queryClient.invalidateQueries({ queryKey: ['currentUser'] })} />
-
-      {/* Billing */}
-      <BillingSettings />
 
       {/* Logout & Account Deletion */}
       <Card>

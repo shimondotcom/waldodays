@@ -18,7 +18,6 @@ import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
 import Share from './pages/Share';
 import AdminDashboard from './pages/AdminDashboard';
-import Pricing from './pages/Pricing';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -61,7 +60,7 @@ const AnimatedRoutes = () => {
         <Route path="/twitter/callback" element={<TwitterCallback />} />
         <Route path="/Share" element={<LayoutWrapper currentPageName="Share"><Share /></LayoutWrapper>} />
         <Route path="/AdminDashboard" element={<LayoutWrapper currentPageName="AdminDashboard"><AdminDashboard /></LayoutWrapper>} />
-        <Route path="/Pricing" element={<Pricing />} />
+
         <Route path="/map" element={<LayoutWrapper currentPageName="FriendsMap"><FriendsMap /></LayoutWrapper>} />
         <Route path="/friend-location" element={<FriendLocationRequest />} />
         <Route path="*" element={<NotFound />} />

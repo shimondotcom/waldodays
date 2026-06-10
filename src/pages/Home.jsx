@@ -3,7 +3,6 @@ import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
 import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X, Smartphone, Zap, Shield } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { Link } from 'react-router-dom';
 
 const HERO_IMAGES = [
   {
@@ -73,17 +72,12 @@ export default function Home() {
 
         {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-3">
-          <Link to="/Pricing" className="text-sm text-gray-500 hover:text-gray-800 font-medium">
-            Pricing
-          </Link>
           <Button variant="ghost" onClick={handleLogin} className="text-gray-500 hover:text-gray-800 text-sm">
             Sign In
           </Button>
-          <Link to="/Pricing?checkout=1">
-            <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg">
-              Try free
-            </Button>
-          </Link>
+          <Button onClick={handleLogin} className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg">
+            Get started free
+          </Button>
         </div>
 
         {/* Mobile hamburger */}
@@ -98,17 +92,12 @@ export default function Home() {
         {/* Mobile dropdown */}
         {menuOpen && (
           <div className="md:hidden absolute top-full right-0 left-0 bg-white border-b border-gray-100 shadow-lg z-50 flex flex-col px-6 py-4 gap-3">
-            <Link to="/Pricing" className="text-sm text-gray-700 font-medium py-2" onClick={() => setMenuOpen(false)}>
-              Pricing
-            </Link>
             <button onClick={() => { setMenuOpen(false); handleLogin(); }} className="text-left text-sm text-gray-700 font-medium py-2">
               Sign In
             </button>
-            <Link to="/Pricing?checkout=1" onClick={() => setMenuOpen(false)}>
-              <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg w-full">
-                Try free
-              </Button>
-            </Link>
+            <Button onClick={() => { setMenuOpen(false); handleLogin(); }} className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg w-full">
+              Get started free
+            </Button>
           </div>
         )}
       </header>
@@ -147,11 +136,9 @@ export default function Home() {
             <p className="text-sm text-white/60 mb-8 drop-shadow">Simple, private, and always yours to control.</p>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/Pricing?checkout=1">
-                <Button className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg flex items-center gap-2">
-                  Get started free
-                </Button>
-              </Link>
+              <Button onClick={handleLogin} className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg flex items-center gap-2">
+                Get started free
+              </Button>
               <Button variant="ghost" onClick={handleLogin} className="text-white/80 hover:text-white hover:bg-white/10 h-12 px-6 text-base rounded-xl border border-white/20">
                 Sign in
               </Button>
@@ -379,13 +366,11 @@ export default function Home() {
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-3xl font-bold text-white mb-4">Start your location journal</h2>
             <p className="text-white/80 mb-2 text-lg">A beautiful way to remember and share your travels.</p>
-            <p className="text-white/60 mb-8 text-sm">Start with 5 connections free. Upgrade to Pro for up to 150 connections.</p>
+            <p className="text-white/60 mb-8 text-sm">Free to use. No credit card required.</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/Pricing?checkout=1">
-                <Button className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
-                  Get started free
-                </Button>
-              </Link>
+              <Button onClick={handleLogin} className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
+                Get started free
+              </Button>
             </div>
           </div>
         </section>

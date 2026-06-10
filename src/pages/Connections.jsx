@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, CheckCircle, RefreshCw } from "lucide-react";
+import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw } from "lucide-react";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
 import SetConnectionHomeBaseDialog from '../components/connections/SetConnectionHomeBaseDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -26,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+
 export default function Connections() {
 
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -36,7 +37,6 @@ export default function Connections() {
   const [newConnectionPhone, setNewConnectionPhone] = useState('');
   const [receivesSms, setReceivesSms] = useState(false);
   const [newConnectionVisibility, setNewConnectionVisibility] = useState('connections');
-  const [showLimitDialog, setShowLimitDialog] = useState(false);
   
   // Edit state
   const [editingConnection, setEditingConnection] = useState(null);
@@ -90,24 +90,8 @@ export default function Connections() {
     enabled: !!user
   });
 
-  const { data: subscriptionData } = useQuery({
-    queryKey: ['subscriptionStatus'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('getSubscriptionStatus');
-      return res.data;
-    },
-    enabled: !!user
-  });
-
   const addConnectionMutation = useMutation({
     mutationFn: async () => {
-      // Check connection limit: Free = 5, Pro/Trial = 150
-      const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.is_in_trial;
-      const connectionLimit = hasActiveSubscription ? 150 : 5;
-      if (connections.length >= connectionLimit) {
-        throw new Error(hasActiveSubscription ? 'Pro plan limit (150) reached.' : `Free plan limit (${connectionLimit}) reached. Upgrade to Pro for up to 150 connections.`);
-      }
-      
       const { data } = await base44.functions.invoke('inviteUser', {
         email: newConnectionEmail,
         firstName: newConnectionFirstName,
@@ -145,25 +129,12 @@ export default function Connections() {
 
   const bulkImportMutation = useMutation({
     mutationFn: async (contacts) => {
-      // Check connection limit: Free = 5, Pro/Trial = 150
-      const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.is_in_trial;
-      const connectionLimit = hasActiveSubscription ? 150 : 5;
-      const currentConnections = queryClient.getQueryData(['connectionsWithStatus']) || [];
-      if (currentConnections.length >= connectionLimit) {
-        throw new Error(hasActiveSubscription ? 'Pro plan limit (150) reached.' : `Free plan limit (${connectionLimit}) reached.`);
-      }
-      
       const u = await base44.auth.me();
-      // Ensure 'connections' is based on the updated data
+      const currentConnections = queryClient.getQueryData(['connectionsWithStatus']) || [];
       const existingEmails = currentConnections.map(c => c.connected_user_email);
       const newContacts = contacts.filter(c => !existingEmails.includes(c.email));
       
       if (newContacts.length === 0) return [];
-      
-      // For free users, also check if importing would exceed limit
-      if (!hasActiveSubscription && currentConnections.length + newContacts.length > connectionLimit) {
-        throw new Error(`You can only import ${connectionLimit - currentConnections.length} more connections on the free plan.`);
-      }
       
       return base44.entities.Connection.bulkCreate(
         newContacts.map(contact => ({
@@ -289,15 +260,7 @@ export default function Connections() {
               Import
             </Button>
             <Button
-              onClick={() => {
-                const hasActiveSubscription = subscriptionData?.status === 'active' || subscriptionData?.is_in_trial;
-                const connectionLimit = hasActiveSubscription ? 150 : 5;
-                if (connections.length >= connectionLimit) {
-                  setShowLimitDialog(true);
-                } else {
-                  setShowAddDialog(true);
-                }
-              }}
+              onClick={() => setShowAddDialog(true)}
               size="sm"
               className="gap-2 bg-[#E53935] hover:bg-[#D32F2F]"
             >
@@ -557,51 +520,7 @@ export default function Connections() {
         isImporting={bulkImportMutation.isPending}
       />
 
-      {/* Connection Limit Dialog */}
-      <Dialog open={showLimitDialog} onOpenChange={setShowLimitDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Upgrade to Pro</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <p className="text-sm text-gray-600">
-              You've reached the <strong>5 connection limit</strong> on the free plan. Start your free trial to unlock up to 150 connections and all premium features.
-            </p>
-            <ul className="space-y-2 text-sm text-gray-700">
-              <li className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-[#E53935]" />
-                Up to 150 connections (5 on free plan)
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-[#E53935]" />
-                Email arrival notifications
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-[#E53935]" />
-                Twitter/X auto-sync
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-[#E53935]" />
-                Embeddable widget for your website
-              </li>
-            </ul>
-            <div className="flex gap-2 pt-4">
-              <Button variant="outline" onClick={() => setShowLimitDialog(false)} className="flex-1">
-                Maybe Later
-              </Button>
-              <Button 
-                onClick={() => {
-                  setShowLimitDialog(false);
-                  window.location.href = createPageUrl('Pricing');
-                }}
-                className="flex-1 bg-[#E53935] hover:bg-[#D32F2F]"
-              >
-                Start Free Trial
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }
