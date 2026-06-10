@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export default function LocationPostForm({ onSubmit, isLoading }) {
   const [location, setLocation] = useState('');
   const [selectedSuggestion, setSelectedSuggestion] = useState(null);
-  const [dateRange, setDateRange] = useState({ from: new Date(), to: undefined });
+  const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
   const [showCalendar, setShowCalendar] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -122,7 +122,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
 
     setLocation('');
     setSelectedSuggestion(null);
-    setDateRange({ from: new Date(), to: undefined });
+    setDateRange({ from: undefined, to: undefined });
   };
 
   return (

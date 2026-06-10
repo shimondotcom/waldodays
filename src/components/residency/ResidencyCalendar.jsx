@@ -296,9 +296,9 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     
     const expandDays = (startDate, endDate) => {
       const start = parseISO(startDate);
+      if (start > today) return [];
       const endDate2 = endDate ? parseISO(endDate) : today;
       const end = endDate2 > today ? today : endDate2;
-      if (start > today) return [];
       return eachDayOfInterval({ start, end });
     };
 
