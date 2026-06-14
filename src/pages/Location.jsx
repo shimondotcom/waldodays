@@ -72,7 +72,16 @@ export default function Location() {
         '-start_date'
       );
     },
+    staleTime: 0,
   });
+
+  // Real-time subscription: keep data fresh when changes come from other tabs or automations
+  useEffect(() => {
+    const unsubscribe = base44.entities.LocationEvent.subscribe(() => {
+      queryClient.invalidateQueries({ queryKey: ['myLocations'] });
+    });
+    return unsubscribe;
+  }, []);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.LocationEvent.create(data),
