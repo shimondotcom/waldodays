@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
 
         const { locationEventId } = await req.json();
         if (!locationEventId) {
-             return Response.json({ error: 'Missing locationEventId' }, { status: 400 });
+            return Response.json({ error: 'Missing locationEventId' }, { status: 400 });
         }
 
         // 1. Fetch the location event
@@ -21,43 +21,26 @@ Deno.serve(async (req) => {
         }
         const event = events[0];
 
-        // CHECK: Only send if event has started, hasn't been sent yet, AND is shared
-        const today = new Date().toISOString().split('T')[0];
-        
-        // Don't block future events if manually triggered? 
-        // Actually, "Journal" entries might be past or present. 
-        // If it's a future trip, we probably still want to announce it if the user clicked "Share".
-        // But the original logic blocked future events.
-        // Let's keep the future check but maybe allow if it's close? 
-        // For now, keeping it simple: strict future check might be annoying if user wants to share "Upcoming trip to Paris".
-        // But let's respect the original logic for now unless asked to change.
-        if (event.start_date > today) {
-             // If it's just a few days ahead, maybe allow? 
-             // Let's stick to: if user manually shares, we trust them.
-             // But the requirement was "add photos then share". Usually for ongoing/past.
-             // I'll keep the check but add a comment.
-             // actually, if I click share, I expect it to share.
-             // I will Comment out the strict future check for now to allow "Upcoming" posts sharing.
-             // return Response.json({ skipped: true, reason: "Future event" });
-        }
-        
+        // Skip if already sent
         if (event.notification_sent) {
             return Response.json({ skipped: true, reason: "Already sent" });
         }
 
-        // Check Visibility
+        // Skip private events
         if (event.visibility === 'private') {
-             return Response.json({ skipped: true, reason: "Event is private" });
+            return Response.json({ skipped: true, reason: "Event is private" });
         }
 
-        // 2. Fetch connections who should receive updates
-        // We want accepted connections.
-        // Note: "receives_sms_updates" is a property, but for emails we might assume all accepted connections get them?
-        // Or maybe we should check if there's a "receives_email_updates" (which doesn't exist yet).
-        // For now, we'll send emails to all accepted connections.
+        const today = new Date().toISOString().split('T')[0];
+
+        // Only send if the event overlaps with today (has already started)
+        if (event.start_date > today || (event.end_date && event.end_date < today)) {
+            return Response.json({ skipped: true, reason: "Event is not active today" });
+        }
+
+        // 2. Fetch all connections for this user (no status filter — Connection has no status field)
         const connections = await base44.entities.Connection.filter({ 
-            user_id: user.id, 
-            status: 'accepted' 
+            user_id: user.id
         });
 
         // 3. Fetch email template
@@ -72,9 +55,9 @@ Deno.serve(async (req) => {
 
         // Calculate Duration
         const start = new Date(event.start_date);
-        const end = new Date(event.end_date);
+        const end = event.end_date ? new Date(event.end_date) : new Date('2099-12-31');
         const diffTime = Math.abs(end - start);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // Inclusive
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
         const duration = `${diffDays} day${diffDays > 1 ? 's' : ''}`;
         const dateRange = `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
@@ -82,15 +65,15 @@ Deno.serve(async (req) => {
         for (const connection of connections) {
             const recipientEmail = connection.connected_user_email;
             
-            // Check user preference for notification frequency
-            // Use Service Role to check connected user's preference
+            if (!recipientEmail) continue;
+
+            // Check if the connected user has a notification frequency preference
             let shouldSendInstant = true;
             if (connection.connected_user_id) {
                 try {
                     const connectedUsers = await base44.asServiceRole.entities.User.filter({ id: connection.connected_user_id });
                     if (connectedUsers.length > 0) {
                         const connectedUser = connectedUsers[0];
-                        // Default to 'instant' if not set
                         if (connectedUser.notification_frequency && connectedUser.notification_frequency !== 'instant') {
                             shouldSendInstant = false;
                         }
@@ -118,7 +101,7 @@ Deno.serve(async (req) => {
             const unsubscribeUrl = `https://waldo.app/Unsubscribe?token=${token}`;
 
             // Send Email
-            if (recipientEmail && emailTemplate) {
+            if (emailTemplate) {
                 let body = emailTemplate.body;
                 body = body.replaceAll('{{recipient_name}}', recipientName);
                 body = body.replaceAll('{{user_name}}', user.full_name || user.email);
@@ -144,7 +127,6 @@ Deno.serve(async (req) => {
                 subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);
                 subject = subject.replaceAll('{{city}}', event.city);
 
-                // Using Resend via backend function
                 const res = await base44.functions.invoke('sendEmailResend', {
                     to: recipientEmail,
                     subject: subject,
@@ -154,24 +136,21 @@ Deno.serve(async (req) => {
 
                 if (res.data && res.data.error) {
                     console.error(`Failed to send email to ${recipientEmail}:`, res.data.error);
-                    // Don't throw here to allow other emails to proceed, but don't increment count
                 } else {
                     emailCount++;
                 }
             }
 
-            // Send SMS (Placeholder logic)
+            // Send SMS (Placeholder)
             if (connection.receives_sms_updates && recipientPhone && smsTemplate) {
-                 // We don't have an SMS integration yet, so we log this.
-                 // If we had one, we'd format the body and send.
-                 let smsBody = smsTemplate.body;
-                 smsBody = smsBody.replaceAll('{{user_name}}', user.full_name || user.email);
-                 smsBody = smsBody.replaceAll('{{city}}', event.city);
-                 smsBody = smsBody.replaceAll('{{country}}', event.country);
-                 smsBody = smsBody.replaceAll('{{url}}', `https://waldo.app/Map`);
-                 
-                 console.log(`[SMS Mock] To: ${recipientPhone}, Body: ${smsBody}`);
-                 smsCount++;
+                let smsBody = smsTemplate.body;
+                smsBody = smsBody.replaceAll('{{user_name}}', user.full_name || user.email);
+                smsBody = smsBody.replaceAll('{{city}}', event.city);
+                smsBody = smsBody.replaceAll('{{country}}', event.country);
+                smsBody = smsBody.replaceAll('{{url}}', `https://waldo.app/Map`);
+                
+                console.log(`[SMS Mock] To: ${recipientPhone}, Body: ${smsBody}`);
+                smsCount++;
             }
         }
 
