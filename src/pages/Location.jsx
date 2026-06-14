@@ -136,11 +136,11 @@ export default function Location() {
     const newStart = new Date(locationData.start_date);
     const newEnd = locationData.end_date ? new Date(locationData.end_date) : new Date('2099-12-31');
 
-    // Check for ANY date overlap with ANY existing location
+    // Check for date overlap — same-day transitions are fine (e.g. depart Madrid June 14, arrive Paris June 14)
     const overlapping = locations.find(loc => {
       const existingStart = new Date(loc.start_date);
       const existingEnd = loc.end_date ? new Date(loc.end_date) : new Date('2099-12-31');
-      return newStart <= existingEnd && newEnd >= existingStart;
+      return newStart < existingEnd && newEnd > existingStart;
     });
 
     if (overlapping) {
