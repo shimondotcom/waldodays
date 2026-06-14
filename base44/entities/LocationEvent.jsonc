@@ -82,6 +82,11 @@
       "default": false,
       "description": "Whether the arrival notification has been sent"
     },
+    "notification_date": {
+      "type": "string",
+      "format": "date",
+      "description": "The date on which the notification was sent"
+    },
     "reminder_sent": {
       "type": "boolean",
       "default": false,

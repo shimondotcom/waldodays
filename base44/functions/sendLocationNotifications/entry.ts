@@ -61,6 +61,10 @@ Deno.serve(async (req) => {
         const duration = `${diffDays} day${diffDays > 1 ? 's' : ''}`;
         const dateRange = `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
+        // Mark as sent BEFORE sending to prevent duplicate notifications
+        // if this function is called multiple times for the same event
+        await base44.entities.LocationEvent.update(event.id, { notification_sent: true });
+
         // 4. Iterate and send
         for (const connection of connections) {
             const recipientEmail = connection.connected_user_email;
@@ -153,9 +157,6 @@ Deno.serve(async (req) => {
                 smsCount++;
             }
         }
-
-        // Mark as sent
-        await base44.entities.LocationEvent.update(event.id, { notification_sent: true });
 
         return Response.json({ 
             success: true, 

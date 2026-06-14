@@ -145,6 +145,13 @@ Deno.serve(async (req) => {
                 const userName = owner.full_name || owner.email;
                 const primaryImage = (event.images && event.images.length > 0) ? event.images[0] : (event.image_url || '');
 
+                // CRITICAL: Mark as sent BEFORE sending any emails to prevent duplicates
+                // from overlapping invocations (race condition protection)
+                await base44.asServiceRole.entities.LocationEvent.update(event.id, { 
+                    notification_sent: true,
+                    notification_date: today
+                });
+
                 let notifiedCount = 0;
                 const skippedReasons = [];
 
@@ -212,10 +219,6 @@ Deno.serve(async (req) => {
                         console.error(`[checkDailyArrivals] FAILED to send to ${recipientEmail}:`, emailErr.message);
                         skippedReasons.push('email_failed:' + emailErr.message.substring(0, 50));
                     }
-                }
-
-                if (notifiedCount > 0) {
-                    await base44.asServiceRole.entities.LocationEvent.update(event.id, { notification_sent: true });
                 }
 
                 eventResult.status = 'notified';
