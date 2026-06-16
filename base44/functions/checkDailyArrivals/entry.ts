@@ -215,6 +215,8 @@ Deno.serve(async (req) => {
                         notifiedCount++;
                         sentCount++;
                         console.log(`[checkDailyArrivals] Sent to ${recipientEmail}`);
+                        // Small delay to avoid hitting Resend rate limits
+                        await new Promise(resolve => setTimeout(resolve, 250));
                     } catch (emailErr) {
                         console.error(`[checkDailyArrivals] FAILED to send to ${recipientEmail}:`, emailErr.message);
                         skippedReasons.push('email_failed:' + emailErr.message.substring(0, 50));
