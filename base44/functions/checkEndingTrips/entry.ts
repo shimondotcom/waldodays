@@ -30,6 +30,24 @@ Deno.serve(async (req) => {
         for (const event of expiringToday) {
             const userEmail = event.created_by;
 
+            // Check if user has an upcoming trip starting on or after today
+            const futureLocations = await base44.asServiceRole.entities.LocationEvent.filter({
+                created_by: userEmail,
+                start_date: event.end_date
+            });
+
+            // Filter out the current event itself and past events
+            const hasUpcomingTrip = futureLocations.some(
+                loc => loc.id !== event.id && loc.start_date >= event.end_date
+            );
+
+            if (hasUpcomingTrip) {
+                // Mark as sent so we don't keep checking, but skip the email
+                await base44.asServiceRole.entities.LocationEvent.update(event.id, { reminder_sent: true });
+                console.log(`Skipped reminder for ${userEmail} in ${event.city} — has upcoming trip`);
+                continue;
+            }
+
             // Get user's name
             const users = await base44.asServiceRole.entities.User.filter({ email: userEmail });
             const user = users.length > 0 ? users[0] : null;
