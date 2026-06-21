@@ -108,6 +108,19 @@
         "type": "string"
       },
       "description": "User IDs who can see this event on their timeline"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "google_calendar"
+      ],
+      "default": "manual",
+      "description": "Where this location entry came from"
+    },
+    "calendar_event_id": {
+      "type": "string",
+      "description": "Google Calendar event ID for deduplication (only when source is google_calendar)"
     }
   },
   "required": [
