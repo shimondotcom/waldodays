@@ -176,9 +176,15 @@ export default function Location() {
 
   const handleSaveEdit = () => {
     if (!editingLocation) return;
+    const endDateChanged = (editForm.end_date || '') !== (editingLocation.end_date || '');
     updateMutation.mutate({
       id: editingLocation.id,
-      data: { ...editForm, is_edited: true },
+      data: {
+        ...editForm,
+        is_edited: true,
+        // If the end date changed, allow end-of-trip reminders to fire again for the new date
+        ...(endDateChanged ? { reminder_sent: false, reminder_pre_sent: false } : {}),
+      },
     });
   };
 
