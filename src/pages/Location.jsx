@@ -167,6 +167,7 @@ export default function Location() {
       country: location.country,
       state: location.state,
       state_code: location.state_code,
+      country_code: location.country_code,
       start_date: location.start_date,
       end_date: location.end_date || '',
       coordinates: location.coordinates,
@@ -294,6 +295,7 @@ export default function Location() {
                   country: loc.country,
                   state: loc.state,
                   state_code: loc.state_code,
+                  country_code: loc.country_code || editForm.country_code,
                   // If coordinates are returned, update them too, otherwise keep existing if any
                   coordinates: (loc.lat && loc.lng) ? { lat: loc.lat, lng: loc.lng } : editForm.coordinates
                 })}
