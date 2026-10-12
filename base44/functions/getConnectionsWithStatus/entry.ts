@@ -4,48 +4,50 @@ Deno.serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
         const user = await base44.auth.me();
-        
+
         if (!user) {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
         const today = new Date().toISOString().split('T')[0];
 
-        // 1. Get Outgoing Connections (people I added)
-        const outgoing = await base44.entities.Connection.filter({ user_id: user.id });
+        // 1. Outgoing Connections (people I added) + Incoming Connections (Waldo users who added me)
+        const [outgoing, incoming] = await Promise.all([
+            base44.entities.Connection.filter({ user_id: user.id }),
+            base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id }),
+        ]);
 
-        // 2. Get Incoming Connections (Waldo users who added me)
-        const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id });
-
-        // 3. Fetch User Details for Waldo users
-        const outgoingUserIds = outgoing.map(c => c.connected_user_id).filter(Boolean);
-        const incomingUserIds = incoming.map(c => c.user_id).filter(Boolean);
-        const allUserIds = [...new Set([...outgoingUserIds, ...incomingUserIds])];
+        // 2. Bulk-load linked Waldo users and their active location events in two queries
+        const allUserIds = [...new Set([
+            ...outgoing.map(c => c.connected_user_id),
+            ...incoming.map(c => c.user_id),
+        ].filter(Boolean))];
 
         let usersById = new Map();
-        if (allUserIds.length > 0) {
-            const userPromises = allUserIds.map(id => base44.asServiceRole.entities.User.filter({ id }));
-            const usersResults = await Promise.all(userPromises);
-            usersById = new Map(usersResults.flat().map(u => [u.id, u]));
-        }
-
-        // 4. Fetch current LocationEvent for Waldo users
         const locationsByUserId = new Map();
+
         if (allUserIds.length > 0) {
-            const locationPromises = allUserIds.map(id =>
-                base44.asServiceRole.entities.LocationEvent.filter({ created_by_id: id })
-            );
-            const locationResults = await Promise.all(locationPromises);
-            locationResults.forEach((events, idx) => {
-                const userId = allUserIds[idx];
-                const active = events
-                    .filter(e => e.end_date >= today && e.visibility !== 'private')
-                    .sort((a, b) => b.start_date.localeCompare(a.start_date))[0];
-                if (active) locationsByUserId.set(userId, active);
-            });
+            const [users, activeEvents] = await Promise.all([
+                base44.asServiceRole.entities.User.filter({ id: { $in: allUserIds } }),
+                base44.asServiceRole.entities.LocationEvent.filter({
+                    created_by_id: { $in: allUserIds },
+                    end_date: { $gte: today },
+                    visibility: { $ne: 'private' },
+                }),
+            ]);
+
+            usersById = new Map(users.map(u => [u.id, u]));
+
+            // Keep the most recently started event per user
+            for (const ev of activeEvents) {
+                const latest = locationsByUserId.get(ev.created_by_id);
+                if (!latest || (ev.start_date || '') > (latest.start_date || '')) {
+                    locationsByUserId.set(ev.created_by_id, ev);
+                }
+            }
         }
 
-        // 5. Combine and Annotate
+        // 3. Combine and Annotate
         const combinedMap = new Map();
 
         // Process Outgoing

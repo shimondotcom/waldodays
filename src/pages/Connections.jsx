@@ -82,11 +82,7 @@ export default function Connections() {
   // Also fetch pending count for the button
   const { data: pendingCount = 0 } = useQuery({
     queryKey: ['pendingCount'],
-    queryFn: async () => {
-       const u = await base44.auth.me();
-       const pending = await base44.entities.Connection.filter({ user_id: u.id, invited: false });
-       return pending.length;
-    },
+    queryFn: () => base44.entities.Connection.count({ user_id: user.id, invited: false }),
     enabled: !!user
   });
 

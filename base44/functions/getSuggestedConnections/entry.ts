@@ -17,24 +17,20 @@ Deno.serve(async (req) => {
         // 2. Find potential suggestions
         // We look for connections OF my connections that are visible
         // Limit to scanning a subset of friends to keep performance okay
-        const friendsToScan = myConnections.slice(0, 10);
-        
-        const suggestionsMap = new Map();
+        const friendsToScan = myConnections.filter(c => c.connected_user_id).slice(0, 10);
 
-        for (const friend of friendsToScan) {
-            // Get friend's connections that are NOT private
-            // Note: In a real graph DB this is one query. Here we iterate.
-            // We check for connections where user_id is the friend's ID (we need to know their ID, not just email)
-            // But Connection entity stores user_id (which is UUID) and connected_user_email.
-            // We might need to look up by connected_user_email if we don't have their UUID easily, 
-            // BUT the Connection entity has `connected_user_id`! Perfect.
-            
-            if (!friend.connected_user_id) continue;
-
-            const friendConnections = await base44.entities.Connection.filter({ 
+        // One parallel batch instead of one round-trip per friend
+        const friendConnectionLists = await Promise.all(
+            friendsToScan.map(friend => base44.entities.Connection.filter({
                 user_id: friend.connected_user_id,
                 status: 'accepted' // Only established connections
-            });
+            }))
+        );
+
+        const suggestionsMap = new Map();
+
+        friendConnectionLists.forEach((friendConnections, idx) => {
+            const friend = friendsToScan[idx];
 
             for (const fof of friendConnections) {
                 // fof = Friend of Friend
@@ -55,7 +51,7 @@ Deno.serve(async (req) => {
                 }
                 suggestionsMap.get(fof.connected_user_email).mutual_friends.add(friend.connected_user_name);
             }
-        }
+        });
 
         const suggestions = Array.from(suggestionsMap.values()).map(s => ({
             ...s,
