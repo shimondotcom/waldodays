@@ -10,7 +10,6 @@ import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 import TutorialModal from '../components/onboarding/TutorialModal';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
-import CalendarSyncCard from '../components/location/CalendarSyncCard';
 import PullToRefresh from '../components/ui/PullToRefresh';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -214,11 +213,6 @@ export default function Location() {
 
       {activeTab === 'location' && (
         <>
-          {/* Google Calendar sync */}
-          <CalendarSyncCard
-            onSynced={() => queryClient.invalidateQueries({ queryKey: ['myLocations'] })}
-          />
-
           {/* Title & Actions */}
           <div className="relative flex items-center justify-center mb-4">
             <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
