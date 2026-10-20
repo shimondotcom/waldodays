@@ -1,0 +1,34 @@
+{
+  "name": "SyncState",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "Owner of the connected account"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "google_calendar"
+      ],
+      "default": "google_calendar",
+      "description": "Which external source this sync state belongs to"
+    },
+    "sync_token": {
+      "type": "string",
+      "description": "Incremental sync token returned by the provider"
+    },
+    "last_synced_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this account was last synced"
+    },
+    "last_result": {
+      "type": "object",
+      "description": "Counts from the most recent sync run"
+    }
+  },
+  "required": [
+    "user_id"
+  ]
+}
