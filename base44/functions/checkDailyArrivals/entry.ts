@@ -82,12 +82,27 @@ Deno.serve(async (req) => {
 
         console.log(`[checkDailyArrivals] Found ${pendingEvents.length} pending events`);
 
-        const activeToday = pendingEvents.filter(ev => {
-            if (ev.start_date > today) return false;
+        const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+        // An arrival notification belongs to the day the stay starts. Older unsent
+        // events must never fire later, otherwise a backlog sends several emails
+        // in a single run.
+        const arrivingNow = pendingEvents.filter(ev => {
+            if (ev.start_date !== today && ev.start_date !== yesterday) return false;
             if (ev.end_date && ev.end_date < today) return false;
             if (ev.visibility === 'private') return false;
             return true;
         });
+
+        // One arrival email per person per run: keep only their current stay.
+        const currentStayByOwner = new Map();
+        for (const ev of arrivingNow) {
+            const previous = currentStayByOwner.get(ev.created_by);
+            const key = `${ev.start_date}|${ev.created_date || ''}`;
+            const previousKey = previous ? `${previous.start_date}|${previous.created_date || ''}` : '';
+            if (!previous || key > previousKey) currentStayByOwner.set(ev.created_by, ev);
+        }
+        const activeToday = [...currentStayByOwner.values()];
 
         console.log(`[checkDailyArrivals] ${activeToday.length} events active today`);
 
@@ -132,9 +147,8 @@ Deno.serve(async (req) => {
 
                 const start = new Date(event.start_date);
                 const end = event.end_date ? new Date(event.end_date) : new Date('2099-12-31');
-                const diffTime = Math.abs(end.getTime() - start.getTime());
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-                const duration = diffDays + ' day' + (diffDays > 1 ? 's' : '');
+                const nights = Math.round(Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+                const duration = nights <= 0 ? '1 day' : nights === 1 ? '1 night' : nights + ' nights';
                 const dateRange = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + 
                     ' - ' + end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 

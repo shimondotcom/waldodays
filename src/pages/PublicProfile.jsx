@@ -193,8 +193,9 @@ export default function PublicProfile() {
                                         const days = differenceInDays(today, parseISO(start)) + 1;
                                         return `${days} days`;
                                     }
-                                    const days = differenceInDays(parseISO(end), parseISO(start)) + 1;
-                                    return days === 1 ? '1 day' : `${days} days`;
+                                    const nights = differenceInDays(parseISO(end), parseISO(start));
+                                    if (nights <= 0) return '1 day';
+                                    return nights === 1 ? '1 night' : `${nights} nights`;
                                 };
 
                                 const formatDate = (date) => {

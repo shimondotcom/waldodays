@@ -19,8 +19,9 @@ export default function LocationsTable({
       const days = differenceInDays(new Date(), parseISO(start)) + 1;
       return `${days} days`;
     }
-    const days = differenceInDays(parseISO(end), parseISO(start)) + 1;
-    return days === 1 ? '1 day' : `${days} days`;
+    const nights = differenceInDays(parseISO(end), parseISO(start));
+    if (nights <= 0) return '1 day';
+    return nights === 1 ? '1 night' : `${nights} nights`;
   };
 
   const isCurrentTrip = (start, end) => {

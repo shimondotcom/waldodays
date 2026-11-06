@@ -56,9 +56,8 @@ Deno.serve(async (req) => {
         // Calculate Duration
         const start = new Date(event.start_date);
         const end = event.end_date ? new Date(event.end_date) : new Date('2099-12-31');
-        const diffTime = Math.abs(end - start);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-        const duration = `${diffDays} day${diffDays > 1 ? 's' : ''}`;
+        const nights = Math.round(Math.abs(end - start) / (1000 * 60 * 60 * 24));
+        const duration = nights <= 0 ? '1 day' : nights === 1 ? '1 night' : `${nights} nights`;
         const dateRange = `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
         // Mark as sent BEFORE sending to prevent duplicate notifications
