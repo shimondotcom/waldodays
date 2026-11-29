@@ -1,58 +1,76 @@
 // Email sending through Resend (was the Base44 function sendEmailResend plus
-// Base44's built-in Core.SendEmail).
-export const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.waldo.community').replace(/\/$/, '');
+// Base44's built-in Core.SendEmail). The design lives in emailLayout.js and
+// the wording in emailTemplates.js.
+import { fillTemplate, htmlToText, renderLayout } from './emailLayout.js';
+import { DEFAULT_TEMPLATES } from './emailTemplates.js';
+
+export const SITE_URL = (Deno.env.get('SITE_URL') || 'https://waldo.community').replace(/\/$/, '');
 export const LOGO_URL = `${SITE_URL}/waldo-logo.png`;
 const FROM_ADDRESS = Deno.env.get('EMAIL_FROM_ADDRESS') || 'notifications@waldo.community';
 
-export function wrapWithTemplate(html) {
-    return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background-color:#f9f9f9;font-family:sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9f9f9;padding:32px 0;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
-          <tr>
-            <td style="padding:28px 32px 20px 32px;border-bottom:1px solid #f3f4f6;text-align:center;">
-              <a href="https://www.waldo.community/" target="_blank"><img src="${LOGO_URL}" alt="Waldo" style="height:48px;" /></a>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:32px;">
-              ${html}
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:20px 32px;border-top:1px solid #f3f4f6;text-align:center;color:#9ca3af;font-size:12px;line-height:1.8;">
-              <a href="https://www.waldo.community/" style="color:#9ca3af;text-decoration:underline;font-weight:500;">www.waldo.community</a><br/>
-              © ${new Date().getFullYear()} The Waldo Community Company<br/>
-              401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103<br/>
-              <a href="https://x.com/waldocommunity" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="#9ca3af" style="vertical-align:middle;">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                </svg>
-              </a>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+export { escapeHtml, fillTemplate } from './emailLayout.js';
+
+/** Wraps body HTML in the standard Waldo layout. See renderLayout for options. */
+export function wrapWithTemplate(html, opts = {}) {
+    return renderLayout(html, { siteUrl: SITE_URL, logoUrl: LOGO_URL, ...opts });
 }
 
+/**
+ * Loads an editable template (table email_templates) and fills it in, falling
+ * back to the built-in copy in emailTemplates.js when the row is missing.
+ * `entities` is base44.asServiceRole.entities (or a user client allowed to read templates).
+ */
+export async function renderStoredTemplate(entities, name, vars) {
+    let template = null;
+    try {
+        const rows = await entities.EmailTemplate.filter({ name });
+        template = rows.length > 0 ? rows[0] : null;
+    } catch (e) {
+        console.error(`Could not load email template ${name}:`, e.message);
+    }
+    const source = template?.body ? template : DEFAULT_TEMPLATES[name];
+    if (!source) throw new Error(`Unknown email template ${name}`);
+    return {
+        subject: fillTemplate(source.subject, vars, { escape: false }).replace(/[\r\n]+/g, ' ').trim(),
+        html: fillTemplate(source.body, vars),
+    };
+}
 
 /**
- * Sends one email. `wrap` puts the HTML inside the standard Waldo layout
- * (logo, footer), which is what the old sendEmailResend function always did.
+ * Sends one email.
+ * Options:
+ *  - wrap (default true): put the HTML inside the Waldo layout.
+ *  - preheader: inbox preview text.
+ *  - unsubscribeUrl: adds an unsubscribe link to the footer and the
+ *    List-Unsubscribe header (the unsubscribe button in Gmail / Apple Mail).
+ *  - reason: a line in the footer saying why the recipient got this.
+ *  - replyTo: reply-to address.
+ * @param {string} to
+ * @param {string} subject
+ * @param {string} html
+ * @param {string} [fromName]
+ * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string}} [options]
  */
-export async function sendEmail(to, subject, html, fromName = 'Waldo App', { wrap = true } = {}) {
+export async function sendEmail(to, subject, html, fromName = 'Waldo', { wrap = true, preheader, unsubscribeUrl, reason, replyTo } = {}) {
     const apiKey = Deno.env.get('RESEND_API_KEY');
     if (!apiKey) {
         throw new Error('RESEND_API_KEY is not set');
     }
+
+    const fullHtml = wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason }) : html;
+    const payload = {
+        from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${FROM_ADDRESS}>`,
+        to: [to],
+        subject: String(subject).replace(/[\r\n]+/g, ' '),
+        html: fullHtml,
+        text: htmlToText(fullHtml),
+    };
+    if (unsubscribeUrl) {
+        payload.headers = {
+            'List-Unsubscribe': `<${unsubscribeUrl}>`,
+        };
+    }
+    if (replyTo) payload.reply_to = replyTo;
 
     const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -60,12 +78,7 @@ export async function sendEmail(to, subject, html, fromName = 'Waldo App', { wra
             'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-            from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${FROM_ADDRESS}>`,
-            to: [to],
-            subject: subject,
-            html: wrap ? wrapWithTemplate(html) : html
-        })
+        body: JSON.stringify(payload)
     });
 
     if (!response.ok) {

@@ -1,5 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { SITE_URL } from '../_shared/email.js';
+import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
 
 serve(async (req) => {
     try {
@@ -82,61 +82,26 @@ serve(async (req) => {
             let emailFailureMessage = null;
             if (email) {
                 try {
-                    // Send "Invite" email with link to home
-                    // Use service role to ensure we can fetch templates regardless of user permissions
-                    const templates = await base44.asServiceRole.entities.EmailTemplate.filter({ name: 'invite_email' });
-                    const template = templates.length > 0 ? templates[0] : null;
-
-                    const origin = req.headers.get("origin") || SITE_URL;
+                    // Only links back to this site: the Origin header is caller-controlled.
+                    const origin = SITE_URL;
                     const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
                     const inviterName = user.display_name || user.full_name || user.email;
 
-                    let subject = `${inviterName} is sharing their location with you on Waldo`;
-                    let body = `
-                        <h2 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;">Hey ${firstName || 'there'} 👋</h2>
-                        <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 12px;"><strong>${inviterName}</strong> has added you as a connection on Waldo and will be sharing their location updates with you going forward.</p>
-                        <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">You'll receive an email whenever they arrive somewhere new — no app required on your end.</p>
-                        <hr style="border:none;border-top:1px solid #f3f4f6;margin:24px 0;" />
-                        <p style="color:#374151;font-size:15px;font-weight:600;margin:0 0 8px;">What is Waldo?</p>
-                        <p style="color:#6b7280;font-size:14px;line-height:1.7;margin:0 0 24px;">Waldo is a privacy-first location-sharing service — think of it like a travel journal your network can follow. Unlike location-tracking apps, Waldo only shares the city you're in, and only when <em>you</em> choose to update it. No real-time tracking, no background access to your device.</p>
-                        <p style="margin:28px 0;text-align:left;">
-                            <a href="${origin}" style="background-color:#E53935;color:white;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:bold;display:inline-block;">
-                                Learn more about Waldo
-                            </a>
-                        </p>
-                        <p style="font-size:12px;color:#9ca3af;margin-top:24px;">
-                            Don't want these emails? <a href="${unsubscribeUrl}" style="color:#9ca3af;">Unsubscribe</a>
-                        </p>
-                    `;
-
-                    if (template) {
-                        console.log("Using email template:", template.name);
-                        body = template.body;
-                        body = body.replaceAll('{{inviter_name}}', inviterName);
-                        body = body.replaceAll('{{recipient_name}}', firstName || 'there');
-                        body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
-                        body = body.replaceAll('{{email}}', email);
-                        body = body.replaceAll('{{app_url}}', origin);
-                        
-                        subject = template.subject;
-                        subject = subject.replaceAll('{{inviter_name}}', inviterName);
-                        subject = subject.replaceAll('{{recipient_name}}', firstName || 'there');
-                    } else {
-                        console.log("No email template found, using default.");
-                    }
-
-                    console.log(`Sending email to ${email} from ${inviterName}`);
-                    const res = await base44.functions.invoke('sendEmailResend', {
-                        to: email,
-                        subject: subject,
-                        html: body,
-                        from_name: "Waldo"
+                    const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'invite_email', {
+                        inviter_name: inviterName,
+                        recipient_name: firstName || 'there',
+                        unsubscribe_url: unsubscribeUrl,
+                        email,
+                        app_url: origin,
                     });
-                    
-                    if (res.data && res.data.error) {
-                        throw new Error(res.data.error);
-                    }
-                    
+
+                    console.log(`Sending invite email to ${email} from ${inviterName}`);
+                    await sendEmail(email, subject, html, 'Waldo', {
+                        preheader: `You'll get a short note when ${inviterName} arrives somewhere new.`,
+                        unsubscribeUrl,
+                        reason: `You're getting this because ${escapeHtml(inviterName)} added you as a connection on Waldo.`,
+                    });
+
                     console.log("Email sent successfully");
                     emailSent = true;
             } catch (emailError) {

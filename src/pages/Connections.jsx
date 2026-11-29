@@ -258,7 +258,7 @@ export default function Connections() {
             <Button
               onClick={() => setShowAddDialog(true)}
               size="sm"
-              className="gap-2 bg-[#E53935] hover:bg-[#D32F2F]"
+              className="gap-2 bg-brand hover:bg-brand-dark"
             >
               <Plus className="w-4 h-4" />
               Add
@@ -268,12 +268,12 @@ export default function Connections() {
           {suggestions.length > 0 && (
               <div className="mb-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="flex items-center gap-2 mb-3 text-sm font-semibold text-gray-600 uppercase tracking-wider">
-                      <Sparkles className="w-4 h-4 text-[#E53935]" />
+                      <Sparkles className="w-4 h-4 text-brand" />
                       Suggested for you
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {suggestions.map((person) => (
-                          <Card key={person.email} className="overflow-hidden border-l-4 border-l-[#E53935]">
+                          <Card key={person.email} className="overflow-hidden border-l-4 border-l-brand">
                               <CardContent className="p-4 flex items-center justify-between">
                                   <div className="flex items-center gap-3">
                                       <Avatar>
@@ -292,7 +292,7 @@ export default function Connections() {
                                   <Button 
                                       size="sm" 
                                       variant="outline"
-                                      className="text-[#E53935] border-red-100 hover:bg-red-50"
+                                      className="text-brand border-red-100 hover:bg-red-50"
                                       onClick={() => {
                                           setNewConnectionEmail(person.email);
                                           setNewConnectionFirstName(person.name.split(' ')[0]);
@@ -397,7 +397,7 @@ export default function Connections() {
             <Button
               onClick={() => addConnectionMutation.mutate()}
               disabled={(!newConnectionEmail && !newConnectionPhone) || addConnectionMutation.isPending}
-              className="w-full bg-[#E53935] hover:bg-[#D32F2F]"
+              className="w-full bg-brand hover:bg-brand-dark"
             >
               Add Contact
             </Button>
@@ -463,7 +463,7 @@ export default function Connections() {
               <Button
                 onClick={() => updateConnectionMutation.mutate({ id: editingConnection.id, data: editForm })}
                 disabled={updateConnectionMutation.isPending}
-                className="bg-[#E53935] hover:bg-[#D32F2F]"
+                className="bg-brand hover:bg-brand-dark"
               >
                 Save Changes
               </Button>

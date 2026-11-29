@@ -174,7 +174,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
               (dateRange?.from || dateRange?.to) && "bg-red-50 border-red-200"
             )}
           >
-            <CalendarIcon className={cn("h-4 w-4", (dateRange?.from || dateRange?.to) ? "text-[#E53935]" : "text-gray-500")} />
+            <CalendarIcon className={cn("h-4 w-4", (dateRange?.from || dateRange?.to) ? "text-brand" : "text-gray-500")} />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="center">
@@ -185,7 +185,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
             numberOfMonths={2}
             defaultMonth={dateRange.from}
             classNames={{
-              day_selected: "bg-[#E53935] text-white hover:bg-[#E53935] hover:text-white focus:bg-[#E53935] focus:text-white",
+              day_selected: "bg-brand text-white hover:bg-brand hover:text-white focus:bg-brand focus:text-white",
               day_today: "bg-gray-100 text-gray-900",
               day_range_middle: "aria-selected:bg-red-50 aria-selected:text-red-900",
             }}
@@ -196,7 +196,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       <Button
         onClick={handleSubmit}
         disabled={isLoading || !location.trim() || !dateRange.from || !dateRange.to}
-        className="bg-[#E53935] hover:bg-[#D32F2F] text-white rounded-full px-6 h-10"
+        className="bg-brand hover:bg-brand-dark text-white rounded-full px-6 h-10"
       >
         Post
       </Button>

@@ -88,7 +88,7 @@ export default function CommentSection({ locationEventId, currentUser }) {
             type="submit" 
             size="icon"
             disabled={!newComment.trim() || addCommentMutation.isPending}
-            className="h-9 w-9 bg-[#E53935] hover:bg-[#D32F2F]"
+            className="h-9 w-9 bg-brand hover:bg-brand-dark"
           >
             <Send className="w-4 h-4" />
           </Button>

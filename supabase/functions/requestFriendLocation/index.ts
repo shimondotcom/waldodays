@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
 
 function generateToken() {
     const array = new Uint8Array(24);
@@ -33,9 +34,9 @@ serve(async (req) => {
         }
 
         const token = generateToken();
-        const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        const requesterName = escapeHtml(user.display_name || user.full_name || user.email);
-        const friendFirstName = escapeHtml(friend_name ? String(friend_name).split(' ')[0] : 'there');
+        // Raw text; renderStoredTemplate escapes it for the HTML body.
+        const requesterName = String(user.display_name || user.full_name || user.email);
+        const friendFirstName = friend_name ? String(friend_name).trim().split(/\s+/)[0] : 'there';
 
         // Update the Connection with pending status and token
         await base44.asServiceRole.entities.Connection.update(connection_id, {
@@ -43,41 +44,17 @@ serve(async (req) => {
             home_base_request_token: token
         });
 
-        const appBaseUrl = 'https://www.waldo.community';
-        const encodedName = encodeURIComponent(requesterName);
-        const submitUrl = `${appBaseUrl}/friend-location?token=${token}&from=${encodedName}`;
+        const submitUrl = `${SITE_URL}/friend-location?token=${token}&from=${encodeURIComponent(requesterName)}`;
 
-        // Fetch email template from DB
-        const templates = await base44.asServiceRole.entities.EmailTemplate.filter({ name: 'home_base_request' });
-        let subject = `Hey ${friendFirstName}, where in the world are you based? 🌍`;
-        let htmlBody = '';
+        const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'home_base_request', {
+            requester_name: requesterName,
+            friend_first_name: friendFirstName,
+            submit_url: submitUrl,
+        });
 
-        if (templates && templates.length > 0) {
-            const tpl = templates[0];
-            subject = (tpl.subject || subject)
-                .replaceAll('{{requester_name}}', requesterName)
-                .replaceAll('{{friend_first_name}}', friendFirstName);
-            htmlBody = (tpl.body || '')
-                .replaceAll('{{requester_name}}', requesterName)
-                .replaceAll('{{friend_first_name}}', friendFirstName)
-                .replaceAll('{{submit_url}}', submitUrl);
-        } else {
-            htmlBody = `
-  <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#111827;">Hey ${friendFirstName}, where are you based? 🌍</h1>
-  <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 16px;">${requesterName} is building a map of where their friends and family are based in the world — and wants to add you to it.</p>
-  <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">Just click the button below and share your home city. It only takes a second, and no app is required.</p>
-  <p style="text-align:center;padding-bottom:24px;">
-    <a href="${submitUrl}" style="background:#E53935;color:#fff;font-size:16px;font-weight:700;padding:14px 40px;border-radius:10px;text-decoration:none;display:inline-block;">Share My Home Base →</a>
-  </p>
-  <p style="color:#9ca3af;font-size:13px;text-align:center;margin:0;">Don't want to share? Simply ignore this email.</p>
-`;
-        }
-
-        await base44.asServiceRole.functions.invoke('sendEmailResend', {
-            to: friend_email,
-            subject,
-            html: htmlBody,
-            from_name: requesterName
+        await sendEmail(friend_email, subject, html, `${requesterName} via Waldo`, {
+            preheader: 'Share your home city in about ten seconds. No account needed.',
+            reason: `You're getting this because ${escapeHtml(requesterName)} asked for your home city on Waldo.`,
         });
 
         console.log(`Home base request sent to ${friend_email}, connection id: ${connection_id}`);

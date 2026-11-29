@@ -1,11 +1,11 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
-import { sendEmail } from '../_shared/email.js';
+import { sendEmail, SITE_URL } from '../_shared/email.js';
+import { newFollowerEmail } from '../_shared/emailTemplates.js';
 
 // "Follow this traveler", step 2 of 2: the follower clicked the link in the
 // confirmation email. Only now are they added as a connection of the profile owner.
 
 const LINK_VALID_DAYS = 7;
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 serve(async (req) => {
     try {
@@ -54,14 +54,11 @@ serve(async (req) => {
 
         if (!existing.length) {
             try {
-                await sendEmail(owner.email, `${request.email} is following your travels`, `
-                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2>Someone is following your travels!</h2>
-                    <p><strong>${escapeHtml(request.email)}</strong> confirmed they want updates about your location changes.</p>
-                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-                    <p style="font-size: 12px; color: #888;">Manage your connections from your Waldo dashboard.</p>
-                </div>
-            `, 'Waldo');
+                const { subject, html, preheader } = newFollowerEmail({ subscriberEmail: request.email, siteUrl: SITE_URL });
+                await sendEmail(owner.email, subject, html, 'Waldo', {
+                    preheader,
+                    reason: "You're getting this because you have a public profile on Waldo.",
+                });
             } catch (emailError) {
                 console.warn('Owner notification failed:', emailError.message);
             }

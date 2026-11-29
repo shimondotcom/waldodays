@@ -3,7 +3,7 @@
   "short_name": "Waldo",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#E53935",
+  "background_color": "#F7F4EF",
+  "theme_color": "#E0243A",
   "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
 }

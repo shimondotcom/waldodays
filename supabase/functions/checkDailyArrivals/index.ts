@@ -1,9 +1,6 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { sendEmail, SITE_URL } from '../_shared/email.js';
-
-function sendEmailResend(to, subject, html, fromName) {
-    return sendEmail(to, subject, html, fromName || 'Waldo');
-}
+import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
+import { formatDateRange, formatDuration } from '../_shared/emailTemplates.js';
 
 serve(async (req) => {
     try {
@@ -44,13 +41,6 @@ serve(async (req) => {
 
         console.log(`[checkDailyArrivals] ${activeToday.length} events active today`);
 
-        const templates = await base44.asServiceRole.entities.EmailTemplate.filter({ name: 'location_update_email' });
-        const emailTemplate = templates.length > 0 ? templates[0] : null;
-
-        if (!emailTemplate) {
-            return Response.json({ error: "No email template found" });
-        }
-
         let sentCount = 0;
         let skippedCount = 0;
         const results = [];
@@ -83,18 +73,14 @@ serve(async (req) => {
                 }
                 eventResult.totalConnections = connections.length;
 
-                const start = new Date(event.start_date);
-                const end = event.end_date ? new Date(event.end_date) : new Date('2099-12-31');
-                const nights = Math.round(Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-                const duration = nights <= 0 ? '1 day' : nights === 1 ? '1 night' : nights + ' nights';
-                const dateRange = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + 
-                    ' - ' + end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                const duration = formatDuration(event.start_date, event.end_date);
+                const dateRange = formatDateRange(event.start_date, event.end_date);
 
-                const profileUrl = owner.username 
-                    ? 'https://waldo.community/u/' + owner.username 
-                    : 'https://waldo.community';
+                const profileUrl = owner.username
+                    ? SITE_URL + '/u/' + encodeURIComponent(owner.username)
+                    : SITE_URL;
                 
-                const userName = owner.full_name || owner.email;
+                const userName = owner.display_name || owner.full_name || owner.email;
                 const primaryImage = (event.images && event.images.length > 0) ? event.images[0] : (event.image_url || '');
 
                 // CRITICAL: Mark as sent BEFORE sending any emails to prevent duplicates
@@ -146,24 +132,24 @@ serve(async (req) => {
 
                     const unsubscribeUrl = SITE_URL + '/Unsubscribe?token=' + token;
 
-                    // Build email from template
-                    let body = emailTemplate.body;
-                    body = body.split('{{recipient_name}}').join(recipientName);
-                    body = body.split('{{user_name}}').join(userName);
-                    body = body.split('{{city}}').join(event.city || '');
-                    body = body.split('{{country}}').join(event.country || '');
-                    body = body.split('{{url}}').join(profileUrl);
-                    body = body.split('{{unsubscribe_url}}').join(unsubscribeUrl);
-                    body = body.split('{{duration}}').join(duration);
-                    body = body.split('{{date_range}}').join(dateRange);
-                    body = body.split('{{image_url}}').join(primaryImage);
-
-                    let subject = emailTemplate.subject;
-                    subject = subject.split('{{user_name}}').join(userName);
-                    subject = subject.split('{{city}}').join(event.city || '');
+                    const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'location_update_email', {
+                        recipient_name: recipientName,
+                        user_name: userName,
+                        city: event.city || '',
+                        country: event.country || '',
+                        url: profileUrl,
+                        unsubscribe_url: unsubscribeUrl,
+                        duration,
+                        date_range: dateRange,
+                        image_url: primaryImage,
+                    });
 
                     try {
-                        await sendEmailResend(recipientEmail, subject, body, 'Waldo');
+                        await sendEmail(recipientEmail, subject, html, 'Waldo', {
+                            preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
+                            unsubscribeUrl,
+                            reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
+                        });
                         notifiedCount++;
                         sentCount++;
                         console.log(`[checkDailyArrivals] Sent to ${recipientEmail}`);

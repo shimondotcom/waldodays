@@ -33,3 +33,4 @@ base44/.app.jsonc
 
 # local migration exports (contain user data)
 .migration/
+.email-previews/

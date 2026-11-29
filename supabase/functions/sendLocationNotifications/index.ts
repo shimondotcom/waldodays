@@ -1,5 +1,6 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { SITE_URL } from '../_shared/email.js';
+import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
+import { formatDateRange, formatDuration } from '../_shared/emailTemplates.js';
 
 serve(async (req) => {
     try {
@@ -44,10 +45,7 @@ serve(async (req) => {
             user_id: user.id
         });
 
-        // 3. Fetch email template
-        const templates = await base44.entities.EmailTemplate.filter({ name: 'location_update_email' });
-        const emailTemplate = templates.length > 0 ? templates[0] : null;
-
+        // 3. SMS template (email templates are loaded per message below)
         const smsTemplates = await base44.entities.EmailTemplate.filter({ name: 'location_update_sms' });
         const smsTemplate = smsTemplates.length > 0 ? smsTemplates[0] : null;
 
@@ -55,11 +53,11 @@ serve(async (req) => {
         let smsCount = 0;
 
         // Calculate Duration
-        const start = new Date(event.start_date);
-        const end = event.end_date ? new Date(event.end_date) : new Date('2099-12-31');
-        const nights = Math.round(Math.abs(end - start) / (1000 * 60 * 60 * 24));
-        const duration = nights <= 0 ? '1 day' : nights === 1 ? '1 night' : `${nights} nights`;
-        const dateRange = `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+        const duration = formatDuration(event.start_date, event.end_date);
+        const dateRange = formatDateRange(event.start_date, event.end_date);
+        const userName = user.display_name || user.full_name || user.email;
+        const profileUrl = user.username ? `${SITE_URL}/u/${encodeURIComponent(user.username)}` : SITE_URL;
+        const primaryImage = (event.images && event.images.length > 0) ? event.images[0] : (event.image_url || '');
 
         // Mark as sent BEFORE sending to prevent duplicate notifications
         // if this function is called multiple times for the same event
@@ -105,50 +103,32 @@ serve(async (req) => {
             const unsubscribeUrl = `${SITE_URL}/Unsubscribe?token=${token}`;
 
             // Send Email
-            if (emailTemplate) {
-                let body = emailTemplate.body;
-                body = body.replaceAll('{{recipient_name}}', recipientName);
-                body = body.replaceAll('{{user_name}}', user.full_name || user.email);
-                body = body.replaceAll('{{city}}', event.city);
-                body = body.replaceAll('{{country}}', event.country);
-                const profileUrl = user.username 
-                    ? `https://waldo.community/u/${user.username}` 
-                    : `https://waldo.community`;
-                body = body.replaceAll('{{url}}', profileUrl);
-                body = body.replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
-                body = body.replaceAll('{{duration}}', duration);
-                body = body.replaceAll('{{date_range}}', dateRange);
-                
-                const primaryImage = (event.images && event.images.length > 0) ? event.images[0] : event.image_url;
-                
-                if (primaryImage) {
-                    body = body.replaceAll('{{image_url}}', primaryImage);
-                } else {
-                    body = body.replaceAll('{{image_url}}', '');
-                }
-
-                let subject = emailTemplate.subject;
-                subject = subject.replaceAll('{{user_name}}', user.full_name || user.email);
-                subject = subject.replaceAll('{{city}}', event.city);
-
-                const res = await base44.functions.invoke('sendEmailResend', {
-                    to: recipientEmail,
-                    subject: subject,
-                    html: body,
-                    from_name: "Waldo"
+            try {
+                const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'location_update_email', {
+                    recipient_name: recipientName,
+                    user_name: userName,
+                    city: event.city || '',
+                    country: event.country || '',
+                    url: profileUrl,
+                    unsubscribe_url: unsubscribeUrl,
+                    duration,
+                    date_range: dateRange,
+                    image_url: primaryImage,
                 });
-
-                if (res.data && res.data.error) {
-                    console.error(`Failed to send email to ${recipientEmail}:`, res.data.error);
-                } else {
-                    emailCount++;
-                }
+                await sendEmail(recipientEmail, subject, html, 'Waldo', {
+                    preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
+                    unsubscribeUrl,
+                    reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
+                });
+                emailCount++;
+            } catch (emailError) {
+                console.error(`Failed to send email to ${recipientEmail}:`, emailError.message);
             }
 
             // Send SMS (Placeholder)
             if (connection.receives_sms_updates && recipientPhone && smsTemplate) {
                 let smsBody = smsTemplate.body;
-                smsBody = smsBody.replaceAll('{{user_name}}', user.full_name || user.email);
+                smsBody = smsBody.replaceAll('{{user_name}}', userName);
                 smsBody = smsBody.replaceAll('{{city}}', event.city);
                 smsBody = smsBody.replaceAll('{{country}}', event.country);
                 smsBody = smsBody.replaceAll('{{url}}', `${SITE_URL}/map`);

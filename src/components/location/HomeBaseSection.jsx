@@ -50,7 +50,7 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
               <Button
                 variant="outline"
                 size="icon"
-                className={`h-9 w-9 ${hasHomeBase ? 'text-[#E53935] border-red-200 hover:bg-red-50' : 'text-amber-500 border-amber-200 hover:bg-amber-50'}`}
+                className={`h-9 w-9 ${hasHomeBase ? 'text-brand border-red-200 hover:bg-red-50' : 'text-amber-500 border-amber-200 hover:bg-amber-50'}`}
                 onClick={() => setOpen(true)}
               >
                 <MapPin className="h-4 w-4" />
@@ -81,7 +81,7 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
             <Button
               onClick={handleSave}
               disabled={!selected || saving}
-              className="bg-[#E53935] hover:bg-[#D32F2F] w-full"
+              className="bg-brand hover:bg-brand-dark w-full"
             >
               <Check className="w-3.5 h-3.5 mr-1.5" />
               {saving ? 'Saving...' : 'Set Home Base'}
@@ -111,7 +111,7 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
   if (!open) {
     return (
       <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-100">
-        <MapPin className="w-4 h-4 text-[#E53935] flex-shrink-0" />
+        <MapPin className="w-4 h-4 text-brand flex-shrink-0" />
         <span className="text-sm text-gray-700">
           Home base: <span className="font-semibold">{user.home_city}{user.home_country ? `, ${user.home_country}` : ''}</span>
         </span>
@@ -140,7 +140,7 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
           size="sm"
           onClick={handleSave}
           disabled={!selected || saving}
-          className="bg-[#E53935] hover:bg-[#D32F2F]"
+          className="bg-brand hover:bg-brand-dark"
         >
           <Check className="w-3.5 h-3.5 mr-1.5" />
           {saving ? 'Saving...' : 'Set Home Base'}

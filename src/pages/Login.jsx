@@ -21,14 +21,19 @@ function safeNext() {
 }
 
 const MODES = {
-  signin: { title: 'Sign in to Waldo', submit: 'Sign in' },
-  signup: { title: 'Create your account', submit: 'Create account' },
-  link: { title: 'Email me a sign-in link', submit: 'Send link' },
+  signin: { title: 'Welcome back', submit: 'Sign in' },
+  signup: { title: 'Start your journal', submit: 'Create account' },
+  link: { title: 'Sign in by email', submit: 'Send link' },
   forgot: { title: 'Reset your password', submit: 'Send reset link' },
 };
 
+const initialMode = () => {
+  const m = new URLSearchParams(window.location.search).get('mode');
+  return m && MODES[m] ? m : 'signin';
+};
+
 export default function Login() {
-  const [mode, setMode] = useState('signin');
+  const [mode, setMode] = useState(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -106,7 +111,7 @@ export default function Login() {
   if (sent) {
     return (
       <AuthLayout icon={MailCheck} title="Check your email" footer={
-        <button type="button" className="underline" onClick={() => switchMode('signin')}>Back to sign in</button>
+        <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => switchMode('signin')}>Back to sign in</button>
       }>
         <p className="text-sm text-muted-foreground text-center">{sent}</p>
       </AuthLayout>
@@ -119,14 +124,21 @@ export default function Login() {
     <AuthLayout
       icon={MapPin}
       title={MODES[mode].title}
-      subtitle={mode === 'signin' ? 'Already used Waldo? Your account and trips are here.' : undefined}
+      subtitle={{
+        signin: 'Sign in to see where everyone is.',
+        signup: 'Free, and it takes under a minute.',
+        link: "We'll email you a link that signs you straight in.",
+        forgot: "Enter your email and we'll send you a reset link.",
+      }[mode]}
       footer={mode === 'signin'
-        ? <>New to Waldo? <button type="button" className="underline" onClick={() => switchMode('signup')}>Create an account</button></>
-        : <button type="button" className="underline" onClick={() => switchMode('signin')}>Back to sign in</button>}
+        ? <>New to Waldo? <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => switchMode('signup')}>Create an account</button></>
+        : mode === 'signup'
+          ? <>Already have an account? <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => switchMode('signin')}>Sign in</button></>
+          : <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => switchMode('signin')}>Back to sign in</button>}
     >
       {(mode === 'signin' || mode === 'signup') && (
         <>
-          <Button type="button" variant="outline" className="w-full h-11" onClick={handleGoogle}>
+          <Button type="button" variant="outline" className="w-full h-11 rounded-full" onClick={handleGoogle}>
             <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
@@ -145,12 +157,12 @@ export default function Login() {
         {mode === 'signup' && (
           <div className="space-y-2">
             <Label htmlFor="name">Name</Label>
-            <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="name" className="h-11" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
         )}
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input id="email" className="h-11" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         {needsPassword && (
           <div className="space-y-2">
@@ -164,6 +176,7 @@ export default function Login() {
             </div>
             <Input
               id="password"
+              className="h-11"
               type="password"
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               required
@@ -176,14 +189,14 @@ export default function Login() {
 
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
 
-        <Button type="submit" disabled={busy} className="w-full h-11 bg-[#E53935] hover:bg-[#D32F2F] text-white">
+        <Button type="submit" disabled={busy} className="w-full h-11 rounded-full bg-brand hover:bg-brand-dark text-white">
           {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           {MODES[mode].submit}
         </Button>
       </form>
 
       {mode === 'signin' && (
-        <button type="button" className="w-full mt-4 text-sm text-muted-foreground underline" onClick={() => switchMode('link')}>
+        <button type="button" className="w-full mt-5 text-sm text-gray-600 hover:text-ink underline underline-offset-4" onClick={() => switchMode('link')}>
           Email me a sign-in link instead
         </button>
       )}

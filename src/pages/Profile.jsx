@@ -129,7 +129,7 @@ export default function Profile() {
             <div className="relative flex-shrink-0">
               <Avatar className="w-16 h-16 sm:w-24 sm:h-24 border-4 border-surface shadow-lg">
                 <AvatarImage src={user?.avatar} />
-                <AvatarFallback className="bg-[#E53935] text-white text-xl sm:text-2xl">
+                <AvatarFallback className="bg-brand text-white text-xl sm:text-2xl">
                   {(user?.display_name || user?.full_name)?.charAt(0).toUpperCase() || '?'}
                 </AvatarFallback>
               </Avatar>
@@ -187,7 +187,7 @@ export default function Profile() {
                     href={`/u/${formData.username}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ml-auto text-gray-400 hover:text-[#E53935] transition-colors"
+                    className="ml-auto text-gray-400 hover:text-brand transition-colors"
                     title="Preview profile URL"
                   >
                     <Link className="w-3.5 h-3.5" />
@@ -208,7 +208,7 @@ export default function Profile() {
           <Button
             onClick={handleSave}
             disabled={updateMutation.isPending}
-            className="bg-[#E53935] hover:bg-[#D32F2F]"
+            className="bg-brand hover:bg-brand-dark"
           >
             <Save className="w-4 h-4 mr-2" />
             Save Changes
@@ -236,7 +236,7 @@ export default function Profile() {
                 className={cn(
                   "flex flex-col items-center gap-1.5 rounded-lg border px-3 py-3 text-sm font-medium transition-colors",
                   theme === value
-                    ? "border-[#E53935] text-[#E53935] bg-red-50"
+                    ? "border-brand text-brand bg-red-50"
                     : "border-gray-200 text-gray-600 hover:bg-gray-50"
                 )}
               >

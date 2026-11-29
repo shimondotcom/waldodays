@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
 
 serve(async (req) => {
     try {
@@ -14,15 +15,6 @@ serve(async (req) => {
 
         if (!expiringToday || expiringToday.length === 0) {
             return Response.json({ message: "No locations expiring today", remindersSent: 0 });
-        }
-
-        // Get the email template
-        const templates = await base44.asServiceRole.entities.EmailTemplate.filter({ name: 'location_expiry_reminder' });
-        const template = templates.length > 0 ? templates[0] : null;
-
-        if (!template) {
-            console.error("Email template 'location_expiry_reminder' not found");
-            return Response.json({ error: "Email template 'location_expiry_reminder' not found" }, { status: 500 });
         }
 
         let sentCount = 0;
@@ -51,23 +43,18 @@ serve(async (req) => {
             // Get user's name
             const users = await base44.asServiceRole.entities.User.filter({ email: userEmail });
             const user = users.length > 0 ? users[0] : null;
-            const userName = user?.full_name || userEmail;
+            const userName = user?.display_name || user?.full_name || userEmail;
 
-            // Build email
-            let body = template.body
-                .replaceAll('{{user_name}}', userName)
-                .replaceAll('{{city}}', event.city)
-                .replaceAll('{{url}}', 'https://waldo.community/Location');
+            const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'location_expiry_reminder', {
+                user_name: userName,
+                first_name: String(user?.display_name || user?.full_name || '').trim().split(/\s+/)[0] || 'traveller',
+                city: event.city || '',
+                url: `${SITE_URL}/Location`,
+            });
 
-            let subject = template.subject
-                .replaceAll('{{user_name}}', userName)
-                .replaceAll('{{city}}', event.city);
-
-            await base44.asServiceRole.functions.invoke('sendEmailResend', {
-                to: userEmail,
-                subject: subject,
-                html: body,
-                from_name: "Waldo"
+            await sendEmail(userEmail, subject, html, 'Waldo', {
+                preheader: 'Add your next stop so your people know where you are.',
+                reason: "You're getting this because you have a Waldo account.",
             });
 
             await base44.asServiceRole.entities.LocationEvent.update(event.id, { reminder_sent: true });

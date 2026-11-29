@@ -428,7 +428,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                 <Button 
                   onClick={handleImport}
                   disabled={isImporting || isMatching}
-                  className="bg-[#E53935] hover:bg-[#D32F2F]"
+                  className="bg-brand hover:bg-brand-dark"
                 >
                   {isImporting ? 'Importing...' : `Import ${parsedData.length} Locations`}
                 </Button>

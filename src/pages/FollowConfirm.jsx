@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BellRing, CircleAlert, Loader2 } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import AuthLayout from '@/components/AuthLayout';
 
 // Landing page for the "confirm you want to follow" email (double opt-in).
 export default function FollowConfirm() {
@@ -21,7 +21,7 @@ export default function FollowConfirm() {
         setStatus('success');
         setMessage(data.alreadySubscribed
           ? `You're already following ${data.owner_name}.`
-          : `You're now following ${data.owner_name}. You'll get an email when they travel somewhere new.`);
+          : `You'll get an email whenever ${data.owner_name} arrives somewhere new. Every email has a one-click unsubscribe link.`);
       })
       .catch((err) => {
         setStatus('error');
@@ -29,31 +29,20 @@ export default function FollowConfirm() {
       });
   }, []);
 
+  const icon = status === 'loading' ? Loader2 : status === 'success' ? BellRing : CircleAlert;
+  const title = status === 'loading' ? 'Confirming…' : status === 'success' ? "You're following along" : "Couldn't confirm";
+
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex items-center justify-center">
-            {status === 'loading' && <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />}
-            {status === 'success' && <CheckCircle2 className="w-12 h-12 text-green-500" />}
-            {status === 'error' && <XCircle className="w-12 h-12 text-red-500" />}
-          </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">
-            {status === 'loading' && 'Confirming…'}
-            {status === 'success' && "You're in"}
-            {status === 'error' && "Couldn't confirm"}
-          </CardTitle>
-          <CardDescription>Location Updates</CardDescription>
-        </CardHeader>
-        <CardContent className="text-center space-y-6">
-          <p className="text-gray-600">{message}</p>
-          {status !== 'loading' && (
-            <Button onClick={() => { window.location.href = '/'; }} variant="outline">
-              Go to Waldo
-            </Button>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout
+      icon={icon}
+      title={title}
+      footer={status !== 'loading' && (
+        <>Want to share your own travels? <Link to="/login?mode=signup" className="font-medium text-ink underline underline-offset-4">Start a journal</Link></>
+      )}
+    >
+      <p className="text-center text-gray-600 leading-relaxed">
+        {status === 'loading' ? 'One moment while we confirm your subscription.' : message}
+      </p>
+    </AuthLayout>
   );
 }

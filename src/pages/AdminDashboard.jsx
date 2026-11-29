@@ -140,7 +140,7 @@ export default function AdminDashboard() {
 
   if (isUserLoading || !currentUser || currentUser.role !== 'admin') {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-paper flex items-center justify-center">
         <div className="w-8 h-8 border-4 border-gray-200 border-t-gray-800 rounded-full animate-spin" />
       </div>
     );
@@ -179,14 +179,14 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-paper p-6">
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-3 bg-[#111827] dark:bg-[#30363d] rounded-xl">
             <Shield className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
+            <h1 className="font-display text-4xl leading-tight text-ink">Admin Dashboard</h1>
             <p className="text-gray-500">Platform insights and management</p>
           </div>
         </div>
@@ -204,7 +204,7 @@ export default function AdminDashboard() {
                   onClick={() => setSelectedPanel(item.id)}
                   className={`w-full flex items-center gap-3 text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
                     selectedPanel === item.id
-                      ? 'bg-red-50 text-[#E53935] font-medium'
+                      ? 'bg-red-50 text-brand font-medium'
                       : 'text-gray-600 hover:bg-gray-50'
                   }`}
                 >
@@ -235,7 +235,7 @@ export default function AdminDashboard() {
                     label="Total Subscribers"
                     value={analytics.totalSubscribers}
                     sublabel={`${analytics.subscribersLast7Days} added in last 7 days`}
-                    color="bg-[#E53935]"
+                    color="bg-brand"
                   />
                   <StatCard
                     icon={Globe}
@@ -357,7 +357,7 @@ export default function AdminDashboard() {
                           onClick={() => setSelectedTemplate(template)}
                           className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
                             selectedTemplate?.id === template.id
-                              ? 'bg-red-50 text-[#E53935] font-medium'
+                              ? 'bg-red-50 text-brand font-medium'
                               : 'text-gray-600 hover:bg-gray-50'
                           }`}
                         >

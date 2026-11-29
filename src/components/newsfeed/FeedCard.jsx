@@ -40,7 +40,7 @@ export default function FeedCard({
         <>
            <div className="px-4 pb-3">
             <div className="flex items-start gap-2 mb-2">
-                <MapPin className="w-4 h-4 text-[#E53935] mt-1 shrink-0" />
+                <MapPin className="w-4 h-4 text-brand mt-1 shrink-0" />
                 <div>
                     <h3 className="text-lg font-bold text-gray-900 leading-tight">
                         {data.city}

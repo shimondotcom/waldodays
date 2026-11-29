@@ -1,5 +1,6 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { sendEmail, SITE_URL } from '../_shared/email.js';
+import { confirmFollowEmail } from '../_shared/emailTemplates.js';
 
 // "Follow this traveler" on a public profile, step 1 of 2.
 // Nothing is added yet: we store a pending request and email a confirmation link
@@ -12,7 +13,6 @@ const LIMITS = {
     perOwnerPerDay: 50,
 };
 
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const isEmail = (s) => typeof s === 'string' && s.length <= 254 && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(s);
 
 function newToken() {
@@ -75,17 +75,13 @@ serve(async (req) => {
         const { error: insertError } = await db.from('follow_requests').insert({ owner_id: owner.id, email: subEmail, token, ip });
         if (insertError) throw new Error(insertError.message);
 
-        const ownerName = escapeHtml(owner.display_name || owner.full_name || 'a Waldo traveler');
+        const ownerName = owner.display_name || owner.full_name || 'a Waldo traveler';
         const confirmUrl = `${SITE_URL}/follow/confirm?token=${token}`;
-        const html = `
-  <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;">Confirm you want to follow ${ownerName}</h1>
-  <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">Someone (hopefully you) asked to get an email from Waldo whenever ${ownerName} travels somewhere new. Click below to confirm.</p>
-  <p style="text-align:center;padding-bottom:24px;">
-    <a href="${confirmUrl}" style="background:#E53935;color:#fff;font-size:16px;font-weight:700;padding:14px 40px;border-radius:10px;text-decoration:none;display:inline-block;">Yes, follow ${ownerName}</a>
-  </p>
-  <p style="color:#9ca3af;font-size:13px;text-align:center;margin:0;">Didn't ask for this? Just ignore this email. You won't hear from us again.</p>
-`;
-        await sendEmail(subEmail, `Confirm: follow ${owner.display_name || owner.full_name || 'a traveler'} on Waldo`, html, 'Waldo');
+        const { subject, html, preheader } = confirmFollowEmail({ ownerName, confirmUrl });
+        await sendEmail(subEmail, subject, html, 'Waldo', {
+            preheader,
+            reason: "You're getting this because someone entered this address on a Waldo profile.",
+        });
 
         return Response.json(PENDING);
     } catch (error) {

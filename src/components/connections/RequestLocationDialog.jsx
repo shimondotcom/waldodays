@@ -97,7 +97,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-[#E53935]" />
+            <MapPin className="w-5 h-5 text-brand" />
             {isBulkRequest ? 'Request Home Bases' : 'Request Home Base'}
           </DialogTitle>
           <DialogDescription>
@@ -144,25 +144,25 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
                   className={cn(
                     'w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all',
                     isSelected
-                      ? 'border-[#E53935] bg-red-50'
+                      ? 'border-brand bg-red-50'
                       : 'border-gray-100 hover:border-gray-200 hover:bg-gray-50'
                   )}
                 >
                   <Checkbox
                     checked={isSelected}
                     onCheckedChange={() => toggleSelection(conn.id)}
-                    className="border-2 border-gray-300 data-[state=checked]:bg-[#E53935] data-[state=checked]:border-[#E53935]"
+                    className="border-2 border-gray-300 data-[state=checked]:bg-brand data-[state=checked]:border-brand"
                   />
                   <Avatar className="w-9 h-9">
                     <AvatarImage src={conn.connected_user_avatar || conn.avatar} />
-                    <AvatarFallback className="bg-[#E53935] text-white text-sm font-semibold">{initials}</AvatarFallback>
+                    <AvatarFallback className="bg-brand text-white text-sm font-semibold">{initials}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-gray-900 text-sm truncate">{name}</div>
                     <div className="text-xs text-gray-400 truncate">{email}</div>
                   </div>
                   {isSelected && (
-                    <Check className="w-4 h-4 text-[#E53935] flex-shrink-0" />
+                    <Check className="w-4 h-4 text-brand flex-shrink-0" />
                   )}
                 </div>
               );
@@ -181,7 +181,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
             <Button
               onClick={handleSend}
               disabled={selectedConnectionIds.length === 0 || sending}
-              className="bg-[#E53935] hover:bg-[#D32F2F] gap-2"
+              className="bg-brand hover:bg-brand-dark gap-2"
             >
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               Ask {selectedConnectionIds.length > 1 ? `(${selectedConnectionIds.length})` : ''} Friend{selectedConnectionIds.length !== 1 ? 's' : ''}

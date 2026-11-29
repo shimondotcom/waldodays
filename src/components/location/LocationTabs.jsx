@@ -1,43 +1,36 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { MapPin, Calendar, User } from "lucide-react";
+import { MapPin, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { createPageUrl } from '../../utils';
 
 const tabs = [
-  { id: 'location', label: 'Location', icon: MapPin },
+  { id: 'location', label: 'Journal', icon: MapPin },
   { id: 'residency', label: 'Calendar', icon: Calendar },
 ];
 
-export default function LocationTabs({ activeTab, onTabChange, user }) {
+// Segmented control at the top of the Location page. The profile link lives
+// in the app sidebar / mobile header, so it is not repeated here.
+export default function LocationTabs({ activeTab, onTabChange }) {
   return (
-    <div className="flex items-center justify-center relative mb-4 md:mb-0">
-      <div className="flex items-center gap-4 md:gap-8 w-full md:w-auto justify-around md:justify-center">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => onTabChange(tab.id)}
-            className={cn(
-              "flex items-center gap-2 px-2 md:px-4 py-2 text-sm font-medium transition-all border-b-2 flex-1 md:flex-none justify-center",
-              activeTab === tab.id
-                ? "text-[#E53935] border-[#E53935]"
-                : "text-gray-500 border-transparent hover:text-gray-700"
-            )}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-          </button>
-        ))}
+    <div className="flex justify-center mb-2">
+      <div role="tablist" className="inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded-full bg-gray-100 border border-gray-200/70">
+        {tabs.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={active}
+              onClick={() => onTabChange(tab.id)}
+              className={cn(
+                "flex flex-1 sm:flex-none items-center justify-center gap-2 px-5 py-2 rounded-full text-sm font-medium transition-all",
+                active ? "bg-surface text-ink shadow-sm" : "text-gray-500 hover:text-ink"
+              )}
+            >
+              <tab.icon className={cn("w-4 h-4", active && "text-brand")} />
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
-      <Link to={createPageUrl('Profile')} className="hidden md:block absolute right-0">
-        <Avatar className="w-9 h-9 border-2 border-gray-100">
-          <AvatarImage src={user?.avatar} />
-          <AvatarFallback className="bg-gray-100 text-gray-600">
-            <User className="w-4 h-4" />
-          </AvatarFallback>
-        </Avatar>
-      </Link>
     </div>
   );
 }

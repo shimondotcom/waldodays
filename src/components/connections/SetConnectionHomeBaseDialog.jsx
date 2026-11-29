@@ -47,7 +47,7 @@ export default function SetConnectionHomeBaseDialog({ open, onOpenChange, connec
         </DialogHeader>
         {currentHomeCity && (
           <p className="text-sm text-gray-500 -mt-2 flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-[#E53935]" />
+            <MapPin className="w-3.5 h-3.5 text-brand" />
             Currently: <span className="font-medium text-gray-700 ml-1">{currentHomeCity}</span>
           </p>
         )}
@@ -58,7 +58,7 @@ export default function SetConnectionHomeBaseDialog({ open, onOpenChange, connec
         <Button
           onClick={handleSave}
           disabled={!selected || saving}
-          className="bg-[#E53935] hover:bg-[#D32F2F] w-full"
+          className="bg-brand hover:bg-brand-dark w-full"
         >
           <Check className="w-3.5 h-3.5 mr-1.5" />
           {saving ? 'Saving...' : 'Set Home Base'}
