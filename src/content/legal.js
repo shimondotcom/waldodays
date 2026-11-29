@@ -107,6 +107,7 @@ export const privacy = {
         'Connections: visible to, and may be emailed to, the connections you have added.',
         'Public: shown on your public profile page (waldo.community/u/your-username), which anyone with the link can view, and sent to people who follow your public profile.',
         'Embed widget: if you add the Waldo embed code to another website, that site shows your current public location to its visitors. Only public information is shown, and you can remove the embed at any time.',
+        'AI assistants: if you create a connector link (Profile → AI assistants) and add it to an AI assistant such as Claude or ChatGPT, that assistant can read your trips (except private ones), your home base, which of your connections are in a given city, and how many days you spent in each country (private trips count toward these totals). It cannot change anything. The assistant\'s provider handles that information under its own privacy policy. Anyone who has the link can read the same information, so keep it private; you can disconnect a link at any time and it stops working immediately.',
       ],
       after: [
         'Your display name and profile photo may be shown to your connections and on your public profile. Waldo staff can access account data only when needed to operate the service, provide support or comply with the law.',
@@ -125,6 +126,7 @@ export const privacy = {
         'Mapbox: maps and city search (receives the place names you search for).',
         'Google: optional sign-in with Google.',
         'X (Twitter): only if you choose to connect your X account.',
+        'AI assistant providers (for example Anthropic or OpenAI): only if you connect an assistant to Waldo, and only the information described above.',
       ],
     },
     {

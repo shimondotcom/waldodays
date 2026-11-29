@@ -8,8 +8,22 @@
       "source": "/functions/:name",
       "destination": "https://auth.waldo.community/functions/v1/:name"
     },
-    { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/terms", "destination": "/terms.html" },
+    {
+      "source": "/mcp/:key",
+      "destination": "https://auth.waldo.community/functions/v1/mcp/:key"
+    },
+    {
+      "source": "/mcp",
+      "destination": "https://auth.waldo.community/functions/v1/mcp"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
     {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"

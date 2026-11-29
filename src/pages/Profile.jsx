@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import HomeBaseSection from '@/components/location/HomeBaseSection';
+import AIAssistantsSection from '@/components/profile/AIAssistantsSection';
 
 const THEME_OPTIONS = [
   { value: 'system', label: 'System', icon: Monitor },
@@ -218,6 +219,9 @@ export default function Profile() {
 
       {/* Home Base */}
       <HomeBaseSection user={user} onUpdate={() => queryClient.invalidateQueries({ queryKey: ['currentUser'] })} />
+
+      {/* AI assistants (MCP connector) */}
+      <AIAssistantsSection />
 
       {/* Appearance */}
       <Card>

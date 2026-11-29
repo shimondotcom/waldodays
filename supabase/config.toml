@@ -98,3 +98,9 @@ verify_jwt = false
 
 [functions.confirmFollow]
 verify_jwt = false
+
+[functions.agentKeys]
+verify_jwt = false
+
+[functions.mcp]
+verify_jwt = false
