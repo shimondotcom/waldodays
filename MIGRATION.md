@@ -111,3 +111,11 @@ invite a connection, open an unsubscribe link while signed out.
   `https://auth.waldo.community/auth/v1/callback` and
   `https://dessdmkhmmoqcokaricp.supabase.co/auth/v1/callback`.
 - The original `*.supabase.co` address keeps working (the scheduled jobs use it).
+
+## Status: switched over (Nov 29, 2026)
+
+- waldo.community serves from Vercel (project `waldo`, production branch `main`); www redirects to the apex.
+- Base44 is unlinked from GitHub and its workflows are paused; the Supabase daily jobs are on.
+- Remaining clean-up after ~2 weeks: delete the Base44 app, revoke the Base44 access token,
+  remove the SendGrid DNS records (`em`, `s1._domainkey`, `s2._domainkey`), and let the
+  Supabase access token used for the migration expire (or revoke it).
