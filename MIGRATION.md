@@ -92,3 +92,12 @@ invite a connection, open an unsubscribe link while signed out.
 2. GitHub → Settings → Applications → Installed GitHub Apps → Base44: remove repo access or uninstall.
    Check the repo's Webhooks and Deploy keys for anything Base44 left behind.
 3. Revoke the Base44 access token created for the export.
+
+## Email setup (current)
+
+- Domain `waldo.community` is verified in Resend (DNS at Namecheap; leave those records alone).
+- Sender: `Waldo <notifications@waldo.community>` (`EMAIL_FROM_ADDRESS` function secret).
+- Key `waldo-supabase` (sending access, waldo.community only) is stored in two places, both
+  in Supabase: the Edge Function secret `RESEND_API_KEY`, and Authentication → SMTP password.
+  It is not needed on Vercel: the website has no server code that sends email.
+- Minimal by design: no broadcasts, contacts or webhooks.
