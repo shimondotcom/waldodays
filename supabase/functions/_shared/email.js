@@ -2,7 +2,7 @@
 // Base44's built-in Core.SendEmail).
 export const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.waldo.community').replace(/\/$/, '');
 export const LOGO_URL = `${SITE_URL}/waldo-logo.png`;
-const FROM_ADDRESS = Deno.env.get('EMAIL_FROM_ADDRESS') || 'noreply@waldo.community';
+const FROM_ADDRESS = Deno.env.get('EMAIL_FROM_ADDRESS') || 'notifications@waldo.community';
 
 export function wrapWithTemplate(html) {
     return `<!DOCTYPE html>

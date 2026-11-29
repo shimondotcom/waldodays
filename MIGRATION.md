@@ -37,7 +37,7 @@ and MCP consent page.
 3. Authentication → Sign In / Providers → Email: keep "Confirm email" **on** (account linking
    depends on it).
 4. Authentication → Emails → SMTP: host `smtp.resend.com`, port `465`, user `resend`,
-   password = a Resend API key, sender `noreply@waldo.community`, name `Waldo`.
+   password = a Resend API key, sender `notifications@waldo.community`, name `Waldo`.
 5. Google sign-in: Base44 used its own Google app, so Waldo needs one. In Google Cloud Console
    create an OAuth client (Web) with redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`,
    then paste the client ID and secret into Supabase → Providers → Google.
