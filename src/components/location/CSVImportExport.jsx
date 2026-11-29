@@ -397,7 +397,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                                                     <button
                                                         key={i}
                                                         onClick={() => applyResolution(idx, opt)}
-                                                        className="flex flex-col items-start p-2 text-left bg-white border rounded hover:bg-blue-50 hover:border-blue-200 transition-colors"
+                                                        className="flex flex-col items-start p-2 text-left bg-surface border rounded hover:bg-blue-50 hover:border-blue-200 transition-colors"
                                                     >
                                                         <div className="font-medium text-sm">
                                                             {opt.city}

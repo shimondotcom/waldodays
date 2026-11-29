@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LogOut, Camera, Save, Loader2, Link, Trash2 } from 'lucide-react';
+import { LogOut, Camera, Save, Loader2, Link, Trash2, Monitor, Sun, Moon } from 'lucide-react';
+import { useTheme } from '@/lib/ThemeProvider';
+import { cn } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +23,14 @@ import {
 import { toast } from "sonner";
 import HomeBaseSection from '@/components/location/HomeBaseSection';
 
+const THEME_OPTIONS = [
+  { value: 'system', label: 'System', icon: Monitor },
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+];
+
 export default function Profile() {
+  const { theme, setTheme } = useTheme();
   const [formData, setFormData] = useState({
     display_name: '',
     username: '',
@@ -118,7 +127,7 @@ export default function Profile() {
         <CardContent className="pt-6">
           <div className="flex items-center gap-4">
             <div className="relative flex-shrink-0">
-              <Avatar className="w-16 h-16 sm:w-24 sm:h-24 border-4 border-white shadow-lg">
+              <Avatar className="w-16 h-16 sm:w-24 sm:h-24 border-4 border-surface shadow-lg">
                 <AvatarImage src={user?.avatar} />
                 <AvatarFallback className="bg-[#E53935] text-white text-xl sm:text-2xl">
                   {(user?.display_name || user?.full_name)?.charAt(0).toUpperCase() || '?'}
@@ -127,7 +136,7 @@ export default function Profile() {
               <button 
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="absolute bottom-0 right-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center border-2 border-white shadow hover:bg-gray-200 transition-colors"
+                className="absolute bottom-0 right-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center border-2 border-surface shadow hover:bg-gray-200 transition-colors"
               >
                 {isUploading ? (
                   <Loader2 className="w-4 h-4 text-gray-600 animate-spin" />
@@ -190,7 +199,7 @@ export default function Profile() {
                 value={formData.username}
                 onChange={(e) => handleUsernameChange(e.target.value)}
                 placeholder="yourname"
-                className="w-full px-3 py-2 text-sm outline-none bg-white"
+                className="w-full px-3 py-2 text-sm outline-none bg-surface"
               />
             </div>
             {usernameError && <p className="text-red-500 text-xs mt-1">{usernameError}</p>}
@@ -209,6 +218,35 @@ export default function Profile() {
 
       {/* Home Base */}
       <HomeBaseSection user={user} onUpdate={() => queryClient.invalidateQueries({ queryKey: ['currentUser'] })} />
+
+      {/* Appearance */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
+            {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={theme === value}
+                onClick={() => setTheme(value)}
+                className={cn(
+                  "flex flex-col items-center gap-1.5 rounded-lg border px-3 py-3 text-sm font-medium transition-colors",
+                  theme === value
+                    ? "border-[#E53935] text-[#E53935] bg-red-50"
+                    : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                )}
+              >
+                <Icon className="w-5 h-5" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Logout & Account Deletion */}
       <Card>
@@ -240,7 +278,7 @@ export default function Profile() {
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleDeleteAccount}
-                  className="bg-red-600 hover:bg-red-700 text-white"
+                  className="bg-[#dc2626] hover:bg-[#b91c1c] text-white"
                 >
                   Yes, delete my account
                 </AlertDialogAction>

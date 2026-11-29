@@ -113,7 +113,7 @@ export default function FeedCard({
                 <div className="flex items-center mt-2 -space-x-2 overflow-hidden">
                     {firstFew.map(conn => (
                        <a key={conn.id} href={createPageUrl('UserProfile') + `?userId=${conn.connected_user_email}`}>
-                           <Avatar className="inline-block w-6 h-6 ring-2 ring-white hover:scale-110 transition-transform">
+                           <Avatar className="inline-block w-6 h-6 ring-2 ring-surface hover:scale-110 transition-transform">
                                <AvatarImage src={conn.connected_user_avatar} />
                                <AvatarFallback className="bg-gray-200 text-[10px]">
                                    {conn.connected_user_name?.charAt(0) || '?'}
@@ -122,7 +122,7 @@ export default function FeedCard({
                        </a>
                     ))}
                     {count > 3 && (
-                       <div className="flex items-center justify-center w-6 h-6 text-[10px] font-medium text-white bg-gray-400 border-2 border-white rounded-full hover:bg-gray-500">
+                       <div className="flex items-center justify-center w-6 h-6 text-[10px] font-medium text-white bg-gray-400 border-2 border-surface rounded-full hover:bg-gray-500">
                            +{count - 3}
                        </div>
                     )}
@@ -145,7 +145,7 @@ export default function FeedCard({
                     };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-200">
+    <div className="bg-surface rounded-xl border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-200">
       {/* Header: User and Time */}
       <div className="p-4 flex items-start justify-between">
         <div className="flex items-center gap-3">

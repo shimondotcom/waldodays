@@ -257,7 +257,7 @@ export default function Location() {
               className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
                 residencyView === 'global' 
                   ? 'bg-[#E53935] text-white' 
-                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                  : 'bg-surface border border-gray-200 text-gray-600 hover:bg-gray-50'
               }`}
             >
               🌍 Global
@@ -267,7 +267,7 @@ export default function Location() {
               className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
                 residencyView === 'us' 
                   ? 'bg-[#E53935] text-white' 
-                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                  : 'bg-surface border border-gray-200 text-gray-600 hover:bg-gray-50'
               }`}
             >
               🇺🇸 US
@@ -391,7 +391,7 @@ export default function Location() {
                 }
                 setDeleteConfirm(false);
               }}
-              className="bg-red-500 hover:bg-red-600"
+              className="bg-[#ef4444] hover:bg-[#dc2626]"
             >
               Delete
             </AlertDialogAction>

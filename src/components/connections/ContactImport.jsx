@@ -173,7 +173,7 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
                 className="w-full justify-start gap-3 h-14"
                 onClick={handleGoogleImport}
               >
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center border">
+                <div className="w-8 h-8 bg-surface rounded-full flex items-center justify-center border">
                   <Mail className="w-4 h-4 text-red-500" />
                 </div>
                 <div className="text-left">

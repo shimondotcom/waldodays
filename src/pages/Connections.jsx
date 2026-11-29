@@ -367,7 +367,7 @@ export default function Connections() {
                     placeholder="friend@example.com"
                     value={newConnectionEmail}
                     onChange={(e) => setNewConnectionEmail(e.target.value)}
-                    className="mt-1 bg-white"
+                    className="mt-1 bg-surface"
                   />
                 </div>
                 <div>
@@ -377,7 +377,7 @@ export default function Connections() {
                     placeholder="+1 (555) 000-0000"
                     value={newConnectionPhone}
                     onChange={(e) => setNewConnectionPhone(e.target.value)}
-                    className="mt-1 bg-white"
+                    className="mt-1 bg-surface"
                   />
                 </div>
               </div>

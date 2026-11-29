@@ -43,7 +43,7 @@ export default function TwitterCallback() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="bg-white rounded-xl border border-gray-200 p-8 max-w-sm w-full text-center space-y-4">
+      <div className="bg-surface rounded-xl border border-gray-200 p-8 max-w-sm w-full text-center space-y-4">
         {status === 'loading' && (
           <>
             <Loader2 className="w-8 h-8 animate-spin text-[#1DA1F2] mx-auto" />

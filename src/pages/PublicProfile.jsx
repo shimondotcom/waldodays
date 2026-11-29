@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO, differenceInDays, isWithinInterval, isAfter, addDays, subDays } from 'date-fns';
+import Logo from '@/components/Logo';
 
 export default function PublicProfile() {
     const { profileId } = useParams();
@@ -92,18 +93,14 @@ export default function PublicProfile() {
     return (
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
-            <div className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-                <img
-                    src="/waldo-logo.png"
-                    alt="Waldo"
-                    className="h-9"
-                />
+            <div className="bg-surface border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+                <Logo className="h-9" />
             </div>
 
             <div className="max-w-2xl mx-auto px-4 py-10">
                 {/* Profile Header */}
                 <div className="mb-8 text-center">
-                    <Avatar className="w-20 h-20 mx-auto mb-3 border-4 border-white shadow-md">
+                    <Avatar className="w-20 h-20 mx-auto mb-3 border-4 border-surface shadow-md">
                         <AvatarImage src={ownerAvatar} />
                         <AvatarFallback className="bg-[#E53935] text-white text-2xl">
                             {ownerName?.charAt(0).toUpperCase() || <User className="w-8 h-8" />}
@@ -121,7 +118,7 @@ export default function PublicProfile() {
                 </div>
 
                 {/* Subscribe Card */}
-                <div className="bg-white rounded-xl border border-gray-200 p-6 mb-8">
+                <div className="bg-surface rounded-xl border border-gray-200 p-6 mb-8">
                     <div className="flex items-center gap-2 mb-1">
                         <Bell className="w-4 h-4 text-[#E53935]" />
                         <h2 className="font-semibold text-gray-900 text-sm">Get location updates</h2>
@@ -165,7 +162,7 @@ export default function PublicProfile() {
                         <p className="text-sm">No public trips yet.</p>
                     </div>
                 ) : (
-                    <div className="bg-white rounded-xl overflow-hidden border border-gray-100">
+                    <div className="bg-surface rounded-xl overflow-hidden border border-gray-100">
                         {/* Desktop Header */}
                         <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
                             <div className="col-span-2">Start</div>
