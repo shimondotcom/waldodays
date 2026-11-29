@@ -350,7 +350,7 @@ export default function Home() {
                 <h3 className="font-semibold text-gray-900 mb-2">Live Website Embed</h3>
                 <p className="text-sm text-gray-500 leading-relaxed mb-4">Paste one line of code into your site and show your live location. Updates automatically — no maintenance needed.</p>
                 <div className="bg-gray-900 rounded-lg px-3 py-2 text-xs text-green-400 font-mono overflow-hidden">
-                  {'<script src="waldo.app/embed/...">'}
+                  {'<script src="waldo.community/embed/...">'}
                 </div>
               </div>
               {/* Twitter */}

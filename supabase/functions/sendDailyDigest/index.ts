@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { SITE_URL } from '../_shared/email.js';
 
 serve(async (req) => {
     try {
@@ -87,7 +88,7 @@ serve(async (req) => {
                 emailBody += `
                         </ul>
                         <p style="margin-top: 20px;">
-                            <a href="https://waldo.app/Newsfeed" style="color: #E53935; text-decoration: none;">View more on Waldo</a>
+                            <a href="${SITE_URL}/map" style="color: #E53935; text-decoration: none;">View more on Waldo</a>
                         </p>
                     </div>
                 `;

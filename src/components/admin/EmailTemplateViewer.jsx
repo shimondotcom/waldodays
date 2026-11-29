@@ -36,7 +36,7 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
     // Replace common variables with mock data for preview
     const mockData = {
       "{{name}}": "John Doe",
-      "{{url}}": "https://waldo.app/link/xyz",
+      "{{url}}": "https://waldo.community/u/example",
       "{{sender_name}}": "Jane Smith",
       "{{recipient_name}}": "John Doe",
       "{{user_name}}": "Jane Smith",

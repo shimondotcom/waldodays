@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { SITE_URL } from '../_shared/email.js';
 
 serve(async (req) => {
     try {
@@ -101,7 +102,7 @@ serve(async (req) => {
                 await base44.entities.Connection.update(connection.id, { unsubscribe_token: token });
             }
 
-            const unsubscribeUrl = `https://waldo.app/Unsubscribe?token=${token}`;
+            const unsubscribeUrl = `${SITE_URL}/Unsubscribe?token=${token}`;
 
             // Send Email
             if (emailTemplate) {
@@ -150,7 +151,7 @@ serve(async (req) => {
                 smsBody = smsBody.replaceAll('{{user_name}}', user.full_name || user.email);
                 smsBody = smsBody.replaceAll('{{city}}', event.city);
                 smsBody = smsBody.replaceAll('{{country}}', event.country);
-                smsBody = smsBody.replaceAll('{{url}}', `https://waldo.app/Map`);
+                smsBody = smsBody.replaceAll('{{url}}', `${SITE_URL}/map`);
                 
                 console.log(`[SMS Mock] To: ${recipientPhone}, Body: ${smsBody}`);
                 smsCount++;

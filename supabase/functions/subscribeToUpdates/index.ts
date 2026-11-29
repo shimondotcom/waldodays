@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { SITE_URL } from '../_shared/email.js';
 
 const SHIMON_EMAIL = 'hello@waldodays.com';
 
@@ -45,7 +46,7 @@ serve(async (req) => {
         }
 
         // Send confirmation email
-        const origin = req.headers.get("origin") || "https://waldo.app";
+        const origin = req.headers.get("origin") || SITE_URL;
         const unsubscribeUrl = `${origin}/Unsubscribe?token=${connectionData.unsubscribe_token}`;
 
         const emailBody = `

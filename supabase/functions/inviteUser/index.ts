@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { SITE_URL } from '../_shared/email.js';
 
 serve(async (req) => {
     try {
@@ -86,7 +87,7 @@ serve(async (req) => {
                     const templates = await base44.asServiceRole.entities.EmailTemplate.filter({ name: 'invite_email' });
                     const template = templates.length > 0 ? templates[0] : null;
 
-                    const origin = req.headers.get("origin") || "https://waldo.app";
+                    const origin = req.headers.get("origin") || SITE_URL;
                     const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
                     const inviterName = user.display_name || user.full_name || user.email;
 

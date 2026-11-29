@@ -1,6 +1,6 @@
 // Email sending through Resend (was the Base44 function sendEmailResend plus
 // Base44's built-in Core.SendEmail).
-const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.waldo.community').replace(/\/$/, '');
+export const SITE_URL = (Deno.env.get('SITE_URL') || 'https://www.waldo.community').replace(/\/$/, '');
 export const LOGO_URL = `${SITE_URL}/waldo-logo.png`;
 const FROM_ADDRESS = Deno.env.get('EMAIL_FROM_ADDRESS') || 'noreply@waldo.community';
 

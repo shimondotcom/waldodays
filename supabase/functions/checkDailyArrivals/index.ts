@@ -1,5 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { sendEmail } from '../_shared/email.js';
+import { sendEmail, SITE_URL } from '../_shared/email.js';
 
 function sendEmailResend(to, subject, html, fromName) {
     return sendEmail(to, subject, html, fromName || 'Waldo');
@@ -144,7 +144,7 @@ serve(async (req) => {
                         await base44.asServiceRole.entities.Connection.update(connection.id, { unsubscribe_token: token });
                     }
 
-                    const unsubscribeUrl = 'https://waldo.app/Unsubscribe?token=' + token;
+                    const unsubscribeUrl = SITE_URL + '/Unsubscribe?token=' + token;
 
                     // Build email from template
                     let body = emailTemplate.body;

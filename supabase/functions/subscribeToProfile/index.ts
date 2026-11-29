@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { SITE_URL } from '../_shared/email.js';
 
 serve(async (req) => {
     try {
@@ -45,7 +46,7 @@ serve(async (req) => {
 
         // Send confirmation email to subscriber (non-blocking)
         try {
-            const origin = req.headers.get("origin") || "https://waldo.app";
+            const origin = req.headers.get("origin") || SITE_URL;
             const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
 
             const emailBody = `
