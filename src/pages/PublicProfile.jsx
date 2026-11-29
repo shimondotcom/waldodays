@@ -14,7 +14,6 @@ export default function PublicProfile() {
 
     const [events, setEvents] = useState([]);
     const [ownerName, setOwnerName] = useState('');
-    const [ownerEmail, setOwnerEmail] = useState('');
     const [ownerAvatar, setOwnerAvatar] = useState('');
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
@@ -34,9 +33,8 @@ export default function PublicProfile() {
             const data = res.data;
             setEvents(data.events || []);
             setOwnerName(data.owner_name || '');
-            setOwnerEmail(data.owner_email || '');
             setOwnerAvatar(data.owner_avatar || '');
-            if (!data.owner_email) setNotFound(true);
+            if (!data.owner_name) setNotFound(true);
         } catch (e) {
             setNotFound(true);
         } finally {
@@ -46,18 +44,16 @@ export default function PublicProfile() {
 
     const handleSubscribe = async (e) => {
         e.preventDefault();
-        if (!subscriberEmail.trim() || !ownerEmail) return;
+        if (!subscriberEmail.trim()) return;
         setSubscribeStatus('loading');
         try {
             const res = await waldo.functions.invoke('subscribeToProfile', {
-                profileOwnerEmail: ownerEmail,
+                profile_id: profileId,
                 subscriberEmail: subscriberEmail.trim()
             });
             if (res.data?.success) {
                 setSubscribeStatus('success');
-                setSubscribeMessage(res.data.alreadySubscribed
-                    ? "You're already subscribed!"
-                    : "You're subscribed! You'll get an email when they travel somewhere new.");
+                setSubscribeMessage("Almost done! Check your inbox and click the link to confirm.");
             } else {
                 throw new Error(res.data?.error || 'Subscription failed');
             }

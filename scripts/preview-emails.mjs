@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fillTemplate, renderLayout } from '../supabase/functions/_shared/emailLayout.js';
 import {
-  DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, newFollowerEmail, proximityEmail, subscribedEmail,
+  DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, confirmFollowEmail, newFollowerEmail, proximityEmail,
 } from '../supabase/functions/_shared/emailTemplates.js';
 
 const SITE = 'https://waldo.community';
@@ -43,8 +43,8 @@ const items = [
 emails.push({ name: 'daily_digest', ...digestEmail({ period: 'daily', recipientName: 'Sam Lee', items, siteUrl: SITE }) });
 emails.push({ name: 'weekly_digest', ...digestEmail({ period: 'weekly', recipientName: 'Sam Lee', items, siteUrl: SITE }) });
 emails.push({ name: 'proximity', ...proximityEmail({ recipientName: 'Sam Lee', otherName: 'Maya Cohen', city: 'Lisbon', country: 'Portugal', siteUrl: SITE }) });
-emails.push({ name: 'subscribed', ...subscribedEmail({ ownerName: 'Maya Cohen' }), unsubscribe: true });
-emails.push({ name: 'new_follower', ...newFollowerEmail({ subscriberEmail: 'sam@example.com', returning: false, siteUrl: SITE }) });
+emails.push({ name: 'confirm_follow', ...confirmFollowEmail({ ownerName: 'Maya Cohen', confirmUrl: `${SITE}/follow/confirm?token=example` }) });
+emails.push({ name: 'new_follower', ...newFollowerEmail({ subscriberEmail: 'sam@example.com', siteUrl: SITE }) });
 
 for (const e of emails) {
   const html = renderLayout(e.html, {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Bell, CalendarDays, Check, Code2, Coffee, Eye, EyeOff, Home as HomeIcon,
-  Link2, Lock, MapPin, Menu, Plane, Sparkles, Twitter, Users, X,
+  Link2, Lock, MapPin, Menu, Sparkles, Twitter, Users, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -213,7 +213,7 @@ export default function Home() {
         {/* Features bento */}
         <section id="features" className="scroll-mt-20 bg-surface border-y border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
-            <SectionHeading eyebrow="Features" title={<>A journal that <em>keeps itself.</em></>}>
+            <SectionHeading eyebrow="Features" title={<>A journal <em>worth keeping.</em></>}>
               Everything you need to remember where you've been, and to make the most of where you're going.
             </SectionHeading>
 
@@ -269,7 +269,7 @@ export default function Home() {
                 className="md:col-span-2"
                 icon={Code2}
                 title="Embed on your site"
-                body="Show your current city on your website with one line of code."
+                body="Paste a short snippet into your site to show the city you're in now."
               >
                 <div className="mt-6 rounded-xl bg-stone-900 px-3 py-2.5 font-mono text-xs text-stone-300 truncate">
                   <span className="text-[#ff8a95]">&lt;script</span> src=&quot;waldo.community/embed…&quot;<span className="text-[#ff8a95]">&gt;</span>
@@ -279,11 +279,11 @@ export default function Home() {
               <FeatureCard
                 className="md:col-span-2"
                 icon={Twitter}
-                title="Post to X"
-                body="Optionally post your new city to X when you arrive."
+                title="Sync your X profile"
+                body="Update the location on your X profile with one tap whenever you move."
               >
                 <div className="mt-6 flex items-center gap-2 rounded-xl border border-gray-200 bg-surface px-3 py-2.5 text-xs text-gray-700">
-                  <Plane className="w-3.5 h-3.5 text-brand" /> Just landed in Lisbon, Portugal
+                  <MapPin className="w-3.5 h-3.5 text-brand" /> Lisbon, Portugal
                 </div>
               </FeatureCard>
             </div>

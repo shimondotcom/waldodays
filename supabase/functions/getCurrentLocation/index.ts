@@ -51,7 +51,7 @@ serve(async (req) => {
             country_code: location?.country_code || null,
             is_current: !!currentEvent,
             profile_url: profileUrl,
-            owner_name: user.full_name || user.email,
+            owner_name: user.display_name || user.full_name || 'A Waldo traveler',
         }, { headers: corsHeaders });
 
     } catch (error) {

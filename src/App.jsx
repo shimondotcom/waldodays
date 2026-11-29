@@ -16,6 +16,7 @@ import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
+import FollowConfirm from './pages/FollowConfirm';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -59,6 +60,7 @@ const AppRoutes = () => (
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/privacy" element={<Privacy />} />
     <Route path="/terms" element={<Terms />} />
+    <Route path="/follow/confirm" element={<FollowConfirm />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
@@ -68,7 +70,7 @@ const AuthenticatedApp = () => {
 
   // Don't block the home page or the sign-in pages with a spinner
   const path = window.location.pathname.toLowerCase();
-  const noSpinner = ['/', '/login', '/reset-password', '/privacy', '/terms'].includes(path);
+  const noSpinner = ['/', '/login', '/reset-password', '/privacy', '/terms', '/follow/confirm'].includes(path);
   if (!noSpinner && isLoadingAuth) {
     return (
       <div className="fixed inset-0 flex items-center justify-center">

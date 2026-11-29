@@ -160,38 +160,37 @@ export function proximityEmail({ recipientName, otherName, city, country, siteUr
   };
 }
 
-/** Sent to someone who subscribed on a public profile. */
-export function subscribedEmail({ ownerName }) {
+/** Double opt-in: sent when someone asks to follow a public profile. */
+export function confirmFollowEmail({ ownerName, confirmUrl }) {
   const owner = escapeHtml(ownerName);
-  const first = escapeHtml(firstWord(ownerName));
   return {
-    subject: `You're following ${ownerName}'s travels`,
-    preheader: `You'll get an email when ${firstWord(ownerName)} arrives somewhere new.`,
+    subject: `Confirm: follow ${ownerName} on Waldo`,
+    preheader: `One click and you'll get an email when ${firstWord(ownerName)} arrives somewhere new.`,
     html: [
-      eyebrow("You're subscribed"),
-      heading(`You're following ${owner}`),
-      para(`You'll get a short email whenever ${first} arrives somewhere new. That's it: no account, no app, no spam.`),
+      eyebrow('Please confirm'),
+      heading(`Follow ${owner}'s travels?`),
+      para(`Someone (hopefully you) asked for an email from Waldo whenever ${owner} arrives somewhere new. Confirm below and you're set.`),
+      button(escapeHtml(confirmUrl), `Yes, follow ${owner}`),
       panel(checklist([
-        'City-level updates only',
+        'City-level updates only, never GPS',
+        'No account or app needed',
         'Unsubscribe with one click from any email',
       ])),
-      divider(),
-      para('Want friends to follow your travels too?', { muted: true, size: 14 }),
-      button(SIGN_UP_URL, 'Start your own journal', { variant: 'dark' }),
+      small("Didn't ask for this? Ignore this email and you won't hear from us. The link expires in 7 days."),
     ].join('\n'),
   };
 }
 
 /** Sent to a Waldo user when someone subscribes on their public profile. */
-export function newFollowerEmail({ subscriberEmail, returning, siteUrl }) {
+export function newFollowerEmail({ subscriberEmail, siteUrl }) {
   const who = escapeHtml(subscriberEmail);
   return {
     subject: `${subscriberEmail} is following your travels`,
     preheader: 'Someone subscribed on your public profile.',
     html: [
-      eyebrow(returning ? 'Welcome back' : 'New follower'),
+      eyebrow('New follower'),
       heading('Someone is following your travels'),
-      para(`<strong>${who}</strong> subscribed on your public profile, and will get an email when you arrive somewhere new.`),
+      para(`<strong>${who}</strong> confirmed they want updates from your public profile, and will get an email when you arrive somewhere new.`),
       button(`${siteUrl}/Connections`, 'Manage connections'),
       small("Don't know them? Remove them from your connections and they'll stop getting updates."),
     ].join('\n'),
