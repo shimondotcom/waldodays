@@ -66,7 +66,7 @@ export const privacy = {
         'Trips: the cities and countries you add, the dates and length of each stay, approximate map coordinates (or precise ones if you choose), notes and descriptions, photos, and who each trip is visible to.',
         'Connections and followers: the names, email addresses and, if you add them, phone numbers and home cities of people you add as connections or import from a contacts file you upload; and the email addresses of people who choose to follow your public profile for updates.',
         'Comments you post and messages you send through Waldo.',
-        'If you connect an X (Twitter) account: your X username and user ID, and the access tokens needed to update the location shown on your X profile. If you turn on automatic updates, Waldo updates your X profile location when your current Waldo location changes. You can turn this off or disconnect X at any time.',
+        'If you connect an X (Twitter) account: your X username and user ID, and the access tokens needed to update the location shown on your X profile. Waldo changes the location on your X profile only when you choose to sync it from Waldo; it never posts to X on your behalf. You can disconnect X at any time.',
       ],
     },
     {
