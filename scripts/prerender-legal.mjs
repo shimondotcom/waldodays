@@ -46,15 +46,20 @@ ${sections}
 for (const page of legalPages) {
   const head = [
     `<title>${esc(page.title)} – Waldo</title>`,
-    `<meta name="description" content="${esc(page.description)}" />`,
     `<link rel="canonical" href="${SITE}${page.path}" />`,
   ].join('\n    ');
 
-  if (!template.includes('<title>Waldo</title>') || !template.includes('<div id="root"></div>')) {
-    throw new Error('dist/index.html no longer has the expected <title> or #root placeholder');
+  const description = /<meta name="description" content="[^"]*" \/>/;
+  if (
+    !template.includes('<title>Waldo</title>') ||
+    !description.test(template) ||
+    !template.includes('<div id="root"></div>')
+  ) {
+    throw new Error('dist/index.html no longer has the expected <title>, description or #root placeholder');
   }
   const html = template
     .replace('<title>Waldo</title>', head)
+    .replace(description, `<meta name="description" content="${esc(page.description)}" />`)
     .replace('<div id="root"></div>', `<div id="root">${body(page)}</div>`);
 
   const file = `${dist}${page.path.slice(1)}.html`;
