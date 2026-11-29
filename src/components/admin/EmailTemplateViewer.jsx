@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Eye, Code, Save, Undo } from 'lucide-react';
+import { fillTemplate, renderLayout } from '../../../supabase/functions/_shared/emailLayout.js';
 
 export default function EmailTemplateViewer({ template, onSave, isSaving }) {
   const [editedTemplate, setEditedTemplate] = useState(template);
@@ -30,60 +31,34 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
     );
   }
 
-  // Simple variable substitution for preview
+  // Fill the template with sample data and wrap it in the same layout the
+  // edge functions use when sending (supabase/functions/_shared/emailLayout.js).
   const getPreviewContent = () => {
-    let content = editedTemplate.body || '';
-    // Replace common variables with mock data for preview
-    const mockData = {
-      "{{name}}": "John Doe",
-      "{{url}}": "https://waldo.community/u/example",
-      "{{sender_name}}": "Jane Smith",
-      "{{recipient_name}}": "John Doe",
-      "{{user_name}}": "Jane Smith",
-      "{{city}}": "Paris",
-      "{{country}}": "France",
-      "{{duration}}": "7 days",
-      "{{date_range}}": "Jun 1 - Jun 7",
-      "{{unsubscribe_url}}": "#",
-      "{{image_url}}": "",
+    const sample = {
+      name: 'Sam Lee',
+      url: 'https://waldo.community/u/example',
+      sender_name: 'Maya Cohen',
+      recipient_name: 'Sam',
+      user_name: 'Maya Cohen',
+      first_name: 'Maya',
+      inviter_name: 'Maya Cohen',
+      requester_name: 'Maya Cohen',
+      friend_first_name: 'Sam',
+      city: 'Lisbon',
+      country: 'Portugal',
+      duration: '6 nights',
+      date_range: 'Jun 1 – Jun 7',
+      unsubscribe_url: '#',
+      submit_url: '#',
+      app_url: 'https://waldo.community',
+      email: 'sam@example.com',
+      image_url: '',
     };
-    
-    Object.keys(mockData).forEach(key => {
-      content = content.replaceAll(key, mockData[key]);
+    return renderLayout(fillTemplate(editedTemplate.body || '', sample), {
+      siteUrl: window.location.origin,
+      logoUrl: '/waldo-logo.png',
+      unsubscribeUrl: '#',
     });
-
-    // Wrap with the same Waldo branded template used when actually sending
-    return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background-color:#f9f9f9;font-family:sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9f9f9;padding:32px 0;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
-          <tr>
-            <td style="padding:28px 32px 20px 32px;border-bottom:1px solid #f3f4f6;text-align:center;">
-              <a href="https://www.waldo.community/" target="_blank"><img src="/waldo-logo.png" alt="Waldo" style="height:48px;" /></a>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:32px;">
-              ${content}
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:20px 32px;border-top:1px solid #f3f4f6;text-align:center;color:#9ca3af;font-size:12px;line-height:1.8;">
-              <a href="https://www.waldo.community/" style="color:#9ca3af;text-decoration:underline;font-weight:500;">www.waldo.community</a><br/>
-              © ${new Date().getFullYear()} The Waldo Community Company<br/>
-              401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
   };
 
   return (

@@ -1,5 +1,6 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { SITE_URL } from '../_shared/email.js';
+import { sendEmail, SITE_URL } from '../_shared/email.js';
+import { digestEmail } from '../_shared/emailTemplates.js';
 
 serve(async (req) => {
     try {
@@ -64,41 +65,24 @@ serve(async (req) => {
 
                 if (relevantEvents.length === 0) continue;
 
-                // 4. Construct Email
-                let emailBody = `
-                    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                        <h2>Daily Location Updates</h2>
-                        <p>Here's where your connections are in the last 24 hours:</p>
-                        <ul style="list-style: none; padding: 0;">
-                `;
-
-                relevantEvents.forEach(ev => {
-                    const name = connectionNames[ev.created_by] || ev.created_by;
-                    const start = new Date(ev.start_date).toLocaleDateString();
-                    const end = new Date(ev.end_date).toLocaleDateString();
-                    emailBody += `
-                        <li style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
-                            <strong>${name}</strong> is in <strong>${ev.city}, ${ev.country}</strong>
-                            <br/>
-                            <span style="font-size: 12px; color: #666;">${start} - ${end}</span>
-                        </li>
-                    `;
+                // 4. Build and send the email, newest trips first
+                relevantEvents.sort((x, y) => String(y.start_date || '').localeCompare(String(x.start_date || '')));
+                const { subject, html, preheader } = digestEmail({
+                    period: 'daily',
+                    recipientName: user.display_name || user.full_name,
+                    siteUrl: SITE_URL,
+                    items: relevantEvents.map(ev => ({
+                        name: connectionNames[ev.created_by] || ev.created_by,
+                        city: ev.city,
+                        country: ev.country,
+                        start_date: ev.start_date,
+                        end_date: ev.end_date,
+                    })),
                 });
 
-                emailBody += `
-                        </ul>
-                        <p style="margin-top: 20px;">
-                            <a href="${SITE_URL}/map" style="color: #E53935; text-decoration: none;">View more on Waldo</a>
-                        </p>
-                    </div>
-                `;
-
-                // 5. Send Email
-                await base44.functions.invoke('sendEmailResend', {
-                    to: user.email,
-                    subject: `Daily Location Updates - ${relevantEvents.length} new updates`,
-                    html: emailBody,
-                    from_name: "Waldo Daily Digest"
+                await sendEmail(user.email, subject, html, 'Waldo', {
+                    preheader,
+                    reason: "You're getting this because you chose a daily summary in your Waldo profile.",
                 });
                 emailsSent++;
 

@@ -1,5 +1,6 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { LOGO_URL } from '../_shared/email.js';
+import { sendEmail, SITE_URL } from '../_shared/email.js';
+import { proximityEmail } from '../_shared/emailTemplates.js';
 
 serve(async (req) => {
   try {
@@ -89,42 +90,21 @@ serve(async (req) => {
         connName = connUserRes[0].full_name;
       }
 
-      const buildEmail = (recipientName, otherName) => `
-        <div style="font-family: -apple-system, sans-serif; max-width: 480px; margin: 0 auto; padding: 40px 24px; background: #ffffff;">
-          <div style="text-align: center; margin-bottom: 28px;">
-            <img src="${LOGO_URL}" alt="Waldo" style="height: 36px;" />
-          </div>
-          <div style="text-align: center; font-size: 48px; margin-bottom: 16px;">📍</div>
-          <h2 style="color: #111; text-align: center; font-size: 22px; margin-bottom: 10px;">
-            You're both in ${city}!
-          </h2>
-          <p style="color: #555; text-align: center; font-size: 15px; line-height: 1.6; margin-bottom: 12px;">
-            Hey ${recipientName}, you and <strong>${otherName}</strong> are both in <strong>${city}, ${country}</strong> right now.
-          </p>
-          <p style="color: #555; text-align: center; font-size: 15px; margin-bottom: 36px;">
-            Why not reach out and grab a coffee? ☕
-          </p>
-          <div style="text-align: center; padding-top: 24px; border-top: 1px solid #eee;">
-            <p style="color: #aaa; font-size: 12px; margin: 0;">— Waldo · <a href="https://waldo.community" style="color: #aaa;">waldo.community</a></p>
-          </div>
-        </div>
-      `;
+      const userName = user.display_name || user.full_name || user.email;
+      const send = (to: string, recipientName: string, otherName: string) => {
+        const { subject, html, preheader } = proximityEmail({ recipientName, otherName, city, country, siteUrl: SITE_URL });
+        return sendEmail(to, subject, html, 'Waldo', {
+          preheader,
+          reason: "You're getting this because you and a connection shared the same city on Waldo.",
+        });
+      };
 
       // Notify both users
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: user.email,
-        subject: `You and ${connName} are both in ${city}! 🌍`,
-        body: buildEmail(user.full_name, connName)
-      });
-
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: connEmail,
-        subject: `You and ${user.full_name} are both in ${city}! 🌍`,
-        body: buildEmail(connName, user.full_name)
-      });
+      await send(user.email, userName, connName);
+      await send(connEmail, connName, userName);
 
       notifiedCount++;
-      console.log(`Proximity alert sent: ${user.full_name} + ${connName} in ${city}`);
+      console.log(`Proximity alert sent: ${userName} + ${connName} in ${city}`);
     }
 
     // Mark location event as notified to prevent duplicates
