@@ -1,0 +1,296 @@
+// Text of the Privacy Policy and Terms of Service.
+// Plain data with no imports: used by the React pages (src/pages/Privacy.jsx, Terms.jsx)
+// and by scripts/prerender-legal.mjs, which writes static HTML copies at build time so the
+// full text is in the page source for crawlers (e.g. Google's OAuth verification check).
+// Section shape: { id, heading, paragraphs?: string[], items?: string[], after?: string[] }
+
+export const CONTACT_EMAIL = 'hello@waldodays.com';
+export const COMPANY =
+  'The Waldo Community Company, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA';
+export const EFFECTIVE_DATE = 'November 29, 2026';
+
+const contactSection = {
+  id: 'contact',
+  heading: 'Contact us',
+  paragraphs: [
+    `Email us at ${CONTACT_EMAIL}, or write to ${COMPANY}. You can also reach us on X at @waldocommunity.`,
+  ],
+};
+
+export const privacy = {
+  path: '/privacy',
+  title: 'Privacy Policy',
+  description:
+    'How Waldo collects, uses, stores, shares and deletes your information, including data received through Google Sign-In.',
+  intro: [
+    'Waldo is a location journal: you record the cities you visit, when you are there and for how long, and choose who to share that with. This policy explains what information we collect, how we use it, who can see it, and the choices you have.',
+  ],
+  sections: [
+    {
+      id: 'who-we-are',
+      heading: 'Who we are',
+      paragraphs: [
+        `Waldo (waldo.community) is operated by ${COMPANY} ("Waldo", "we", "us"). We are responsible for the personal information described in this policy.`,
+      ],
+    },
+    {
+      id: 'google-sign-in',
+      heading: 'Signing in with Google',
+      paragraphs: [
+        'You can create a Waldo account and sign in with your Google account. When you do, we ask Google only for the basic sign-in scopes "openid", "email" and "profile". From these we receive your name, your email address, your profile picture and a Google account identifier.',
+        'We use this information only to create your Waldo account, sign you in, and show your name and picture on your profile. We do not request or access your Gmail, Google Contacts, Google Drive, Google Calendar, Google Photos or any other Google data.',
+      ],
+    },
+    {
+      id: 'google-user-data',
+      heading: 'Google user data',
+      paragraphs: [
+        'This section describes specifically how Waldo handles the information it receives from Google ("Google user data"): your name, email address, profile picture and Google account identifier.',
+      ],
+      items: [
+        'How we use it: only to create and sign in to your Waldo account, to identify you to connections you choose, and to display your name and profile picture in Waldo. We do not use Google user data for advertising, for building advertising profiles, for credit or lending decisions, or to train AI or machine learning models.',
+        'How we store it: in our authentication and database provider, Supabase, protected by encryption in transit and access controls. Google access tokens are used only during sign-in and are not used to call any other Google API.',
+        'How we share it: we do not sell Google user data or transfer it to data brokers or advertisers. We share it only with the service providers that run Waldo (listed below) as needed to provide the service, when you choose to show your name or picture to your connections or on your public profile, or when required by law.',
+        `How we delete it: you can delete your account from your profile page at any time, and you can remove Waldo's access from your Google Account settings (myaccount.google.com/permissions). To have all Google user data removed, including the email address we keep after account deletion, email ${CONTACT_EMAIL}; we complete these requests within 30 days.`,
+      ],
+      after: [
+        "Waldo's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy (developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.",
+      ],
+    },
+    {
+      id: 'information-you-give-us',
+      heading: 'Information you give us',
+      items: [
+        'Account details: your email address and name, and a password if you choose one (stored only in hashed form). If you sign in with Google, see the sections above.',
+        'Profile details: display name, username, profile photo, home city and its approximate coordinates, time zone, default visibility and notification preferences.',
+        'Trips: the cities and countries you add, the dates and length of each stay, approximate map coordinates (or precise ones if you choose), notes and descriptions, photos, and who each trip is visible to.',
+        'Connections and followers: the names, email addresses and, if you add them, phone numbers and home cities of people you add as connections or import from a contacts file you upload; and the email addresses of people who choose to follow your public profile for updates.',
+        'Comments you post and messages you send through Waldo.',
+        'If you connect an X (Twitter) account: your X username and user ID, and the access tokens needed to update the location shown on your X profile. If you turn on automatic updates, Waldo updates your X profile location when your current Waldo location changes. You can turn this off or disconnect X at any time.',
+      ],
+    },
+    {
+      id: 'non-users',
+      heading: "Information about people who aren't Waldo users",
+      paragraphs: [
+        'When a Waldo user adds you as a connection, we store the details they provide (such as your name and email address) so we can send you the updates they chose to share with you. If you share your home city through a link a user sends you, we store that city and its approximate coordinates for that user. Every update email includes an unsubscribe link, and you can contact us at any time to have your details removed.',
+      ],
+    },
+    {
+      id: 'automatic',
+      heading: 'Information collected automatically',
+      paragraphs: [
+        "Waldo does not track your device's location; it only shows places you enter yourself. Our hosting and infrastructure providers keep standard technical logs (such as IP address, browser type and the time of a request) to operate and secure the service. Waldo stores a sign-in session in your browser's local storage so you stay signed in. We do not use advertising cookies or third-party advertising trackers.",
+      ],
+    },
+    {
+      id: 'how-we-use',
+      heading: 'How we use information',
+      items: [
+        'To run Waldo: show your trips, map and timeline, and share them with the people and audiences you choose.',
+        'To send emails you or other users have asked for, such as arrival updates to connections and followers, trip reminders, digests, invitations, "you\'re both in the same city" alerts, sign-in links and password resets.',
+        'To look up places when you search for a city, and to display maps.',
+        'To keep Waldo secure, prevent abuse, fix problems, and comply with the law.',
+      ],
+      after: [
+        'We do not sell your personal information, we do not share it for advertising, and we do not use it to show you ads.',
+      ],
+    },
+    {
+      id: 'who-can-see',
+      heading: 'Who can see your information',
+      paragraphs: [
+        'You choose the visibility of each trip, and you set a default for new trips.',
+      ],
+      items: [
+        'Private: visible only to you.',
+        'Connections: visible to, and may be emailed to, the connections you have added.',
+        'Public: shown on your public profile page (waldo.community/u/your-username), which anyone with the link can view, and sent to people who follow your public profile.',
+        'Embed widget: if you add the Waldo embed code to another website, that site shows your current public location to its visitors. Only public information is shown, and you can remove the embed at any time.',
+      ],
+      after: [
+        'Your display name and profile photo may be shown to your connections and on your public profile. Waldo staff can access account data only when needed to operate the service, provide support or comply with the law.',
+      ],
+    },
+    {
+      id: 'service-providers',
+      heading: 'Where your data is stored and processed',
+      paragraphs: [
+        'We use the following providers to operate Waldo. They process information on our behalf and only as needed to provide their service:',
+      ],
+      items: [
+        'Supabase: database, sign-in (authentication), file and photo storage and server functions. Data is stored in the European Union (Frankfurt region).',
+        'Vercel: website hosting.',
+        'Resend: sending email notifications, sign-in links and password resets.',
+        'Mapbox: maps and city search (receives the place names you search for).',
+        'Google: optional sign-in with Google.',
+        'X (Twitter): only if you choose to connect your X account.',
+      ],
+    },
+    {
+      id: 'retention',
+      heading: 'Deleting your account, and how long we keep information',
+      paragraphs: [
+        'We keep your information while your account is active. You can delete your account at any time from your profile page in Waldo (Profile → Delete Account).',
+        `When you delete your account, we immediately delete your trips and connections and remove your display name, username and photo from your profile. We keep a minimal record (your email address and the name from sign-in) to prevent misuse, unless you ask us to remove it: email ${CONTACT_EMAIL} and we will delete everything within 30 days. Deleted data is removed from our backups within 30 days. Information about people you added as connections is deleted when you remove them or delete your account. Server logs kept by our providers are deleted on their standard schedules, normally within 30 days.`,
+      ],
+    },
+    {
+      id: 'your-rights',
+      heading: 'Your choices and rights',
+      paragraphs: [
+        "You can view and edit your profile and trips, change each trip's visibility, export your trips as a CSV file, remove connections, disconnect X, and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
+      ],
+    },
+    {
+      id: 'international',
+      heading: 'International transfers',
+      paragraphs: [
+        'Waldo is operated from the United States and uses providers in the United States and the European Union. Your information may be processed in countries other than your own. Where required, we rely on appropriate safeguards, such as standard contractual clauses offered by our providers.',
+      ],
+    },
+    {
+      id: 'security',
+      heading: 'Security',
+      items: [
+        'All connections to Waldo use HTTPS (TLS encryption in transit), and our providers encrypt stored data at rest.',
+        'Database access rules (row level security) limit each user to their own data and to what others have chosen to share with them.',
+        'Passwords are stored only in hashed form; X access tokens and service keys are kept on the server and never sent to your browser.',
+        'Administrative access is limited to the people who run Waldo.',
+      ],
+      after: [
+        'No service is perfectly secure. If we learn of a security incident affecting your information, we will notify you as required by law. Please use a strong, unique password.',
+      ],
+    },
+    {
+      id: 'children',
+      heading: 'Children',
+      paragraphs: [
+        'Waldo is not intended for children under 13 (or under 16 in the European Economic Area and the United Kingdom). We do not knowingly collect personal information from them. If you believe a child has given us personal information, contact us and we will delete it.',
+      ],
+    },
+    {
+      id: 'changes',
+      heading: 'Changes to this policy',
+      paragraphs: [
+        'We may update this policy from time to time. We will post the new version on this page with a new effective date, and if the changes are significant we will notify you by email or in the app. If Waldo is discontinued, we will give notice before deleting account data.',
+      ],
+    },
+    contactSection,
+  ],
+};
+
+export const terms = {
+  path: '/terms',
+  title: 'Terms of Service',
+  description: 'The rules for using Waldo and what you can expect from us.',
+  intro: [
+    'Please read these terms carefully. They explain the rules for using Waldo and what you can expect from us.',
+  ],
+  sections: [
+    {
+      id: 'about',
+      heading: 'About these terms',
+      paragraphs: [
+        `These Terms of Service ("Terms") govern your use of Waldo (waldo.community), operated by ${COMPANY} ("Waldo", "we", "us"). By creating an account or using Waldo, you agree to these Terms and to our Privacy Policy (waldo.community/privacy). If you do not agree, do not use Waldo.`,
+      ],
+    },
+    {
+      id: 'eligibility',
+      heading: 'Who can use Waldo',
+      paragraphs: [
+        'You must be at least 13 years old (or at least 16 in the European Economic Area and the United Kingdom) and able to form a binding agreement to use Waldo. You are responsible for keeping your sign-in details secure and for activity under your account. Tell us promptly if you believe your account has been compromised.',
+      ],
+    },
+    {
+      id: 'your-content',
+      heading: 'Your content',
+      paragraphs: [
+        'You keep ownership of the trips, photos, notes, comments and other content you add to Waldo ("Your Content"). You give us a worldwide, non-exclusive, royalty-free license to host, store, copy, display and send Your Content only as needed to operate Waldo and to share it with the people and audiences you choose, including on your public profile and in embeds you add to other websites. This license ends when you delete Your Content or your account, except for copies kept for a limited time in backups or as required by law.',
+        'You are responsible for Your Content and confirm that you have the rights needed to share it. We may remove content that breaks these Terms.',
+      ],
+    },
+    {
+      id: 'adding-people',
+      heading: 'Adding other people',
+      paragraphs: [
+        'When you add someone as a connection, import contacts, or invite someone, you confirm that you have a relationship with that person and are allowed to share their contact details with us so that Waldo can send them the updates you choose. Recipients can unsubscribe at any time, and you must not add people who have asked not to be contacted.',
+      ],
+    },
+    {
+      id: 'acceptable-use',
+      heading: 'Acceptable use',
+      paragraphs: ['You agree not to:'],
+      items: [
+        'use Waldo to stalk, harass, threaten or track anyone without their knowledge and consent;',
+        "post content that is unlawful, misleading, infringing, hateful, sexually explicit or that invades someone else's privacy, including other people's locations or photos without their permission;",
+        'impersonate anyone or create accounts by automated means;',
+        'send spam or use Waldo to contact people who have not agreed to hear from you;',
+        "access other people's accounts or data without permission, or try to get around Waldo's security or limits;",
+        'scrape, overload, disrupt or reverse engineer the service, except where the law allows it.',
+      ],
+    },
+    {
+      id: 'location',
+      heading: 'Location information',
+      paragraphs: [
+        'Waldo shows locations you enter yourself; it does not track your device. Locations, dates and maps on Waldo may be approximate or out of date. Do not rely on Waldo for safety, emergency or navigation purposes. Think carefully before making your current location public.',
+      ],
+    },
+    {
+      id: 'third-party',
+      heading: 'Third-party services',
+      paragraphs: [
+        'Waldo uses third-party services such as Google sign-in, Mapbox maps and, if you choose to connect it, X (Twitter). Your use of those services is also governed by their own terms, and we are not responsible for them. If you connect X, you authorize Waldo to update the location shown on your X profile as described in our Privacy Policy.',
+      ],
+    },
+    {
+      id: 'termination',
+      heading: 'Account termination, and changes to Waldo',
+      paragraphs: [
+        'You can stop using Waldo and delete your account at any time from your profile page.',
+        'We may suspend or close your account, with or without notice, if you break these Terms, if your use puts other people or Waldo at risk, or if required by law. Where reasonable, we will tell you why and give you a chance to export your trips.',
+        'Waldo is provided free of charge. We may change, suspend or discontinue all or part of Waldo at any time. If we discontinue Waldo, we will give reasonable notice where we can so that you can export your trips.',
+        'Sections of these Terms that by their nature should survive termination (such as Your Content licence limits, disclaimers, limitation of liability, indemnity and governing law) continue to apply.',
+      ],
+    },
+    {
+      id: 'disclaimers',
+      heading: 'Disclaimers',
+      paragraphs: [
+        'Waldo is provided "as is" and "as available", without warranties of any kind, whether express or implied, including warranties of merchantability, fitness for a particular purpose and non-infringement. We do not promise that Waldo will be uninterrupted, error-free or secure, or that content will be accurate. We are not responsible for content posted by other users.',
+      ],
+    },
+    {
+      id: 'liability',
+      heading: 'Limitation of liability',
+      paragraphs: [
+        'To the fullest extent permitted by law, Waldo and its owners, employees and suppliers will not be liable for any indirect, incidental, special, consequential or punitive damages, or for any loss of data, profits or goodwill, arising from your use of Waldo. Our total liability for any claim relating to Waldo is limited to one hundred US dollars (US$100). Some jurisdictions do not allow these limits, so they may not apply to you, and nothing in these Terms limits rights you have under consumer protection laws that cannot be waived.',
+      ],
+    },
+    {
+      id: 'indemnity',
+      heading: 'Indemnity',
+      paragraphs: [
+        'To the extent permitted by law, you agree to indemnify and hold Waldo harmless from claims arising out of Your Content or your breach of these Terms.',
+      ],
+    },
+    {
+      id: 'law',
+      heading: 'Governing law',
+      paragraphs: [
+        'These Terms are governed by the laws of the State of South Dakota, USA, without regard to its conflict of laws rules. Any dispute will be brought in the state or federal courts located in South Dakota, unless the law of the country where you live gives you the right to bring a claim in your local courts.',
+      ],
+    },
+    {
+      id: 'changes',
+      heading: 'Changes to these terms',
+      paragraphs: [
+        'We may update these Terms from time to time. We will post the new version on this page with a new effective date, and if the changes are significant we will notify you by email or in the app. If you keep using Waldo after the changes take effect, you accept the updated Terms.',
+      ],
+    },
+    contactSection,
+  ],
+};
+
+export const legalPages = [privacy, terms];
