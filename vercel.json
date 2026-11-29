@@ -9,14 +9,6 @@
       "destination": "https://auth.waldo.community/functions/v1/:name"
     },
     {
-      "source": "/mcp/:key",
-      "destination": "https://auth.waldo.community/functions/v1/mcp/:key"
-    },
-    {
-      "source": "/mcp",
-      "destination": "https://auth.waldo.community/functions/v1/mcp"
-    },
-    {
       "source": "/privacy",
       "destination": "/privacy.html"
     },
