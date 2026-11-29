@@ -103,6 +103,9 @@ def main():
             lines.append(f'insert into public.{table} ({", ".join(names)}) values ({", ".join(values)});')
         report.append(f'{entity:18} -> {table:20} {len(rows):4} rows'
                       + (f'   dropped unknown fields: {sorted(dropped)}' if dropped else ''))
+    # Re-attach logins created before this (re-)import, by verified email.
+    lines.append('update public.users u set auth_id = a.id from auth.users a '
+                 'where lower(a.email) = lower(u.email) and a.email_confirmed_at is not null and u.auth_id is null;')
     lines.append('commit;')
     with open(out_path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
