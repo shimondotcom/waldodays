@@ -31,8 +31,8 @@ const SETUP = {
   'Claude Code': [
     'Run this in your terminal:',
   ],
-  // Instinct and anything else that supports remote MCP servers.
-  'Instinct & others': [
+  // Anything else that supports remote MCP servers (Cursor, Mistral Le Chat...).
+  'Other apps': [
     'In the app\'s settings, find where to add an MCP server or connector (it may be called "remote", "custom" or "Streamable HTTP").',
     'Paste the URL and choose no authentication.',
     'If the app asks for a token instead, use the server URL https://waldo.community/mcp and paste the part starting with waldo_ as a Bearer token.',
@@ -58,7 +58,7 @@ export default function AIAssistantsSection() {
     mutationFn: () => api('create', { name }),
     onSuccess: (res) => {
       setCreated({ name: res.key.name, url: MCP_BASE + res.secret });
-      setApp(TAB_FOR[res.key.name] || 'Instinct & others');
+      setApp(TAB_FOR[res.key.name] || 'Other apps');
       setCreating(false);
       setCopied(false);
       queryClient.invalidateQueries({ queryKey: ['agentKeys'] });
@@ -90,7 +90,7 @@ export default function AIAssistantsSection() {
           <Sparkles className="w-5 h-5 text-brand" /> AI assistants
         </CardTitle>
         <p className="text-sm text-gray-600 leading-relaxed">
-          Let Claude, ChatGPT, Instinct and other assistants know where you are. They can read your current city,
+          Let Claude, ChatGPT and other assistants know where you are. They can read your current city,
           upcoming trips, which friends are in a city, and your days per country. They can't change anything.
           Private trips are never shown; they only count toward day totals.
         </p>
@@ -180,7 +180,6 @@ export default function AIAssistantsSection() {
                 <option value="Claude" />
                 <option value="ChatGPT" />
                 <option value="Claude Code" />
-                <option value="Instinct" />
                 <option value="Cursor" />
               </datalist>
             </div>
