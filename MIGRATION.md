@@ -101,3 +101,13 @@ invite a connection, open an unsubscribe link while signed out.
   in Supabase: the Edge Function secret `RESEND_API_KEY`, and Authentication → SMTP password.
   It is not needed on Vercel: the website has no server code that sends email.
 - Minimal by design: no broadcasts, contacts or webhooks.
+
+## Supabase custom domain (current)
+
+- `auth.waldo.community` → Supabase project `dessdmkhmmoqcokaricp` (Pro plan + Custom Domain add-on).
+  Namecheap records: CNAME `auth`, TXT `_cf-custom-hostname.auth`, TXT `_acme-challenge.auth`.
+- The website uses `VITE_SUPABASE_URL=https://auth.waldo.community` (Vercel env var).
+- Google OAuth client "Waldo Supabase" lists both redirect URIs:
+  `https://auth.waldo.community/auth/v1/callback` and
+  `https://dessdmkhmmoqcokaricp.supabase.co/auth/v1/callback`.
+- The original `*.supabase.co` address keeps working (the scheduled jobs use it).
