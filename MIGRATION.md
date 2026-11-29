@@ -43,7 +43,7 @@ and MCP consent page.
    then paste the client ID and secret into Supabase → Providers → Google.
 
 ### 2. Database, data and functions (Claude can do these with a Supabase access token)
-1. Run migrations `…_schema.sql` and `…_storage.sql`.
+1. Run migrations `…_schema.sql`, `…_storage.sql` and `…_grants.sql`.
 2. Load the data:
    ```bash
    scripts/migrate/export_base44.sh .migration/export
@@ -54,6 +54,11 @@ and MCP consent page.
    trips doesn't send proximity emails):
    ```sql
    select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+   ```
+   Then pause the two daily jobs until cutover, so the new system doesn't email people
+   alongside Base44:
+   ```sql
+   select cron.alter_job(jobid, active := false) from cron.job where jobname like 'waldo-%';
    ```
 4. Function secrets: `RESEND_API_KEY`, `MAPBOX_ACCESS_TOKEN`, `TWITTER_API_KEY`,
    `TWITTER_API_SECRET_KEY`, `TWITTER_CALLBACK_URL`, optional `SITE_URL` (default
@@ -74,9 +79,13 @@ invite a connection, open an unsubscribe link while signed out.
 ### 5. Cutover
 1. Re-run step 2.2 against empty tables right before switching (truncate the tables first)
    so nothing written on Base44 in the meantime is lost.
-2. Point DNS for waldo.community at Vercel (Vercel shows the exact records; remove the old
+2. Turn the daily jobs on (and turn off Base44's workflows):
+   ```sql
+   select cron.alter_job(jobid, active := true) from cron.job where jobname like 'waldo-%';
+   ```
+3. Point DNS for waldo.community at Vercel (Vercel shows the exact records; remove the old
    `base44.onrender.com` / `216.24.57.1` records).
-3. Email the 7 users: Waldo moved; sign in with Google or use "Forgot password" once.
+4. Email the 7 users: Waldo moved; sign in with Google or use "Forgot password" once.
 
 ### 6. After about 2 weeks of the new site running cleanly
 1. Base44: disconnect GitHub, remove the custom domain, delete the app.
