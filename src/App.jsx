@@ -17,6 +17,8 @@ import Share from './pages/Share';
 import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
+import Privacy from './pages/Privacy';
+import Terms from './pages/Terms';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -64,6 +66,8 @@ const AnimatedRoutes = () => {
         <Route path="/friend-location" element={<FriendLocationRequest />} />
         <Route path="/login" element={<Login />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </AnimatePresence>
@@ -75,7 +79,7 @@ const AuthenticatedApp = () => {
 
   // Don't block the home page or the sign-in pages with a spinner
   const path = window.location.pathname.toLowerCase();
-  const noSpinner = path === '/' || path === '/login' || path === '/reset-password';
+  const noSpinner = ['/', '/login', '/reset-password', '/privacy', '/terms'].includes(path);
   if (!noSpinner && isLoadingAuth) {
     return (
       <div className="fixed inset-0 flex items-center justify-center">

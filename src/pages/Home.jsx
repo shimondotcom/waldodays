@@ -384,7 +384,11 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-gray-100 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-gray-400" style={{ pointerEvents: 'auto' }}>
-        <div className="text-gray-300">© {new Date().getFullYear()} Waldo</div>
+        <div className="flex items-center gap-4">
+          <span className="text-gray-300">© {new Date().getFullYear()} Waldo</span>
+          <a href="/privacy" className="text-gray-400 hover:text-[#E53935]">Privacy</a>
+          <a href="/terms" className="text-gray-400 hover:text-[#E53935]">Terms</a>
+        </div>
         <a
           href="https://x.com/waldocommunity"
           target="_blank"
