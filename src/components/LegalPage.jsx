@@ -1,8 +1,14 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 // Shared public layout for the Privacy Policy and Terms of Service pages.
-// sections: [{ heading, paragraphs?: string[], items?: string[] }]
+// Content lives in src/content/legal.js. scripts/prerender-legal.mjs writes the same
+// markup as static HTML at build time; keep the two in sync when changing this layout.
 export default function LegalPage({ title, effectiveDate, intro, sections }) {
+  useEffect(() => {
+    document.title = `${title} – Waldo`;
+  }, [title]);
+
   return (
     <div className="min-h-screen bg-white">
       <header className="border-b border-gray-100 px-6 py-4">
@@ -19,7 +25,7 @@ export default function LegalPage({ title, effectiveDate, intro, sections }) {
         ))}
 
         {sections.map((s) => (
-          <section key={s.heading} className="mt-10">
+          <section key={s.id} id={s.id} className="mt-10">
             <h2 className="text-lg font-semibold text-gray-900">{s.heading}</h2>
             {s.paragraphs?.map((p, i) => (
               <p key={i} className="mt-3 text-[15px] leading-7 text-gray-700">{p}</p>
@@ -29,14 +35,17 @@ export default function LegalPage({ title, effectiveDate, intro, sections }) {
                 {s.items.map((item, i) => <li key={i}>{item}</li>)}
               </ul>
             )}
+            {s.after?.map((p, i) => (
+              <p key={i} className="mt-3 text-[15px] leading-7 text-gray-700">{p}</p>
+            ))}
           </section>
         ))}
       </main>
 
       <footer className="border-t border-gray-100 px-6 py-4 flex flex-wrap items-center justify-center gap-4 text-xs text-gray-400">
         <span>© {new Date().getFullYear()} Waldo</span>
-        <Link to="/privacy" className="hover:text-[#E53935]">Privacy</Link>
-        <Link to="/terms" className="hover:text-[#E53935]">Terms</Link>
+        <a href="/privacy" className="hover:text-[#E53935]">Privacy Policy</a>
+        <a href="/terms" className="hover:text-[#E53935]">Terms of Service</a>
       </footer>
     </div>
   );
