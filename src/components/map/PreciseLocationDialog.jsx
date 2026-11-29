@@ -158,7 +158,7 @@ export default function PreciseLocationDialog({
           <div className="flex justify-end pt-2">
             <Button 
               onClick={handleConfirm}
-              className="bg-[#E53935] hover:bg-[#D32F2F] text-white px-8 rounded-lg"
+              className="bg-brand hover:bg-brand-dark text-white px-8 rounded-lg"
             >
               Confirm
             </Button>

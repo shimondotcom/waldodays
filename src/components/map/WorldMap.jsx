@@ -133,7 +133,7 @@ const createAvatarIcon = (user, count) => {
           position: absolute;
           bottom: -2px;
           right: -8px;
-          background: #E53935;
+          background: #E0243A;
           color: white;
           font-size: 11px;
           font-weight: 600;

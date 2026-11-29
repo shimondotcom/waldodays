@@ -27,7 +27,7 @@ function getInitials(name) {
 
 // Assign a consistent color per person based on their name
 const AVATAR_COLORS = [
-  '#E53935', '#8E24AA', '#1E88E5', '#00897B',
+  '#E0243A', '#8E24AA', '#1E88E5', '#00897B',
   '#F4511E', '#6D4C41', '#3949AB', '#039BE5',
 ];
 function avatarColor(name) {
@@ -197,12 +197,12 @@ export default function FriendsMap() {
         clusterWrapper.style.cssText = 'position:relative;width:48px;height:48px;cursor:pointer;';
 
         const clusterPulse = document.createElement('div');
-        clusterPulse.style.cssText = `position:absolute;inset:-8px;border-radius:50%;background:#E5393533;animation:pulse 2s ease-out infinite;`;
+        clusterPulse.style.cssText = `position:absolute;inset:-8px;border-radius:50%;background:#E0243A33;animation:pulse 2s ease-out infinite;`;
 
         const clusterAvatar = document.createElement('div');
         clusterAvatar.style.cssText = `
           width:48px;height:48px;border-radius:50%;
-          background:#E53935;color:white;
+          background:#E0243A;color:white;
           font-weight:700;font-size:17px;
           display:flex;align-items:center;justify-content:center;
           border:3px solid white;
@@ -215,7 +215,7 @@ export default function FriendsMap() {
         clusterAvatar.addEventListener('mouseleave', () => { clusterAvatar.style.transform = 'scale(1)'; });
 
         const clusterPin = document.createElement('div');
-        clusterPin.style.cssText = `width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid #E53935;position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);z-index:1;`;
+        clusterPin.style.cssText = `width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid #E0243A;position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);z-index:1;`;
 
         clusterWrapper.appendChild(clusterPulse);
         clusterWrapper.appendChild(clusterAvatar);
@@ -241,13 +241,13 @@ export default function FriendsMap() {
         const opacity = isUser ? 1 : getFadeOpacity(daysLeft, loc.duration_days);
         const isFading = !isUser && opacity < 0.7;
         const size = isUser ? 50 : 42;
-        const markerBg = isUser ? '#10B981' : (isFading ? '#9ca3af' : '#E53935');
+        const markerBg = isUser ? '#10B981' : (isFading ? '#9ca3af' : '#E0243A');
 
         const wrapper = document.createElement('div');
         wrapper.style.cssText = `position:relative;width:${size}px;height:${size}px;cursor:pointer;opacity:${opacity};`;
 
         const pulse = document.createElement('div');
-        pulse.style.cssText = `position:absolute;inset:-6px;border-radius:50%;background:${isUser ? '#10B98133' : '#E5393522'};${!isFading ? 'animation:pulse 2s ease-out infinite;' : ''}`;
+        pulse.style.cssText = `position:absolute;inset:-6px;border-radius:50%;background:${isUser ? '#10B98133' : '#E0243A22'};${!isFading ? 'animation:pulse 2s ease-out infinite;' : ''}`;
 
         const avatar = document.createElement('div');
         avatar.style.cssText = `
@@ -318,7 +318,7 @@ export default function FriendsMap() {
       {/* Header */}
       <div className="flex items-center justify-between pt-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Where's everyone?</h1>
+          <h1 className="font-display text-4xl leading-tight text-ink">Where's everyone?</h1>
           <p className="text-sm text-gray-400 mt-0.5">
             {isLoading
               ? 'Loading...'
@@ -370,7 +370,7 @@ export default function FriendsMap() {
                     {selectedLocation.is_user ? 'Your Location' : (selectedLocation.friend_name || selectedLocation.friend_email)}
                   </p>
                   <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3 flex-shrink-0 text-[#E53935]" />
+                    <MapPin className="w-3 h-3 flex-shrink-0 text-brand" />
                     {selectedLocation.city}{selectedLocation.state ? `, ${selectedLocation.state}` : ''}{selectedLocation.country ? `, ${selectedLocation.country}` : ''}
                   </p>
                 </div>
@@ -437,7 +437,7 @@ export default function FriendsMap() {
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-gray-900 text-sm truncate">{name}</p>
                   <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5 truncate">
-                    <MapPin className="w-3 h-3 flex-shrink-0 text-[#E53935]" />
+                    <MapPin className="w-3 h-3 flex-shrink-0 text-brand" />
                     {loc.city}{loc.state ? `, ${loc.state}` : ''}{loc.country ? `, ${loc.country}` : ''}
                   </p>
                 </div>

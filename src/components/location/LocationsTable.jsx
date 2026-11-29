@@ -47,9 +47,9 @@ export default function LocationsTable({
   }
 
   return (
-    <div className="bg-surface rounded-xl overflow-hidden border border-gray-100">
+    <div className="bg-surface rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
       {/* Desktop Header */}
-      <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
+      <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
         <div className="col-span-2">Start</div>
         <div className="col-span-2">Duration</div>
         <div className="col-span-2">End</div>
@@ -59,7 +59,7 @@ export default function LocationsTable({
       </div>
 
       {/* Mobile Header */}
-      <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 bg-[#E53935] text-white text-sm font-medium">
+      <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
         <div className="col-span-5">Dates</div>
         <div className="col-span-7">City</div>
       </div>
@@ -135,7 +135,7 @@ export default function LocationsTable({
                     variant="ghost"
                     size="icon"
                     onClick={() => onEdit(loc)}
-                    className="h-8 w-8 text-gray-400 hover:text-[#E53935]"
+                    className="h-8 w-8 text-gray-400 hover:text-brand"
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>

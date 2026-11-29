@@ -74,7 +74,7 @@ export default function PublicProfile() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+            <div className="min-h-screen bg-paper flex items-center justify-center">
                 <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
             </div>
         );
@@ -82,7 +82,7 @@ export default function PublicProfile() {
 
     if (notFound) {
         return (
-            <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center text-center px-6">
+            <div className="min-h-screen bg-paper flex flex-col items-center justify-center text-center px-6">
                 <MapPin className="w-10 h-10 text-gray-300 mb-4" />
                 <h2 className="text-xl font-semibold text-gray-700">Profile not found</h2>
                 <p className="text-gray-400 mt-2">This traveler's profile doesn't exist or has no public trips yet.</p>
@@ -91,24 +91,29 @@ export default function PublicProfile() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-paper">
             {/* Header */}
-            <div className="bg-surface border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-                <Logo className="h-9" />
-            </div>
+            <header className="border-b border-gray-200 px-4 sm:px-6">
+                <div className="max-w-2xl mx-auto h-16 flex items-center justify-between">
+                    <a href="/" aria-label="Waldo home"><Logo className="h-8" /></a>
+                    <a href="/login?mode=signup" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">
+                        Start your own
+                    </a>
+                </div>
+            </header>
 
             <div className="max-w-2xl mx-auto px-4 py-10">
                 {/* Profile Header */}
                 <div className="mb-8 text-center">
                     <Avatar className="w-20 h-20 mx-auto mb-3 border-4 border-surface shadow-md">
                         <AvatarImage src={ownerAvatar} />
-                        <AvatarFallback className="bg-[#E53935] text-white text-2xl">
+                        <AvatarFallback className="bg-brand text-white text-2xl">
                             {ownerName?.charAt(0).toUpperCase() || <User className="w-8 h-8" />}
                         </AvatarFallback>
                     </Avatar>
-                    <h1 className="text-2xl font-bold text-gray-900">{ownerName}</h1>
+                    <h1 className="font-display text-4xl leading-tight text-ink">{ownerName}</h1>
                     {currentLocation && (
-                        <div className="flex items-center justify-center gap-1.5 mt-2 text-[#E53935]">
+                        <div className="flex items-center justify-center gap-1.5 mt-2 text-brand">
                             <MapPin className="w-4 h-4" />
                             <span className="text-sm font-medium">
                                 Currently in {currentLocation.city}{currentLocation.country ? `, ${currentLocation.country}` : ''}
@@ -118,9 +123,9 @@ export default function PublicProfile() {
                 </div>
 
                 {/* Subscribe Card */}
-                <div className="bg-surface rounded-xl border border-gray-200 p-6 mb-8">
+                <div className="bg-surface rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
                     <div className="flex items-center gap-2 mb-1">
-                        <Bell className="w-4 h-4 text-[#E53935]" />
+                        <Bell className="w-4 h-4 text-brand" />
                         <h2 className="font-semibold text-gray-900 text-sm">Get location updates</h2>
                     </div>
                     <p className="text-sm text-gray-400 mb-4">Subscribe to receive an email whenever {ownerName.split(' ')[0] || 'they'} travels somewhere new.</p>
@@ -143,7 +148,7 @@ export default function PublicProfile() {
                             <Button
                                 type="submit"
                                 disabled={subscribeStatus === 'loading'}
-                                className="bg-[#E53935] hover:bg-[#D32F2F] text-white"
+                                className="bg-brand hover:bg-brand-dark text-white"
                             >
                                 {subscribeStatus === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Subscribe'}
                             </Button>
@@ -164,7 +169,7 @@ export default function PublicProfile() {
                 ) : (
                     <div className="bg-surface rounded-xl overflow-hidden border border-gray-100">
                         {/* Desktop Header */}
-                        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
+                        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-brand text-white text-sm font-medium">
                             <div className="col-span-2">Start</div>
                             <div className="col-span-2">Duration</div>
                             <div className="col-span-2">End</div>
@@ -172,7 +177,7 @@ export default function PublicProfile() {
                             <div className="col-span-3">Country</div>
                         </div>
                         {/* Mobile Header */}
-                        <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 bg-[#E53935] text-white text-sm font-medium">
+                        <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 bg-brand text-white text-sm font-medium">
                             <div className="col-span-5">Dates</div>
                             <div className="col-span-7">City</div>
                         </div>

@@ -52,12 +52,32 @@ const darkTint = (c, shade) => {
 const themedColor = (name) =>
   Object.fromEntries(SHADES.map((s) => [s, `rgb(var(--tw-${name}-${s}) / <alpha-value>)`]));
 
+// Light-mode greys are warm (Tailwind's stone) to sit on Waldo's paper
+// background; slate stays cool.
+const LIGHT_NEUTRAL = { gray: twColors.stone, slate: twColors.slate };
+
+// Brand red, sampled from the logo and deepened slightly so white text on it
+// stays readable. Dark mode lifts it so it reads on dark surfaces.
+const BRAND = { light: '#E0243A', lightDark: '#BF1A2E', dark: '#FF4B5C', darkDark: '#E0243A' };
+
 const themeVars = () => {
-  const light = { '--surface': rgbVar(hexToRgb('#ffffff')) };
-  const dark = { '--surface': rgbVar(hexToRgb(DARK_SURFACE)) };
+  const light = {
+    '--surface': rgbVar(hexToRgb('#ffffff')),
+    '--paper': rgbVar(hexToRgb('#F7F4EF')),
+    '--ink': rgbVar(hexToRgb('#1C1917')),
+    '--brand': rgbVar(hexToRgb(BRAND.light)),
+    '--brand-dark': rgbVar(hexToRgb(BRAND.lightDark)),
+  };
+  const dark = {
+    '--surface': rgbVar(hexToRgb(DARK_SURFACE)),
+    '--paper': rgbVar(hexToRgb(DARK_PAGE)),
+    '--ink': rgbVar(hexToRgb('#F0F6FC')),
+    '--brand': rgbVar(hexToRgb(BRAND.dark)),
+    '--brand-dark': rgbVar(hexToRgb(BRAND.darkDark)),
+  };
   for (const name of NEUTRALS) {
     for (const s of SHADES) {
-      light[`--tw-${name}-${s}`] = rgbVar(hexToRgb(twColors[name][s]));
+      light[`--tw-${name}-${s}`] = rgbVar(hexToRgb(LIGHT_NEUTRAL[name][s]));
       dark[`--tw-${name}-${s}`] = rgbVar(hexToRgb(DARK_NEUTRAL[s]));
     }
   }
@@ -75,6 +95,10 @@ module.exports = {
     content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
   theme: {
   	extend: {
+  		fontFamily: {
+  			sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+  			display: ['"Instrument Serif"', 'ui-serif', 'Georgia', 'serif']
+  		},
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
@@ -82,6 +106,12 @@ module.exports = {
   		},
   		colors: {
   			surface: 'rgb(var(--surface) / <alpha-value>)',
+  			paper: 'rgb(var(--paper) / <alpha-value>)',
+  			ink: 'rgb(var(--ink) / <alpha-value>)',
+  			brand: {
+  				DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
+  				dark: 'rgb(var(--brand-dark) / <alpha-value>)'
+  			},
   			...Object.fromEntries([...NEUTRALS, ...TINTS].map((n) => [n, themedColor(n)])),
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
@@ -150,11 +180,22 @@ module.exports = {
   				to: {
   					height: '0'
   				}
+  			},
+  			'fade-up': {
+  				from: { opacity: '0', transform: 'translateY(12px)' },
+  				to: { opacity: '1', transform: 'translateY(0)' }
+  			},
+  			'float': {
+  				'0%, 100%': { transform: 'translateY(0)' },
+  				'50%': { transform: 'translateY(-8px)' }
   			}
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
-  			'accordion-up': 'accordion-up 0.2s ease-out'
+  			'accordion-up': 'accordion-up 0.2s ease-out',
+  			'fade-up': 'fade-up 0.6s ease-out both',
+  			'float': 'float 6s ease-in-out infinite',
+  			'ping-slow': 'ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite'
   		}
   	}
   },

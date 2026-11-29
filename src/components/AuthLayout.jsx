@@ -1,23 +1,42 @@
-import React from "react";
+import { Link } from "react-router-dom";
+import Logo from "@/components/Logo";
 
+// Shared frame for sign-in, sign-up, password reset and other one-card pages.
 export default function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary mb-4">
-            <Icon className="w-7 h-7 text-primary-foreground" aria-hidden="true" />
+    <div className="min-h-screen bg-paper relative overflow-hidden flex flex-col">
+      <div
+        className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_top,black_10%,transparent_65%)] pointer-events-none"
+        aria-hidden="true"
+      />
+      <header className="relative px-4 sm:px-6 h-16 flex items-center" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <Link to="/" aria-label="Waldo home"><Logo className="h-8" /></Link>
+      </header>
+
+      <main className="relative flex-1 flex items-start sm:items-center justify-center px-4 py-10">
+        <div className="w-full max-w-[420px] animate-fade-up">
+          <div className="text-center mb-8">
+            {Icon && (
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-brand/10 mb-5">
+                <Icon className="w-5 h-5 text-brand" aria-hidden="true" />
+              </div>
+            )}
+            <h1 className="font-display text-4xl sm:text-[2.75rem] leading-tight text-ink">{title}</h1>
+            {subtitle && <p className="text-gray-600 mt-3 leading-relaxed">{subtitle}</p>}
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">{title}</h1>
-          {subtitle && <p className="text-muted-foreground mt-2">{subtitle}</p>}
+          <div className="bg-surface rounded-3xl shadow-[0_20px_60px_-30px_rgba(28,25,23,0.35)] border border-gray-200 p-6 sm:p-8">
+            {children}
+          </div>
+          {footer && (
+            <p className="text-center text-sm text-gray-600 mt-6">{footer}</p>
+          )}
         </div>
-        <div className="bg-card rounded-2xl shadow-sm border border-border p-8">
-          {children}
-        </div>
-        {footer && (
-          <p className="text-center text-sm text-muted-foreground mt-6">{footer}</p>
-        )}
-      </div>
+      </main>
+
+      <footer className="relative px-6 py-6 flex justify-center gap-5 text-xs text-gray-500">
+        <a href="/privacy" className="hover:text-ink">Privacy</a>
+        <a href="/terms" className="hover:text-ink">Terms</a>
+      </footer>
     </div>
   );
 }

@@ -49,7 +49,7 @@ export default function ShareProfileSection({ user, locations }) {
 
             <div className="bg-surface rounded-xl border border-gray-200 p-6">
                 <div className="flex items-center gap-2 mb-2">
-                    <Share2 className="w-5 h-5 text-[#E53935]" />
+                    <Share2 className="w-5 h-5 text-brand" />
                     <h2 className="font-semibold text-gray-900">Your public profile link</h2>
                 </div>
                 <p className="text-sm text-gray-400 mb-5">
@@ -82,7 +82,7 @@ export default function ShareProfileSection({ user, locations }) {
             {profileId && (
                 <div className="bg-surface rounded-xl border border-gray-200 p-6">
                     <div className="flex items-center gap-2 mb-2">
-                        <Code2 className="w-5 h-5 text-[#E53935]" />
+                        <Code2 className="w-5 h-5 text-brand" />
                         <h2 className="font-semibold text-gray-900">Embed your location on another website</h2>
                     </div>
                     <p className="text-sm text-gray-400 mb-4">
@@ -146,7 +146,7 @@ function EmbedSnippet({ profileId }) {
                             href={profileUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm text-[#E53935] underline underline-offset-2 font-medium hover:text-red-700"
+                            className="text-sm text-brand underline underline-offset-2 font-medium hover:text-red-700"
                         >
                             📍 {locationData.city}, {locationData.country}
                         </a>

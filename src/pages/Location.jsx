@@ -215,7 +215,7 @@ export default function Location() {
         <>
           {/* Title & Actions */}
           <div className="relative flex items-center justify-center mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
+            <h2 className="font-display text-3xl text-ink">My journal</h2>
             <div className="absolute right-0 flex items-center gap-2">
               <HomeBaseSection user={user} onUpdate={() => waldo.auth.me().then(setUser)} compact />
               <CSVImportExport 
@@ -248,7 +248,7 @@ export default function Location() {
 
       {activeTab === 'residency' && (
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold text-gray-900 text-center">Your Calendar</h2>
+          <h2 className="font-display text-3xl text-ink text-center">Your calendar</h2>
 
           {/* View Toggle */}
           <div className="flex items-center justify-center gap-2">
@@ -256,7 +256,7 @@ export default function Location() {
               onClick={() => setResidencyView('global')}
               className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
                 residencyView === 'global' 
-                  ? 'bg-[#E53935] text-white' 
+                  ? 'bg-brand text-white' 
                   : 'bg-surface border border-gray-200 text-gray-600 hover:bg-gray-50'
               }`}
             >
@@ -266,7 +266,7 @@ export default function Location() {
               onClick={() => setResidencyView('us')}
               className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
                 residencyView === 'us' 
-                  ? 'bg-[#E53935] text-white' 
+                  ? 'bg-brand text-white' 
                   : 'bg-surface border border-gray-200 text-gray-600 hover:bg-gray-50'
               }`}
             >
@@ -336,7 +336,7 @@ export default function Location() {
                 </Button>
                 <Button 
                   onClick={handleSaveEdit}
-                  className="bg-[#E53935] hover:bg-[#D32F2F]"
+                  className="bg-brand hover:bg-brand-dark"
                 >
                   Save Changes
                 </Button>
@@ -359,7 +359,7 @@ export default function Location() {
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
             <AlertDialogCancel onClick={() => setOverlapError(null)}>Dismiss</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-[#E53935] hover:bg-[#D32F2F]"
+              className="bg-brand hover:bg-brand-dark"
               onClick={() => {
                 const conflict = overlapError;
                 setOverlapError(null);

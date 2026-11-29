@@ -43,11 +43,11 @@ export default function ResetPassword() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="password">New password</Label>
-            <Input id="password" type="password" autoComplete="new-password" minLength={8} required
+            <Input id="password" className="h-11" type="password" autoComplete="new-password" minLength={8} required
               value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-          <Button type="submit" disabled={busy} className="w-full h-11 bg-[#E53935] hover:bg-[#D32F2F] text-white">
+          <Button type="submit" disabled={busy} className="w-full h-11 rounded-full bg-brand hover:bg-brand-dark text-white">
             {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             Save password
           </Button>

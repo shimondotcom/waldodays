@@ -105,7 +105,7 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
           <Button 
             onClick={handleSave} 
             disabled={!hasChanges || isSaving}
-            className="bg-[#E53935] hover:bg-[#D32F2F]"
+            className="bg-brand hover:bg-brand-dark"
           >
             <Save className="w-4 h-4 mr-2" />
             Save Changes

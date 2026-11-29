@@ -1,402 +1,562 @@
-import React, { useState, useEffect } from 'react';
-import { createPageUrl } from '../utils';
-import { waldo } from '@/api/waldoClient';
-import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X, Smartphone, Zap, Shield, CalendarDays } from 'lucide-react';
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowRight, Bell, CalendarDays, Check, Code2, Coffee, Eye, EyeOff, Home as HomeIcon,
+  Link2, Lock, MapPin, Menu, Plane, Sparkles, Twitter, Users, X,
+} from 'lucide-react';
+import { useAuth } from '@/lib/AuthContext';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
+import SiteFooter from '@/components/SiteFooter';
+import { cn } from '@/lib/utils';
 
-const HERO_IMAGES = [
-  {
-    url: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1600&q=80',
-    caption: 'Tel Aviv Beach, Israel'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1499678329028-101435549a4e?w=1600&q=80',
-    caption: 'Santorini, Greece'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1600&q=80',
-    caption: 'Swiss Alps'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1534430480872-3498386e7856?w=1600&q=80',
-    caption: 'New York City, USA'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=1600&q=80',
-    caption: 'London, UK'
-  },
+const SIGN_UP = '/login?mode=signup';
+const SIGN_IN = '/login';
+
+// Supabase keeps the session in localStorage. If one is there the visitor is
+// probably signed in, so hold the landing page back until auth resolves
+// instead of flashing it before the redirect into the app.
+const hasStoredSession = () => {
+  try {
+    return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token'));
+  } catch {
+    return false;
+  }
+};
+
+const NAV = [
+  { href: '#how', label: 'How it works' },
+  { href: '#features', label: 'Features' },
+  { href: '#privacy', label: 'Privacy' },
+  { href: '#faq', label: 'FAQ' },
 ];
 
 export default function Home() {
-  const [isReady, setIsReady] = useState(false);
-  const [heroIndex, setHeroIndex] = useState(0);
+  const { isAuthenticated, isLoadingAuth } = useAuth();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    waldo.auth.isAuthenticated().then((isAuth) => {
-      if (isAuth) {
-        window.location.href = createPageUrl('Location');
-      } else {
-        setIsReady(true);
-      }
-    });
+    document.title = 'Waldo – know when your people are nearby';
+    return () => { document.title = 'Waldo'; };
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setHeroIndex(i => (i + 1) % HERO_IMAGES.length);
-    }, 5000);
-    return () => clearInterval(timer);
+    if (!isLoadingAuth && isAuthenticated) navigate('/Location', { replace: true });
+  }, [isLoadingAuth, isAuthenticated, navigate]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const handleLogin = () => {
-    waldo.auth.redirectToLogin(new URL(createPageUrl('Location'), window.location.origin).toString());
-  };
-
-  if (!isReady) return <div className="min-h-screen bg-surface" />;
+  if (holdForAuth && (isLoadingAuth || isAuthenticated)) {
+    return <div className="min-h-screen bg-paper" />;
+  }
 
   return (
-    <div className="min-h-screen bg-surface flex flex-col">
+    <div className="min-h-screen bg-paper text-ink flex flex-col">
       {/* Header */}
-      <header className="border-b border-gray-100 px-4 md:px-6 py-4 flex items-center justify-between relative">
-        <div className="flex items-center gap-2 min-w-0">
-          <Logo className="h-9 shrink-0"
-            loading="eager"
-            fetchPriority="high"
-          />
-          <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full shrink-0">in beta</span>
+      <header
+        className={cn(
+          'sticky top-0 z-50 transition-colors duration-300',
+          scrolled || menuOpen ? 'bg-paper/85 backdrop-blur-md border-b border-gray-200/70' : 'border-b border-transparent'
+        )}
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="Waldo home">
+            <Logo className="h-8" loading="eager" fetchPriority="high" />
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-8 text-sm text-gray-600" aria-label="Main">
+            {NAV.map((n) => (
+              <a key={n.href} href={n.href} className="hover:text-ink transition-colors">{n.label}</a>
+            ))}
+          </nav>
+
+          <div className="hidden md:flex items-center gap-2">
+            <Link to={SIGN_IN} className="text-sm font-medium text-gray-700 hover:text-ink px-3 py-2 rounded-full transition-colors">
+              Sign in
+            </Link>
+            <Link
+              to={SIGN_UP}
+              className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors"
+            >
+              Get started
+            </Link>
+          </div>
+
+          <button
+            className="md:hidden p-2 -mr-2 rounded-full text-gray-700 hover:bg-gray-100 transition-colors"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
 
-        {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-3">
-          <Button variant="ghost" onClick={handleLogin} className="text-gray-500 hover:text-gray-800 text-sm">
-            Sign In
-          </Button>
-          <Button onClick={handleLogin} className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg">
-            Get started free
-          </Button>
-        </div>
-
-        {/* Mobile hamburger */}
-        <button
-          className="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
-          onClick={() => setMenuOpen(o => !o)}
-          aria-label="Menu"
-        >
-          {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
-
-        {/* Mobile dropdown */}
         {menuOpen && (
-          <div className="md:hidden absolute top-full right-0 left-0 bg-surface border-b border-gray-100 shadow-lg z-50 flex flex-col px-6 py-4 gap-3">
-            <button onClick={() => { setMenuOpen(false); handleLogin(); }} className="text-left text-sm text-gray-700 font-medium py-2">
-              Sign In
-            </button>
-            <Button onClick={() => { setMenuOpen(false); handleLogin(); }} className="bg-[#E53935] hover:bg-[#D32F2F] text-white text-sm h-9 px-4 rounded-lg w-full">
-              Get started free
-            </Button>
+          <div className="md:hidden border-t border-gray-200/70 px-4 pb-6 pt-2">
+            <nav className="flex flex-col" aria-label="Main">
+              {NAV.map((n) => (
+                <a key={n.href} href={n.href} onClick={() => setMenuOpen(false)} className="py-3 text-base text-gray-700 border-b border-gray-100">
+                  {n.label}
+                </a>
+              ))}
+            </nav>
+            <div className="grid grid-cols-2 gap-3 mt-5">
+              <Link to={SIGN_IN} className="text-center text-sm font-medium border border-gray-300 rounded-full py-2.5">Sign in</Link>
+              <Link to={SIGN_UP} className="text-center text-sm font-medium bg-ink text-paper rounded-full py-2.5">Get started</Link>
+            </div>
           </div>
         )}
       </header>
 
-      {/* Hero */}
-      <main className="flex-1 flex flex-col">
-        {/* Hero Image Section */}
-        <div className="relative w-full h-[60vh] min-h-[380px] overflow-hidden">
-          {HERO_IMAGES.map((img, i) => (
-            <div
-              key={img.url}
-              className="absolute inset-0 transition-opacity duration-1000"
-              style={{ opacity: i === heroIndex ? 1 : 0 }}
-            >
-              <img
-                src={img.url}
-                alt={img.caption}
-                className="w-full h-full object-cover"
-              />
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_70%_40%,black_20%,transparent_70%)] pointer-events-none" aria-hidden="true" />
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 md:pt-20 md:pb-28 grid md:grid-cols-[1.05fr_1fr] gap-14 md:gap-10 items-center">
+            <div className="animate-fade-up">
+              <span className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-surface/70 px-3 py-1 text-xs font-medium text-gray-600">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60 animate-ping-slow" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
+                </span>
+                City-level sharing. Never GPS.
+              </span>
+              <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.75rem] mt-6 text-ink">
+                Know when your people are <em className="text-brand">nearby.</em>
+              </h1>
+              <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
+                Waldo is a travel journal your friends can follow. Log the cities you visit, and we'll
+                tell you when someone you know is in the same place — so a work trip becomes a dinner,
+                and a layover becomes a coffee.
+              </p>
+              <div className="mt-9 flex flex-col sm:flex-row gap-3">
+                <Link
+                  to={SIGN_UP}
+                  className="group inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium shadow-[0_8px_24px_-8px_rgb(var(--brand)/0.6)] transition-colors"
+                >
+                  Start your journal
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+                <a
+                  href="#how"
+                  className="inline-flex items-center justify-center h-12 px-7 rounded-full border border-gray-300 text-gray-800 font-medium hover:bg-surface transition-colors"
+                >
+                  See how it works
+                </a>
+              </div>
+              <p className="mt-5 text-sm text-gray-500">Free. Your friends don't need an account to follow along.</p>
             </div>
-          ))}
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/60 to-black/85" />
 
-          {/* Hero text on top of image */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-            <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center mb-5 border border-white/30">
-              <MapPin className="w-7 h-7 text-white" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight drop-shadow-md">
-              Your personal location journal.
-            </h1>
-            <p className="text-base md:text-lg text-white/85 max-w-lg mx-auto mb-3 leading-relaxed drop-shadow">
-              Keep a beautiful record of everywhere you've been. Share your journey with the people who matter.
-            </p>
-            <p className="text-sm text-white/60 mb-8 drop-shadow">Simple, private, and always yours to control.</p>
-
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button onClick={handleLogin} className="bg-[#E53935] hover:bg-[#D32F2F] text-white h-12 px-8 text-base font-medium rounded-xl shadow-lg flex items-center gap-2">
-                Get started free
-              </Button>
-              <Button variant="ghost" onClick={handleLogin} className="text-white/80 hover:text-white hover:bg-white/10 h-12 px-6 text-base rounded-xl border border-white/20">
-                Sign in
-              </Button>
-            </div>
+            <HeroVisual />
           </div>
+        </section>
 
-          {/* Dot indicators */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-            {HERO_IMAGES.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setHeroIndex(i)}
-                className={`w-1.5 h-1.5 rounded-full transition-all ${i === heroIndex ? 'bg-white w-4' : 'bg-white/50'}`}
-              />
+        {/* Principles strip */}
+        <section className="border-y border-gray-200 bg-surface/60">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
+            {[
+              [MapPin, 'City-level only'],
+              [EyeOff, 'You pick who sees what'],
+              [Users, 'Friends need no app'],
+              [Lock, 'No background tracking'],
+            ].map(([Icon, label]) => (
+              <div key={label} className="flex items-center gap-2.5">
+                <Icon className="w-4 h-4 text-brand shrink-0" />
+                {label}
+              </div>
             ))}
           </div>
-
-          {/* Location caption */}
-          <div className="absolute bottom-4 right-4 text-white/60 text-xs">
-            📍 {HERO_IMAGES[heroIndex].caption}
-          </div>
-        </div>
+        </section>
 
         {/* How it works */}
-        <section className="px-6 py-16 bg-surface border-b border-gray-100">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-10">
-              <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">Simple & private</p>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Your location history, beautifully organized</h2>
-              <p className="text-gray-500 max-w-2xl mx-auto leading-relaxed">
-                Waldo is your personal location journal. Add places you've visited, track how long you stayed, and share your journey with friends and family.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center p-6 rounded-2xl bg-gray-50">
-                <div className="w-11 h-11 bg-surface rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
-                  <MapPin className="w-5 h-5 text-[#E53935]" />
+        <section id="how" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
+          <SectionHeading eyebrow="How it works" title={<>Three steps. <em>No tracking.</em></>}>
+            Waldo only knows what you tell it. Add a city when you get somewhere, and the right people hear about it.
+          </SectionHeading>
+          <ol className="mt-16 grid md:grid-cols-3 gap-10 md:gap-8">
+            {[
+              {
+                n: '01',
+                title: 'Log where you are',
+                body: 'Search for a city and add your dates. Upcoming trips work too — add them now and Waldo shares them when the day comes.',
+              },
+              {
+                n: '02',
+                title: 'Choose your people',
+                body: 'Add friends, family or colleagues by email. They get a short note when you arrive somewhere new — no app, no account.',
+              },
+              {
+                n: '03',
+                title: 'Meet up more',
+                body: "When you and a connection land in the same city, or you're visiting where they live, Waldo lets you both know.",
+              },
+            ].map((step) => (
+              <li key={step.n} className="relative pt-8 border-t border-gray-300">
+                <span className="font-display text-5xl text-brand leading-none">{step.n}</span>
+                <h3 className="mt-5 text-xl font-semibold text-ink">{step.title}</h3>
+                <p className="mt-3 text-gray-600 leading-relaxed">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Features bento */}
+        <section id="features" className="scroll-mt-20 bg-surface border-y border-gray-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
+            <SectionHeading eyebrow="Features" title={<>A journal that <em>keeps itself.</em></>}>
+              Everything you need to remember where you've been, and to make the most of where you're going.
+            </SectionHeading>
+
+            <div className="mt-16 grid grid-cols-1 md:grid-cols-6 gap-4 md:gap-5">
+              <FeatureCard
+                className="md:col-span-4"
+                icon={MapPin}
+                title="Your travel log"
+                body="Every city, every stay, with nights counted for you. Add photos and notes, import a CSV, or export everything any time."
+              >
+                <JournalMock />
+              </FeatureCard>
+
+              <FeatureCard
+                className="md:col-span-2"
+                icon={Bell}
+                title="Same-city alerts"
+                body="Two connections in one city? You both get a nudge."
+              >
+                <AlertMock />
+              </FeatureCard>
+
+              <FeatureCard
+                className="md:col-span-2"
+                icon={HomeIcon}
+                title="Home bases"
+                body="Ask friends where they live with one link, and see everyone on a map."
+              >
+                <HomeBaseMock />
+              </FeatureCard>
+
+              <FeatureCard
+                className="md:col-span-4"
+                icon={CalendarDays}
+                title="A calendar of every day"
+                body="See where you were on any date, and how many days you've spent in each country — handy for visas and tax residency."
+              >
+                <CalendarMock />
+              </FeatureCard>
+
+              <FeatureCard
+                className="md:col-span-2"
+                icon={Link2}
+                title="A public profile"
+                body="One link anyone can open to see where you are now and subscribe for updates."
+              >
+                <div className="mt-6 rounded-xl border border-gray-200 bg-surface px-3 py-2.5 font-mono text-xs text-gray-600 truncate">
+                  waldo.community/u/<span className="text-brand">yourname</span>
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Add your locations</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Search for any city and add it to your journal. Include dates, photos, and notes about your trip.</p>
-              </div>
-              <div className="text-center p-6 rounded-2xl bg-gray-50">
-                <div className="w-11 h-11 bg-surface rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
-                  <Zap className="w-5 h-5 text-[#E53935]" />
+              </FeatureCard>
+
+              <FeatureCard
+                className="md:col-span-2"
+                icon={Code2}
+                title="Embed on your site"
+                body="Show your current city on your website with one line of code."
+              >
+                <div className="mt-6 rounded-xl bg-stone-900 px-3 py-2.5 font-mono text-xs text-stone-300 truncate">
+                  <span className="text-[#ff8a95]">&lt;script</span> src=&quot;waldo.community/embed…&quot;<span className="text-[#ff8a95]">&gt;</span>
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">See your calendar</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">A visual calendar of where you were and when — a complete record of every stay, organized by date.</p>
-              </div>
-              <div className="text-center p-6 rounded-2xl bg-gray-50">
-                <div className="w-11 h-11 bg-surface rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
-                  <Bell className="w-5 h-5 text-[#E53935]" />
+              </FeatureCard>
+
+              <FeatureCard
+                className="md:col-span-2"
+                icon={Twitter}
+                title="Post to X"
+                body="Optionally post your new city to X when you arrive."
+              >
+                <div className="mt-6 flex items-center gap-2 rounded-xl border border-gray-200 bg-surface px-3 py-2.5 text-xs text-gray-700">
+                  <Plane className="w-3.5 h-3.5 text-brand" /> Just landed in Lisbon, Portugal
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Share with connections</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">Invite friends and family to follow your journey. They'll see where you are and get updates when you travel.</p>
-              </div>
+              </FeatureCard>
             </div>
           </div>
         </section>
 
-        {/* Feature 1: Location Table */}
-        <section className="px-6 py-20 bg-surface">
-          <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+        {/* Privacy */}
+        <section id="privacy" className="scroll-mt-20 bg-stone-950 text-stone-100">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32 grid md:grid-cols-2 gap-14 items-start">
             <div>
-              <div className="inline-flex items-center gap-2 bg-red-50 text-[#E53935] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-                <MapPin className="w-3.5 h-3.5" /> Location Log
-              </div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">A living record of everywhere you've been</h2>
-              <p className="text-gray-500 leading-relaxed mb-6">Your location history builds itself as you travel. Every city, every stay — automatically logged with dates and duration. No manual entry needed.</p>
-              <ul className="space-y-2">
-                {['Add cities and track your travel history', 'See how long you spent in each place', 'Complete control over what you share'].map(item => (
-                  <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
-                    <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff6b78]">Privacy</p>
+              <h2 className="font-display text-5xl md:text-6xl leading-[1.05] mt-4">
+                Waldo is not <em>a tracker.</em>
+              </h2>
+              <p className="mt-6 text-lg text-stone-400 leading-relaxed max-w-md">
+                Location apps watch you all day. Waldo waits for you to tell it something — and even
+                then, it only ever keeps the city.
+              </p>
+              <Link to="/privacy" className="inline-flex items-center gap-2 mt-8 text-sm font-medium text-stone-200 hover:text-white underline underline-offset-4 decoration-stone-600">
+                Read the privacy policy <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-            {/* Location Table Mockup */}
-            <div className="rounded-2xl border border-gray-200 shadow-xl overflow-hidden bg-surface">
-              <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-red-400" />
-                <div className="w-3 h-3 rounded-full bg-yellow-400" />
-                <div className="w-3 h-3 rounded-full bg-green-400" />
-                <span className="ml-2 text-xs text-gray-400 font-medium">My Locations</span>
+            <div className="rounded-3xl border border-stone-800 bg-stone-900/60 overflow-hidden">
+              <div className="grid grid-cols-2 text-xs font-semibold uppercase tracking-wider">
+                <div className="px-4 sm:px-5 py-4 text-stone-500 border-b border-stone-800">Tracking apps</div>
+                <div className="px-4 sm:px-5 py-4 text-[#ff6b78] border-b border-l border-stone-800">Waldo</div>
               </div>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/50">
-                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wide">Location</th>
-                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wide">Dates</th>
-                    <th className="text-left px-4 py-2.5 text-xs font-semibold text-gray-400 uppercase tracking-wide">Days</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { flag: '🇫🇷', city: 'Paris', country: 'France', dates: 'May 20 – now', days: 9, active: true },
-                    { flag: '🇮🇹', city: 'Rome', country: 'Italy', dates: 'May 1 – May 20', days: 20, active: false },
-                    { flag: '🇪🇸', city: 'Barcelona', country: 'Spain', dates: 'Mar 15 – Apr 30', days: 46, active: false },
-                    { flag: '🇵🇹', city: 'Lisbon', country: 'Portugal', dates: 'Jan 1 – Mar 15', days: 74, active: false },
-                  ].map((row) => (
-                    <tr key={row.city} className={`border-b border-gray-50 ${row.active ? 'bg-red-50/40' : ''}`}>
-                      <td className="px-4 py-2.5 font-medium text-gray-800 flex items-center gap-2">
-                        <span className="text-base">{row.flag}</span>
-                        <div>
-                          <div className="text-sm font-semibold text-gray-800">{row.city}</div>
-                          <div className="text-xs text-gray-400">{row.country}</div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-gray-500">{row.dates}</td>
-                      <td className="px-4 py-2.5">
-                        <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${row.active ? 'bg-[#E53935] text-white' : 'bg-gray-100 text-gray-600'}`}>
-                          {row.days}d {row.active && '📍'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {[
+                ['Live GPS, all the time', 'The city, when you add it'],
+                ['Runs in the background', 'Nothing runs on your phone'],
+                ['Everyone in the circle sees all', 'Per-person visibility'],
+                ['Your history is the product', 'Export or delete it any time'],
+              ].map(([them, us]) => (
+                <div key={us} className="grid grid-cols-2 text-sm">
+                  <div className="px-4 sm:px-5 py-4 text-stone-500 border-b border-stone-800 flex gap-2">
+                    <X className="w-4 h-4 shrink-0 mt-0.5 text-stone-600" />{them}
+                  </div>
+                  <div className="px-4 sm:px-5 py-4 text-stone-100 border-b border-l border-stone-800 flex gap-2">
+                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#ff6b78]" />{us}
+                  </div>
+                </div>
+              ))}
+              <div className="px-4 sm:px-5 py-4 text-xs text-stone-500 flex items-center gap-2">
+                <Eye className="w-3.5 h-3.5 shrink-0" /> Mark any trip private and it stays in your journal only.
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Feature 2: Calendar */}
-        <section className="px-6 py-20 bg-gray-50">
-          <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            {/* Calendar Mockup */}
-            <div className="rounded-2xl border border-gray-200 shadow-xl overflow-hidden bg-surface order-2 md:order-1">
-              <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-red-400" />
-                <div className="w-3 h-3 rounded-full bg-yellow-400" />
-                <div className="w-3 h-3 rounded-full bg-green-400" />
-                <span className="ml-2 text-xs text-gray-400 font-medium">May 2025</span>
-              </div>
-              <div className="p-4">
-                {/* Month header */}
-                <div className="grid grid-cols-7 mb-1">
-                  {['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => (
-                    <div key={d} className="text-center text-xs font-semibold text-gray-400 py-1">{d}</div>
-                  ))}
-                </div>
-                {/* Calendar days — May 2025 starts on Thursday (col 5) */}
-                {(() => {
-                  const days = [];
-                  // Empty cells before May 1
-                  for (let i = 0; i < 3; i++) days.push({ day: null });
-                  // May 1–31: 1-19 = Lisbon 🇵🇹, 20-31 = Paris 🇫🇷
-                  for (let d = 1; d <= 31; d++) {
-                    const isLisbon = d <= 19;
-                    days.push({ day: d, isLisbon, isParis: !isLisbon, isToday: d === 28 });
-                  }
-                  return (
-                    <div className="grid grid-cols-7 gap-0.5">
-                      {days.map((cell, i) => (
-                        <div key={i} className={`relative aspect-square flex flex-col items-center justify-center rounded-lg text-xs font-medium
-                          ${!cell.day ? '' : cell.isToday ? 'bg-[#E53935] text-white' : cell.isLisbon ? 'bg-red-50 text-gray-700' : 'bg-blue-50 text-gray-700'}`}>
-                          {cell.day && <span>{cell.day}</span>}
-                          {cell.day && <span className="text-[8px] leading-none mt-0.5 opacity-70">{cell.isLisbon ? '🇵🇹' : '🇫🇷'}</span>}
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })()}
-                <div className="mt-3 pt-3 border-t border-gray-100 flex gap-4 text-xs text-gray-500">
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-red-50 border border-red-200 inline-block"></span> Lisbon</span>
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-50 border border-blue-200 inline-block"></span> Paris</span>
-                </div>
-              </div>
-            </div>
-            <div className="order-1 md:order-2">
-              <div className="inline-flex items-center gap-2 bg-red-50 text-[#E53935] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-                <CalendarDays className="w-3.5 h-3.5" /> Calendar
-              </div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">A calendar of everywhere you've stayed</h2>
-              <p className="text-gray-500 leading-relaxed mb-6">See every day of the year mapped to a location. Waldo keeps a precise, date-by-date record of where you were — so you never have to guess.</p>
-              <ul className="space-y-2">
-                {['Every stay logged with exact dates', 'See any month, year, or your full history', 'Know exactly how many days in each place'].map(item => (
-                  <li key={item} className="flex items-center gap-2 text-sm text-gray-600">
-                    <CheckCircle className="w-4 h-4 text-[#E53935] flex-shrink-0" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* Feature 3: Share / Embed / Twitter */}
-        <section className="px-6 py-20 bg-surface">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-gray-900 mb-3">Share your location, your way</h2>
-              <p className="text-gray-500 max-w-xl mx-auto">Whether it's a link for your friends, a live widget for your website, or a post on X — Waldo has you covered.</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Public Profile */}
-              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow flex flex-col items-center text-center">
-                <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center mb-4">
-                   <Link2 className="w-5 h-5 text-[#E53935]" />
-                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Public Profile Link</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">A simple link anyone can open — no sign-up needed. Visitors can see your current location and subscribe to get notified when you move.</p>
-                <div className="bg-gray-50 rounded-lg px-3 py-2 text-xs text-gray-400 font-mono">waldo.community/u/yourname</div>
-              </div>
-              {/* Embed */}
-              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow flex flex-col items-center text-center">
-                <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center mb-4">
-                  <Globe className="w-5 h-5 text-[#E53935]" />
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Live Website Embed</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">Paste one line of code into your site and show your live location. Updates automatically — no maintenance needed.</p>
-                <div className="bg-[#111827] rounded-lg px-3 py-2 text-xs text-[#4ade80] font-mono overflow-hidden">
-                  {'<script src="waldo.community/embed/...">'}
-                </div>
-              </div>
-              {/* Twitter */}
-              <div className="rounded-2xl border border-gray-200 p-6 hover:shadow-lg transition-shadow flex flex-col items-center text-center">
-                <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center mb-4">
-                  <Twitter className="w-5 h-5 text-[#E53935]" />
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2">X / Twitter Sync</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">Connect your X account and Waldo auto-posts when you arrive somewhere new — keeping your followers in the loop effortlessly.</p>
-                <div className="flex items-center gap-2 text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
-                  <span className="text-base">🌍</span> Now in Paris, France
-                </div>
-              </div>
-            </div>
-          </div>
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-20 max-w-3xl mx-auto px-4 sm:px-6 py-24 md:py-32">
+          <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
+          <Accordion type="single" collapsible className="mt-12">
+            {[
+              ['Do my friends need to sign up?', 'No. Anyone you add gets location updates by email and can unsubscribe with one click. They only need an account if they want to share their own travels.'],
+              ['How precise is the location?', "City-level. Waldo never tracks your device in the background. If you ask it to, the app can suggest your current city, but it only saves the city name."],
+              ['Who can see where I am?', 'Only the people you add, and you can hide any trip or connection. Your public profile is optional.'],
+              ['What does it cost?', "Waldo is free while it's in beta."],
+              ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from the Location page, or delete your account and everything with it.'],
+            ].map(([q, a]) => (
+              <AccordionItem key={q} value={q} className="border-gray-200">
+                <AccordionTrigger className="text-left text-base md:text-lg font-medium py-5 hover:no-underline">{q}</AccordionTrigger>
+                <AccordionContent className="text-base text-gray-600 leading-relaxed pb-6">{a}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </section>
 
         {/* CTA */}
-        <section className="px-6 py-20 bg-[#E53935]">
-          <div className="max-w-2xl mx-auto text-center">
-            <h2 className="text-3xl font-bold text-white mb-4">Start your location journal</h2>
-            <p className="text-white/80 mb-2 text-lg">A beautiful way to remember and share your travels.</p>
-            <p className="text-white/60 mb-8 text-sm">Free to use. No credit card required.</p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button onClick={handleLogin} className="bg-white text-[#E53935] hover:bg-gray-100 h-12 px-10 text-base font-semibold rounded-xl shadow-lg">
-                Get started free
-              </Button>
+        <section className="px-4 sm:px-6 pb-24">
+          <div className="relative max-w-6xl mx-auto overflow-hidden rounded-[2rem] bg-[#E0243A] px-6 py-16 md:py-24 text-center text-white">
+            <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_70%)]" aria-hidden="true" />
+            <div className="relative">
+              <Sparkles className="w-6 h-6 mx-auto opacity-80" />
+              <h2 className="font-display text-5xl md:text-7xl leading-[1.02] mt-5">
+                Where to next?
+              </h2>
+              <p className="mt-5 text-lg text-white/85 max-w-md mx-auto">
+                Start your journal in under a minute. Your first city is the hardest part.
+              </p>
+              <Link
+                to={SIGN_UP}
+                className="inline-flex items-center gap-2 mt-9 h-12 px-8 rounded-full bg-white text-[#BF1A2E] font-semibold hover:bg-stone-100 transition-colors"
+              >
+                Get started free <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-gray-100 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-gray-400" style={{ pointerEvents: 'auto' }}>
-        <div className="flex items-center gap-4">
-          <span className="text-gray-300">© {new Date().getFullYear()} Waldo</span>
-          <a href="/privacy" className="text-gray-400 hover:text-[#E53935]">Privacy Policy</a>
-          <a href="/terms" className="text-gray-400 hover:text-[#E53935]">Terms of Service</a>
+      <SiteFooter />
+    </div>
+  );
+}
+
+function SectionHeading({ eyebrow, title, children }) {
+  return (
+    <div className="max-w-2xl">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">{eyebrow}</p>
+      <h2 className="font-display text-5xl md:text-6xl leading-[1.05] mt-4 text-ink [&_em]:text-gray-500">{title}</h2>
+      {children && <p className="mt-5 text-lg text-gray-600 leading-relaxed">{children}</p>}
+    </div>
+  );
+}
+
+function FeatureCard({ className, icon: Icon, title, body, children }) {
+  return (
+    <div className={cn('rounded-3xl border border-gray-200 bg-paper p-6 md:p-7 flex flex-col overflow-hidden', className)}>
+      <div className="flex items-center gap-2.5">
+        <span className="inline-flex w-8 h-8 items-center justify-center rounded-full bg-surface border border-gray-200">
+          <Icon className="w-4 h-4 text-brand" />
+        </span>
+        <h3 className="font-semibold text-ink">{title}</h3>
+      </div>
+      <p className="mt-3 text-sm text-gray-600 leading-relaxed">{body}</p>
+      <div className="mt-auto">{children}</div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Illustrations, built from markup so they follow the light/dark theme.
+// ---------------------------------------------------------------------------
+
+const ROUTE = [
+  { city: 'Lisbon', x: 16, y: 64 },
+  { city: 'Paris', x: 40, y: 40 },
+  { city: 'Rome', x: 64, y: 56 },
+  { city: 'Tel Aviv', x: 86, y: 76 },
+];
+
+function HeroVisual() {
+  return (
+    <div className="relative animate-fade-up [animation-delay:150ms] mb-6 md:mb-0" aria-hidden="true">
+      <div className="relative aspect-[5/4] rounded-[2rem] border border-gray-200 bg-surface shadow-[0_30px_80px_-30px_rgba(28,25,23,0.35)] overflow-hidden">
+        <div className="absolute inset-0 bg-dot-grid opacity-80" />
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+          <path
+            d={`M ${ROUTE[0].x} ${ROUTE[0].y} Q 22 40 ${ROUTE[1].x} ${ROUTE[1].y} T ${ROUTE[2].x} ${ROUTE[2].y} T ${ROUTE[3].x} ${ROUTE[3].y}`}
+            fill="none"
+            stroke="rgb(var(--brand))"
+            strokeWidth="2"
+            strokeDasharray="5 6"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {ROUTE.map((p, i) => {
+          const current = i === 1;
+          return (
+            <div key={p.city} className="absolute -translate-x-1/2 -translate-y-2" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+              <div className="relative flex flex-col items-center">
+                {current && <span className="absolute top-0 w-4 h-4 rounded-full bg-brand/40 animate-ping-slow" />}
+                <span className={cn('relative block rounded-full border-2 border-surface shadow', current ? 'w-4 h-4 bg-brand' : 'w-3 h-3 bg-gray-800')} />
+                <span className={cn('mt-1.5 text-[11px] font-medium whitespace-nowrap', current ? 'text-brand' : 'text-gray-600')}>
+                  {p.city}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="absolute right-4 top-4 sm:right-6 sm:top-6 rounded-2xl bg-surface/95 backdrop-blur border border-gray-200 shadow-lg px-4 py-3 animate-float">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Now in</p>
+          <p className="font-display text-2xl leading-tight text-ink">Paris</p>
+          <p className="text-xs text-gray-500">May 20 – 29 · 9 nights</p>
         </div>
-        <a
-          href="https://x.com/waldocommunity"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-gray-400 hover:text-[#E53935] transition-all duration-200 hover:scale-110 inline-block"
-          style={{ pointerEvents: 'auto', zIndex: 1000, position: 'relative' }}
-        >
-          <Twitter className="w-4 h-4" />
-        </a>
-      </footer>
+      </div>
+
+      <div className="absolute -bottom-8 right-2 sm:-right-4 w-[80%] sm:w-72 rounded-2xl bg-surface border border-gray-200 shadow-xl p-4 animate-float [animation-delay:-3s]">
+        <div className="flex items-start gap-3">
+          <span className="w-9 h-9 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0">
+            <Coffee className="w-4 h-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">You're both in Paris!</p>
+            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">Maya arrived today. Time for a coffee?</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function JournalMock() {
+  const rows = [
+    { flag: '🇫🇷', city: 'Paris', country: 'France', dates: 'May 20 – now', days: 9, active: true },
+    { flag: '🇮🇹', city: 'Rome', country: 'Italy', dates: 'May 1 – 20', days: 19 },
+    { flag: '🇪🇸', city: 'Barcelona', country: 'Spain', dates: 'Mar 15 – Apr 30', days: 46 },
+  ];
+  return (
+    <div className="mt-6 rounded-2xl border border-gray-200 bg-surface overflow-hidden" aria-hidden="true">
+      {rows.map((r) => (
+        <div key={r.city} className={cn('flex items-center gap-3 px-4 py-3 border-b border-gray-100 last:border-0', r.active && 'bg-brand/[0.06]')}>
+          <span className="text-lg">{r.flag}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">{r.city} <span className="font-normal text-gray-500">· {r.country}</span></p>
+            <p className="text-xs text-gray-500">{r.dates}</p>
+          </div>
+          <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-full', r.active ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600')}>
+            {r.days}d
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AlertMock() {
+  return (
+    <div className="mt-6 space-y-2" aria-hidden="true">
+      <div className="flex items-center gap-3 rounded-xl bg-surface border border-gray-200 px-3 py-2.5">
+        <span className="w-7 h-7 shrink-0 rounded-full bg-stone-800 text-white text-xs font-semibold flex items-center justify-center">S</span>
+        <p className="text-xs text-gray-700 leading-snug">You and <b>Sam</b> are both in <b>Lisbon</b></p>
+      </div>
+      <div className="flex items-center gap-3 rounded-xl bg-surface border border-gray-200 px-3 py-2.5">
+        <span className="w-7 h-7 shrink-0 rounded-full bg-brand text-white text-xs font-semibold flex items-center justify-center">N</span>
+        <p className="text-xs text-gray-700 leading-snug">You're off to <b>Berlin</b>, where <b>Noa</b> lives</p>
+      </div>
+    </div>
+  );
+}
+
+function HomeBaseMock() {
+  const colors = ['bg-stone-700', 'bg-brand', 'bg-stone-500', 'bg-stone-800', 'bg-stone-600'];
+  return (
+    <div className="mt-6 rounded-xl bg-surface border border-gray-200 p-3" aria-hidden="true">
+      <div className="flex -space-x-2">
+        {['A', 'J', 'M', 'R', 'T'].map((l, i) => (
+          <span key={l} className={cn('w-8 h-8 rounded-full border-2 border-surface flex items-center justify-center text-xs font-semibold text-white', colors[i])}>{l}</span>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-gray-600">5 friends shared their home base</p>
+    </div>
+  );
+}
+
+function CalendarMock() {
+  // May 2025 starts on a Thursday. 1–19 Rome, 20–31 Paris.
+  const cells = [...Array(4).fill(null), ...Array.from({ length: 31 }, (_, i) => i + 1)];
+  return (
+    <div className="mt-6 grid sm:grid-cols-[1fr_auto] gap-4 items-end" aria-hidden="true">
+      <div className="rounded-2xl border border-gray-200 bg-surface p-4">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-semibold text-ink">May</span>
+          <span className="flex gap-3 text-[10px] text-gray-500">
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-gray-300" />Rome</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-brand" />Paris</span>
+          </span>
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((d, i) => (
+            <div
+              key={i}
+              className={cn(
+                'aspect-square max-h-7 w-full rounded-md text-[10px] flex items-center justify-center',
+                !d ? '' : d >= 20 ? 'bg-brand text-white' : 'bg-gray-100 text-gray-600'
+              )}
+            >
+              {d}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex sm:flex-col gap-2">
+        {[['🇪🇸', 'Spain', 46], ['🇮🇹', 'Italy', 19], ['🇫🇷', 'France', 9]].map(([flag, c, d]) => (
+          <div key={c} className="flex-1 rounded-xl bg-surface border border-gray-200 px-3 py-2">
+            <p className="text-[11px] text-gray-500 whitespace-nowrap">{flag} {c}</p>
+            <p className="font-display text-2xl leading-none text-ink">{d}<span className="text-xs font-sans text-gray-500 ml-1">days</span></p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

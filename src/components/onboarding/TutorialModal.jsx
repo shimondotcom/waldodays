@@ -10,25 +10,25 @@ const STEPS = [
     visual: null,
   },
   {
-    icon: <MapPin className="w-8 h-8 text-[#E53935]" />,
+    icon: <MapPin className="w-8 h-8 text-brand" />,
     title: 'Log Your Locations',
     description: 'Use the form at the top to add a city you\'re visiting. Set a start date and an end date. Waldo will track your travels and calculate how many days you\'ve spent in each place.',
     tip: '💡 Waldo auto-merges overlapping entries in the same city.',
   },
   {
-    icon: <Calculator className="w-8 h-8 text-[#E53935]" />,
+    icon: <Calculator className="w-8 h-8 text-brand" />,
     title: 'Residency Calculator',
     description: 'Switch to the "Residency" tab to see a breakdown of your days per country. Waldo calculates rolling 183-day and 365-day windows — perfect for digital nomads tracking tax residency.',
     tip: '💡 Toggle between Global and US state-level views.',
   },
   {
-    icon: <Users className="w-8 h-8 text-[#E53935]" />,
+    icon: <Users className="w-8 h-8 text-brand" />,
     title: 'Connect with People',
     description: 'Head to the "Connections" page to add friends, family, or colleagues. They\'ll get an email notification when you arrive somewhere new.',
     tip: '💡 You control who sees your location — public, connections only, or private.',
   },
   {
-    icon: <Share2 className="w-8 h-8 text-[#E53935]" />,
+    icon: <Share2 className="w-8 h-8 text-brand" />,
     title: 'Share Your Profile',
     description: 'Go to the "Share" page to get your personal Waldo link. Share it anywhere — your email signature, bio, or newsletter — so anyone can see where you are right now.',
     tip: '💡 You can also embed a live location widget on your website.',
@@ -46,7 +46,7 @@ export default function TutorialModal({ onClose }) {
         {/* Progress bar */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gray-100">
           <div
-            className="h-full bg-[#E53935] transition-all duration-300"
+            className="h-full bg-brand transition-all duration-300"
             style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
           />
         </div>
@@ -115,7 +115,7 @@ export default function TutorialModal({ onClose }) {
 
           <Button
             onClick={() => isLast ? onClose() : setStep(s => s + 1)}
-            className="bg-[#E53935] hover:bg-[#D32F2F] text-white px-6"
+            className="bg-brand hover:bg-brand-dark text-white px-6"
           >
             {isLast ? "Let's go! 🚀" : (
               <>Next <ChevronRight className="w-4 h-4 ml-1" /></>
@@ -130,7 +130,7 @@ export default function TutorialModal({ onClose }) {
               key={i}
               onClick={() => setStep(i)}
               className={`w-1.5 h-1.5 rounded-full transition-all ${
-                i === step ? 'bg-[#E53935] w-4' : 'bg-gray-200'
+                i === step ? 'bg-brand w-4' : 'bg-gray-200'
               }`}
             />
           ))}

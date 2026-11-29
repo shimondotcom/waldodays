@@ -224,7 +224,7 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
               <div className="flex items-center justify-between text-sm">
                 <button 
                   onClick={toggleAll}
-                  className="text-[#E53935] hover:underline"
+                  className="text-brand hover:underline"
                 >
                   {selectedContacts.size === filteredContacts.length ? 'Deselect All' : 'Select All'}
                 </button>
@@ -264,7 +264,7 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
               <Button
                 onClick={handleImport}
                 disabled={selectedContacts.size === 0 || isImporting}
-                className="flex-1 bg-[#E53935] hover:bg-[#D32F2F]"
+                className="flex-1 bg-brand hover:bg-brand-dark"
               >
                 {isImporting ? (
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />

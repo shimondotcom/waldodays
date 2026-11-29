@@ -168,7 +168,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
               <div className="relative">
                   <Avatar className="w-10 h-10 md:w-12 md:h-12">
                     <AvatarImage src={connection.connected_user_avatar || connection.avatar} />
-                    <AvatarFallback className="bg-[#E53935] text-white font-semibold">
+                    <AvatarFallback className="bg-brand text-white font-semibold">
                         {initials}
                     </AvatarFallback>
                   </Avatar>
@@ -196,7 +196,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                 {connection.current_location ? (
                   <div className="text-xs md:text-sm text-gray-500 flex items-center gap-1 mt-0.5">
                     {connection.current_location.is_home_base
-                      ? <Home className="w-3 h-3 text-[#E53935] flex-shrink-0" />
+                      ? <Home className="w-3 h-3 text-brand flex-shrink-0" />
                       : <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
                     }
                     <span className="truncate">

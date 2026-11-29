@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { useAuth } from '@/lib/AuthContext';
-import { MapPin, Share2, Users, User, Shield, Globe, ChevronLeft } from 'lucide-react';
+import { MapPin, Share2, Users, Shield, Globe, ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
@@ -42,7 +42,8 @@ export default function Layout({ children, currentPageName }) {
   // Send signed-out visitors home from private pages.
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated && !isPublicPage) {
-      window.location.replace(createPageUrl('Home'));
+      const next = window.location.pathname + window.location.search;
+      window.location.replace(`/login?next=${encodeURIComponent(next)}`);
     }
   }, [isLoadingAuth, isAuthenticated, isPublicPage]);
 
@@ -66,111 +67,128 @@ export default function Layout({ children, currentPageName }) {
     return null;
   }
 
+  const displayName = user?.display_name || user?.full_name || user?.email;
+  const initials = (displayName || '?').trim().charAt(0).toUpperCase();
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-paper">
       <div className="flex">
-        {/* Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-surface border-r border-gray-100">
-          <Link to={createPageUrl('Location')} className="flex flex-col items-center px-6 py-6 gap-2">
-            <Logo className="h-12" />
-            <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
+        {/* Desktop sidebar */}
+        <aside className="hidden md:flex flex-col w-60 shrink-0 h-screen sticky top-0 border-r border-gray-200/80 bg-paper">
+          <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 h-20">
+            <Logo className="h-8" />
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>
           </Link>
 
-          <nav className="flex-1 px-3 py-4 space-y-1">
+          <nav className="flex-1 px-3 space-y-1" aria-label="Main">
             {navItems.map((item) => (
-              <Link
-                key={item.name}
-                to={item.path || createPageUrl(item.page)}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
-                  isActivePage(item.page)
-                    ? "text-[#E53935]"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                )}
-              >
-                <item.icon className={cn(
-                  "w-5 h-5",
-                  isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
-                )} />
-                {item.name}
-              </Link>
+              <SidebarLink key={item.name} item={item} active={isActivePage(item.page)} />
             ))}
-
             {user?.role === 'admin' && (
-              <Link
-                to={createPageUrl('AdminDashboard')}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all mt-6",
-                  isActivePage('AdminDashboard')
-                    ? "text-[#E53935] bg-red-50"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                )}
-              >
-                <Shield className={cn(
-                  "w-5 h-5",
-                  isActivePage('AdminDashboard') ? "text-[#E53935]" : "text-gray-400"
-                )} />
-                Admin
-              </Link>
+              <div className="pt-6">
+                <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400">Manage</p>
+                <SidebarLink item={{ name: 'Admin', icon: Shield, page: 'AdminDashboard' }} active={isActivePage('AdminDashboard')} />
+              </div>
             )}
           </nav>
-          
-          <div className="p-6 border-t border-gray-100"></div>
+
+          <div className="p-3 border-t border-gray-200/80">
+            <Link
+              to={createPageUrl('Profile')}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
+                isActivePage('Profile') ? "bg-surface shadow-sm ring-1 ring-gray-200/80" : "hover:bg-gray-100"
+              )}
+            >
+              <Avatar className="w-9 h-9">
+                <AvatarImage src={user?.avatar} alt="" />
+                <AvatarFallback className="bg-ink text-paper text-sm font-semibold">{initials}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-ink truncate">{displayName}</p>
+                <p className="text-xs text-gray-500 truncate">Profile & settings</p>
+              </div>
+            </Link>
+          </div>
         </aside>
 
-        {/* Main Content */}
-        <main className="flex-1 min-h-[calc(100vh-24px)]">
-          {/* Mobile Header */}
-          <header className="md:hidden bg-surface border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-            {canGoBack ? (
-              <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-gray-600 -ml-1">
-                <ChevronLeft className="w-5 h-5" />
-                <span className="text-sm font-medium">Back</span>
-              </button>
-            ) : (
-              <Link to={createPageUrl('Location')} className="flex items-center gap-2">
-                <Logo className="h-10" />
-                <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
+        {/* Main content */}
+        <main className="flex-1 min-w-0 min-h-screen">
+          {/* Mobile header */}
+          <header
+            className="md:hidden bg-paper/90 backdrop-blur-md border-b border-gray-200/80 px-4 sticky top-0 z-30"
+            style={{ paddingTop: 'env(safe-area-inset-top)' }}
+          >
+            <div className="h-14 flex items-center justify-between">
+              {canGoBack ? (
+                <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-gray-700 -ml-1.5 py-2 pr-2">
+                  <ChevronLeft className="w-5 h-5" />
+                  <span className="text-sm font-medium">Back</span>
+                </button>
+              ) : (
+                <Link to={createPageUrl('Location')} className="flex items-center gap-2">
+                  <Logo className="h-7" />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>
+                </Link>
+              )}
+              <Link to={createPageUrl('Profile')} aria-label="Profile">
+                <Avatar className="w-8 h-8 ring-2 ring-surface shadow-sm">
+                  <AvatarImage src={user?.avatar} alt="" />
+                  <AvatarFallback className="bg-ink text-paper text-xs font-semibold">{initials}</AvatarFallback>
+                </Avatar>
               </Link>
-            )}
-            <Link to={createPageUrl('Profile')}>
-              <Avatar className="w-9 h-9 border-2 border-gray-100">
-                <AvatarImage src={user?.avatar} />
-                <AvatarFallback className="bg-gray-100 text-gray-600">
-                  <User className="w-4 h-4" />
-                </AvatarFallback>
-              </Avatar>
-            </Link>
+            </div>
           </header>
 
-          <div className="p-4 md:p-6 pb-24">
+          <div className="px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-12">
             {children}
           </div>
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-gray-200 z-[9999] w-full shadow-[0_-1px_2px_rgba(0,0,0,0.05)]" style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
-        <div className="flex flex-row justify-around items-center h-16">
-          {navItems.map((item) => (
-            <Link
-              key={item.name}
-              to={item.path || createPageUrl(item.page)}
-              onClick={() => handleTabClick(item.page)}
-              className="flex flex-col items-center justify-center gap-1 flex-1 h-full"
-            >
-              <item.icon className={cn(
-                "w-5 h-5 transition-colors",
-                isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
-              )} />
-              <span className={cn(
-                "text-[10px] font-medium",
-                isActivePage(item.page) ? "text-[#E53935]" : "text-gray-400"
-              )}>{item.name}</span>
-            </Link>
-          ))}
+      {/* Mobile tab bar */}
+      <nav
+        className="md:hidden fixed bottom-0 inset-x-0 z-[9999] bg-surface/95 backdrop-blur-md border-t border-gray-200"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        aria-label="Main"
+      >
+        <div className="flex justify-around items-stretch h-16">
+          {navItems.map((item) => {
+            const active = isActivePage(item.page);
+            return (
+              <Link
+                key={item.name}
+                to={item.path || createPageUrl(item.page)}
+                onClick={() => handleTabClick(item.page)}
+                aria-current={active ? 'page' : undefined}
+                className="relative flex flex-col items-center justify-center gap-1 flex-1"
+              >
+                <span className={cn('absolute top-0 h-0.5 w-8 rounded-full transition-colors', active ? 'bg-brand' : 'bg-transparent')} />
+                <item.icon className={cn('w-5 h-5 transition-colors', active ? 'text-brand' : 'text-gray-400')} strokeWidth={active ? 2.25 : 2} />
+                <span className={cn('text-[10px] font-medium', active ? 'text-ink' : 'text-gray-500')}>{item.name}</span>
+              </Link>
+            );
+          })}
         </div>
       </nav>
     </div>
+  );
+}
+
+function SidebarLink({ item, active }) {
+  return (
+    <Link
+      to={item.path || createPageUrl(item.page)}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
+        active
+          ? "bg-surface text-ink shadow-sm ring-1 ring-gray-200/80"
+          : "text-gray-600 hover:text-ink hover:bg-gray-100"
+      )}
+    >
+      <item.icon className={cn("w-[18px] h-[18px]", active ? "text-brand" : "text-gray-400")} />
+      {item.name}
+    </Link>
   );
 }

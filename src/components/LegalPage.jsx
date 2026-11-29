@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '@/components/Logo';
+import SiteFooter from '@/components/SiteFooter';
 
 // Shared public layout for the Privacy Policy and Terms of Service pages.
 // Content lives in src/content/legal.js. scripts/prerender-legal.mjs writes the same
@@ -10,44 +11,43 @@ export default function LegalPage({ title, effectiveDate, intro, sections }) {
     document.title = `${title} – Waldo`;
   }, [title]);
 
+  const P = 'text-[15px] leading-7 text-gray-700';
   return (
-    <div className="min-h-screen bg-surface">
-      <header className="border-b border-gray-100 px-6 py-4">
-        <Link to="/" aria-label="Waldo home">
-          <Logo className="h-8" />
-        </Link>
+    <div className="min-h-screen bg-paper">
+      <header className="border-b border-gray-200 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto h-16 flex items-center justify-between">
+          <Link to="/" aria-label="Waldo home"><Logo className="h-8" /></Link>
+          <Link to="/" className="text-sm font-medium text-gray-600 hover:text-ink">Back to Waldo</Link>
+        </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-6 py-12">
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900">{title}</h1>
-        <p className="mt-2 text-sm text-gray-500">Effective {effectiveDate}</p>
+      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-14 md:py-20">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">Legal</p>
+        <h1 className="font-display text-5xl md:text-6xl leading-[1.05] mt-3 text-ink">{title}</h1>
+        <p className="mt-3 text-sm text-gray-500">Effective {effectiveDate}</p>
         {intro.map((p, i) => (
-          <p key={i} className="mt-6 text-[15px] leading-7 text-gray-700">{p}</p>
+          <p key={i} className={`mt-6 ${P}`}>{p}</p>
         ))}
 
         {sections.map((s) => (
-          <section key={s.id} id={s.id} className="mt-10">
-            <h2 className="text-lg font-semibold text-gray-900">{s.heading}</h2>
+          <section key={s.id} id={s.id} className="mt-12 scroll-mt-6">
+            <h2 className="text-xl font-semibold text-ink">{s.heading}</h2>
             {s.paragraphs?.map((p, i) => (
-              <p key={i} className="mt-3 text-[15px] leading-7 text-gray-700">{p}</p>
+              <p key={i} className={`mt-3 ${P}`}>{p}</p>
             ))}
             {s.items && (
-              <ul className="mt-3 list-disc pl-5 space-y-2 text-[15px] leading-7 text-gray-700">
+              <ul className={`mt-3 list-disc pl-5 space-y-2 marker:text-brand ${P}`}>
                 {s.items.map((item, i) => <li key={i}>{item}</li>)}
               </ul>
             )}
             {s.after?.map((p, i) => (
-              <p key={i} className="mt-3 text-[15px] leading-7 text-gray-700">{p}</p>
+              <p key={i} className={`mt-3 ${P}`}>{p}</p>
             ))}
           </section>
         ))}
       </main>
 
-      <footer className="border-t border-gray-100 px-6 py-4 flex flex-wrap items-center justify-center gap-4 text-xs text-gray-400">
-        <span>© {new Date().getFullYear()} Waldo</span>
-        <a href="/privacy" className="hover:text-[#E53935]">Privacy Policy</a>
-        <a href="/terms" className="hover:text-[#E53935]">Terms of Service</a>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
