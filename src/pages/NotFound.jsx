@@ -5,7 +5,7 @@ import { Search, Home, ArrowLeft } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-white relative overflow-hidden">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-surface relative overflow-hidden">
       {/* Waldo Stripes Background */}
       <div className="absolute inset-0 z-0 opacity-10" 
         style={{
@@ -14,7 +14,7 @@ export default function NotFound() {
       />
       
       <div className="relative z-10 max-w-md w-full px-6 text-center">
-        <div className="bg-white/90 backdrop-blur-sm p-8 rounded-3xl shadow-2xl border-4 border-[#E53935]">
+        <div className="bg-surface/90 backdrop-blur-sm p-8 rounded-3xl shadow-2xl border-4 border-[#E53935]">
             <div className="w-24 h-24 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
                 <Search className="w-12 h-12 text-[#E53935]" />
             </div>
@@ -38,7 +38,7 @@ export default function NotFound() {
         </div>
         
         <div className="mt-8 text-center">
-             <p className="text-sm font-medium text-gray-500 bg-white/80 inline-block px-4 py-1 rounded-full">
+             <p className="text-sm font-medium text-gray-500 bg-surface/80 inline-block px-4 py-1 rounded-full">
                 Unlock your world • Waldo
              </p>
         </div>

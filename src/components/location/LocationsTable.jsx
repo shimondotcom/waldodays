@@ -47,7 +47,7 @@ export default function LocationsTable({
   }
 
   return (
-    <div className="bg-white rounded-xl overflow-hidden border border-gray-100">
+    <div className="bg-surface rounded-xl overflow-hidden border border-gray-100">
       {/* Desktop Header */}
       <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#E53935] text-white text-sm font-medium">
         <div className="col-span-2">Start</div>
@@ -122,7 +122,7 @@ export default function LocationsTable({
                   {showSharedWith && loc.shared_with?.length > 0 && (
                     <div className="flex -space-x-2 mr-2">
                       {loc.shared_with.slice(0, 3).map((userId, i) => (
-                        <Avatar key={i} className="w-6 h-6 border-2 border-white">
+                        <Avatar key={i} className="w-6 h-6 border-2 border-surface">
                           <AvatarFallback className="text-xs bg-gray-100">
                             {userId.charAt(0).toUpperCase()}
                           </AvatarFallback>

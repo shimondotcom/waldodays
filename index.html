@@ -5,11 +5,25 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="/manifest.json" />
     <title>Waldo</title>
+    <script>
+      // Apply the saved/system theme before first paint so pages don't flash
+      // light-then-dark. Keep in sync with src/lib/ThemeProvider.jsx.
+      (function () {
+        var theme = 'system';
+        try { theme = localStorage.getItem('waldo-theme') || 'system'; } catch (e) {}
+        var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      })();
+    </script>
     <meta name="description" content="Waldo is a location journal: record the cities you visit and share them with the people you choose." />
   </head>
   <body>

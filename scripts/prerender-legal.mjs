@@ -31,7 +31,7 @@ function body(page) {
     })
     .join('\n');
 
-  return `<div class="min-h-screen bg-white">
+  return `<div class="min-h-screen bg-surface">
 <header class="border-b border-gray-100 px-6 py-4"><a href="/" aria-label="Waldo home"><img src="/waldo-logo.png" alt="Waldo" class="h-8"></a></header>
 <main class="max-w-2xl mx-auto px-6 py-12">
 <h1 class="text-3xl font-bold tracking-tight text-gray-900">${esc(page.title)}</h1>

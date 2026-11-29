@@ -143,7 +143,7 @@ export default function FriendLocationRequest() {
   if (step === 'done') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
+        <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
           <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-9 h-9 text-green-500" />
           </div>
@@ -172,7 +172,7 @@ export default function FriendLocationRequest() {
   if (step === 'error') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
+        <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
           <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h2>
           <p className="text-gray-500 mb-4 text-sm">{submitError}</p>
@@ -186,7 +186,7 @@ export default function FriendLocationRequest() {
   if (step === 'confirm' && detectedLocation) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
+        <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
           <div className="text-center mb-7">
             <Logo />
             {requesterName && (
@@ -240,7 +240,7 @@ export default function FriendLocationRequest() {
   // Default: manual entry (also shown when GPS unavailable, denied, or user is traveling)
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
+      <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
         <div className="text-center mb-6">
           <Logo />
           {requesterName && (
@@ -266,7 +266,7 @@ export default function FriendLocationRequest() {
             )}
           </div>
           {searchResults.length > 0 && (
-            <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+            <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-surface border border-gray-200 rounded-xl shadow-lg overflow-hidden">
               {searchResults.map((loc, i) => (
                 <button
                   key={i}
@@ -325,7 +325,7 @@ function Logo() {
 function Screen({ icon, title, subtitle }) {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
+      <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
         <div className="flex justify-center mb-4">{icon}</div>
         <h2 className="text-xl font-bold text-gray-900 mb-2">{title}</h2>
         <p className="text-gray-500 text-sm">{subtitle}</p>

@@ -12,6 +12,7 @@ import LocationSearchInput from "@/components/location/LocationSearchInput";
 import { waldo } from '@/api/waldoClient';
 import { format } from 'date-fns';
 import L from 'leaflet';
+import { useTheme } from '@/lib/ThemeProvider';
 import 'leaflet/dist/leaflet.css';
 
 // Fix for default marker icons in Leaflet
@@ -157,6 +158,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
   const [showPreciseDialog, setShowPreciseDialog] = useState(false);
   const [mapCenter, setMapCenter] = useState(null);
   const [mapboxToken, setMapboxToken] = useState(null);
+  const { isDark } = useTheme();
 
   useEffect(() => {
     const fetchConfig = async () => {
@@ -266,7 +268,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
     <div className="flex flex-col gap-4">
       {/* Search & Controls - Above Map */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        <div className="flex items-center gap-2 bg-white rounded-full border border-gray-200 px-4 py-2 z-[500] w-full md:w-auto">
+        <div className="flex items-center gap-2 bg-surface rounded-full border border-gray-200 px-4 py-2 z-[500] w-full md:w-auto">
           <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
           <LocationSearchInput 
             onSelect={(loc) => setMapCenter({ lat: loc.lat, lng: loc.lng })}
@@ -274,7 +276,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
           />
         </div>
         
-        <div className="flex items-center justify-between md:justify-end gap-4 bg-white rounded-full border border-gray-200 px-4 py-2 overflow-x-auto">
+        <div className="flex items-center justify-between md:justify-end gap-4 bg-surface rounded-full border border-gray-200 px-4 py-2 overflow-x-auto">
 
           
           <Popover>
@@ -330,7 +332,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
       >
         {mapboxToken && (
           <TileLayer
-            url={`https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=${mapboxToken}`}
+            url={`https://api.mapbox.com/styles/v1/mapbox/${isDark ? 'dark-v11' : 'streets-v11'}/tiles/{z}/{x}/{y}?access_token=${mapboxToken}`}
           />
         )}
         <MapController center={mapCenter} />
@@ -398,7 +400,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
                   </div>
                   <div className="flex -space-x-2 mt-2">
                     {group.users.slice(0, 5).map((user, i) => (
-                      <Avatar key={i} className="w-8 h-8 border-2 border-white">
+                      <Avatar key={i} className="w-8 h-8 border-2 border-surface">
                         <AvatarImage src={user.avatar} />
                         <AvatarFallback className="text-xs bg-gray-100">
                           {user.name?.charAt(0) || '?'}

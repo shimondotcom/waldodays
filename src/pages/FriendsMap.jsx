@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { waldo } from '@/api/waldoClient';
 import { useQuery } from '@tanstack/react-query';
+import { useTheme } from '@/lib/ThemeProvider';
 import { MapPin, Loader2, Clock, Users } from 'lucide-react';
 import { differenceInDays } from 'date-fns';
 
@@ -36,6 +37,11 @@ function avatarColor(name) {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
+const mapStyle = (dark) => `mapbox://styles/mapbox/${dark ? 'dark-v11' : 'light-v11'}`;
+const mapFog = (dark) => dark
+  ? { color: 'rgb(13,17,23)', 'high-color': 'rgb(30,40,60)', 'horizon-blend': 0.04, 'space-color': 'rgb(5,7,12)' }
+  : { color: 'rgb(240,245,255)', 'high-color': 'rgb(200,215,255)', 'horizon-blend': 0.04 };
+
 export default function FriendsMap() {
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
@@ -43,6 +49,15 @@ export default function FriendsMap() {
   const [mapboxToken, setMapboxToken] = useState(null);
   const [mapReady, setMapReady] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
+  const { isDark } = useTheme();
+  const isDarkRef = useRef(isDark);
+
+  // Follow light/dark mode. Markers are DOM elements, so they survive setStyle.
+  useEffect(() => {
+    if (isDarkRef.current === isDark) return;
+    isDarkRef.current = isDark;
+    mapRef.current?.setStyle(mapStyle(isDark));
+  }, [isDark]);
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -93,14 +108,15 @@ export default function FriendsMap() {
       window.mapboxgl.accessToken = mapboxToken;
       const map = new window.mapboxgl.Map({
         container: mapContainerRef.current,
-        style: 'mapbox://styles/mapbox/light-v11',
+        style: mapStyle(isDarkRef.current),
         center: [10, 25],
         zoom: 1.6,
         projection: 'globe',
       });
       map.addControl(new window.mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+      // style.load fires on first load and again after a theme switch.
+      map.on('style.load', () => map.setFog(mapFog(isDarkRef.current)));
       map.on('load', () => {
-        map.setFog({ color: 'rgb(240,245,255)', 'high-color': 'rgb(200,215,255)', 'horizon-blend': 0.04 });
         mapRef.current = map;
         setMapReady(true);
       });
@@ -326,7 +342,7 @@ export default function FriendsMap() {
 
         {mapboxToken && !isLoading && locations.length === 0 && mapReady && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="bg-white/90 backdrop-blur-sm rounded-2xl px-6 py-5 shadow-lg text-center max-w-xs mx-4">
+            <div className="bg-surface/90 backdrop-blur-sm rounded-2xl px-6 py-5 shadow-lg text-center max-w-xs mx-4">
               <Users className="w-8 h-8 text-gray-300 mx-auto mb-2" />
               <p className="text-sm font-medium text-gray-700">No locations yet</p>
               <p className="text-xs text-gray-400 mt-1">Request locations from friends on the <strong>Connections</strong> tab</p>
@@ -337,14 +353,14 @@ export default function FriendsMap() {
         {/* Selected location popup overlay */}
         {selectedLocation && (
           <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-72">
-            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-4 relative">
+            <div className="bg-surface rounded-2xl shadow-xl border border-gray-100 p-4 relative">
               <button
                 onClick={() => setSelectedLocation(null)}
                 className="absolute top-3 right-3 text-gray-300 hover:text-gray-500 text-lg leading-none"
               >×</button>
               <div className="flex items-center gap-3">
                 <div
-                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-white shadow"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-surface shadow"
                   style={{ background: avatarColor(selectedLocation.friend_name || selectedLocation.friend_email) }}
                 >
                   {getInitials(selectedLocation.friend_name || selectedLocation.friend_email)}
@@ -378,7 +394,7 @@ export default function FriendsMap() {
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="bg-white rounded-2xl border border-gray-100 p-4 flex items-center gap-3 animate-pulse">
+            <div key={i} className="bg-surface rounded-2xl border border-gray-100 p-4 flex items-center gap-3 animate-pulse">
               <div className="w-11 h-11 rounded-full bg-gray-100 flex-shrink-0" />
               <div className="flex-1 space-y-2">
                 <div className="h-3 bg-gray-100 rounded w-2/3" />
@@ -408,12 +424,12 @@ export default function FriendsMap() {
                   }
                 }}
                 style={{ opacity }}
-                className={`bg-white rounded-2xl border text-left p-4 flex items-center gap-3 transition-all hover:shadow-md ${
+                className={`bg-surface rounded-2xl border text-left p-4 flex items-center gap-3 transition-all hover:shadow-md ${
                   isSelected ? 'border-gray-300 shadow-md' : 'border-gray-100 hover:border-gray-200'
                 }`}
               >
                 <div
-                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-white shadow-sm"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-surface shadow-sm"
                   style={{ background: isFading ? '#9ca3af' : color, filter: isFading ? 'grayscale(50%)' : 'none' }}
                 >
                   {getInitials(name)}

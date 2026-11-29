@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
-import { waldo } from '@/api/waldoClient';
+import { useAuth } from '@/lib/AuthContext';
 import { MapPin, Share2, Users, User, Shield, Globe, ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import Logo from '@/components/Logo';
 
 const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
@@ -20,13 +21,13 @@ const ROOT_TABS = ['Location', 'Connections', 'map', 'Share'];
 const PUBLIC_PAGES = ['Home', 'Unsubscribe'];
 
 export default function Layout({ children, currentPageName }) {
-  const [user, setUser] = useState(null);
-  const [isAuthChecked, setIsAuthChecked] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { user, isAuthenticated, isLoadingAuth, checkAppState } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const isRootTab = ROOT_TABS.includes(currentPageName);
   const canGoBack = !isRootTab && window.history.length > 1;
+  const isPublicPage = PUBLIC_PAGES.includes(currentPageName);
+  const isFirstRender = useRef(true);
 
   const handleTabClick = (tabPageName) => {
     if (currentPageName === tabPageName) {
@@ -38,33 +39,30 @@ export default function Layout({ children, currentPageName }) {
     }
   };
 
+  // Send signed-out visitors home from private pages.
   useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const isAuth = await waldo.auth.isAuthenticated();
-        setIsAuthenticated(isAuth);
-        if (isAuth) {
-          const userData = await waldo.auth.me();
-          setUser(userData);
-        } else if (!PUBLIC_PAGES.includes(currentPageName)) {
-          window.location.replace(createPageUrl('Home'));
-          return;
-        }
-        setIsAuthChecked(true);
-      } catch (e) {
-        setIsAuthChecked(true);
-      }
-    };
-    loadUser();
-  }, [currentPageName]);
+    if (!isLoadingAuth && !isAuthenticated && !isPublicPage) {
+      window.location.replace(createPageUrl('Home'));
+    }
+  }, [isLoadingAuth, isAuthenticated, isPublicPage]);
+
+  // Refresh the signed-in user in the background on navigation (e.g. to pick
+  // up a new avatar) without hiding the page while it loads.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (isAuthenticated) checkAppState();
+  }, [location.pathname]);
 
   const isActivePage = (pageName) => currentPageName === pageName;
 
-  if (PUBLIC_PAGES.includes(currentPageName)) {
+  if (isPublicPage) {
     return <>{children}</>;
   }
 
-  if (!isAuthChecked || !isAuthenticated) {
+  if (isLoadingAuth || !isAuthenticated) {
     return null;
   }
 
@@ -72,13 +70,9 @@ export default function Layout({ children, currentPageName }) {
     <div className="min-h-screen bg-gray-50">
       <div className="flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-white border-r border-gray-100">
+        <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-surface border-r border-gray-100">
           <Link to={createPageUrl('Location')} className="flex flex-col items-center px-6 py-6 gap-2">
-            <img 
-              src="/waldo-logo.png" 
-              alt="Waldo" 
-              className="h-12"
-            />
+            <Logo className="h-12" />
             <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
           </Link>
 
@@ -127,7 +121,7 @@ export default function Layout({ children, currentPageName }) {
         {/* Main Content */}
         <main className="flex-1 min-h-[calc(100vh-24px)]">
           {/* Mobile Header */}
-          <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <header className="md:hidden bg-surface border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             {canGoBack ? (
               <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-gray-600 -ml-1">
                 <ChevronLeft className="w-5 h-5" />
@@ -135,11 +129,7 @@ export default function Layout({ children, currentPageName }) {
               </button>
             ) : (
               <Link to={createPageUrl('Location')} className="flex items-center gap-2">
-                <img 
-                  src="/waldo-logo.png" 
-                  alt="Waldo" 
-                  className="h-10"
-                />
+                <Logo className="h-10" />
                 <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">in beta</span>
               </Link>
             )}
@@ -160,7 +150,7 @@ export default function Layout({ children, currentPageName }) {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[9999] w-full shadow-[0_-1px_2px_rgba(0,0,0,0.05)]" style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-gray-200 z-[9999] w-full shadow-[0_-1px_2px_rgba(0,0,0,0.05)]" style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
         <div className="flex flex-row justify-around items-center h-16">
           {navItems.map((item) => (
             <Link

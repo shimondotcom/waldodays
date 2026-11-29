@@ -3,6 +3,7 @@ import { createPageUrl } from '../utils';
 import { waldo } from '@/api/waldoClient';
 import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X, Smartphone, Zap, Shield, CalendarDays } from 'lucide-react';
 import { Button } from "@/components/ui/button";
+import Logo from '@/components/Logo';
 
 const HERO_IMAGES = [
   {
@@ -53,17 +54,14 @@ export default function Home() {
     waldo.auth.redirectToLogin(new URL(createPageUrl('Location'), window.location.origin).toString());
   };
 
-  if (!isReady) return <div className="min-h-screen bg-white" />;
+  if (!isReady) return <div className="min-h-screen bg-surface" />;
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen bg-surface flex flex-col">
       {/* Header */}
       <header className="border-b border-gray-100 px-4 md:px-6 py-4 flex items-center justify-between relative">
         <div className="flex items-center gap-2 min-w-0">
-          <img
-            src="/waldo-logo.png"
-            alt="Waldo"
-            className="h-9 shrink-0"
+          <Logo className="h-9 shrink-0"
             loading="eager"
             fetchPriority="high"
           />
@@ -91,7 +89,7 @@ export default function Home() {
 
         {/* Mobile dropdown */}
         {menuOpen && (
-          <div className="md:hidden absolute top-full right-0 left-0 bg-white border-b border-gray-100 shadow-lg z-50 flex flex-col px-6 py-4 gap-3">
+          <div className="md:hidden absolute top-full right-0 left-0 bg-surface border-b border-gray-100 shadow-lg z-50 flex flex-col px-6 py-4 gap-3">
             <button onClick={() => { setMenuOpen(false); handleLogin(); }} className="text-left text-sm text-gray-700 font-medium py-2">
               Sign In
             </button>
@@ -163,7 +161,7 @@ export default function Home() {
         </div>
 
         {/* How it works */}
-        <section className="px-6 py-16 bg-white border-b border-gray-100">
+        <section className="px-6 py-16 bg-surface border-b border-gray-100">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-10">
               <p className="text-xs font-semibold text-[#E53935] uppercase tracking-widest mb-3">Simple & private</p>
@@ -174,21 +172,21 @@ export default function Home() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="text-center p-6 rounded-2xl bg-gray-50">
-                <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
+                <div className="w-11 h-11 bg-surface rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <MapPin className="w-5 h-5 text-[#E53935]" />
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">Add your locations</h3>
                 <p className="text-sm text-gray-500 leading-relaxed">Search for any city and add it to your journal. Include dates, photos, and notes about your trip.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
-                <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
+                <div className="w-11 h-11 bg-surface rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <Zap className="w-5 h-5 text-[#E53935]" />
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">See your calendar</h3>
                 <p className="text-sm text-gray-500 leading-relaxed">A visual calendar of where you were and when — a complete record of every stay, organized by date.</p>
               </div>
               <div className="text-center p-6 rounded-2xl bg-gray-50">
-                <div className="w-11 h-11 bg-white rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
+                <div className="w-11 h-11 bg-surface rounded-xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                   <Bell className="w-5 h-5 text-[#E53935]" />
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">Share with connections</h3>
@@ -199,7 +197,7 @@ export default function Home() {
         </section>
 
         {/* Feature 1: Location Table */}
-        <section className="px-6 py-20 bg-white">
+        <section className="px-6 py-20 bg-surface">
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div>
               <div className="inline-flex items-center gap-2 bg-red-50 text-[#E53935] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
@@ -217,7 +215,7 @@ export default function Home() {
               </ul>
             </div>
             {/* Location Table Mockup */}
-            <div className="rounded-2xl border border-gray-200 shadow-xl overflow-hidden bg-white">
+            <div className="rounded-2xl border border-gray-200 shadow-xl overflow-hidden bg-surface">
               <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-red-400" />
                 <div className="w-3 h-3 rounded-full bg-yellow-400" />
@@ -265,7 +263,7 @@ export default function Home() {
         <section className="px-6 py-20 bg-gray-50">
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             {/* Calendar Mockup */}
-            <div className="rounded-2xl border border-gray-200 shadow-xl overflow-hidden bg-white order-2 md:order-1">
+            <div className="rounded-2xl border border-gray-200 shadow-xl overflow-hidden bg-surface order-2 md:order-1">
               <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-red-400" />
                 <div className="w-3 h-3 rounded-full bg-yellow-400" />
@@ -326,7 +324,7 @@ export default function Home() {
         </section>
 
         {/* Feature 3: Share / Embed / Twitter */}
-        <section className="px-6 py-20 bg-white">
+        <section className="px-6 py-20 bg-surface">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="text-3xl font-bold text-gray-900 mb-3">Share your location, your way</h2>
@@ -349,7 +347,7 @@ export default function Home() {
                 </div>
                 <h3 className="font-semibold text-gray-900 mb-2">Live Website Embed</h3>
                 <p className="text-sm text-gray-500 leading-relaxed mb-4">Paste one line of code into your site and show your live location. Updates automatically — no maintenance needed.</p>
-                <div className="bg-gray-900 rounded-lg px-3 py-2 text-xs text-green-400 font-mono overflow-hidden">
+                <div className="bg-[#111827] rounded-lg px-3 py-2 text-xs text-[#4ade80] font-mono overflow-hidden">
                   {'<script src="waldo.community/embed/...">'}
                 </div>
               </div>

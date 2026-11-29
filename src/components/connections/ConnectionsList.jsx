@@ -44,7 +44,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-100 divide-y divide-gray-50">
+      <div className="bg-surface rounded-xl border border-gray-100 divide-y divide-gray-50">
         {[1, 2, 3].map((i) => (
           <div key={i} className="flex items-center justify-between px-4 py-4 md:px-6">
             <div className="flex items-center gap-3 md:gap-4">
@@ -70,7 +70,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 divide-y divide-gray-50">
+    <div className="bg-surface rounded-xl border border-gray-100 divide-y divide-gray-50">
       {connections.map((connection) => {
         const distance = calculateDistance(
           currentUserLocation?.lat,

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import Logo from '@/components/Logo';
 
 // Shared public layout for the Privacy Policy and Terms of Service pages.
 // Content lives in src/content/legal.js. scripts/prerender-legal.mjs writes the same
@@ -10,10 +11,10 @@ export default function LegalPage({ title, effectiveDate, intro, sections }) {
   }, [title]);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-surface">
       <header className="border-b border-gray-100 px-6 py-4">
         <Link to="/" aria-label="Waldo home">
-          <img src="/waldo-logo.png" alt="Waldo" className="h-8" />
+          <Logo className="h-8" />
         </Link>
       </header>
 

@@ -163,7 +163,7 @@ export default function AdminDashboard() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }) => {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
+      <div className="bg-surface rounded-xl border border-gray-200 p-6">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm text-gray-500 mb-1">{label}</p>
@@ -182,7 +182,7 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-3 bg-gray-900 rounded-xl">
+          <div className="p-3 bg-[#111827] dark:bg-[#30363d] rounded-xl">
             <Shield className="w-6 h-6 text-white" />
           </div>
           <div>
@@ -193,7 +193,7 @@ export default function AdminDashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Side Panel Navigation */}
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
+          <div className="bg-surface rounded-xl border border-gray-200 overflow-hidden flex flex-col">
             <div className="p-4 border-b border-gray-100 bg-gray-50">
               <h3 className="font-medium text-gray-900 text-sm">Dashboard</h3>
             </div>
@@ -218,7 +218,7 @@ export default function AdminDashboard() {
           {/* Main Content Panel */}
           <div className="lg:col-span-3">
             {selectedPanel === 'overview' && (
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
+              <div className="bg-surface rounded-xl border border-gray-200 p-6">
                 <h3 className="font-medium text-gray-900 mb-6 flex items-center gap-2">
                   <Activity className="w-5 h-5" /> Overview
                 </h3>
@@ -256,12 +256,12 @@ export default function AdminDashboard() {
             )}
 
             {selectedPanel === 'activity' && (
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
+              <div className="bg-surface rounded-xl border border-gray-200 p-6">
                 <h3 className="font-medium text-gray-900 mb-6 flex items-center gap-2">
                   <TrendingUp className="w-5 h-5" /> Recent Activity
                 </h3>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                  <div className="bg-surface rounded-xl border border-gray-200 p-6">
                     <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
                       <Activity className="w-4 h-4" /> Trip Growth
                     </h3>
@@ -281,7 +281,7 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                  <div className="bg-surface rounded-xl border border-gray-200 p-6">
                     <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
                       <Mail className="w-4 h-4" /> Subscriber Growth
                     </h3>
@@ -301,7 +301,7 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                  <div className="bg-surface rounded-xl border border-gray-200 p-6">
                     <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
                       <Globe className="w-4 h-4" /> Top Countries
                     </h3>
@@ -318,7 +318,7 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                  <div className="bg-surface rounded-xl border border-gray-200 p-6">
                     <h3 className="font-medium text-gray-900 mb-4 flex items-center gap-2">
                       <Users className="w-4 h-4" /> User Stats
                     </h3>
@@ -343,7 +343,7 @@ export default function AdminDashboard() {
 
             {selectedPanel === 'emailTemplates' && (
               <div className="grid grid-cols-1 gap-6">
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col">
+                <div className="bg-surface rounded-xl border border-gray-200 overflow-hidden flex flex-col">
                   <div className="p-4 border-b border-gray-100 bg-gray-50">
                     <h3 className="font-medium text-gray-900 text-sm">Templates</h3>
                   </div>
@@ -368,7 +368,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-xl border border-gray-200 p-6 overflow-y-auto">
+                <div className="bg-surface rounded-xl border border-gray-200 p-6 overflow-y-auto">
                   <EmailTemplateViewer
                     key={selectedTemplate?.id}
                     template={selectedTemplate}

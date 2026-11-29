@@ -138,14 +138,14 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
             setShowSuggestions(true);
           }}
           onFocus={() => location.length >= 2 && setShowSuggestions(true)}
-          className="w-48 md:w-64 bg-white border-gray-200 rounded-full px-4 h-10"
+          className="w-48 md:w-64 bg-surface border-gray-200 rounded-full px-4 h-10"
           onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
         />
         
         {showSuggestions && suggestions.length > 0 && (
           <div 
             ref={suggestionsRef}
-            className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden"
+            className="absolute top-full left-0 right-0 mt-1 bg-surface border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden"
           >
             {suggestions.map((suggestion, idx) => (
               <button

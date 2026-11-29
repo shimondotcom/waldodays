@@ -4,17 +4,15 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import ThemeProvider from '@/lib/ThemeProvider'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Outlet, matchPath, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
-import { AnimatePresence } from 'framer-motion';
 import PublicProfile from './pages/PublicProfile';
 import FriendsMap from './pages/FriendsMap';
 import FriendLocationRequest from './pages/FriendLocationRequest';
 import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
 import Share from './pages/Share';
-import AdminDashboard from './pages/AdminDashboard';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import Privacy from './pages/Privacy';
@@ -22,57 +20,49 @@ import Terms from './pages/Terms';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
-const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
+const MainPage = Pages[mainPageKey];
 
-const LayoutWrapper = ({ children, currentPageName }) => Layout ?
-  <Layout currentPageName={currentPageName}>{children}</Layout>
-  : <>{children}</>;
+// Every page that renders inside the shared Layout: [path, pageName, Component].
+const LAYOUT_ROUTES = [
+  ['/', mainPageKey, MainPage],
+  ...Object.entries(Pages).map(([name, Page]) => [`/${name}`, name, Page]),
+  ['/Share', 'Share', Share],
+  ['/map', 'map', FriendsMap],
+];
 
-const AnimatedRoutes = () => {
+// Rendered once for all layout routes, so the Layout (sidebar, header, bottom
+// nav) stays mounted across navigation and only the page content swaps.
+// Previously each navigation remounted the whole Layout, which blanked the
+// screen while it re-checked auth.
+const LayoutShell = () => {
   const location = useLocation();
-  const { Pages, Layout, mainPage } = pagesConfig;
-  const mainPageKey = mainPage ?? Object.keys(Pages)[0];
-  const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
-
-  const LayoutWrapper = ({ children, currentPageName }) => Layout ?
-    <Layout currentPageName={currentPageName}>{children}</Layout>
-    : <>{children}</>;
-
+  const match = LAYOUT_ROUTES.find(([path]) => matchPath(path, location.pathname));
+  const currentPageName = match ? match[1] : mainPageKey;
+  if (!Layout) return <Outlet />;
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
-        <Route path="/" element={
-          <LayoutWrapper currentPageName={mainPageKey}>
-            <MainPage />
-          </LayoutWrapper>
-        } />
-        {Object.entries(Pages).map(([path, Page]) => (
-          <Route
-            key={path}
-            path={`/${path}`}
-            element={
-              <LayoutWrapper currentPageName={path}>
-                <Page />
-              </LayoutWrapper>
-            }
-          />
-        ))}
-        <Route path="/u/:profileId" element={<PublicProfile />} />
-        <Route path="/twitter/callback" element={<TwitterCallback />} />
-        <Route path="/Share" element={<LayoutWrapper currentPageName="Share"><Share /></LayoutWrapper>} />
-        <Route path="/AdminDashboard" element={<LayoutWrapper currentPageName="AdminDashboard"><AdminDashboard /></LayoutWrapper>} />
-
-        <Route path="/map" element={<LayoutWrapper currentPageName="FriendsMap"><FriendsMap /></LayoutWrapper>} />
-        <Route path="/friend-location" element={<FriendLocationRequest />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/privacy" element={<Privacy />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </AnimatePresence>
+    <Layout currentPageName={currentPageName}>
+      <Outlet />
+    </Layout>
   );
 };
+
+const AppRoutes = () => (
+  <Routes>
+    <Route element={<LayoutShell />}>
+      {LAYOUT_ROUTES.map(([path, name, Page]) => (
+        <Route key={path} path={path} element={<Page />} />
+      ))}
+    </Route>
+    <Route path="/u/:profileId" element={<PublicProfile />} />
+    <Route path="/twitter/callback" element={<TwitterCallback />} />
+    <Route path="/friend-location" element={<FriendLocationRequest />} />
+    <Route path="/login" element={<Login />} />
+    <Route path="/reset-password" element={<ResetPassword />} />
+    <Route path="/privacy" element={<Privacy />} />
+    <Route path="/terms" element={<Terms />} />
+    <Route path="*" element={<NotFound />} />
+  </Routes>
+);
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth } = useAuth();
@@ -89,7 +79,7 @@ const AuthenticatedApp = () => {
   }
 
   // Render the main app
-  return <AnimatedRoutes />;
+  return <AppRoutes />;
 };
 
 
