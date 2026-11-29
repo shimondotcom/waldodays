@@ -5,10 +5,19 @@ import { createHmac } from 'node:crypto';
 serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const body = await req.json();
-    const { oauth_token, oauth_verifier, waldo_user_id, waldo_user_email } = body;
+    // The X account is linked to whoever is signed in, never to an ID taken from
+    // the callback URL (which anyone could edit).
+    const user = await base44.auth.me();
+    if (!user) {
+      return Response.json({ error: 'Please sign in to Waldo, then connect X again.' }, { status: 401 });
+    }
+    const waldo_user_id = user.id;
+    const waldo_user_email = user.email;
 
-    if (!oauth_token || !oauth_verifier || !waldo_user_id) {
+    const body = await req.json();
+    const { oauth_token, oauth_verifier } = body;
+
+    if (!oauth_token || !oauth_verifier) {
       return Response.json({ error: 'Missing required parameters' }, { status: 400 });
     }
 

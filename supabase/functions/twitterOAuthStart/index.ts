@@ -32,7 +32,7 @@ serve(async (req) => {
         ...headers,
         'Content-Type': 'application/x-www-form-urlencoded',
       },
-      body: `oauth_callback=${encodeURIComponent(callbackUrl + '?waldo_user_id=' + user.id + '&waldo_user_email=' + encodeURIComponent(user.email))}`,
+      body: `oauth_callback=${encodeURIComponent(callbackUrl)}`,
     });
 
     const text = await response.text();

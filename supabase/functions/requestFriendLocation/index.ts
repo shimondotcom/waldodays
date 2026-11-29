@@ -14,15 +14,28 @@ serve(async (req) => {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { connection_id, friend_email, friend_name } = await req.json();
+        const { connection_id, friend_name } = await req.json();
 
-        if (!connection_id || !friend_email) {
-            return Response.json({ error: 'connection_id and friend_email are required' }, { status: 400 });
+        if (!connection_id) {
+            return Response.json({ error: 'connection_id is required' }, { status: 400 });
+        }
+
+        // Only the owner of a connection may send it a request (row level security
+        // limits this lookup to the caller's own connections), and the email goes to
+        // the address stored on that connection, never one supplied by the caller.
+        const owned = await base44.entities.Connection.filter({ id: connection_id, user_id: user.id });
+        if (!owned.length) {
+            return Response.json({ error: 'Connection not found' }, { status: 404 });
+        }
+        const friend_email = owned[0].connected_user_email;
+        if (!friend_email) {
+            return Response.json({ error: 'This connection has no email address' }, { status: 400 });
         }
 
         const token = generateToken();
-        const requesterName = user.display_name || user.full_name || user.email;
-        const friendFirstName = friend_name ? friend_name.split(' ')[0] : 'there';
+        const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const requesterName = escapeHtml(user.display_name || user.full_name || user.email);
+        const friendFirstName = escapeHtml(friend_name ? String(friend_name).split(' ')[0] : 'there');
 
         // Update the Connection with pending status and token
         await base44.asServiceRole.entities.Connection.update(connection_id, {

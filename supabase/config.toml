@@ -72,9 +72,6 @@ verify_jwt = false
 [functions.subscribeToProfile]
 verify_jwt = false
 
-[functions.subscribeToUpdates]
-verify_jwt = false
-
 [functions.twitterDisconnect]
 verify_jwt = false
 
