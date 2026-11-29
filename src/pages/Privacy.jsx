@@ -101,7 +101,7 @@ const sections = [
   {
     heading: 'Contact us',
     paragraphs: [
-      'The Waldo Community Company, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA. You can also reach us on X at @waldocommunity.',
+      'Email us at hello@waldodays.com, or write to The Waldo Community Company, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA. You can also reach us on X at @waldocommunity.',
     ],
   },
 ];
