@@ -1,7 +1,7 @@
 // Runs after `vite build`. Writes dist/privacy.html and dist/terms.html: copies of the built
 // index.html with the full Privacy Policy / Terms text already inside #root, so the content is
 // in the page source (crawlers, Google's OAuth branding check, no-JS readers). With
-// "cleanUrls" in vercel.json, Vercel serves them at /privacy and /terms. When the app's
+// the rewrites in vercel.json, Vercel serves them at /privacy and /terms. When the app's
 // JavaScript loads, React renders the same page over it (src/components/LegalPage.jsx).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
