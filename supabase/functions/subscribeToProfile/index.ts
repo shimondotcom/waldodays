@@ -1,103 +1,95 @@
-import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { SITE_URL } from '../_shared/email.js';
+import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
+import { sendEmail, SITE_URL } from '../_shared/email.js';
+
+// "Follow this traveler" on a public profile, step 1 of 2.
+// Nothing is added yet: we store a pending request and email a confirmation link
+// (step 2 is confirmFollow). Responses never reveal whether the email or profile
+// exists, and requests are rate limited per email address, per IP and per profile.
+
+const LIMITS = {
+    perEmailPerDay: 3,
+    perIpPerHour: 10,
+    perOwnerPerDay: 50,
+};
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const isEmail = (s) => typeof s === 'string' && s.length <= 254 && /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(s);
+
+function newToken() {
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const PENDING = { success: true, pending: true };
 
 serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
-        const { profileOwnerEmail, subscriberEmail } = await req.json();
+        const db = getServiceClient();
+        const body = await req.json();
+        const profileId = typeof body.profile_id === 'string' ? body.profile_id.trim() : '';
+        const subEmail = String(body.subscriberEmail || '').trim().toLowerCase();
 
-        if (!profileOwnerEmail || !subscriberEmail) {
-            return Response.json({ error: 'profileOwnerEmail and subscriberEmail are required' }, { status: 400 });
+        if (!profileId) {
+            return Response.json({ error: 'profile_id is required' }, { status: 400 });
+        }
+        if (!isEmail(subEmail)) {
+            return Response.json({ error: 'Please enter a valid email address.' }, { status: 400 });
         }
 
-        const ownerEmail = profileOwnerEmail.trim().toLowerCase();
-        const subEmail = subscriberEmail.trim().toLowerCase();
+        const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || null;
+        const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+        const dayAgo = new Date(Date.now() - 86400_000).toISOString();
 
-        // Find the profile owner's user account
-        const owners = await base44.asServiceRole.entities.User.filter({ email: ownerEmail });
-        if (!owners || owners.length === 0) {
-            return Response.json({ error: 'Profile owner not found' }, { status: 404 });
+        if (ip) {
+            const { count } = await db.from('follow_requests').select('id', { count: 'exact', head: true })
+                .eq('ip', ip).gte('created_date', hourAgo);
+            if ((count ?? 0) >= LIMITS.perIpPerHour) {
+                return Response.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+            }
         }
-        const owner = owners[0];
-        const ownerName = owner.full_name || ownerEmail;
 
-        // Check for existing connection
+        // Find the profile owner by username, then by profile_id (same as the public profile page).
+        let owners = await base44.asServiceRole.entities.User.filter({ username: profileId });
+        if (!owners.length) owners = await base44.asServiceRole.entities.User.filter({ profile_id: profileId });
+        const owner = owners.find((u) => !u.deleted);
+        if (!owner) return Response.json(PENDING);
+
+        const { count: emailCount } = await db.from('follow_requests').select('id', { count: 'exact', head: true })
+            .eq('email', subEmail).gte('created_date', dayAgo);
+        const { count: ownerCount } = await db.from('follow_requests').select('id', { count: 'exact', head: true })
+            .eq('owner_id', owner.id).gte('created_date', dayAgo);
+        if ((emailCount ?? 0) >= LIMITS.perEmailPerDay || (ownerCount ?? 0) >= LIMITS.perOwnerPerDay) {
+            return Response.json(PENDING);
+        }
+
+        // Already following: nothing to confirm, and no email sent.
         const existing = await base44.asServiceRole.entities.Connection.filter({
             user_id: owner.id,
-            connected_user_email: subEmail
-        });
-
-        const unsubscribeToken = existing.length > 0 ? existing[0].unsubscribe_token : crypto.randomUUID();
-
-        const connectionData = {
-            user_id: owner.id,
             connected_user_email: subEmail,
-            connected_user_name: subEmail,
-            invited: true,
-            visibility: 'connections',
-            unsubscribe_token: unsubscribeToken
-        };
+        });
+        if (existing.length) return Response.json(PENDING);
 
-        if (existing.length > 0) {
-            await base44.asServiceRole.entities.Connection.update(existing[0].id, connectionData);
-        } else {
-            await base44.asServiceRole.entities.Connection.create(connectionData);
-        }
+        const token = newToken();
+        const { error: insertError } = await db.from('follow_requests').insert({ owner_id: owner.id, email: subEmail, token, ip });
+        if (insertError) throw new Error(insertError.message);
 
-        // Send confirmation email to subscriber (non-blocking)
-        try {
-            const origin = req.headers.get("origin") || SITE_URL;
-            const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
+        const ownerName = escapeHtml(owner.display_name || owner.full_name || 'a Waldo traveler');
+        const confirmUrl = `${SITE_URL}/follow/confirm?token=${token}`;
+        const html = `
+  <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;">Confirm you want to follow ${ownerName}</h1>
+  <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 24px;">Someone (hopefully you) asked to get an email from Waldo whenever ${ownerName} travels somewhere new. Click below to confirm.</p>
+  <p style="text-align:center;padding-bottom:24px;">
+    <a href="${confirmUrl}" style="background:#E53935;color:#fff;font-size:16px;font-weight:700;padding:14px 40px;border-radius:10px;text-decoration:none;display:inline-block;">Yes, follow ${ownerName}</a>
+  </p>
+  <p style="color:#9ca3af;font-size:13px;text-align:center;margin:0;">Didn't ask for this? Just ignore this email. You won't hear from us again.</p>
+`;
+        await sendEmail(subEmail, `Confirm: follow ${owner.display_name || owner.full_name || 'a traveler'} on Waldo`, html, 'Waldo');
 
-            const emailBody = `
-                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2>You're now following ${ownerName}'s travels!</h2>
-                    <p>You'll receive an email whenever ${ownerName} travels to a new location.</p>
-                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-                    <p style="font-size: 12px; color: #888;">
-                        Don't want these emails? <a href="${unsubscribeUrl}">Unsubscribe here</a>
-                    </p>
-                </div>
-            `;
-
-            await base44.asServiceRole.functions.invoke('sendEmailResend', {
-                to: subEmail,
-                subject: `You're following ${ownerName}'s travels`,
-                html: emailBody,
-                from_name: `${ownerName} via Waldo`
-            });
-        } catch (emailError) {
-            console.warn("Subscriber email send failed:", emailError.message);
-        }
-
-        // Send notification email to Waldo user (non-blocking)
-        try {
-            const notificationBody = `
-                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2>Someone is following your travels!</h2>
-                    <p><strong>${subEmail}</strong> has subscribed to receive updates about your location changes.</p>
-                    <p>You now have <em>${existing.length > 0 ? 'a returning' : 'a new'}</em> follower on Waldo.</p>
-                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-                    <p style="font-size: 12px; color: #888;">
-                        Manage your connections from your Waldo dashboard.
-                    </p>
-                </div>
-            `;
-
-            await base44.asServiceRole.functions.invoke('sendEmailResend', {
-                to: ownerEmail,
-                subject: `${subEmail} is following your travels`,
-                html: notificationBody,
-                from_name: 'Waldo'
-            });
-        } catch (emailError) {
-            console.warn("Waldo user notification email failed:", emailError.message);
-        }
-
-        return Response.json({ success: true, alreadySubscribed: existing.length > 0 });
-
+        return Response.json(PENDING);
     } catch (error) {
-        console.error("subscribeToProfile error:", error);
-        return Response.json({ error: error.message }, { status: 500 });
+        console.error('subscribeToProfile error:', error);
+        return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
     }
 });

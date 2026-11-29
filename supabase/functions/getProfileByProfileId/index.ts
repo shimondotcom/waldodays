@@ -24,20 +24,25 @@ serve(async (req) => {
         if (!users || users.length === 0) {
             users = await base44.asServiceRole.entities.User.filter({ profile_id });
         }
-        const user = users?.[0];
+        const user = users?.find(u => !u.deleted);
 
         if (!user) {
             return Response.json({ error: 'Profile not found' }, { status: 404, headers: corsHeaders });
         }
 
         const allEvents = await base44.asServiceRole.entities.LocationEvent.filter({ created_by: user.email });
-        const publicEvents = allEvents.filter(e => e.visibility === 'public');
+        // Public trips only, and only the fields a public page needs (the raw rows
+        // also carry the owner's email and internal flags).
+        const publicEvents = allEvents
+            .filter(e => e.visibility === 'public')
+            .map(({ id, city, state, state_code, country, country_code, start_date, end_date, coordinates, is_precise, description, images, image_url }) =>
+                ({ id, city, state, state_code, country, country_code, start_date, end_date, coordinates, is_precise, description, images, image_url }));
         publicEvents.sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
 
+        // Never return the owner's email address: this endpoint is public.
         return Response.json({
             events: publicEvents,
-            owner_email: user.email,
-            owner_name: user.display_name || user.full_name || user.email,
+            owner_name: user.display_name || user.full_name || 'A Waldo traveler',
             owner_avatar: user.avatar || null,
         }, { headers: corsHeaders });
 

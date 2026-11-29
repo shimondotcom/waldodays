@@ -95,3 +95,6 @@ verify_jwt = false
 
 [functions.updateProfile]
 verify_jwt = false
+
+[functions.confirmFollow]
+verify_jwt = false
