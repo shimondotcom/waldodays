@@ -10,6 +10,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="/manifest.json" />
     <title>Waldo</title>
+    <script>
+      // Apply the colour scheme before first paint so the page doesn't flash
+      // light-then-dark while React boots (ThemeProvider keeps it in sync after).
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+      }
+    </script>
     <meta name="description" content="Waldo is a location journal: record the cities you visit and share them with the people you choose." />
   </head>
   <body>

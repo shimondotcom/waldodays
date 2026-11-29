@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
-import { waldo } from '@/api/waldoClient';
+import { useAuth } from '@/lib/AuthContext';
 import { MapPin, Share2, Users, User, Shield, Globe, ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -20,13 +20,13 @@ const ROOT_TABS = ['Location', 'Connections', 'map', 'Share'];
 const PUBLIC_PAGES = ['Home', 'Unsubscribe'];
 
 export default function Layout({ children, currentPageName }) {
-  const [user, setUser] = useState(null);
-  const [isAuthChecked, setIsAuthChecked] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { user, isAuthenticated, isLoadingAuth, checkAppState } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const isRootTab = ROOT_TABS.includes(currentPageName);
   const canGoBack = !isRootTab && window.history.length > 1;
+  const isPublicPage = PUBLIC_PAGES.includes(currentPageName);
+  const isFirstRender = useRef(true);
 
   const handleTabClick = (tabPageName) => {
     if (currentPageName === tabPageName) {
@@ -38,33 +38,30 @@ export default function Layout({ children, currentPageName }) {
     }
   };
 
+  // Send signed-out visitors home from private pages.
   useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const isAuth = await waldo.auth.isAuthenticated();
-        setIsAuthenticated(isAuth);
-        if (isAuth) {
-          const userData = await waldo.auth.me();
-          setUser(userData);
-        } else if (!PUBLIC_PAGES.includes(currentPageName)) {
-          window.location.replace(createPageUrl('Home'));
-          return;
-        }
-        setIsAuthChecked(true);
-      } catch (e) {
-        setIsAuthChecked(true);
-      }
-    };
-    loadUser();
-  }, [currentPageName]);
+    if (!isLoadingAuth && !isAuthenticated && !isPublicPage) {
+      window.location.replace(createPageUrl('Home'));
+    }
+  }, [isLoadingAuth, isAuthenticated, isPublicPage]);
+
+  // Refresh the signed-in user in the background on navigation (e.g. to pick
+  // up a new avatar) without hiding the page while it loads.
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (isAuthenticated) checkAppState();
+  }, [location.pathname]);
 
   const isActivePage = (pageName) => currentPageName === pageName;
 
-  if (PUBLIC_PAGES.includes(currentPageName)) {
+  if (isPublicPage) {
     return <>{children}</>;
   }
 
-  if (!isAuthChecked || !isAuthenticated) {
+  if (isLoadingAuth || !isAuthenticated) {
     return null;
   }
 
