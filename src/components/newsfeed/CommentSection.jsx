@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -13,14 +13,14 @@ export default function CommentSection({ locationEventId, currentUser }) {
 
   const { data: comments = [] } = useQuery({
     queryKey: ['comments', locationEventId],
-    queryFn: () => base44.entities.Comment.filter(
+    queryFn: () => waldo.entities.Comment.filter(
       { location_event_id: locationEventId },
       'created_date'
     ),
   });
 
   const addCommentMutation = useMutation({
-    mutationFn: (data) => base44.entities.Comment.create(data),
+    mutationFn: (data) => waldo.entities.Comment.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['comments', locationEventId] });
       setNewComment('');

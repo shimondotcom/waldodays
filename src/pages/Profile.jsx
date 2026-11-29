@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ export default function Profile() {
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: () => waldo.auth.me(),
   });
 
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function Profile() {
   }, [user]);
 
   const updateMutation = useMutation({
-    mutationFn: (data) => base44.functions.invoke('updateProfile', data),
+    mutationFn: (data) => waldo.functions.invoke('updateProfile', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       toast.success('Profile updated successfully');
@@ -78,8 +78,8 @@ export default function Profile() {
 
     setIsUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await base44.functions.invoke('updateProfile', { avatar: file_url });
+      const { file_url } = await waldo.integrations.Core.UploadFile({ file });
+      await waldo.functions.invoke('updateProfile', { avatar: file_url });
       await queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       toast.success('Profile picture updated');
     } catch (error) {
@@ -91,13 +91,13 @@ export default function Profile() {
   };
 
   const handleLogout = () => {
-    base44.auth.logout('/');
+    waldo.auth.logout('/');
   };
 
   const handleDeleteAccount = async () => {
     try {
-      await base44.functions.invoke('updateProfile', { delete_account: true });
-      base44.auth.logout('/');
+      await waldo.functions.invoke('updateProfile', { delete_account: true });
+      waldo.auth.logout('/');
     } catch (err) {
       toast.error('Failed to delete account. Please contact support.');
     }

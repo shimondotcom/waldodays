@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPageUrl } from '../utils';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { MapPin, Bell, Globe, Twitter, Link2, CheckCircle, EyeOff, Users, Menu, X, Smartphone, Zap, Shield, CalendarDays } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 
@@ -33,7 +33,7 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    base44.auth.isAuthenticated().then((isAuth) => {
+    waldo.auth.isAuthenticated().then((isAuth) => {
       if (isAuth) {
         window.location.href = createPageUrl('Location');
       } else {
@@ -50,7 +50,7 @@ export default function Home() {
   }, []);
 
   const handleLogin = () => {
-    base44.auth.redirectToLogin(new URL(createPageUrl('Location'), window.location.origin).toString());
+    waldo.auth.redirectToLogin(new URL(createPageUrl('Location'), window.location.origin).toString());
   };
 
   if (!isReady) return <div className="min-h-screen bg-white" />;
@@ -61,7 +61,7 @@ export default function Home() {
       <header className="border-b border-gray-100 px-4 md:px-6 py-4 flex items-center justify-between relative">
         <div className="flex items-center gap-2 min-w-0">
           <img
-            src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png"
+            src="/waldo-logo.png"
             alt="Waldo"
             className="h-9 shrink-0"
             loading="eager"

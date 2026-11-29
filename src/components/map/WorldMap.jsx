@@ -9,7 +9,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Search, Clock, Calendar as CalendarIcon } from 'lucide-react';
 import LocationSearchInput from "@/components/location/LocationSearchInput";
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { format } from 'date-fns';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -161,7 +161,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
   useEffect(() => {
     const fetchConfig = async () => {
       try {
-        const { data } = await base44.functions.invoke('getMapConfig');
+        const { data } = await waldo.functions.invoke('getMapConfig');
         if (data?.token) {
           setMapboxToken(data.token);
         }

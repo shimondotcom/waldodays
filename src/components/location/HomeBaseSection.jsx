@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { Button } from "@/components/ui/button";
 import { MapPin, Check } from 'lucide-react';
 import LocationSearchInput from './LocationSearchInput';
@@ -26,7 +26,7 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
   const handleSave = async () => {
     if (!selected) return;
     setSaving(true);
-    await base44.functions.invoke('updateProfile', {
+    await waldo.functions.invoke('updateProfile', {
       home_city: selected.city,
       home_state: selected.state || '',
       home_country: selected.country,

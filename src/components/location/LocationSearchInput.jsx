@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Input } from "@/components/ui/input";
 import { MapPin, Loader2 } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 
 export default function LocationSearchInput({ onSelect, placeholder = "Search a location", className, defaultValue = "" }) {
   const [query, setQuery] = useState(defaultValue);
@@ -37,7 +37,7 @@ export default function LocationSearchInput({ onSelect, placeholder = "Search a 
       
       setIsSearching(true);
       try {
-        const { data } = await base44.functions.invoke('searchLocations', { query: query });
+        const { data } = await waldo.functions.invoke('searchLocations', { query: query });
         setSuggestions(data.locations || []);
       } catch (error) {
         console.error("Search failed", error);

@@ -1,0 +1,58 @@
+import { useEffect, useState } from 'react';
+import { KeyRound, Loader2 } from 'lucide-react';
+import AuthLayout from '@/components/AuthLayout';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { supabase } from '@/api/waldoClient';
+
+// Landing page for the password reset email: the link signs the user in for
+// this one purpose, and here they choose a new password.
+export default function ResetPassword() {
+  const [ready, setReady] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) setReady(true);
+    });
+    supabase.auth.getSession().then(({ data }) => { if (data.session) setReady(true); });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const { error: err } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (err) setError(err.message);
+    else window.location.replace('/Location');
+  };
+
+  return (
+    <AuthLayout icon={KeyRound} title="Choose a new password"
+      footer={<a className="underline" href="/login">Back to sign in</a>}>
+      {!ready ? (
+        <p className="text-sm text-muted-foreground text-center">
+          Open this page from the link in your password reset email. Links expire after an hour.
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="password">New password</Label>
+            <Input id="password" type="password" autoComplete="new-password" minLength={8} required
+              value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+          <Button type="submit" disabled={busy} className="w-full h-11 bg-[#E53935] hover:bg-[#D32F2F] text-white">
+            {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+            Save password
+          </Button>
+        </form>
+      )}
+    </AuthLayout>
+  );
+}

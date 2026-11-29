@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
 import { Shield, Mail, Users, MapPin, Calendar, TrendingUp, Globe, Activity } from 'lucide-react';
@@ -13,7 +13,7 @@ export default function AdminDashboard() {
 
   const { data: currentUser, isLoading: isUserLoading } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: () => waldo.auth.me(),
     retry: false,
   });
 
@@ -26,25 +26,25 @@ export default function AdminDashboard() {
   // Fetch all data for analytics
   const { data: allLocations = [] } = useQuery({
     queryKey: ['allLocations'],
-    queryFn: () => base44.entities.LocationEvent.list('-created_date', 10000),
+    queryFn: () => waldo.entities.LocationEvent.list('-created_date', 10000),
     enabled: currentUser?.role === 'admin',
   });
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['allUsers'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => waldo.entities.User.list(),
     enabled: currentUser?.role === 'admin',
   });
 
   const { data: allConnections = [] } = useQuery({
     queryKey: ['allConnections'],
-    queryFn: () => base44.entities.Connection.list('-created_date', 10000),
+    queryFn: () => waldo.entities.Connection.list('-created_date', 10000),
     enabled: currentUser?.role === 'admin',
   });
 
   const { data: templates = [], isLoading: isTemplatesLoading } = useQuery({
     queryKey: ['emailTemplates'],
-    queryFn: () => base44.entities.EmailTemplate.list('name', 100),
+    queryFn: () => waldo.entities.EmailTemplate.list('name', 100),
     enabled: currentUser?.role === 'admin',
     select: (data) => data.filter(t => ['location_update_email', 'next_location_reminder', 'invite_email', 'home_base_request', 'location_request', 'friend_location_request'].includes(t.name)),
   });
@@ -130,7 +130,7 @@ export default function AdminDashboard() {
   }, [allLocations, allUsers, allConnections]);
 
   const updateTemplateMutation = useMutation({
-    mutationFn: (data) => base44.entities.EmailTemplate.update(data.id, data),
+    mutationFn: (data) => waldo.entities.EmailTemplate.update(data.id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['emailTemplates'] });
       toast.success("Template saved");

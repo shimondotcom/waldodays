@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { Button } from "@/components/ui/button";
 import { MapPin, Check } from 'lucide-react';
 import LocationSearchInput from '@/components/location/LocationSearchInput';
@@ -24,7 +24,7 @@ export default function SetConnectionHomeBaseDialog({ open, onOpenChange, connec
   const handleSave = async () => {
     if (!selected || !connectionId) return;
     setSaving(true);
-    await base44.entities.Connection.update(connectionId, {
+    await waldo.entities.Connection.update(connectionId, {
       home_city: selected.city,
       home_state: selected.state || '',
       home_country: selected.country,

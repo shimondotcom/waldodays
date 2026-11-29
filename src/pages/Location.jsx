@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
 import LocationPostForm from '../components/location/LocationPostForm';
@@ -48,12 +48,12 @@ export default function Location() {
 
   useEffect(() => {
     const checkAuth = async () => {
-      const isAuth = await base44.auth.isAuthenticated();
+      const isAuth = await waldo.auth.isAuthenticated();
       if (!isAuth) {
         window.location.replace(createPageUrl('Home'));
         return;
       }
-      const userData = await base44.auth.me();
+      const userData = await waldo.auth.me();
       setUser(userData);
       setIsAuthChecked(true);
       if (!userData.has_seen_tutorial) {
@@ -66,8 +66,8 @@ export default function Location() {
   const { data: locations = [], isLoading } = useQuery({
     queryKey: ['myLocations'],
     queryFn: async () => {
-      const user = await base44.auth.me();
-      return base44.entities.LocationEvent.filter(
+      const user = await waldo.auth.me();
+      return waldo.entities.LocationEvent.filter(
         { created_by: user.email },
         '-start_date'
       );
@@ -77,14 +77,14 @@ export default function Location() {
 
   // Real-time subscription: keep data fresh when changes come from other tabs or automations
   useEffect(() => {
-    const unsubscribe = base44.entities.LocationEvent.subscribe(() => {
+    const unsubscribe = waldo.entities.LocationEvent.subscribe(() => {
       queryClient.invalidateQueries({ queryKey: ['myLocations'] });
     });
     return unsubscribe;
   }, []);
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.LocationEvent.create(data),
+    mutationFn: (data) => waldo.entities.LocationEvent.create(data),
     onMutate: async (newData) => {
       await queryClient.cancelQueries({ queryKey: ['myLocations'] });
       const previous = queryClient.getQueryData(['myLocations']);
@@ -102,7 +102,7 @@ export default function Location() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.LocationEvent.update(id, data),
+    mutationFn: ({ id, data }) => waldo.entities.LocationEvent.update(id, data),
     onMutate: async ({ id, data }) => {
       await queryClient.cancelQueries({ queryKey: ['myLocations'] });
       const previous = queryClient.getQueryData(['myLocations']);
@@ -121,7 +121,7 @@ export default function Location() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.LocationEvent.delete(id),
+    mutationFn: (id) => waldo.entities.LocationEvent.delete(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ['myLocations'] });
       const previous = queryClient.getQueryData(['myLocations']);
@@ -135,7 +135,7 @@ export default function Location() {
   });
 
   const importMutation = useMutation({
-    mutationFn: (data) => base44.entities.LocationEvent.bulkCreate(data),
+    mutationFn: (data) => waldo.entities.LocationEvent.bulkCreate(data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['myLocations'] }),
   });
 
@@ -199,7 +199,7 @@ export default function Location() {
 
   const handleCloseTutorial = async () => {
     setShowTutorial(false);
-    await base44.auth.updateMe({ has_seen_tutorial: true });
+    await waldo.auth.updateMe({ has_seen_tutorial: true });
   };
 
   return (
@@ -217,7 +217,7 @@ export default function Location() {
           <div className="relative flex items-center justify-center mb-4">
             <h2 className="text-xl font-semibold text-gray-900">My Locations</h2>
             <div className="absolute right-0 flex items-center gap-2">
-              <HomeBaseSection user={user} onUpdate={() => base44.auth.me().then(setUser)} compact />
+              <HomeBaseSection user={user} onUpdate={() => waldo.auth.me().then(setUser)} compact />
               <CSVImportExport 
                 locations={locations}
                 onImport={(data) => importMutation.mutateAsync(data)}

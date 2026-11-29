@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { FileSpreadsheet, Upload, Download, X, AlertTriangle, Check, Loader2, Search } from 'lucide-react';
 import { Button } from "@/components/ui/button";
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import {
   Dialog,
   DialogContent,
@@ -72,7 +72,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
             const globalIdx = i + batchIdx;
             try {
                 const query = `${row.city}, ${row.state || ''} ${row.country}`.trim();
-                const { data: res } = await base44.functions.invoke('searchLocations', { query });
+                const { data: res } = await waldo.functions.invoke('searchLocations', { query });
                 const matches = res.locations || [];
                 
                 if (matches.length > 0) {
@@ -249,7 +249,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
     
     try {
       const query = `${loc.city}, ${loc.country}`;
-      const { data } = await base44.functions.invoke('searchLocations', { query });
+      const { data } = await waldo.functions.invoke('searchLocations', { query });
       setResolutionOptions(data.locations || []);
     } catch (error) {
       console.error("Failed to resolve location", error);

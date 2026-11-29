@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { Send, Loader2, MapPin, Check } from 'lucide-react';
 import {
   Dialog,
@@ -66,7 +66,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
       const email = conn.email || conn.connected_user_email;
       const name = conn.name || conn.connected_user_name || email;
 
-      await base44.functions.invoke('requestFriendLocation', {
+      await waldo.functions.invoke('requestFriendLocation', {
         connection_id: conn.id,
         friend_email: email,
         friend_name: name,

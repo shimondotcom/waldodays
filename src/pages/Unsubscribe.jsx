@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
@@ -21,7 +21,7 @@ export default function Unsubscribe() {
       }
 
       try {
-        const { data } = await base44.functions.invoke('unsubscribeConnection', { token });
+        const { data } = await waldo.functions.invoke('unsubscribeConnection', { token });
         
         if (data.error) {
             setStatus('error');

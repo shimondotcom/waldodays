@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Loader2, Twitter, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
@@ -11,7 +11,7 @@ export default function TwitterConnectSection({ locations = [] }) {
   const [syncResult, setSyncResult] = useState(null);
 
   const fetchConnection = useCallback(async () => {
-    const res = await base44.functions.invoke('twitterGetConnection', {});
+    const res = await waldo.functions.invoke('twitterGetConnection', {});
     setConnection(res.data);
   }, []);
 
@@ -20,7 +20,7 @@ export default function TwitterConnectSection({ locations = [] }) {
   }, [fetchConnection]);
 
   const handleConnect = async () => {
-    const res = await base44.functions.invoke('twitterOAuthStart', {});
+    const res = await waldo.functions.invoke('twitterOAuthStart', {});
     const { auth_url } = res.data;
     const popup = window.open(auth_url, '_blank', 'width=600,height=700');
 
@@ -35,13 +35,13 @@ export default function TwitterConnectSection({ locations = [] }) {
   };
 
   const handleDisconnect = async () => {
-    await base44.functions.invoke('twitterDisconnect', {});
+    await waldo.functions.invoke('twitterDisconnect', {});
     setConnection({ connected: false });
   };
 
   const handleToggleAutoSync = async (value) => {
     setConnection(prev => ({ ...prev, auto_sync: value }));
-    await base44.functions.invoke('twitterToggleAutoSync', { auto_sync: value });
+    await waldo.functions.invoke('twitterToggleAutoSync', { auto_sync: value });
   };
 
   const handleSyncNow = async () => {
@@ -66,7 +66,7 @@ export default function TwitterConnectSection({ locations = [] }) {
       ? `${current.city}, ${current.state}, ${current.country}`
       : `${current.city}, ${current.country}`;
 
-    const res = await base44.functions.invoke('twitterSyncLocation', { location_text: locationText });
+    const res = await waldo.functions.invoke('twitterSyncLocation', { location_text: locationText });
     if (res.data?.success) {
       setSyncResult({ success: true, message: `Updated Twitter location to "${locationText}"` });
     } else {

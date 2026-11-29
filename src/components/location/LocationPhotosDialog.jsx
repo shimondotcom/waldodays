@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { X, Plus, Loader2, Image as ImageIcon, Trash2 } from "lucide-react";
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 
 export default function LocationPhotosDialog({ location, open, onOpenChange, onUpdate }) {
   const [isUploading, setIsUploading] = useState(false);
@@ -36,7 +36,7 @@ export default function LocationPhotosDialog({ location, open, onOpenChange, onU
     setIsUploading(true);
     try {
       // Upload in parallel
-      const uploadPromises = filesToUpload.map(file => base44.integrations.Core.UploadFile({ file }));
+      const uploadPromises = filesToUpload.map(file => waldo.integrations.Core.UploadFile({ file }));
       const results = await Promise.all(uploadPromises);
       const uploadedUrls = results.map(r => r.file_url);
       

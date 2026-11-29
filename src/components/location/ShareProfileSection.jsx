@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Copy, CheckCircle, Share2, Loader2, Code2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import TwitterConnectSection from './TwitterConnectSection';
 
 function generateProfileId() {
@@ -28,7 +28,7 @@ export default function ShareProfileSection({ user, locations }) {
     const generateAndSave = async () => {
         setGenerating(true);
         const newId = generateProfileId();
-        await base44.auth.updateMe({ profile_id: newId });
+        await waldo.auth.updateMe({ profile_id: newId });
         setProfileId(newId);
         setGenerating(false);
     };
@@ -103,7 +103,7 @@ function EmbedSnippet({ profileId }) {
     const profileUrl = `${window.location.origin}/u/${profileId}`; // embed always uses stable profile_id
 
     useEffect(() => {
-        base44.functions.invoke('getCurrentLocation', { profile_id: profileId })
+        waldo.functions.invoke('getCurrentLocation', { profile_id: profileId })
             .then(res => setLocationData(res.data))
             .finally(() => setLoadingPreview(false));
     }, [profileId]);

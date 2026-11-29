@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { MapPin, Share2, Users, User, Shield, Globe, ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,10 @@ const navItems = [
 ];
 
 const ROOT_TABS = ['Location', 'Connections', 'map', 'Share'];
+
+
+// Pages that work without signing in (unsubscribe links come from emails).
+const PUBLIC_PAGES = ['Home', 'Unsubscribe'];
 
 export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
@@ -37,12 +41,12 @@ export default function Layout({ children, currentPageName }) {
   useEffect(() => {
     const loadUser = async () => {
       try {
-        const isAuth = await base44.auth.isAuthenticated();
+        const isAuth = await waldo.auth.isAuthenticated();
         setIsAuthenticated(isAuth);
         if (isAuth) {
-          const userData = await base44.auth.me();
+          const userData = await waldo.auth.me();
           setUser(userData);
-        } else if (currentPageName !== 'Home') {
+        } else if (!PUBLIC_PAGES.includes(currentPageName)) {
           window.location.replace(createPageUrl('Home'));
           return;
         }
@@ -56,7 +60,7 @@ export default function Layout({ children, currentPageName }) {
 
   const isActivePage = (pageName) => currentPageName === pageName;
 
-  if (currentPageName === 'Home') {
+  if (PUBLIC_PAGES.includes(currentPageName)) {
     return <>{children}</>;
   }
 
@@ -71,7 +75,7 @@ export default function Layout({ children, currentPageName }) {
         <aside className="hidden md:flex flex-col w-48 min-h-[calc(100vh-24px)] bg-white border-r border-gray-100">
           <Link to={createPageUrl('Location')} className="flex flex-col items-center px-6 py-6 gap-2">
             <img 
-              src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
+              src="/waldo-logo.png" 
               alt="Waldo" 
               className="h-12"
             />
@@ -132,7 +136,7 @@ export default function Layout({ children, currentPageName }) {
             ) : (
               <Link to={createPageUrl('Location')} className="flex items-center gap-2">
                 <img 
-                  src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png" 
+                  src="/waldo-logo.png" 
                   alt="Waldo" 
                   className="h-10"
                 />

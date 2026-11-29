@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 
 export default function TwitterCallback() {
@@ -20,7 +20,7 @@ export default function TwitterCallback() {
         return;
       }
 
-      const res = await base44.functions.invoke('twitterOAuthCallback', {
+      const res = await waldo.functions.invoke('twitterOAuthCallback', {
         oauth_token: oauthToken,
         oauth_verifier: oauthVerifier,
         waldo_user_id: waldoUserId,

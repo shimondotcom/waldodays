@@ -7,7 +7,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { Calendar as CalendarIcon, MapPin } from "lucide-react";
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { cn } from "@/lib/utils";
 export default function LocationPostForm({ onSubmit, isLoading }) {
   const [location, setLocation] = useState('');
@@ -40,7 +40,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       
       setIsSearching(true);
       try {
-        const { data } = await base44.functions.invoke('searchLocations', { query: location });
+        const { data } = await waldo.functions.invoke('searchLocations', { query: location });
         setSuggestions(data.locations || []);
       } catch (error) {
         console.error("Location search failed", error);

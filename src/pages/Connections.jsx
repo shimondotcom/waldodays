@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw } from "lucide-react";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
@@ -55,14 +55,14 @@ export default function Connections() {
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: () => waldo.auth.me(),
   });
 
   // Use the new function to get connections with status
   const { data: connectionsData, isLoading } = useQuery({
     queryKey: ['connectionsWithStatus'],
     queryFn: async () => {
-        const response = await base44.functions.invoke('getConnectionsWithStatus');
+        const response = await waldo.functions.invoke('getConnectionsWithStatus');
         return response.data.connections || [];
     },
     enabled: !!user,
@@ -73,7 +73,7 @@ export default function Connections() {
   const { data: suggestions = [] } = useQuery({
       queryKey: ['suggestedConnections'],
       queryFn: async () => {
-          const res = await base44.functions.invoke('getSuggestedConnections');
+          const res = await waldo.functions.invoke('getSuggestedConnections');
           return res.data.suggestions || [];
       },
       enabled: !!user
@@ -82,13 +82,13 @@ export default function Connections() {
   // Also fetch pending count for the button
   const { data: pendingCount = 0 } = useQuery({
     queryKey: ['pendingCount'],
-    queryFn: () => base44.entities.Connection.count({ user_id: user.id, invited: false }),
+    queryFn: () => waldo.entities.Connection.count({ user_id: user.id, invited: false }),
     enabled: !!user
   });
 
   const addConnectionMutation = useMutation({
     mutationFn: async () => {
-      const { data } = await base44.functions.invoke('inviteUser', {
+      const { data } = await waldo.functions.invoke('inviteUser', {
         email: newConnectionEmail,
         firstName: newConnectionFirstName,
         lastName: newConnectionLastName,
@@ -125,14 +125,14 @@ export default function Connections() {
 
   const bulkImportMutation = useMutation({
     mutationFn: async (contacts) => {
-      const u = await base44.auth.me();
+      const u = await waldo.auth.me();
       const currentConnections = queryClient.getQueryData(['connectionsWithStatus']) || [];
       const existingEmails = currentConnections.map(c => c.connected_user_email);
       const newContacts = contacts.filter(c => !existingEmails.includes(c.email));
       
       if (newContacts.length === 0) return [];
       
-      return base44.entities.Connection.bulkCreate(
+      return waldo.entities.Connection.bulkCreate(
         newContacts.map(contact => ({
           user_id: u.id,
           connected_user_email: contact.email,
@@ -157,7 +157,7 @@ export default function Connections() {
 
   const deleteConnectionMutation = useMutation({
     mutationFn: async (id) => {
-      return base44.entities.Connection.delete(id);
+      return waldo.entities.Connection.delete(id);
     },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ['connectionsWithStatus'] });
@@ -180,7 +180,7 @@ export default function Connections() {
 
   const updateConnectionMutation = useMutation({
     mutationFn: async ({ id, data }) => {
-      return base44.entities.Connection.update(id, data);
+      return waldo.entities.Connection.update(id, data);
     },
     onMutate: async ({ id, data }) => {
       await queryClient.cancelQueries({ queryKey: ['connectionsWithStatus'] });

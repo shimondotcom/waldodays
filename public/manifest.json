@@ -1,0 +1,9 @@
+{
+  "name": "Waldo",
+  "short_name": "Waldo",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#E53935",
+  "icons": [{ "src": "/waldo-logo.png", "sizes": "any", "type": "image/png" }]
+}

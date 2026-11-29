@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, Loader2, Clock, Users } from 'lucide-react';
 import { differenceInDays } from 'date-fns';
@@ -46,13 +46,13 @@ export default function FriendsMap() {
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: () => waldo.auth.me(),
   });
 
   const { data: locations, isLoading } = useQuery({
     queryKey: ['friendsLocations'],
     queryFn: async () => {
-      const res = await base44.functions.invoke('getFriendsLocations');
+      const res = await waldo.functions.invoke('getFriendsLocations');
       return res.data.locations || [];
     },
     enabled: !!user,
@@ -63,7 +63,7 @@ export default function FriendsMap() {
   const { data: userLocations } = useQuery({
     queryKey: ['userLocations', user?.id],
     queryFn: async () => {
-      const res = await base44.entities.LocationEvent.filter({ 
+      const res = await waldo.entities.LocationEvent.filter({ 
         created_by_id: user.id 
       }, '-start_date', 1);
       return res.length > 0 ? res[0] : null;
@@ -73,7 +73,7 @@ export default function FriendsMap() {
   });
 
   useEffect(() => {
-    base44.functions.invoke('getMapConfig').then(res => {
+    waldo.functions.invoke('getMapConfig').then(res => {
       if (res.data?.token) setMapboxToken(res.data.token);
     });
   }, []);

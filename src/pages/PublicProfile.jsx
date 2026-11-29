@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { MapPin, Bell, CheckCircle, Loader2, AlertTriangle, User } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,7 @@ export default function PublicProfile() {
 
     const loadProfile = async () => {
         try {
-            const res = await base44.functions.invoke('getProfileByProfileId', { profile_id: profileId });
+            const res = await waldo.functions.invoke('getProfileByProfileId', { profile_id: profileId });
             const data = res.data;
             setEvents(data.events || []);
             setOwnerName(data.owner_name || '');
@@ -48,7 +48,7 @@ export default function PublicProfile() {
         if (!subscriberEmail.trim() || !ownerEmail) return;
         setSubscribeStatus('loading');
         try {
-            const res = await base44.functions.invoke('subscribeToProfile', {
+            const res = await waldo.functions.invoke('subscribeToProfile', {
                 profileOwnerEmail: ownerEmail,
                 subscriberEmail: subscriberEmail.trim()
             });
@@ -94,7 +94,7 @@ export default function PublicProfile() {
             {/* Header */}
             <div className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
                 <img
-                    src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/692849a292f36c965c3b4f87/9f645c128_Transparent.png"
+                    src="/waldo-logo.png"
                     alt="Waldo"
                     className="h-9"
                 />

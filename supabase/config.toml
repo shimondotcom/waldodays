@@ -1,0 +1,100 @@
+# Supabase CLI config for Waldo.
+# Every function checks auth itself (see supabase/functions/_shared/compat.ts),
+# so the gateway's JWT check is off: public pages (profiles, unsubscribe links,
+# friend location requests) call functions without a session, and scheduler-only
+# functions are protected by the internal secret instead.
+project_id = "waldo"
+
+[auth]
+site_url = "https://waldo.community"
+additional_redirect_urls = ["https://waldo.community/**", "https://www.waldo.community/**", "http://localhost:5173/**"]
+
+[auth.email]
+enable_confirmations = true
+
+[functions.checkDailyArrivals]
+verify_jwt = false
+
+[functions.checkEndingTrips]
+verify_jwt = false
+
+[functions.checkProximityFriends]
+verify_jwt = false
+
+[functions.getConnectionsWithStatus]
+verify_jwt = false
+
+[functions.getCurrentLocation]
+verify_jwt = false
+
+[functions.getFriendsLocations]
+verify_jwt = false
+
+[functions.getMapConfig]
+verify_jwt = false
+
+[functions.getProfileByProfileId]
+verify_jwt = false
+
+[functions.getPublicProfile]
+verify_jwt = false
+
+[functions.getPublicTimeline]
+verify_jwt = false
+
+[functions.getSuggestedConnections]
+verify_jwt = false
+
+[functions.inviteUser]
+verify_jwt = false
+
+[functions.requestFriendLocation]
+verify_jwt = false
+
+[functions.searchLocations]
+verify_jwt = false
+
+[functions.sendDailyDigest]
+verify_jwt = false
+
+[functions.sendEmailResend]
+verify_jwt = false
+
+[functions.sendLocationNotifications]
+verify_jwt = false
+
+[functions.sendWeeklyDigest]
+verify_jwt = false
+
+[functions.submitFriendLocation]
+verify_jwt = false
+
+[functions.subscribeToProfile]
+verify_jwt = false
+
+[functions.subscribeToUpdates]
+verify_jwt = false
+
+[functions.twitterDisconnect]
+verify_jwt = false
+
+[functions.twitterGetConnection]
+verify_jwt = false
+
+[functions.twitterOAuthCallback]
+verify_jwt = false
+
+[functions.twitterOAuthStart]
+verify_jwt = false
+
+[functions.twitterSyncLocation]
+verify_jwt = false
+
+[functions.twitterToggleAutoSync]
+verify_jwt = false
+
+[functions.unsubscribeConnection]
+verify_jwt = false
+
+[functions.updateProfile]
+verify_jwt = false

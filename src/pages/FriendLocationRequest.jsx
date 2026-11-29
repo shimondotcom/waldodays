@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
+import { waldo } from '@/api/waldoClient';
 import { MapPin, Loader2, CheckCircle, AlertTriangle, Navigation, Smartphone, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -76,7 +76,7 @@ export default function FriendLocationRequest() {
   const handleSubmit = async (locationData) => {
     setStep('submitting');
     setSubmitError('');
-    const res = await base44.functions.invoke('submitFriendLocation', {
+    const res = await waldo.functions.invoke('submitFriendLocation', {
       token,
       city: locationData.city,
       state: locationData.state || '',
@@ -103,7 +103,7 @@ export default function FriendLocationRequest() {
     if (!q.trim()) { setSearchResults([]); return; }
     searchTimeout.current = setTimeout(async () => {
       setSearchLoading(true);
-      const res = await base44.functions.invoke('searchLocations', { query: q });
+      const res = await waldo.functions.invoke('searchLocations', { query: q });
       setSearchResults(res.data?.locations || []);
       setSearchLoading(false);
     }, 350);
