@@ -10,7 +10,7 @@ export default function SiteFooter() {
         <div>
           <Link to="/" aria-label="Waldo home"><Logo className="h-7" /></Link>
           <p className="mt-4 text-sm text-gray-500 max-w-xs leading-relaxed">
-            Travel updates your friends actually see. No feed, no algorithm, never GPS.
+            Travel updates that actually reach your friends. No feed, no algorithm, never GPS.
           </p>
         </div>
         <div>
