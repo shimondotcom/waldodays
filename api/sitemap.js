@@ -16,6 +16,7 @@ export async function GET() {
     { loc: `${SITE}/`, changefreq: 'monthly' },
     { loc: `${SITE}/proximity`, lastmod: today, changefreq: 'weekly' },
     ...cities.filter((c) => c.latest).map((c) => ({ loc: `${SITE}/proximity/${c.slug}`, lastmod: c.latest.issue_date < today ? c.latest.issue_date : today, changefreq: 'weekly' })),
+    { loc: `${SITE}/pricing`, changefreq: 'monthly' },
     { loc: `${SITE}/privacy`, changefreq: 'yearly' },
     { loc: `${SITE}/terms`, changefreq: 'yearly' },
   ];

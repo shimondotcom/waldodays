@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import HomeBaseSection from '@/components/location/HomeBaseSection';
+import PlanCard from '@/components/billing/PlanCard';
 
 const THEME_OPTIONS = [
   { value: 'system', label: 'System', icon: Monitor },
@@ -160,6 +161,9 @@ export default function Profile() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Plan & billing */}
+      <PlanCard user={user} />
 
       {/* Settings */}
       <Card>

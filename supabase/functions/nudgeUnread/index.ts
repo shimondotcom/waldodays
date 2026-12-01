@@ -1,0 +1,52 @@
+// Plus: re-sends a trip update, once, to the people who haven't opened it
+// ("In case you missed it: ..."). Allowed from 12 hours to 14 days after the
+// update went out. See nudgePlan in _shared/deliveryReport.js.
+import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
+import { nudgePlan, recipientsFromRows } from '../_shared/deliveryReport.js';
+import { canUse } from '../_shared/plans.js';
+import { sendTripUpdate } from '../_shared/updates.ts';
+
+const REASONS: Record<string, string> = {
+  already_nudged: 'You already nudged people about this trip.',
+  not_sent: "This update hasn't gone out yet.",
+  too_soon: 'You can nudge 12 hours after the update goes out.',
+  too_old: 'This update is more than two weeks old.',
+  everyone_seen: 'Everyone has already seen it.',
+};
+
+serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!canUse(user, 'delivery_insights')) {
+      return Response.json({ error: 'Nudges are part of Waldo Plus.' }, { status: 403 });
+    }
+
+    const { locationEventId } = await req.json().catch(() => ({}));
+    if (!locationEventId) return Response.json({ error: 'Missing locationEventId' }, { status: 400 });
+
+    const db = getServiceClient();
+    const { data: event } = await db.from('location_events').select('*').eq('id', locationEventId).maybeSingle();
+    if (!event || event.created_by_id !== user.id) return Response.json({ error: 'Not found' }, { status: 404 });
+    if (event.visibility === 'private') return Response.json({ error: 'This trip is private.' }, { status: 400 });
+
+    const { data: rows, error } = await db.from('deliveries').select('*').eq('location_event_id', locationEventId);
+    if (error) throw error;
+    const plan = nudgePlan(rows, recipientsFromRows(rows));
+    if (!plan.allowed) return Response.json({ error: REASONS[plan.reason!] || 'Not available' }, { status: 400 });
+
+    // Send to their current connection rows (people who unsubscribed since are gone).
+    const ids = plan.targets.map((t: { connection_id: string }) => t.connection_id);
+    const { data: connections, error: connError } = await db
+      .from('connections').select('*').eq('user_id', user.id).in('id', ids).eq('email_status', 'ok');
+    if (connError) throw connError;
+    if (!connections.length) return Response.json({ error: REASONS.everyone_seen }, { status: 400 });
+
+    const summary = await sendTripUpdate(base44.asServiceRole.entities, user, event, connections, { kind: 'nudge', delayMs: 100 });
+    return Response.json({ success: true, ...summary });
+  } catch (error) {
+    console.error('[nudgeUnread]', (error as Error).message);
+    return Response.json({ error: (error as Error).message }, { status: 500 });
+  }
+});
