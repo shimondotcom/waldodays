@@ -17,7 +17,19 @@
       "destination": "/terms.html"
     },
     {
-      "source": "/((?!assets/).*)",
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/proximity",
+      "destination": "/api/proximity"
+    },
+    {
+      "source": "/proximity/:path*",
+      "destination": "/api/proximity?path=:path*"
+    },
+    {
+      "source": "/((?!assets/|api/).*)",
       "destination": "/index.html"
     }
   ]

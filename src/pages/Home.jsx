@@ -29,6 +29,7 @@ const NAV = [
   { href: '#features', label: 'Features' },
   { href: '#privacy', label: 'Privacy' },
   { href: '#faq', label: 'FAQ' },
+  { href: '/proximity', label: 'City guides' },
 ];
 
 export default function Home() {

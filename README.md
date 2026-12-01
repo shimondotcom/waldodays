@@ -25,3 +25,28 @@ npm run dev
 - `scripts/migrate/` – one-time Base44 export/import tools.
 
 Moving off Base44: see [MIGRATION.md](MIGRATION.md).
+
+## Proximity (weekly city guide + newsletter)
+
+`/proximity` is a free, AI-curated "things to do this week" guide per city, with a
+Thursday-morning newsletter that funnels readers to Waldo sign-up.
+
+- **Writing**: `supabase/functions/_shared/proximity.ts`. Claude (web search + web fetch)
+  researches the coming week and returns picks through a strict `publish_guide` tool. Before
+  saving, every pick is checked: its source domain must have appeared in the research results,
+  dead links are dropped, and dated picks must fall inside the week.
+- **Schedule** (`supabase/migrations/20261201000001_proximity.sql`): issues are keyed by Thursday
+  and the next issue opens Wednesday 00:00 UTC. The `proximity-generate` job (every 10 min) writes
+  missing issues for featured cities, cities with subscribers, and cities looked up in the last 30
+  days. `proximity-send` (hourly) emails each city at 8am local time on Thursday.
+- **New cities**: typing a city on `/proximity` geocodes it (Mapbox), creates the page and writes
+  its first issue on the spot (limited to 5 new cities per IP and `PROXIMITY_DAILY_NEW_CITIES`,
+  default 25, per day).
+- **SEO**: `api/proximity.js` (Vercel function) serves `/proximity`, `/proximity/<city>` and past
+  issues `/proximity/<city>/<date>` with the guide in the HTML, meta tags and Event JSON-LD;
+  `api/sitemap.js` serves `/sitemap.xml`. Markup is shared with React via `src/proximity/render.js`.
+- **Setup**: apply the migration, `supabase secrets set ANTHROPIC_API_KEY=...`, deploy the
+  `proximity*` functions. Optional secrets: `PROXIMITY_MODEL` (default `claude-opus-5-5`),
+  `PROXIMITY_EFFORT` (default `medium`), `PROXIMITY_TIME_BUDGET_MS` (default 330000; keep it under
+  your plan's edge function wall-clock limit). To rewrite an issue by hand:
+  `select public.waldo_call_function('proximityGenerate', '{"slug":"tel-aviv","force":true}');`

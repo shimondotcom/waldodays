@@ -51,12 +51,7 @@ export async function renderStoredTemplate(entities, name, vars) {
  * @param {string} [fromName]
  * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string}} [options]
  */
-export async function sendEmail(to, subject, html, fromName = 'Waldo', { wrap = true, preheader, unsubscribeUrl, reason, replyTo } = {}) {
-    const apiKey = Deno.env.get('RESEND_API_KEY');
-    if (!apiKey) {
-        throw new Error('RESEND_API_KEY is not set');
-    }
-
+function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, reason, replyTo } = {}) {
     const fullHtml = wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason }) : html;
     const payload = {
         from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${FROM_ADDRESS}>`,
@@ -71,14 +66,21 @@ export async function sendEmail(to, subject, html, fromName = 'Waldo', { wrap = 
         };
     }
     if (replyTo) payload.reply_to = replyTo;
+    return payload;
+}
 
-    const response = await fetch('https://api.resend.com/emails', {
+async function postToResend(path, body) {
+    const apiKey = Deno.env.get('RESEND_API_KEY');
+    if (!apiKey) {
+        throw new Error('RESEND_API_KEY is not set');
+    }
+    const response = await fetch(`https://api.resend.com${path}`, {
         method: 'POST',
         headers: {
             'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(body)
     });
 
     if (!response.ok) {
@@ -87,4 +89,32 @@ export async function sendEmail(to, subject, html, fromName = 'Waldo', { wrap = 
     }
 
     return await response.json();
+}
+
+/**
+ * Sends one email.
+ * Options:
+ *  - wrap (default true): put the HTML inside the Waldo layout.
+ *  - preheader: inbox preview text.
+ *  - unsubscribeUrl: adds an unsubscribe link to the footer and the
+ *    List-Unsubscribe header (the unsubscribe button in Gmail / Apple Mail).
+ *  - reason: a line in the footer saying why the recipient got this.
+ *  - replyTo: reply-to address.
+ * @param {string} to
+ * @param {string} subject
+ * @param {string} html
+ * @param {string} [fromName]
+ * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string}} [options]
+ */
+export async function sendEmail(to, subject, html, fromName = 'Waldo', options = {}) {
+    return await postToResend('/emails', buildPayload(to, subject, html, fromName, options));
+}
+
+/**
+ * Sends up to 100 emails in one Resend call (newsletters).
+ * @param {{to: string, subject: string, html: string, fromName?: string, options?: object}[]} messages
+ */
+export async function sendEmailBatch(messages) {
+    if (messages.length > 100) throw new Error('Resend batches hold at most 100 emails');
+    return await postToResend('/emails/batch', messages.map((m) => buildPayload(m.to, m.subject, m.html, m.fromName, m.options)));
 }

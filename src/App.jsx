@@ -17,6 +17,10 @@ import ResetPassword from './pages/ResetPassword';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import FollowConfirm from './pages/FollowConfirm';
+import ProximityIndex from './pages/proximity/ProximityIndex';
+import ProximityCity from './pages/proximity/ProximityCity';
+import ProximityConfirm from './pages/proximity/ProximityConfirm';
+import ProximityUnsubscribe from './pages/proximity/ProximityUnsubscribe';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -61,6 +65,11 @@ const AppRoutes = () => (
     <Route path="/privacy" element={<Privacy />} />
     <Route path="/terms" element={<Terms />} />
     <Route path="/follow/confirm" element={<FollowConfirm />} />
+    <Route path="/proximity" element={<ProximityIndex />} />
+    <Route path="/proximity/confirm" element={<ProximityConfirm />} />
+    <Route path="/proximity/unsubscribe" element={<ProximityUnsubscribe />} />
+    <Route path="/proximity/:slug" element={<ProximityCity />} />
+    <Route path="/proximity/:slug/:issue" element={<ProximityCity />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
@@ -70,7 +79,8 @@ const AuthenticatedApp = () => {
 
   // Don't block the home page or the sign-in pages with a spinner
   const path = window.location.pathname.toLowerCase();
-  const noSpinner = ['/', '/login', '/reset-password', '/privacy', '/terms', '/follow/confirm'].includes(path);
+  const noSpinner = ['/', '/login', '/reset-password', '/privacy', '/terms', '/follow/confirm'].includes(path)
+    || path.startsWith('/proximity');
   if (!noSpinner && isLoadingAuth) {
     return (
       <div className="fixed inset-0 flex items-center justify-center">
