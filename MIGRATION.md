@@ -116,6 +116,17 @@ invite a connection, open an unsubscribe link while signed out.
 
 - waldo.community serves from Vercel (project `waldo`, production branch `main`); www redirects to the apex.
 - Base44 is unlinked from GitHub and its workflows are paused; the Supabase daily jobs are on.
-- Remaining clean-up after ~2 weeks: delete the Base44 app, revoke the Base44 access token,
-  remove the SendGrid DNS records (`em`, `s1._domainkey`, `s2._domainkey`), and let the
-  Supabase access token used for the migration expire (or revoke it).
+
+## Clean-up: done (Dec 1, 2026)
+
+- Base44 app "Waldo" (waldo-5c3b4f87.base44.app) deleted on Nov 29; it sits in Base44's
+  "Recently deleted" (restorable until about Dec 29, then purged).
+- No Base44 personal access tokens or workspace keys remain. The Supabase access token used
+  for the migration is no longer valid.
+- GitHub `shimondotcom/waldo`: no webhooks or deploy keys; only the Claude and Vercel apps
+  have access. (The Base44 Builder app stays installed for another project, Shelf, but has
+  no access to this repo.)
+- The SendGrid DNS records were already gone. Expected Namecheap records for Vercel: two
+  A `@` records (216.150.1.1, 216.150.16.1) and two TXT `_vercel` verification records.
+  Also keep the TXT `google-site-verification` record (Search Console domain property, needed
+  for the verified Google OAuth branding).
