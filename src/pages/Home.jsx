@@ -40,7 +40,7 @@ export default function Home() {
   const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    document.title = 'Waldo – travel updates your friends actually see';
+    document.title = 'Waldo – travel updates that actually reach your friends';
     return () => { document.title = 'Waldo'; };
   }, []);
 
@@ -133,7 +133,7 @@ export default function Home() {
                 No feed. No algorithm.
               </span>
               <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.75rem] mt-6 text-ink">
-                Your friends will actually <em className="text-brand">see it.</em>
+                Travel updates that <em className="text-brand">actually reach</em> your friends.
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
                 Post on social media and an algorithm decides which friends see it. Waldo is a travel
