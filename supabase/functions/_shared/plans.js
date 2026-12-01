@@ -19,7 +19,7 @@
 // (see 20261201000004_delivery_and_billing.sql), then set up Stripe (README "Billing").
 export const BILLING_ENABLED = false;
 
-export const FREE_CONNECTION_LIMIT = 50;
+export const FREE_CONNECTION_LIMIT = 25;
 
 export const PLUS_PRICES = {
   month: 6, // USD per month
