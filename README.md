@@ -84,22 +84,20 @@ create or replace function public.waldo_billing_enabled() returns boolean langua
 alter table public.users alter column founding_member set default false;
 ```
 
-Plans and display prices: `supabase/functions/_shared/plans.js` (Free: 50 people; Plus $4/mo or
-$36/yr; founding members, everyone who signed up before the billing migration, $3/mo or $24/yr and
-keep the calendar and embed on Free). The 50-person cap is enforced by a database trigger
+Plans and display prices: `supabase/functions/_shared/plans.js` (Free: 25 people; Plus $6/mo or
+$48/yr). Founding members (everyone who signs up during the beta) keep the calendar and embed on
+Free; there is no founding price. The 50-person cap is enforced by a database trigger
 (`20261201000004_delivery_and_billing.sql`); keep the number in both places.
 
 Setup in Stripe:
-1. Create a "Waldo Plus" product with four recurring prices: $4/month, $36/year, $3/month and
-   $24/year (founding).
+1. Create a "Waldo Plus" product with two recurring prices: $6/month and $48/year.
 2. Settings → Billing → Customer portal: turn it on (cancel, switch plan, update card).
 3. Developers → Webhooks: add `https://<project-ref>.supabase.co/functions/v1/stripeWebhook` with
    `checkout.session.completed` and `customer.subscription.created/updated/deleted`.
 4. Set the secrets:
    ```bash
    supabase secrets set STRIPE_SECRET_KEY=sk_... STRIPE_WEBHOOK_SECRET=whsec_... \
-     STRIPE_PRICE_PLUS_MONTHLY=price_... STRIPE_PRICE_PLUS_YEARLY=price_... \
-     STRIPE_PRICE_FOUNDING_MONTHLY=price_... STRIPE_PRICE_FOUNDING_YEARLY=price_...
+     STRIPE_PRICE_PLUS_MONTHLY=price_... STRIPE_PRICE_PLUS_YEARLY=price_...
    ```
 5. Deploy `createCheckoutSession`, `createBillingPortalSession` and `stripeWebhook`.
 

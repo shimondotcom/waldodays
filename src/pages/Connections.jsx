@@ -25,7 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
-import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, isPlus, isPlanLimitError, planLimitToast } from '@/lib/billing';
+import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, isMaxConnectionsError, isPlus, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 
 
 export default function Connections() {
@@ -123,6 +123,7 @@ export default function Connections() {
     },
     onError: (error) => {
         if (isPlanLimitError(error)) planLimitToast();
+        else if (isMaxConnectionsError(error)) maxConnectionsToast();
         else toast.error(error.message || "Failed to invite user");
     }
   });
@@ -136,7 +137,14 @@ export default function Connections() {
 
       if (newContacts.length === 0) return [];
 
-      // Free plan: import as many as fit, then point to Plus for the rest.
+      // Import as many as fit under the hard ceiling (every plan)...
+      const hardRoom = Math.max(0, MAX_CONNECTIONS - ownConnectionCount);
+      if (newContacts.length > hardRoom) {
+        if (hardRoom === 0) throw new Error(`You can share with up to ${MAX_CONNECTIONS} people.`);
+        toast.info(`Added the first ${hardRoom}. You can share with up to ${MAX_CONNECTIONS} people.`);
+        newContacts = newContacts.slice(0, hardRoom);
+      }
+      // ...and, once billing is on, under the Free plan's limit.
       if (BILLING_ENABLED && !isPlus(u)) {
         const room = Math.max(0, FREE_CONNECTION_LIMIT - ownConnectionCount);
         if (newContacts.length > room) {
@@ -164,6 +172,7 @@ export default function Connections() {
     },
     onError: (error) => {
       if (isPlanLimitError(error)) planLimitToast();
+      else if (isMaxConnectionsError(error)) maxConnectionsToast();
       else toast.error(error.message || "Failed to import contacts");
     }
   });
@@ -240,7 +249,7 @@ export default function Connections() {
       <div className="flex justify-end items-center gap-2 mb-4 mt-6 flex-wrap">
             {BILLING_ENABLED && user && !isPlus(user) && ownConnectionCount >= FREE_CONNECTION_LIMIT * 0.8 && (
               <Link to="/pricing" className="mr-auto text-xs text-gray-500 hover:text-ink">
-                {Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT)} of {FREE_CONNECTION_LIMIT} people on Free · <span className="text-brand font-medium">Go unlimited with Plus</span>
+                {Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT)} of {FREE_CONNECTION_LIMIT} people on Free · <span className="text-brand font-medium">Share with up to {MAX_CONNECTIONS} on Plus</span>
               </Link>
             )}
             {pendingCount > 0 && (

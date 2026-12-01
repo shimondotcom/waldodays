@@ -10,7 +10,8 @@
 
 // The billing switch. While false (the beta), everyone gets every feature
 // free, there's no people limit, checkout is closed and everyone who signs up
-// is a founding member. To launch Plus: set this to true AND turn on the
+// is a founding member (they keep the calendar and embed on Free afterwards;
+// there is no founding price). To launch Plus: set this to true AND turn on the
 // database side with a migration
 //   create or replace function public.waldo_billing_enabled() returns boolean
 //     language sql immutable as $$ select true $$;
@@ -18,17 +19,18 @@
 // (see 20261201000004_delivery_and_billing.sql), then set up Stripe (README "Billing").
 export const BILLING_ENABLED = false;
 
-export const FREE_CONNECTION_LIMIT = 50;
+export const FREE_CONNECTION_LIMIT = 25;
+
+// Hard ceiling on people per account, on every plan and whether or not
+// billing is on. Updates go to people who didn't sign up themselves, so this
+// guards against someone importing a huge list (spam reports would hurt
+// delivery for every Waldo user). Enforced by the database trigger in
+// 20261201000005_free_limit_25.sql; keep the number in step.
+export const MAX_CONNECTIONS = 500;
 
 export const PLUS_PRICES = {
-  month: 4, // USD per month
-  year: 36, // USD per year
-};
-
-// People who joined during the beta pay this for as long as they stay subscribed.
-export const FOUNDING_PRICES = {
-  month: 3,
-  year: 24,
+  month: 6, // USD per month
+  year: 48, // USD per year
 };
 
 /** True when the user has an active Plus subscription. */
@@ -60,7 +62,7 @@ export const PLAN_FEATURES = [
   ['Email delivery, from your name', true, true],
   ['Replies go straight to you', true, true],
   ['Bounce and spam alerts', true, true],
-  ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, 'Unlimited'],
+  ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`],
   ['Same-city alerts and home bases', true, true],
   ['Export your data any time', true, true],
   ['Delivery report: delivered and seen, per person', false, true],

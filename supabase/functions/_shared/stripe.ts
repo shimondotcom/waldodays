@@ -3,10 +3,8 @@
 // Function secrets (supabase secrets set ...):
 //   STRIPE_SECRET_KEY              sk_live_... / sk_test_...
 //   STRIPE_WEBHOOK_SECRET          whsec_... from the webhook endpoint
-//   STRIPE_PRICE_PLUS_MONTHLY      price_... ($4 / month)
-//   STRIPE_PRICE_PLUS_YEARLY       price_... ($36 / year)
-//   STRIPE_PRICE_FOUNDING_MONTHLY  price_... ($3 / month, founding members)
-//   STRIPE_PRICE_FOUNDING_YEARLY   price_... ($24 / year, founding members)
+//   STRIPE_PRICE_PLUS_MONTHLY      price_... ($6 / month)
+//   STRIPE_PRICE_PLUS_YEARLY       price_... ($48 / year)
 // Display prices live in _shared/plans.js; keep them in step.
 
 // deno-lint-ignore no-explicit-any
@@ -44,10 +42,9 @@ export async function stripe(method: 'GET' | 'POST', path: string, params: Recor
   return json;
 }
 
-/** The Stripe price to charge this user for the interval. */
-export function priceFor(user: Json, interval: 'month' | 'year'): string {
-  const founding = !!user?.founding_member;
-  const name = `STRIPE_PRICE_${founding ? 'FOUNDING' : 'PLUS'}_${interval === 'year' ? 'YEARLY' : 'MONTHLY'}`;
+/** The Stripe price to charge for the interval (the same for everyone). */
+export function priceFor(_user: Json, interval: 'month' | 'year'): string {
+  const name = `STRIPE_PRICE_PLUS_${interval === 'year' ? 'YEARLY' : 'MONTHLY'}`;
   const price = Deno.env.get(name);
   if (!price) throw new Error(`Billing is not set up yet (${name} is missing).`);
   return price;
