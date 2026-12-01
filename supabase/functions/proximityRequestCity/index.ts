@@ -1,5 +1,4 @@
 import { getServiceClient, serve } from '../_shared/compat.ts';
-import { generateGuide, inBackground } from '../_shared/proximity.ts';
 import { clientIp, readParams } from '../_shared/proximityDb.js';
 import { issueDate, slugify } from '../_shared/proximityShared.js';
 
@@ -108,7 +107,10 @@ serve(async (req) => {
         // Write this week's issue now if it doesn't exist yet (the lock makes repeat calls no-ops).
         const { count } = await db.from('proximity_guides').select('id', { count: 'exact', head: true })
             .eq('city_slug', city.slug).eq('issue_date', issueDate());
-        if (!count) inBackground(generateGuide(city.slug));
+        if (!count) {
+            const { error: startError } = await db.rpc('proximity_request_generation', { city: city.slug });
+            if (startError) console.error('proximityRequestCity: could not start generation:', startError.message);
+        }
 
         return Response.json({ slug: city.slug });
     } catch (error) {

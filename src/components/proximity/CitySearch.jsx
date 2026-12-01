@@ -4,7 +4,7 @@ import { ArrowRight, Loader2, MapPin, Search, Sparkles } from 'lucide-react';
 import { getCities, requestCity, searchPlaces } from '@/proximity/api';
 import { cn } from '@/lib/utils';
 
-const norm = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const norm = (s) => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const placeLabel = (p) => [p.city, p.country_code === 'US' ? p.state : null, p.country].filter(Boolean).join(', ');
 
 // "Type your city": suggests cities that already have a guide, then any other

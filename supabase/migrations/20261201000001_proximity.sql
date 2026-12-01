@@ -146,6 +146,16 @@ begin
 end $$;
 revoke all on function public.proximity_dispatch_generation() from public, anon, authenticated;
 
+-- Lets proximityRequestCity start writing a new city's first issue in its own
+-- function invocation (the lock in proximity_claim_generation stops duplicates).
+create or replace function public.proximity_request_generation(city text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.waldo_call_function('proximityGenerate', jsonb_build_object('slug', city));
+end $$;
+revoke all on function public.proximity_request_generation(text) from public, anon, authenticated;
+grant execute on function public.proximity_request_generation(text) to service_role;
+
 select cron.schedule('proximity-generate', '*/10 * * * *', $$select public.proximity_dispatch_generation()$$);
 -- Hourly: send each city's issue once it is Thursday 8am there (see proximitySend).
 select cron.schedule('proximity-send', '5 * * * *', $$select public.waldo_call_function('proximitySend')$$);
