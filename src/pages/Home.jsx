@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
+import NewsletterSignup from '@/components/proximity/NewsletterSignup';
 import { cn } from '@/lib/utils';
 
 const SIGN_UP = '/login?mode=signup';
@@ -29,7 +30,7 @@ const NAV = [
   { href: '#features', label: 'Features' },
   { href: '#privacy', label: 'Privacy' },
   { href: '#faq', label: 'FAQ' },
-  { href: '/proximity', label: 'City guides' },
+  { href: '#proximity', label: 'City guides' },
 ];
 
 export default function Home() {
@@ -330,6 +331,32 @@ export default function Home() {
               <div className="px-4 sm:px-5 py-4 text-xs text-stone-500 flex items-center gap-2">
                 <Eye className="w-3.5 h-3.5 shrink-0" /> Mark any trip private and it stays in your journal only.
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Proximity newsletter */}
+        <section id="proximity" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
+          <div className="grid md:grid-cols-[1fr_1.15fr] gap-12 md:gap-16 items-center">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">New from Waldo · Free</p>
+              <h2 className="font-display text-5xl md:text-6xl leading-[1.05] mt-4 text-ink">
+                <em className="text-brand">Proximity:</em> what's good in your city this week.
+              </h2>
+              <p className="mt-5 text-lg text-gray-600 leading-relaxed">
+                A short weekly guide to the coolest things to do where you are, researched every week from
+                local blogs, papers, listings and the accounts locals follow, with every pick checked against
+                its source. On the web, or in your inbox every Thursday.
+              </p>
+              <Link to="/proximity" className="group mt-7 inline-flex items-center gap-2 font-medium text-ink hover:text-brand transition-colors">
+                Browse this week's city guides
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+            <div className="rounded-3xl border border-gray-200 bg-surface p-6 sm:p-8 shadow-[0_20px_60px_-40px_rgba(28,25,23,0.35)]">
+              <p className="font-display text-3xl text-ink">Get it every Thursday</p>
+              <p className="mt-2 text-sm text-gray-600">Pick your city. Free, one click to unsubscribe.</p>
+              <div className="mt-6"><NewsletterSignup stacked /></div>
             </div>
           </div>
         </section>

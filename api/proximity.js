@@ -8,7 +8,7 @@
 // plus the data in window.__PROXIMITY__ so React takes over without refetching.
 // /proximity/confirm and /proximity/unsubscribe get the plain app.
 import {
-  SITE, cityGridHtml, esc, guideFooterHtml, guideHeroHtml, guideItemsHtml, indexHeroHtml, indexHowHtml, waldoPitchHtml, wordmarkHtml,
+  SITE, cityGridHtml, esc, guideFooterHtml, guideHeroHtml, guideItemsHtml, indexHeroHtml, indexHowHtml, subscribeIntroHtml, waldoPitchHtml, wordmarkHtml,
 } from '../src/proximity/render.js';
 import { cityPath, cityPlace, guideTitle, metaDescription } from '../supabase/functions/_shared/proximityShared.js';
 import { callFunction } from './_proximityData.js';
@@ -40,9 +40,13 @@ const searchBox = () => `<div class="relative w-full max-w-xl"><form role="searc
 // Static copy of src/components/proximity/SubscribeBox.jsx (React replaces it).
 const subscribeBox = (city) => `<div class="rounded-3xl border border-gray-200 bg-surface p-6 sm:p-7"><p class="font-display text-2xl leading-tight text-ink">Get Proximity ${esc(city.name)} every Thursday</p><p class="mt-2 text-sm text-gray-600 leading-relaxed">The best things to do this week, in your inbox before the weekend. Free, one click to unsubscribe.</p><form class="mt-5 flex flex-col sm:flex-row gap-2.5"><input type="email" required placeholder="you@example.com" aria-label="Email address" class="flex-1 h-12 rounded-full border border-gray-300 bg-paper pl-11 pr-4 text-[15px]"><button type="submit" class="h-12 px-6 rounded-full bg-brand text-white font-medium">Subscribe</button></form></div>`;
 
+// Static copy of src/components/proximity/NewsletterSignup.jsx (React replaces it).
+const citySignupForm = (cities) => `<form class="flex flex-col md:flex-row gap-2.5"><select aria-label="Your city" class="h-12 md:w-56 rounded-full border border-gray-300 bg-paper pl-5 pr-10 text-[15px] text-gray-400"><option>Choose your city</option>${cities.map((c) => `<option>${esc(c.name)}</option>`).join('')}</select><input type="email" placeholder="you@example.com" aria-label="Email address" class="flex-1 h-12 rounded-full border border-gray-300 bg-paper pl-11 pr-4 text-[15px]"><button type="submit" class="h-12 px-6 rounded-full bg-brand text-white font-medium">Subscribe</button></form><p class="mt-4 text-sm text-gray-600 underline underline-offset-4">Don't see your city? Request it</p>`;
+
 function indexPage(cities) {
   return shell(`<section class="relative"><div class="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_30%_30%,black_15%,transparent_65%)] pointer-events-none" aria-hidden="true"></div><div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-16 md:pt-24 md:pb-24"><div class="max-w-3xl">${indexHeroHtml()}</div><div class="mt-10">${searchBox()}</div></div></section>
 <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-20"><h2 class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400 mb-5">This week in</h2>${cityGridHtml(cities)}</section>
+<section id="subscribe" class="scroll-mt-8 max-w-6xl mx-auto px-4 sm:px-6 pb-20"><div class="rounded-3xl border border-gray-200 bg-surface p-6 sm:p-10">${subscribeIntroHtml()}<div class="mt-7">${citySignupForm(cities)}</div></div></section>
 <section class="border-t border-gray-200 bg-surface/60"><div class="max-w-6xl mx-auto px-4 sm:px-6 py-16">${indexHowHtml()}</div></section>`);
 }
 

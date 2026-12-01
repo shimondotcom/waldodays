@@ -38,14 +38,10 @@ export async function getGuide(slug, issue) {
   return data;
 }
 
-export async function requestCity(query) {
-  const { data } = await waldo.functions.invoke('proximityRequestCity', { query });
+/** A city we cover -> {slug, name}; otherwise the request is recorded -> {requested: true, label}. */
+export async function requestCity(query, email) {
+  const { data } = await waldo.functions.invoke('proximityRequestCity', email ? { query, email } : { query });
   return data;
-}
-
-export async function searchPlaces(query) {
-  const { data } = await waldo.functions.invoke('searchLocations', { query });
-  return (data?.locations || []).filter((l) => l.city);
 }
 
 export async function subscribe(slug, email) {

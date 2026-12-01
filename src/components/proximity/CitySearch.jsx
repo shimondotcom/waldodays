@@ -1,45 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Loader2, MapPin, Search, Sparkles } from 'lucide-react';
-import { getCities, requestCity, searchPlaces } from '@/proximity/api';
+import { ArrowRight, MapPin, Plus, Search } from 'lucide-react';
+import { getCities } from '@/proximity/api';
+import RequestCityForm from '@/components/proximity/RequestCityForm';
 import { cn } from '@/lib/utils';
 
 const norm = (s) => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
-const placeLabel = (p) => [p.city, p.country_code === 'US' ? p.state : null, p.country].filter(Boolean).join(', ');
 
-// "Type your city": suggests cities that already have a guide, then any other
-// place (Mapbox, via searchLocations). Picking a new place asks the server to
-// create the city and start writing its first issue.
+// "Type your city": suggests the cities Proximity covers. Anything else can be
+// requested (we add cities by hand as requests come in).
 export default function CitySearch({ autoFocus = false, size = 'lg' }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [cities, setCities] = useState([]);
-  const [places, setPlaces] = useState([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
+  const [requesting, setRequesting] = useState(null); // city name being requested
   const boxRef = useRef(null);
 
   useEffect(() => {
     getCities().then(setCities).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 3) {
-      setPlaces([]);
-      return undefined;
-    }
-    let live = true;
-    const t = setTimeout(() => {
-      searchPlaces(q).then((r) => live && setPlaces(r)).catch(() => live && setPlaces([]));
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(t);
-    };
-  }, [query]);
 
   useEffect(() => {
     const close = (e) => {
@@ -53,37 +34,24 @@ export default function CitySearch({ autoFocus = false, size = 'lg' }) {
     const q = norm(query);
     if (!q) return [];
     const known = cities
-      .filter((c) => norm(c.name).startsWith(q) || norm(c.name).includes(q))
-      .slice(0, 5)
+      .filter((c) => norm(c.name).includes(q) || norm(c.country).startsWith(q))
+      .sort((a, b) => Number(norm(b.name).startsWith(q)) - Number(norm(a.name).startsWith(q)))
+      .slice(0, 6)
       .map((c) => ({ type: 'city', key: c.slug, label: c.name, sub: c.country, city: c }));
-    const knownNames = new Set(known.map((k) => norm(k.label)));
-    const fresh = places
-      .filter((p) => !knownNames.has(norm(p.city)))
-      .slice(0, 4)
-      .map((p) => ({ type: 'place', key: `${p.city}-${p.lat}-${p.lng}`, label: p.city, sub: [p.state, p.country].filter(Boolean).join(', '), query: placeLabel(p) }));
-    return [...known, ...fresh];
-  }, [query, cities, places]);
+    const exact = known.some((k) => norm(k.label) === q);
+    const request = !exact && query.trim().length >= 2
+      ? [{ type: 'request', key: 'request', label: `Request \u201c${query.trim()}\u201d`, sub: 'We add cities as people ask for them' }]
+      : [];
+    return [...known, ...request];
+  }, [query, cities]);
 
   useEffect(() => setActive(0), [options.length]);
 
-  const go = async (option) => {
-    setError('');
+  const go = (option) => {
     setOpen(false);
-    if (option?.type === 'city') {
-      navigate(`/proximity/${option.city.slug}`);
-      return;
-    }
-    const q = option?.query || query.trim();
-    if (q.length < 2) return;
-    setBusy(option?.label || q);
-    try {
-      const { slug } = await requestCity(q);
-      navigate(`/proximity/${slug}`);
-    } catch (err) {
-      setError(err?.response?.data?.error || "We couldn't set up that city. Please try again.");
-    } finally {
-      setBusy('');
-    }
+    if (!option) return;
+    if (option.type === 'city') navigate(`/proximity/${option.city.slug}`);
+    else setRequesting(query.trim());
   };
 
   const onKeyDown = (e) => {
@@ -105,7 +73,7 @@ export default function CitySearch({ autoFocus = false, size = 'lg' }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          go(open && options[active] ? options[active] : options.find((o) => o.type === 'city' && norm(o.label) === norm(query)) || null);
+          go(options[open ? active : 0] || null);
         }}
         className={cn(
           'flex items-center gap-2 rounded-full border border-gray-300 bg-surface shadow-[0_12px_40px_-24px_rgba(28,25,23,0.45)] focus-within:border-ink transition-colors',
@@ -120,6 +88,7 @@ export default function CitySearch({ autoFocus = false, size = 'lg' }) {
           autoFocus={autoFocus}
           onChange={(e) => {
             setQuery(e.target.value);
+            setRequesting(null);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
@@ -129,25 +98,30 @@ export default function CitySearch({ autoFocus = false, size = 'lg' }) {
           aria-autocomplete="list"
           aria-expanded={open && options.length > 0}
           className={cn('flex-1 min-w-0 bg-transparent text-ink placeholder:text-gray-400 focus:outline-none', big ? 'text-lg' : 'text-[15px]')}
-          disabled={!!busy}
         />
         <button
           type="submit"
-          disabled={!!busy || !query.trim()}
+          disabled={!query.trim()}
           className={cn(
             'shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-dark text-white font-medium transition-colors disabled:opacity-60',
             big ? 'h-12 px-6' : 'h-9 px-4 text-sm'
           )}
         >
-          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-          <span className="hidden sm:inline">{busy ? 'One sec' : 'Go'}</span>
+          <ArrowRight className="w-4 h-4" />
+          <span className="hidden sm:inline">Go</span>
         </button>
       </form>
 
-      {busy && <p className="mt-3 text-sm text-gray-500 pl-6">Setting up Proximity {busy}…</p>}
-      {error && <p className="mt-3 text-sm text-red-600 pl-6" role="alert">{error}</p>}
+      {requesting && (
+        <div className="mt-4 rounded-2xl border border-gray-200 bg-surface p-5">
+          <p className="text-[15px] text-ink mb-3">
+            Proximity isn't in <strong>{requesting}</strong> yet. Tell us you want it and we'll prioritise it.
+          </p>
+          <RequestCityForm key={requesting} initialCity={requesting} compact />
+        </div>
+      )}
 
-      {open && options.length > 0 && !busy && (
+      {open && options.length > 0 && (
         <ul className="absolute z-30 left-0 right-0 mt-2 rounded-2xl border border-gray-200 bg-surface shadow-xl overflow-hidden" role="listbox">
           {options.map((o, i) => (
             <li key={o.key} role="option" aria-selected={i === active}>
@@ -157,12 +131,12 @@ export default function CitySearch({ autoFocus = false, size = 'lg' }) {
                 onClick={() => go(o)}
                 className={cn('w-full flex items-center gap-3 px-5 py-3 text-left transition-colors', i === active ? 'bg-paper' : '')}
               >
-                {o.type === 'city' ? <MapPin className="w-4 h-4 text-brand shrink-0" /> : <Sparkles className="w-4 h-4 text-gray-400 shrink-0" />}
+                {o.type === 'city' ? <MapPin className="w-4 h-4 text-brand shrink-0" /> : <Plus className="w-4 h-4 text-gray-400 shrink-0" />}
                 <span className="flex-1 min-w-0">
                   <span className="block text-ink truncate">{o.label}</span>
                   <span className="block text-xs text-gray-500 truncate">{o.sub}</span>
                 </span>
-                <span className="text-xs text-gray-400 shrink-0">{o.type === 'city' ? 'This week’s guide' : 'Write my guide'}</span>
+                <span className="text-xs text-gray-400 shrink-0">{o.type === 'city' ? 'This week\u2019s guide' : 'Request'}</span>
               </button>
             </li>
           ))}

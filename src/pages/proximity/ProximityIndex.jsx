@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import ProximityShell, { usePageMeta } from '@/components/proximity/ProximityShell';
 import CitySearch from '@/components/proximity/CitySearch';
+import NewsletterSignup from '@/components/proximity/NewsletterSignup';
 import { getCities, takeBootData } from '@/proximity/api';
-import { cityGridHtml, indexHeroHtml, indexHowHtml } from '@/proximity/render';
+import { cityGridHtml, indexHeroHtml, indexHowHtml, subscribeIntroHtml } from '@/proximity/render';
 
 const TITLE = 'Proximity – things to do in your city this week, by Waldo';
 const DESCRIPTION = 'A weekly, AI-curated guide to the coolest things to do in your city: events, openings, nightlife and more for New York, LA, Miami, Tel Aviv, London, Munich and beyond.';
@@ -35,6 +36,13 @@ export default function ProximityIndex() {
             {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-48 rounded-2xl border border-gray-200 bg-surface animate-pulse" />)}
           </div>
         )}
+      </section>
+
+      <section id="subscribe" className="scroll-mt-8 max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+        <div className="rounded-3xl border border-gray-200 bg-surface p-6 sm:p-10">
+          <div dangerouslySetInnerHTML={{ __html: subscribeIntroHtml() }} />
+          <div className="mt-7"><NewsletterSignup /></div>
+        </div>
       </section>
 
       <section className="border-t border-gray-200 bg-surface/60">

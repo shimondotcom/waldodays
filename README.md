@@ -39,9 +39,13 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
   and the next issue opens Wednesday 00:00 UTC. The `proximity-generate` job (every 10 min) writes
   missing issues for featured cities, cities with subscribers, and cities looked up in the last 30
   days. `proximity-send` (hourly) emails each city at 8am local time on Thursday.
-- **New cities**: typing a city on `/proximity` geocodes it (Mapbox), creates the page and writes
-  its first issue on the spot (limited to 5 new cities per IP and `PROXIMITY_DAILY_NEW_CITIES`,
-  default 25, per day).
+- **Cities**: a fixed list (`proximity_cities`; `featured = true` gets a guide every week). Visitors
+  can't create cities: "Don't see your city?" records a request in `proximity_city_requests`
+  (optionally with an email). See the most-requested ones with
+  `select min(label), count(*), count(email) from proximity_city_requests group by city_key order by 2 desc;`
+  and launch one by inserting it into `proximity_cities` with `featured = true`.
+- **Sign-up**: city picker + email on `/proximity`, on every city page and on the homepage
+  (`src/components/proximity/NewsletterSignup.jsx`), with double opt-in.
 - **SEO**: `api/proximity.js` (Vercel function) serves `/proximity`, `/proximity/<city>` and past
   issues `/proximity/<city>/<date>` with the guide in the HTML, meta tags and Event JSON-LD;
   `api/sitemap.js` serves `/sitemap.xml`. Markup is shared with React via `src/proximity/render.js`.

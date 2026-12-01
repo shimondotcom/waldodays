@@ -102,7 +102,7 @@ export function cityGridHtml(cities) {
 export const indexHeroHtml = () =>
   `<p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand">A weekly city guide by Waldo</p>
 <h1 class="font-display text-[3rem] leading-[1.02] sm:text-7xl mt-4 text-ink">What's good in your city <em class="text-brand">this week.</em></h1>
-<p class="mt-6 text-lg text-gray-600 leading-relaxed max-w-2xl">Proximity reads what locals read (city blogs, culture pages, listings, the accounts everyone follows) and boils it down to the 10 or so things actually worth leaving the house for. Type your city to get this week's guide, or have it land in your inbox every Thursday.</p>`;
+<p class="mt-6 text-lg text-gray-600 leading-relaxed max-w-2xl">Proximity reads what locals read (city blogs, culture pages, listings, the accounts everyone follows) and boils it down to the 10 or so things actually worth leaving the house for. Pick your city to read this week's guide, or have it land in your inbox every Thursday.</p>`;
 
 /** "How it works" strip on /proximity. */
 export const indexHowHtml = () =>
@@ -113,3 +113,9 @@ export const indexHowHtml = () =>
   ]
     .map(([n, t, b]) => `<li><span class="font-display text-brand text-3xl">${n}</span><h3 class="text-lg font-semibold text-ink mt-2">${t}</h3><p class="mt-2 text-gray-600 leading-relaxed">${b}</p></li>`)
     .join('')}</ol>`;
+
+/** Heading of the newsletter sign-up box on /proximity (the form itself is React). */
+export const subscribeIntroHtml = () =>
+  `<p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand">The newsletter</p>
+<h2 class="font-display text-4xl sm:text-5xl leading-[1.05] mt-3 text-ink">Your city's best week, <em>every Thursday.</em></h2>
+<p class="mt-4 text-gray-600 leading-relaxed max-w-2xl">One short email before the weekend with the 10 or so things worth leaving the house for. Free, and one click to unsubscribe.</p>`;
