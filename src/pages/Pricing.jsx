@@ -8,7 +8,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, PLAN_FEATURES, PLUS_PRICES, isPlus, openBillingPortal, startCheckout,
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PLAN_FEATURES, PLUS_PRICES, isPlus, openBillingPortal, startCheckout,
 } from '@/lib/billing';
 import { cn } from '@/lib/utils';
 
@@ -110,7 +110,7 @@ export default function Pricing() {
             <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
               <p className="font-semibold text-ink">Waldo is free while in beta.</p>
               <p className="mt-1 text-sm text-gray-600 leading-relaxed">
-                Everything below, Plus included, is free for everyone right now, with no limit on people.
+                Everything below, Plus included, is free for everyone right now, for up to {MAX_CONNECTIONS} people.
                 The prices below start when Plus launches.
               </p>
             </div>
@@ -171,7 +171,7 @@ export default function Pricing() {
             <ul className="mt-7 space-y-3 text-sm text-gray-700 flex-1">
               {[
                 'Everything in Free',
-                'Share with unlimited people',
+                `Share with up to ${MAX_CONNECTIONS} people`,
                 'Delivery report: delivered and seen, per person',
                 'Nudge friends who missed an update',
                 'Days per country calendar, for visas and tax',
@@ -229,8 +229,8 @@ export default function Pricing() {
           <h2 className="font-display text-4xl md:text-5xl text-center">Questions</h2>
           <Accordion type="single" collapsible className="mt-10">
             {[
-              ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Waldo is free while it's in beta, with every feature on this page included and no limit on people. Nothing is charged until Plus launches.`]] : []),
-              [BILLING_ENABLED ? 'I joined during the beta. What changes?' : 'What happens after the beta?', `Waldo stays free for up to ${FREE_CONNECTION_LIMIT} people. If you joined during the beta, you keep the calendar and embed on Free too. Plus is ${money(PLUS_PRICES.month)} a month or ${money(PLUS_PRICES.year)} a year for unlimited people, the delivery report and nudges.`],
+              ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Waldo is free while it's in beta, with every feature on this page included for up to ${MAX_CONNECTIONS} people. Nothing is charged until Plus launches.`]] : []),
+              [BILLING_ENABLED ? 'I joined during the beta. What changes?' : 'What happens after the beta?', `Waldo stays free for up to ${FREE_CONNECTION_LIMIT} people. If you joined during the beta, you keep the calendar and embed on Free too. Plus is ${money(PLUS_PRICES.month)} a month or ${money(PLUS_PRICES.year)} a year for up to ${MAX_CONNECTIONS} people, the delivery report and nudges.`],
               ['Do my friends have to pay?', 'Never. Friends get your updates by email for free, with or without a Waldo account.'],
               [`What if I have more than ${FREE_CONNECTION_LIMIT} people on Free?`, `Everyone you already added keeps getting your updates. You just can't add more until you upgrade or remove someone.`],
               ['How accurate is "seen"?', "It's a good guide, not a guarantee. Some mail apps open emails automatically and others block the signal. Delivered and bounced are reliable: they come from your friends' mail servers."],

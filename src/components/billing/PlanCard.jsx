@@ -5,7 +5,7 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, PLUS_PRICES, isPlus, openBillingPortal, startCheckout } from '@/lib/billing';
+import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PLUS_PRICES, isPlus, openBillingPortal, startCheckout } from '@/lib/billing';
 
 /** Plan & billing section of the Profile page. */
 export default function PlanCard({ user }) {
@@ -52,7 +52,7 @@ export default function PlanCard({ user }) {
               <p className="font-semibold text-ink">Beta</p>
               <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">
                 Everything is included free while Waldo is in beta, including the delivery report, nudges and
-                unlimited people. As a beta member you'll keep the calendar and embed on Free after the beta.
+                up to {MAX_CONNECTIONS} people. As a beta member you'll keep the calendar and embed on Free after the beta.
               </p>
               <Link to="/pricing" className="mt-2 inline-flex text-xs font-medium text-brand hover:underline">See pricing</Link>
             </div>
@@ -86,7 +86,7 @@ export default function PlanCard({ user }) {
             <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
               <p className="text-sm font-medium text-ink">Waldo Plus: know exactly who got it</p>
               <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                Unlimited people, delivered and seen for every update, and nudges for anyone who missed one
+                Up to {MAX_CONNECTIONS} people, delivered and seen for every update, and nudges for anyone who missed one
                 {user?.founding_member ? '.' : ', plus the days per country calendar.'}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">

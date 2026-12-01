@@ -21,6 +21,13 @@ export const BILLING_ENABLED = false;
 
 export const FREE_CONNECTION_LIMIT = 25;
 
+// Hard ceiling on people per account, on every plan and whether or not
+// billing is on. Updates go to people who didn't sign up themselves, so this
+// guards against someone importing a huge list (spam reports would hurt
+// delivery for every Waldo user). Enforced by the database trigger in
+// 20261201000005_free_limit_25.sql; keep the number in step.
+export const MAX_CONNECTIONS = 500;
+
 export const PLUS_PRICES = {
   month: 6, // USD per month
   year: 48, // USD per year
@@ -55,7 +62,7 @@ export const PLAN_FEATURES = [
   ['Email delivery, from your name', true, true],
   ['Replies go straight to you', true, true],
   ['Bounce and spam alerts', true, true],
-  ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, 'Unlimited'],
+  ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`],
   ['Same-city alerts and home bases', true, true],
   ['Export your data any time', true, true],
   ['Delivery report: delivered and seen, per person', false, true],
