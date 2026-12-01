@@ -115,7 +115,10 @@ serve(async (req) => {
                     date_range: dateRange,
                     image_url: primaryImage,
                 });
-                await sendEmail(recipientEmail, subject, html, 'Waldo', {
+                // Sent in the poster's name with replies going to them: it reads as a
+                // personal note (better inbox placement) and replies reach the friend.
+                await sendEmail(recipientEmail, subject, html, `${userName} via Waldo`, {
+                    replyTo: user.email,
                     preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
                     unsubscribeUrl,
                     reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
