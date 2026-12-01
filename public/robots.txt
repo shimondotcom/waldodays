@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /proximity/confirm
+Disallow: /proximity/unsubscribe
+
+Sitemap: https://waldo.community/sitemap.xml

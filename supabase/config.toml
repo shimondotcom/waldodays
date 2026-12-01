@@ -98,3 +98,27 @@ verify_jwt = false
 
 [functions.confirmFollow]
 verify_jwt = false
+
+[functions.proximityCities]
+verify_jwt = false
+
+[functions.proximityGuide]
+verify_jwt = false
+
+[functions.proximityRequestCity]
+verify_jwt = false
+
+[functions.proximitySubscribe]
+verify_jwt = false
+
+[functions.proximityConfirm]
+verify_jwt = false
+
+[functions.proximityUnsubscribe]
+verify_jwt = false
+
+[functions.proximityGenerate]
+verify_jwt = false
+
+[functions.proximitySend]
+verify_jwt = false

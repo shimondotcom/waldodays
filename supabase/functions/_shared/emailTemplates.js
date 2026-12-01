@@ -196,3 +196,79 @@ export function newFollowerEmail({ subscriberEmail, siteUrl }) {
     ].join('\n'),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Proximity (weekly city guide newsletter)
+// ---------------------------------------------------------------------------
+
+const SANS_STACK = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+
+/** Double opt-in for a Proximity city newsletter. */
+export function proximityConfirmEmail({ cityName, confirmUrl }) {
+  const city = escapeHtml(cityName);
+  return {
+    subject: `Confirm: Proximity ${cityName}, every Thursday`,
+    preheader: `One click and the best things to do in ${cityName} land in your inbox every week.`,
+    html: [
+      eyebrow('Proximity · Please confirm'),
+      heading(`Your week in ${city}, sorted`),
+      para(`Someone (hopefully you) asked for Proximity ${city}: a short, opinionated list of the coolest things happening in ${city} that week, in your inbox every Thursday morning.`),
+      button(escapeHtml(confirmUrl), 'Yes, send it to me'),
+      panel(checklist([
+        'Curated every week from local guides, papers and feeds',
+        'Events checked against their sources and dates',
+        'Unsubscribe with one click from any issue',
+      ])),
+      small("Didn't ask for this? Ignore this email and you won't hear from us. The link expires in 7 days."),
+    ].join('\n'),
+  };
+}
+
+/** Escaped "Fri Dec 4, 9pm · Venue · Neighbourhood · Price" line for one pick. */
+function pickMeta(item) {
+  return [item.when, item.venue, item.neighborhood, item.price].filter(Boolean).map(escapeHtml).join(' &nbsp;·&nbsp; ');
+}
+
+/**
+ * One weekly issue.
+ * @param {{city: object, guide: object, sections: {label: string, items: object[]}[], period: string,
+ *          guideUrl: string, signupUrl: string, welcome?: boolean}} args
+ *   `sections` comes from groupItems() in proximityShared.js; `period` from formatPeriod().
+ */
+export function proximityIssueEmail({ city, guide, sections, period, guideUrl, signupUrl, welcome = false }) {
+  const name = escapeHtml(city.name);
+  const picks = sections
+    .map((section) => [
+      subheading(escapeHtml(section.label)),
+      ...section.items.map((item) => {
+        const meta = pickMeta(item);
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td style="font-family:${SANS_STACK};">
+<p style="margin:0 0 4px;font-size:16px;line-height:1.4;font-weight:700;"><a href="${escapeHtml(item.url)}" target="_blank" style="color:#1C1917;text-decoration:none;">${escapeHtml(item.title)}</a></p>
+${meta ? `<p style="margin:0 0 6px;font-size:13px;line-height:1.5;color:#78716C;">${meta}</p>` : ''}
+<p style="margin:0 0 4px;font-size:15px;line-height:1.6;color:#44403C;">${escapeHtml(item.description)}</p>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#A8A29E;">via <a href="${escapeHtml(item.source_url)}" target="_blank" style="color:#A8A29E;">${escapeHtml(item.source_name)}</a></p>
+</td></tr></table>`;
+      }),
+    ].join('\n'))
+    .join('\n');
+
+  return {
+    subject: `${city.name} this week: ${guide.headline}`,
+    preheader: guide.intro,
+    html: [
+      eyebrow(`Proximity · ${name} · ${escapeHtml(period)}`),
+      heading(escapeHtml(guide.headline)),
+      welcome ? para(`Welcome to Proximity ${name}. Here's this week's issue; the next one lands Thursday morning.`, { muted: true, size: 14 }) : '',
+      para(escapeHtml(guide.intro)),
+      divider(),
+      picks,
+      divider(),
+      panel([
+        `<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3;color:#1C1917;">Who else is in ${name} this week?</p>`,
+        `<p style="margin:0 0 14px;">Proximity tells you what's on. <strong>Waldo</strong> tells you which of your friends are in town, so a free evening turns into plans. Log your trips, share them with the people you choose, and get a heads-up when you're in the same city. City-level only, never GPS.</p>`,
+        `<a href="${escapeHtml(signupUrl)}" target="_blank" style="font-weight:600;color:#E0243A;">Start your Waldo journal, free &rarr;</a>`,
+      ].join('')),
+      small(`Read it on the web, and past issues, at <a href="${escapeHtml(guideUrl)}" style="color:inherit;">${escapeHtml(guideUrl.replace(/^https?:\/\//, ''))}</a>. Picks are researched and written by AI from local sources; check details with the venue before you go.`),
+    ].filter(Boolean).join('\n'),
+  };
+}
