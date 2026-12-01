@@ -5,13 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DeliveryBadge } from "@/components/delivery/DeliveryReport";
 
 
 export default function LocationsTable({ 
   locations, 
   onEdit,
   onShare,
-  showSharedWith = true 
+  showSharedWith = true,
+  deliverySummaries = {},
+  deliveryInsights = false,
+  onOpenDelivery,
 }) {
 
   const calculateDuration = (start, end) => {
@@ -51,11 +55,11 @@ export default function LocationsTable({
       {/* Desktop Header */}
       <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
         <div className="col-span-2">Start</div>
-        <div className="col-span-2">Duration</div>
+        <div className="col-span-1">Duration</div>
         <div className="col-span-2">End</div>
         <div className="col-span-2">City</div>
         <div className="col-span-2">Country</div>
-        <div className="col-span-2 text-right">Actions</div>
+        <div className="col-span-3 text-right">Sent to</div>
       </div>
 
       {/* Mobile Header */}
@@ -98,12 +102,12 @@ export default function LocationsTable({
                 <div className="col-span-2 text-sm text-gray-700">
                   {formatDate(loc.start_date)}
                 </div>
-                <div className="col-span-2">
+                <div className="col-span-1">
                   <Badge 
                     variant="outline" 
-                    className={isCurrent 
+                    className={"whitespace-nowrap " + (isCurrent 
                       ? "bg-green-50 text-green-700 border-green-200" 
-                      : "bg-gray-50 text-gray-600 border-gray-200"
+                      : "bg-gray-50 text-gray-600 border-gray-200")
                     }
                   >
                     {calculateDuration(loc.start_date, loc.end_date)}
@@ -118,7 +122,12 @@ export default function LocationsTable({
                 <div className="col-span-2 text-sm text-gray-700">
                   {loc.country}
                 </div>
-                <div className="col-span-2 flex items-center justify-end gap-2">
+                <div className="col-span-3 flex items-center justify-end gap-2">
+                  <DeliveryBadge
+                    summary={deliverySummaries[loc.id]}
+                    insights={deliveryInsights}
+                    onClick={() => onOpenDelivery?.(loc)}
+                  />
                   {showSharedWith && loc.shared_with?.length > 0 && (
                     <div className="flex -space-x-2 mr-2">
                       {loc.shared_with.slice(0, 3).map((userId, i) => (
@@ -154,6 +163,12 @@ export default function LocationsTable({
               </div>
               <div className="col-span-5 text-sm text-gray-900 font-medium">
               {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
+              <DeliveryBadge
+                summary={deliverySummaries[loc.id]}
+                insights={deliveryInsights}
+                onClick={() => onOpenDelivery?.(loc)}
+                className="mt-1.5 flex w-fit"
+              />
               </div>
               <div className="col-span-2 flex justify-end">
 

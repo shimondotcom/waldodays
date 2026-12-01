@@ -1,0 +1,147 @@
+// Sends one trip update ("Maya is in Lisbon") to a user's connections and
+// records every attempt in public.deliveries, so the sender can see who got
+// it (functions/getDeliveryReport). Used by checkDailyArrivals (the daily
+// arrivals job), sendLocationNotifications and nudgeUnread.
+//
+// Recording never blocks sending: if the deliveries table can't be written,
+// the email still goes out.
+import { getServiceClient } from './compat.ts';
+import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
+import { formatDateRange, formatDuration } from './emailTemplates.js';
+
+// deno-lint-ignore no-explicit-any
+type Row = Record<string, any>;
+
+export type SendSummary = { sent: number; failed: number; digest: number; skipped: number };
+
+async function record(insert: Row): Promise<string | null> {
+  try {
+    const { data, error } = await getServiceClient().from('deliveries').insert(insert).select('id').single();
+    if (error) throw error;
+    return data.id;
+  } catch (e) {
+    console.error('[updates] could not record delivery:', (e as Error).message);
+    return null;
+  }
+}
+
+async function patch(id: string | null, fields: Row) {
+  if (!id) return;
+  const { error } = await getServiceClient().from('deliveries').update(fields).eq('id', id);
+  if (error) console.error('[updates] could not update delivery:', error.message);
+}
+
+/** The connected user's digest preference ('daily' / 'weekly'), or null for instant. */
+async function digestPreference(entities: Row, connection: Row): Promise<string | null> {
+  if (!connection.connected_user_id) return null;
+  try {
+    const rows = await entities.User.filter({ id: connection.connected_user_id });
+    const freq = rows[0]?.notification_frequency;
+    return freq && freq !== 'instant' ? freq : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param entities  base44.asServiceRole.entities
+ * @param owner     the users row of the person who posted the trip
+ * @param event     the location_events row
+ * @param connections the owner's connections to send to
+ * @param opts.kind 'update' (first send) or 'nudge' ("in case you missed it")
+ * @param opts.delayMs pause between emails (Resend rate limits)
+ */
+export async function sendTripUpdate(
+  entities: Row,
+  owner: Row,
+  event: Row,
+  connections: Row[],
+  opts: { kind?: 'update' | 'nudge'; delayMs?: number } = {},
+): Promise<SendSummary> {
+  const kind = opts.kind ?? 'update';
+  const summary: SendSummary = { sent: 0, failed: 0, digest: 0, skipped: 0 };
+
+  const userName = owner.display_name || owner.full_name || owner.email;
+  const duration = formatDuration(event.start_date, event.end_date);
+  const dateRange = formatDateRange(event.start_date, event.end_date);
+  const profileUrl = owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : SITE_URL;
+  const primaryImage = event.images?.length ? event.images[0] : (event.image_url || '');
+
+  for (const connection of connections) {
+    const recipientEmail = connection.connected_user_email;
+    if (!recipientEmail) continue;
+    const recipientName = connection.first_name || connection.connected_user_name || '';
+    const base = {
+      location_event_id: event.id,
+      sender_user_id: owner.id,
+      connection_id: connection.id,
+      recipient_email: recipientEmail,
+      recipient_name: [connection.first_name, connection.last_name].filter(Boolean).join(' ') || connection.connected_user_name || null,
+      kind,
+      channel: 'email',
+    };
+
+    if (connection.email_status === 'bounced' || connection.email_status === 'complained') {
+      await record({
+        ...base,
+        status: 'skipped',
+        error: connection.email_status === 'bounced'
+          ? 'This address bounced before. Check the email address.'
+          : 'They marked an earlier update as spam.',
+      });
+      summary.skipped++;
+      continue;
+    }
+
+    if (kind === 'update') {
+      const freq = await digestPreference(entities, connection);
+      if (freq) {
+        await record({ ...base, status: 'digest', error: `Gets a ${freq} digest` });
+        summary.digest++;
+        continue;
+      }
+    }
+
+    let token = connection.unsubscribe_token;
+    if (!token) {
+      token = crypto.randomUUID();
+      await entities.Connection.update(connection.id, { unsubscribe_token: token });
+    }
+    const unsubscribeUrl = `${SITE_URL}/Unsubscribe?token=${token}`;
+
+    const deliveryId = await record({ ...base, status: 'queued' });
+    try {
+      const rendered = await renderStoredTemplate(entities, 'location_update_email', {
+        recipient_name: recipientName || 'there',
+        user_name: userName,
+        city: event.city || '',
+        country: event.country || '',
+        url: profileUrl,
+        unsubscribe_url: unsubscribeUrl,
+        duration,
+        date_range: dateRange,
+        image_url: primaryImage,
+      });
+      const subject = kind === 'nudge' ? `In case you missed it: ${rendered.subject}` : rendered.subject;
+      // Sent in the poster's name with replies going to them: it reads as a
+      // personal note (better inbox placement) and replies reach the friend.
+      const result = await sendEmail(recipientEmail, subject, rendered.html, `${userName} via Waldo`, {
+        replyTo: owner.email,
+        preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
+        unsubscribeUrl,
+        reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
+      });
+      await patch(deliveryId, { status: 'sent', provider_id: result?.id ?? null, sent_at: new Date().toISOString() });
+      summary.sent++;
+    } catch (e) {
+      const message = (e as Error).message || 'Send failed';
+      console.error(`[updates] failed to send to ${recipientEmail}:`, message);
+      await patch(deliveryId, { status: 'failed', error: message.slice(0, 500) });
+      summary.failed++;
+    }
+
+    if (opts.delayMs) await new Promise((r) => setTimeout(r, opts.delayMs));
+  }
+
+  return summary;
+}

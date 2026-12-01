@@ -54,3 +54,54 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
   `PROXIMITY_EFFORT` (default `medium`), `PROXIMITY_TIME_BUDGET_MS` (default 330000; keep it under
   your plan's edge function wall-clock limit). To rewrite an issue by hand:
   `select public.waldo_call_function('proximityGenerate', '{"slug":"tel-aviv","force":true}');`
+
+## Delivery tracking
+
+Every trip update is recorded per person in `deliveries` (`supabase/functions/_shared/updates.ts`,
+used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Updates go out as
+"<name> via Waldo" with reply-to set to the poster.
+
+- **Resend webhook** (`resendWebhook`): Resend dashboard → Webhooks → add
+  `https://<project-ref>.supabase.co/functions/v1/resendWebhook` with the events `email.sent`,
+  `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`, `email.failed`,
+  `email.opened`, `email.clicked`, then `supabase secrets set RESEND_WEBHOOK_SECRET=whsec_...`.
+  Turn on open tracking for the sending domain in Resend, or "seen" stays at zero.
+- A hard bounce or spam report sets `connections.email_status`, and that address is skipped until
+  the owner edits it.
+- `getDeliveryReport` filters by plan: Free sees how many people got it plus any problems; Plus sees
+  delivered/seen per person and can nudge once (`nudgeUnread`, 12 hours to 14 days after sending).
+
+## Billing (Waldo Plus)
+
+**Billing is off during the beta.** `BILLING_ENABLED = false` in `supabase/functions/_shared/plans.js`:
+everyone gets every feature (delivery report, nudges, calendar, embed) with no people limit, checkout
+is closed, and everyone who signs up is a founding member. The site says "free while in beta". To
+launch Plus: finish the Stripe setup below, set `BILLING_ENABLED = true`, and add a migration that
+turns on the database side:
+
+```sql
+create or replace function public.waldo_billing_enabled() returns boolean language sql immutable as $$ select true $$;
+alter table public.users alter column founding_member set default false;
+```
+
+Plans and display prices: `supabase/functions/_shared/plans.js` (Free: 50 people; Plus $4/mo or
+$36/yr; founding members, everyone who signed up before the billing migration, $3/mo or $24/yr and
+keep the calendar and embed on Free). The 50-person cap is enforced by a database trigger
+(`20261201000004_delivery_and_billing.sql`); keep the number in both places.
+
+Setup in Stripe:
+1. Create a "Waldo Plus" product with four recurring prices: $4/month, $36/year, $3/month and
+   $24/year (founding).
+2. Settings → Billing → Customer portal: turn it on (cancel, switch plan, update card).
+3. Developers → Webhooks: add `https://<project-ref>.supabase.co/functions/v1/stripeWebhook` with
+   `checkout.session.completed` and `customer.subscription.created/updated/deleted`.
+4. Set the secrets:
+   ```bash
+   supabase secrets set STRIPE_SECRET_KEY=sk_... STRIPE_WEBHOOK_SECRET=whsec_... \
+     STRIPE_PRICE_PLUS_MONTHLY=price_... STRIPE_PRICE_PLUS_YEARLY=price_... \
+     STRIPE_PRICE_FOUNDING_MONTHLY=price_... STRIPE_PRICE_FOUNDING_YEARLY=price_...
+   ```
+5. Deploy `createCheckoutSession`, `createBillingPortalSession` and `stripeWebhook`.
+
+`users.plan` is written only by `stripeWebhook` (users can't update it). To give someone Plus by
+hand: `update users set plan = 'plus' where email = '...';`.

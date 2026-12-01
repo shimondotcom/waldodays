@@ -122,3 +122,21 @@ verify_jwt = false
 
 [functions.proximitySend]
 verify_jwt = false
+
+[functions.resendWebhook]
+verify_jwt = false
+
+[functions.getDeliveryReport]
+verify_jwt = false
+
+[functions.nudgeUnread]
+verify_jwt = false
+
+[functions.createCheckoutSession]
+verify_jwt = false
+
+[functions.createBillingPortalSession]
+verify_jwt = false
+
+[functions.stripeWebhook]
+verify_jwt = false

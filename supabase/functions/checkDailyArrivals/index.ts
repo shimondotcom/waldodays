@@ -1,6 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
-import { formatDateRange, formatDuration } from '../_shared/emailTemplates.js';
+import { sendTripUpdate } from '../_shared/updates.ts';
 
 serve(async (req) => {
     try {
@@ -73,93 +72,18 @@ serve(async (req) => {
                 }
                 eventResult.totalConnections = connections.length;
 
-                const duration = formatDuration(event.start_date, event.end_date);
-                const dateRange = formatDateRange(event.start_date, event.end_date);
-
-                const profileUrl = owner.username
-                    ? SITE_URL + '/u/' + encodeURIComponent(owner.username)
-                    : SITE_URL;
-                
-                const userName = owner.display_name || owner.full_name || owner.email;
-                const primaryImage = (event.images && event.images.length > 0) ? event.images[0] : (event.image_url || '');
-
                 // CRITICAL: Mark as sent BEFORE sending any emails to prevent duplicates
                 // from overlapping invocations (race condition protection)
-                await base44.asServiceRole.entities.LocationEvent.update(event.id, { 
+                await base44.asServiceRole.entities.LocationEvent.update(event.id, {
                     notification_sent: true,
                     notification_date: today
                 });
 
-                let notifiedCount = 0;
-                const skippedReasons = [];
-
-                for (const connection of connections) {
-                    const recipientEmail = connection.connected_user_email;
-                    if (!recipientEmail) {
-                        skippedReasons.push('no_email');
-                        continue;
-                    }
-
-                    // Check if the connected user prefers digest over instant
-                    let shouldSend = true;
-                    let skipReason = '';
-                    
-                    if (connection.connected_user_id) {
-                        try {
-                            const connectedUsers = await base44.asServiceRole.entities.User.filter({ id: connection.connected_user_id });
-                            if (connectedUsers.length > 0 && connectedUsers[0].notification_frequency 
-                                && connectedUsers[0].notification_frequency !== 'instant') {
-                                shouldSend = false;
-                                skipReason = 'prefers_' + connectedUsers[0].notification_frequency;
-                            }
-                        } catch (e) {
-                            // If can't check preference, default to sending
-                        }
-                    }
-
-                    if (!shouldSend) {
-                        skippedReasons.push(skipReason);
-                        continue;
-                    }
-
-                    const recipientName = connection.first_name || connection.connected_user_name || 'Friend';
-
-                    let token = connection.unsubscribe_token;
-                    if (!token) {
-                        token = crypto.randomUUID();
-                        await base44.asServiceRole.entities.Connection.update(connection.id, { unsubscribe_token: token });
-                    }
-
-                    const unsubscribeUrl = SITE_URL + '/Unsubscribe?token=' + token;
-
-                    const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'location_update_email', {
-                        recipient_name: recipientName,
-                        user_name: userName,
-                        city: event.city || '',
-                        country: event.country || '',
-                        url: profileUrl,
-                        unsubscribe_url: unsubscribeUrl,
-                        duration,
-                        date_range: dateRange,
-                        image_url: primaryImage,
-                    });
-
-                    try {
-                        await sendEmail(recipientEmail, subject, html, 'Waldo', {
-                            preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
-                            unsubscribeUrl,
-                            reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
-                        });
-                        notifiedCount++;
-                        sentCount++;
-                        console.log(`[checkDailyArrivals] Sent to ${recipientEmail}`);
-                        // Small delay to avoid hitting Resend rate limits
-                        await new Promise(resolve => setTimeout(resolve, 250));
-                    } catch (emailErr) {
-                        console.error(`[checkDailyArrivals] FAILED to send to ${recipientEmail}:`, emailErr.message);
-                        skippedReasons.push('email_failed:' + emailErr.message.substring(0, 50));
-                    }
-                }
+                // Sends and records each delivery (see _shared/updates.ts).
+                const summary = await sendTripUpdate(base44.asServiceRole.entities, owner, event, connections, { delayMs: 250 });
+                sentCount += summary.sent;
+                const notifiedCount = summary.sent;
+                const skippedReasons = summary;
 
                 eventResult.status = 'notified';
                 eventResult.notifiedCount = notifiedCount;

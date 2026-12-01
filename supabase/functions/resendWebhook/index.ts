@@ -1,0 +1,134 @@
+// Receives Resend email events and updates public.deliveries.
+//
+// Setup (Resend dashboard -> Webhooks): endpoint
+//   https://<project-ref>.supabase.co/functions/v1/resendWebhook
+// with the events email.sent, email.delivered, email.delivery_delayed,
+// email.bounced, email.complained, email.failed, email.opened, email.clicked.
+// Put its signing secret (whsec_...) in the RESEND_WEBHOOK_SECRET function
+// secret. Opens and clicks are only reported when open/click tracking is
+// turned on for the sending domain in Resend.
+//
+// Events for emails that aren't trip updates (digests, Proximity...) have no
+// deliveries row and are ignored.
+import { getServiceClient, serve } from '../_shared/compat.ts';
+import { verifySvix } from '../_shared/svix.ts';
+
+// How far along a delivery is, so late or out-of-order events never move it back.
+const RANK: Record<string, number> = {
+  queued: 0, sent: 1, delayed: 1, delivered: 2, failed: 3, bounced: 3, complained: 3,
+};
+
+serve(async (req) => {
+  if (req.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 });
+
+  const secret = Deno.env.get('RESEND_WEBHOOK_SECRET');
+  if (!secret) {
+    console.error('[resendWebhook] RESEND_WEBHOOK_SECRET is not set');
+    return Response.json({ error: 'Not configured' }, { status: 500 });
+  }
+  const body = await req.text();
+  if (!(await verifySvix(req.headers, body, secret))) {
+    return Response.json({ error: 'Invalid signature' }, { status: 401 });
+  }
+
+  // deno-lint-ignore no-explicit-any
+  let event: any;
+  try {
+    event = JSON.parse(body);
+  } catch {
+    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const emailId = event?.data?.email_id;
+  const type: string = event?.type || '';
+  if (!emailId || !type.startsWith('email.')) return Response.json({ ignored: true });
+
+  const db = getServiceClient();
+  const { data: delivery, error } = await db.from('deliveries').select('*').eq('provider_id', emailId).maybeSingle();
+  if (error) {
+    console.error('[resendWebhook] lookup failed:', error.message);
+    return Response.json({ error: 'Lookup failed' }, { status: 500 }); // Resend retries
+  }
+  if (!delivery) return Response.json({ ignored: true });
+
+  const at = event.created_at || new Date().toISOString();
+  // deno-lint-ignore no-explicit-any
+  const fields: Record<string, any> = {};
+  const moveTo = (status: string) => {
+    if ((RANK[status] ?? 0) > (RANK[delivery.status] ?? 0) || (status === 'complained' && delivery.status !== 'complained')) {
+      fields.status = status;
+    }
+  };
+  let connectionStatus: string | null = null;
+
+  switch (type) {
+    case 'email.sent':
+      moveTo('sent');
+      fields.sent_at = delivery.sent_at || at;
+      break;
+    case 'email.delivered':
+      moveTo('delivered');
+      fields.delivered_at = delivery.delivered_at || at;
+      break;
+    case 'email.delivery_delayed':
+      moveTo('delayed');
+      break;
+    case 'email.bounced': {
+      const bounceType = event.data?.bounce?.type;
+      if (bounceType && /transient/i.test(bounceType)) {
+        moveTo('delayed');
+        fields.error = event.data?.bounce?.message || 'Temporary delivery problem';
+      } else {
+        moveTo('bounced');
+        fields.bounced_at = at;
+        fields.error = event.data?.bounce?.message || 'The address rejected the email';
+        connectionStatus = 'bounced';
+      }
+      break;
+    }
+    case 'email.complained':
+      moveTo('complained');
+      fields.complained_at = at;
+      fields.error = 'Marked as spam';
+      connectionStatus = 'complained';
+      break;
+    case 'email.failed':
+      moveTo('failed');
+      fields.error = event.data?.failed?.reason || 'Could not be sent';
+      break;
+    case 'email.opened':
+      // An open means it arrived, even if the delivered event is late.
+      moveTo('delivered');
+      fields.delivered_at = delivery.delivered_at || at;
+      fields.opened_at = delivery.opened_at || at;
+      fields.open_count = (delivery.open_count || 0) + 1;
+      break;
+    case 'email.clicked':
+      moveTo('delivered');
+      fields.delivered_at = delivery.delivered_at || at;
+      fields.opened_at = delivery.opened_at || at;
+      fields.clicked_at = delivery.clicked_at || at;
+      break;
+    default:
+      return Response.json({ ignored: true });
+  }
+
+  if (Object.keys(fields).length) {
+    const { error: updateError } = await db.from('deliveries').update(fields).eq('id', delivery.id);
+    if (updateError) {
+      console.error('[resendWebhook] update failed:', updateError.message);
+      return Response.json({ error: 'Update failed' }, { status: 500 });
+    }
+  }
+
+  // Stop emailing an address that bounced or reported spam, until the owner
+  // changes it (a trigger resets email_status when the address changes).
+  if (connectionStatus && delivery.connection_id) {
+    await db.from('connections')
+      .update({ email_status: connectionStatus })
+      .eq('id', delivery.connection_id)
+      .eq('connected_user_email', delivery.recipient_email);
+  }
+
+  return Response.json({ ok: true });
+});

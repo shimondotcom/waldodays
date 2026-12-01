@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { waldo } from '@/api/waldoClient';
 import TwitterConnectSection from './TwitterConnectSection';
+import { Link } from 'react-router-dom';
+import { canUse } from '@/lib/billing';
 
 function generateProfileId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -88,7 +90,14 @@ export default function ShareProfileSection({ user, locations }) {
                     <p className="text-sm text-gray-400 mb-4">
                         Paste this snippet into any webpage to show your current location as a clickable link — it updates automatically as you travel.
                     </p>
-                    <EmbedSnippet profileId={profileId} />
+                    {canUse(user, 'embed') ? (
+                        <EmbedSnippet profileId={profileId} />
+                    ) : (
+                        <p className="text-sm text-gray-600">
+                            Embedding is part of Waldo Plus.{' '}
+                            <Link to="/pricing" className="font-medium text-brand hover:underline">See Waldo Plus</Link>
+                        </p>
+                    )}
                 </div>
             )}
         </div>

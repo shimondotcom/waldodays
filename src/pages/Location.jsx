@@ -11,6 +11,9 @@ import TutorialModal from '../components/onboarding/TutorialModal';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
 import PullToRefresh from '../components/ui/PullToRefresh';
+import { DeliveryReportDialog } from '../components/delivery/DeliveryReport';
+import PlusUpsell from '../components/billing/PlusUpsell';
+import { canUse } from '@/lib/billing';
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -44,6 +47,7 @@ export default function Location() {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [overlapError, setOverlapError] = useState(null);
   const [showTutorial, setShowTutorial] = useState(false);
+  const [deliveryTrip, setDeliveryTrip] = useState(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -73,6 +77,14 @@ export default function Location() {
       );
     },
     staleTime: 0,
+  });
+
+  // Who got each trip update (badges in the table; details in DeliveryReportDialog).
+  const { data: delivery } = useQuery({
+    queryKey: ['deliverySummaries'],
+    queryFn: async () => (await waldo.functions.invoke('getDeliveryReport', {})).data,
+    enabled: isAuthChecked,
+    staleTime: 60_000,
   });
 
   // Real-time subscription: keep data fresh when changes come from other tabs or automations
@@ -240,6 +252,9 @@ export default function Location() {
                 locations={locations} 
                 onEdit={handleEdit}
                 onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
+                deliverySummaries={delivery?.summaries}
+                deliveryInsights={!!delivery?.insights}
+                onOpenDelivery={setDeliveryTrip}
               />
             )}
           </PullToRefresh>
@@ -249,6 +264,13 @@ export default function Location() {
       {activeTab === 'residency' && (
         <div className="space-y-4">
           <h2 className="font-display text-3xl text-ink text-center">Your calendar</h2>
+
+          {!canUse(user, 'residency_stats') ? (
+            <PlusUpsell title="Every day, every country">
+              See where you were on any date and how many days you've spent in each country and US state,
+              for visas and tax residency. Part of Waldo Plus.
+            </PlusUpsell>
+          ) : (<>
 
           {/* View Toggle */}
           <div className="flex items-center justify-center gap-2">
@@ -275,8 +297,15 @@ export default function Location() {
           </div>
 
           <ResidencyCalendar locations={locations} view={residencyView} />
+          </>)}
         </div>
       )}
+
+      <DeliveryReportDialog
+        trip={deliveryTrip}
+        open={!!deliveryTrip}
+        onOpenChange={(open) => { if (!open) setDeliveryTrip(null); }}
+      />
 
       {/* Edit Dialog */}
       <Dialog open={!!editingLocation} onOpenChange={() => setEditingLocation(null)}>
