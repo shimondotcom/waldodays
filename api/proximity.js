@@ -7,6 +7,8 @@
 // the right <title>, description, canonical URL, Open Graph tags and JSON-LD,
 // plus the data in window.__PROXIMITY__ so React takes over without refetching.
 // /proximity/confirm and /proximity/unsubscribe get the plain app.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import {
   SITE, cityGridHtml, esc, guideFooterHtml, guideHeroHtml, guideItemsHtml, indexHeroHtml, indexHowHtml, subscribeIntroHtml, waldoPitchHtml, wordmarkHtml,
 } from '../src/proximity/render.js';
@@ -14,13 +16,19 @@ import { cityPath, cityPlace, guideTitle, metaDescription } from '../supabase/fu
 import { callFunction } from './_proximityData.js';
 
 let template = null;
+const looksRight = (html) => html.includes('<title>Waldo</title>') && html.includes('<div id="root"></div>');
+
+// The built index.html is bundled with this function (vercel.json "includeFiles"), so it is read
+// from disk. Fetching it over HTTP only works where the deployment isn't password-protected.
 async function getTemplate(origin) {
   if (template) return template;
-  const res = await fetch(`${origin}/index.html`);
-  const html = await res.text();
-  if (!html.includes('<title>Waldo</title>') || !html.includes('<div id="root"></div>')) {
-    throw new Error('index.html no longer has the expected <title> or #root placeholder');
+  let html = '';
+  try {
+    html = readFileSync(fileURLToPath(new URL('../dist/index.html', import.meta.url)), 'utf8');
+  } catch {
+    html = await (await fetch(`${origin}/index.html`)).text();
   }
+  if (!looksRight(html)) throw new Error('index.html no longer has the expected <title> or #root placeholder');
   template = html;
   return html;
 }
