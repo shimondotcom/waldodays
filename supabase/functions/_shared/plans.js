@@ -8,6 +8,16 @@
 // (bounces, spam reports) are always shown. Plus pays for knowing *how* it
 // landed, for a bigger list, and later for extra channels (SMS, WhatsApp).
 
+// The billing switch. While false (the beta), everyone gets every feature
+// free, there's no people limit, checkout is closed and everyone who signs up
+// is a founding member. To launch Plus: set this to true AND turn on the
+// database side with a migration
+//   create or replace function public.waldo_billing_enabled() returns boolean
+//     language sql immutable as $$ select true $$;
+//   alter table public.users alter column founding_member set default false;
+// (see 20261201000004_delivery_and_billing.sql), then set up Stripe (README "Billing").
+export const BILLING_ENABLED = false;
+
 export const FREE_CONNECTION_LIMIT = 50;
 
 export const PLUS_PRICES = {
@@ -31,7 +41,7 @@ export function isPlus(user) {
  * beta) keep the features they already had on Free.
  */
 export function canUse(user, feature) {
-  if (isPlus(user)) return true;
+  if (!BILLING_ENABLED || isPlus(user)) return true;
   switch (feature) {
     case 'delivery_insights': // delivered / opened per person, nudges
     case 'unlimited_connections':

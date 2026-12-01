@@ -8,7 +8,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import {
-  FOUNDING_PRICES, FREE_CONNECTION_LIMIT, PLAN_FEATURES, PLUS_PRICES, isPlus, openBillingPortal, startCheckout,
+  BILLING_ENABLED, FOUNDING_PRICES, FREE_CONNECTION_LIMIT, PLAN_FEATURES, PLUS_PRICES, isPlus, openBillingPortal, startCheckout,
 } from '@/lib/billing';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +33,9 @@ export default function Pricing() {
     return () => { document.title = 'Waldo'; };
   }, []);
 
-  const founding = !!user?.founding_member;
+  // During the beta everyone who signs up is a founding member.
+  const founding = !BILLING_ENABLED || !!user?.founding_member;
+  const afterBeta = BILLING_ENABLED ? '' : ' after the beta';
   const prices = founding ? FOUNDING_PRICES : PLUS_PRICES;
   const yearlySaving = Math.round((1 - PLUS_PRICES.year / (PLUS_PRICES.month * 12)) * 100);
   const onPlus = isPlus(user);
@@ -48,6 +50,11 @@ export default function Pricing() {
   };
 
   const plusCta = () => {
+    if (!BILLING_ENABLED) {
+      return isAuthenticated
+        ? <span className={ctaClass('muted')}>Included free during the beta</span>
+        : <Link to={SIGN_UP} className={ctaClass('brand')}>Start free <ArrowRight className="w-4 h-4" /></Link>;
+    }
     if (!isAuthenticated) {
       return <Link to={SIGN_UP_THEN_PRICING} className={ctaClass('brand')}>Start with Plus <ArrowRight className="w-4 h-4" /></Link>;
     }
@@ -63,6 +70,7 @@ export default function Pricing() {
 
   const freeCta = () => {
     if (!isAuthenticated) return <Link to={SIGN_UP} className={ctaClass('outline')}>Start free</Link>;
+    if (!BILLING_ENABLED) return <span className={ctaClass('muted')}>You're in the beta</span>;
     if (!onPlus) return <span className={ctaClass('muted')}>Your current plan</span>;
     return <Link to="/Location" className={ctaClass('outline')}>Back to your journal</Link>;
   };
@@ -100,6 +108,16 @@ export default function Pricing() {
             On every plan, every update goes to everyone you add. No algorithm, no boosting, no paying to
             reach your own friends. Plus is for knowing exactly how it landed.
           </p>
+          {!BILLING_ENABLED && (
+            <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
+              <p className="font-semibold text-ink">Waldo is free while in beta.</p>
+              <p className="mt-1 text-sm text-gray-600 leading-relaxed">
+                Everything below, Plus included, is free for everyone right now, with no limit on people.
+                Sign up during the beta and you'll lock in the founding price
+                ({money(FOUNDING_PRICES.month)}/month or {money(FOUNDING_PRICES.year)}/year) when Plus launches.
+              </p>
+            </div>
+          )}
 
           <div className="mt-10 inline-flex rounded-full border border-gray-200 bg-surface p-1" role="radiogroup" aria-label="Billing period">
             {[['month', 'Monthly'], ['year', 'Yearly']].map(([value, label]) => (
@@ -142,7 +160,7 @@ export default function Pricing() {
 
           <div className="relative rounded-3xl border-2 border-brand bg-surface p-7 flex flex-col shadow-[0_24px_60px_-36px_rgb(var(--brand)/0.6)]">
             <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">
-              {founding ? 'Founding member price' : 'Know it landed'}
+              {!BILLING_ENABLED ? 'Free during the beta' : founding ? 'Founding member price' : 'Know it landed'}
             </span>
             <p className="font-semibold text-ink">Plus</p>
             <p className="mt-1 text-sm text-gray-500">Know exactly who got it.</p>
@@ -151,7 +169,7 @@ export default function Pricing() {
               <span className="font-sans text-base text-gray-500"> / month</span>
             </p>
             <p className="mt-2 text-sm text-gray-500">
-              {interval === 'year' ? `${money(prices.year)} billed yearly` : 'Billed monthly'}
+              {interval === 'year' ? `${money(prices.year)} billed yearly${afterBeta}` : `Billed monthly${afterBeta}`}
               {founding && (
                 <span className="ml-1 line-through text-gray-400">
                   {interval === 'year' ? money(PLUS_PRICES.year) : money(PLUS_PRICES.month)}
@@ -195,6 +213,9 @@ export default function Pricing() {
         {/* Comparison */}
         <section className="max-w-4xl mx-auto px-4 sm:px-6 py-20">
           <h2 className="font-display text-4xl md:text-5xl text-center">Compare plans</h2>
+          {!BILLING_ENABLED && (
+            <p className="mt-3 text-center text-gray-600">How the plans will work after the beta. Until then, everyone gets everything.</p>
+          )}
           <div className="mt-10 rounded-3xl border border-gray-200 bg-surface overflow-hidden">
             <div className="grid grid-cols-[1fr_5rem_5rem] sm:grid-cols-[1fr_8rem_8rem] text-xs font-semibold uppercase tracking-wider text-gray-500 border-b border-gray-200">
               <div className="px-4 sm:px-6 py-4">Feature</div>
@@ -216,7 +237,8 @@ export default function Pricing() {
           <h2 className="font-display text-4xl md:text-5xl text-center">Questions</h2>
           <Accordion type="single" collapsible className="mt-10">
             {[
-              ['I joined during the beta. What changes?', `You're a founding member. You keep the calendar and embed you already had on Free, and Plus is ${money(FOUNDING_PRICES.month)} a month or ${money(FOUNDING_PRICES.year)} a year for as long as you stay subscribed.`],
+              ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Waldo is free while it's in beta, with every feature on this page included and no limit on people. Nothing is charged until Plus launches.`]] : []),
+              [BILLING_ENABLED ? 'I joined during the beta. What changes?' : 'What happens after the beta?', `${BILLING_ENABLED ? '' : `Waldo stays free for up to ${FREE_CONNECTION_LIMIT} people, and everyone who signed up during the beta becomes a founding member. `}You're a founding member. You keep the calendar and embed you already had on Free, and Plus is ${money(FOUNDING_PRICES.month)} a month or ${money(FOUNDING_PRICES.year)} a year for as long as you stay subscribed.`],
               ['Do my friends have to pay?', 'Never. Friends get your updates by email for free, with or without a Waldo account.'],
               [`What if I have more than ${FREE_CONNECTION_LIMIT} people on Free?`, `Everyone you already added keeps getting your updates. You just can't add more until you upgrade or remove someone.`],
               ['How accurate is "seen"?', "It's a good guide, not a guarantee. Some mail apps open emails automatically and others block the signal. Delivered and bounced are reliable: they come from your friends' mail servers."],

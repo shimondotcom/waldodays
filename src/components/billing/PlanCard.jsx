@@ -5,7 +5,7 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FOUNDING_PRICES, FREE_CONNECTION_LIMIT, PLUS_PRICES, isPlus, openBillingPortal, startCheckout } from '@/lib/billing';
+import { BILLING_ENABLED, FOUNDING_PRICES, FREE_CONNECTION_LIMIT, PLUS_PRICES, isPlus, openBillingPortal, startCheckout } from '@/lib/billing';
 
 /** Plan & billing section of the Profile page. */
 export default function PlanCard({ user }) {
@@ -45,7 +45,20 @@ export default function PlanCard({ user }) {
         <CardTitle>Plan &amp; billing</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {plus ? (
+        {!BILLING_ENABLED && !plus ? (
+          <div className="flex items-start gap-3">
+            <span className="inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-full bg-brand/10"><Sparkles className="w-4 h-4 text-brand" /></span>
+            <div>
+              <p className="font-semibold text-ink">Beta · founding member</p>
+              <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">
+                Everything is included free while Waldo is in beta, including the delivery report, nudges and
+                unlimited people. When Plus launches, you'll get the founding price: ${FOUNDING_PRICES.year}/year
+                or ${FOUNDING_PRICES.month}/month.
+              </p>
+              <Link to="/pricing" className="mt-2 inline-flex text-xs font-medium text-brand hover:underline">See pricing</Link>
+            </div>
+          </div>
+        ) : plus ? (
           <>
             <div className="flex items-center gap-3">
               <span className="inline-flex w-9 h-9 items-center justify-center rounded-full bg-brand/10"><Sparkles className="w-4 h-4 text-brand" /></span>

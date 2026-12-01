@@ -3,12 +3,17 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { SITE_URL } from '../_shared/email.js';
 import { ensureCustomer, priceFor, stripe } from '../_shared/stripe.ts';
+import { BILLING_ENABLED } from '../_shared/plans.js';
 
 serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    if (!BILLING_ENABLED) {
+      return Response.json({ error: 'Waldo is free while in beta. Plus launches after the beta.' }, { status: 403 });
+    }
 
     const { interval } = await req.json().catch(() => ({}));
     if (interval !== 'month' && interval !== 'year') {

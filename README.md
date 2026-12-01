@@ -73,6 +73,17 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
 
 ## Billing (Waldo Plus)
 
+**Billing is off during the beta.** `BILLING_ENABLED = false` in `supabase/functions/_shared/plans.js`:
+everyone gets every feature (delivery report, nudges, calendar, embed) with no people limit, checkout
+is closed, and everyone who signs up is a founding member. The site says "free while in beta". To
+launch Plus: finish the Stripe setup below, set `BILLING_ENABLED = true`, and add a migration that
+turns on the database side:
+
+```sql
+create or replace function public.waldo_billing_enabled() returns boolean language sql immutable as $$ select true $$;
+alter table public.users alter column founding_member set default false;
+```
+
 Plans and display prices: `supabase/functions/_shared/plans.js` (Free: 50 people; Plus $4/mo or
 $36/yr; founding members, everyone who signed up before the billing migration, $3/mo or $24/yr and
 keep the calendar and embed on Free). The 50-person cap is enforced by a database trigger

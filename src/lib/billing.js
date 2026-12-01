@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { FREE_CONNECTION_LIMIT } from '../../supabase/functions/_shared/plans.js';
 
 export {
-  FREE_CONNECTION_LIMIT, FOUNDING_PRICES, PLUS_PRICES, PLAN_FEATURES, canUse, isPlus,
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FOUNDING_PRICES, PLUS_PRICES, PLAN_FEATURES, canUse, isPlus,
 } from '../../supabase/functions/_shared/plans.js';
 
 /** Sends the signed-in user to Stripe Checkout for Plus. */

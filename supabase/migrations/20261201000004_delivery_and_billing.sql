@@ -72,13 +72,17 @@ alter table public.users
   add column plan_cancel_at_period_end boolean not null default false,
   add column stripe_customer_id text unique,
   add column stripe_subscription_id text unique,
-  add column founding_member boolean not null default false;
+  -- Everyone who signs up during the beta is a founding member: they keep the
+  -- features they had and get the founding price on Plus. When billing launches,
+  -- set the default to false (see waldo_billing_enabled below).
+  add column founding_member boolean not null default true;
 
--- Everyone who signed up during the beta is a founding member: they keep the
--- features they had and get the founding price on Plus.
-update public.users set founding_member = true;
+-- The database side of the billing switch (BILLING_ENABLED in
+-- functions/_shared/plans.js). Off during the beta: no people limit.
+create or replace function public.waldo_billing_enabled() returns boolean
+language sql immutable as $$ select false $$;
 
--- Free plan: up to 50 people. Enforced for inserts made by a signed-in user
+-- Free plan: up to 50 people, once billing is on. Enforced for inserts made by a signed-in user
 -- (the app, inviteUser). Inserts by the system (service role, e.g. a stranger
 -- confirming they want to follow a public profile) are not blocked: the cap
 -- limits who you add, it never stops an update from going out.
@@ -89,7 +93,7 @@ declare
   owner_plan text;
   existing integer;
 begin
-  if auth.uid() is null then
+  if not public.waldo_billing_enabled() or auth.uid() is null then
     return new;
   end if;
   select plan into owner_plan from public.users where id = new.user_id;

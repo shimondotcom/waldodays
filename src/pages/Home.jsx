@@ -10,7 +10,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import NewsletterSignup from '@/components/proximity/NewsletterSignup';
 import { cn } from '@/lib/utils';
-import { FREE_CONNECTION_LIMIT, PLUS_PRICES } from '../../supabase/functions/_shared/plans.js';
+import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, PLUS_PRICES } from '../../supabase/functions/_shared/plans.js';
 
 const SIGN_UP = '/login?mode=signup';
 const SIGN_IN = '/login';
@@ -159,7 +159,7 @@ export default function Home() {
                   See how it works
                 </a>
               </div>
-              <p className="mt-5 text-sm text-gray-500">Free for up to {FREE_CONNECTION_LIMIT} people. Your friends never need an app or an account.</p>
+              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? `Free for up to ${FREE_CONNECTION_LIMIT} people.` : 'Free while in beta.'} Your friends never need an app or an account.</p>
             </div>
 
             <HeroVisual />
@@ -410,7 +410,9 @@ export default function Home() {
               ['Can my friends reply?', "Yes. Updates come from your name, and replying writes back to you directly, like any other email."],
               ['How precise is the location?', "City-level. Waldo never tracks your device in the background. If you ask it to, the app can suggest your current city, but it only saves the city name."],
               ['Who can see where I am?', 'Only the people you add, and you can hide any trip or connection. Your public profile is optional.'],
-              ['What does it cost?', `Waldo is free for up to ${FREE_CONNECTION_LIMIT} people, and every update goes to everyone you add on every plan. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds unlimited people, a delivery report showing who got each update and who's seen it, and nudges for anyone who missed one. See the pricing page for details.`],
+              ['What does it cost?', !BILLING_ENABLED
+                ? `Waldo is free while it's in beta, with everything included: the delivery report, nudges and unlimited people. After the beta it stays free for up to ${FREE_CONNECTION_LIMIT} people, and Waldo Plus adds the extras. Everyone who signs up during the beta gets a founding member price. See the pricing page.`
+                : `Waldo is free for up to ${FREE_CONNECTION_LIMIT} people, and every update goes to everyone you add on every plan. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds unlimited people, a delivery report showing who got each update and who's seen it, and nudges for anyone who missed one. See the pricing page for details.`],
               ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from the Location page, or delete your account and everything with it.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">
