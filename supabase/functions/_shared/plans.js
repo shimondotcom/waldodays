@@ -10,7 +10,8 @@
 
 // The billing switch. While false (the beta), everyone gets every feature
 // free, there's no people limit, checkout is closed and everyone who signs up
-// is a founding member. To launch Plus: set this to true AND turn on the
+// is a founding member (they keep the calendar and embed on Free afterwards;
+// there is no founding price). To launch Plus: set this to true AND turn on the
 // database side with a migration
 //   create or replace function public.waldo_billing_enabled() returns boolean
 //     language sql immutable as $$ select true $$;
@@ -21,14 +22,8 @@ export const BILLING_ENABLED = false;
 export const FREE_CONNECTION_LIMIT = 50;
 
 export const PLUS_PRICES = {
-  month: 4, // USD per month
-  year: 36, // USD per year
-};
-
-// People who joined during the beta pay this for as long as they stay subscribed.
-export const FOUNDING_PRICES = {
-  month: 3,
-  year: 24,
+  month: 6, // USD per month
+  year: 48, // USD per year
 };
 
 /** True when the user has an active Plus subscription. */
