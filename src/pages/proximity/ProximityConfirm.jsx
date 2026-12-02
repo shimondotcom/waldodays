@@ -42,8 +42,8 @@ export default function ProximityConfirm() {
       </p>
       {status === 'success' && (
         <div className="mt-6 rounded-2xl bg-paper p-5 text-sm text-gray-700 leading-relaxed">
-          <strong className="text-ink">Traveling?</strong> Waldo tells you when friends are in the same city, so you never miss a chance to meet up.{' '}
-          <Link to={`/login?mode=signup&utm_source=proximity&utm_medium=web&utm_campaign=confirm`} className="font-medium text-brand">Try it free →</Link>
+          <strong className="text-ink">Keep a travel journal.</strong> Waldo, the makers of Proximity, lets you log the cities you visit and share your journal with the people you choose.{' '}
+          <Link to={`/login?mode=signup&utm_source=proximity&utm_medium=web&utm_campaign=confirm`} className="font-medium text-brand">Start yours free →</Link>
         </div>
       )}
     </AuthLayout>

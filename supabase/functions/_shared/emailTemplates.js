@@ -264,9 +264,9 @@ ${meta ? `<p style="margin:0 0 6px;font-size:13px;line-height:1.5;color:#78716C;
       picks,
       divider(),
       panel([
-        `<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3;color:#1C1917;">Who else is in ${name} this week?</p>`,
-        `<p style="margin:0 0 14px;">Proximity tells you what's on. <strong>Waldo</strong> tells you which of your friends are in town, so a free evening turns into plans. Log your trips, share them with the people you choose, and get a heads-up when you're in the same city. City-level only, never GPS.</p>`,
-        `<a href="${escapeHtml(signupUrl)}" target="_blank" style="font-weight:600;color:#E0243A;">Start your Waldo journal, free &rarr;</a>`,
+        `<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3;color:#1C1917;">Keep a journal of everywhere you go</p>`,
+        `<p style="margin:0 0 14px;">Proximity is made by <strong>Waldo</strong>, a travel journal for the cities you visit. Log a trip in a few seconds, look back on everywhere you've been, and share your journal with the people you choose, or keep it just for you. City-level only, never GPS.</p>`,
+        `<a href="${escapeHtml(signupUrl)}" target="_blank" style="font-weight:600;color:#E0243A;">Start your journal, free &rarr;</a>`,
       ].join('')),
       small(`Read it on the web, and past issues, at <a href="${escapeHtml(guideUrl)}" style="color:inherit;">${escapeHtml(guideUrl.replace(/^https?:\/\//, ''))}</a>. Picks are researched and written by AI from local sources; check details with the venue before you go.`),
     ].filter(Boolean).join('\n'),
