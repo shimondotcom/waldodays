@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Bell, CalendarDays, Check, Code2, Coffee, Eye, EyeOff, Home as HomeIcon,
-  Link2, Lock, MapPin, Menu, Sparkles, Twitter, Users, X,
+  Link2, Mail, MapPin, Menu, Reply, Sparkles, Twitter, Users, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -10,6 +10,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import NewsletterSignup from '@/components/proximity/NewsletterSignup';
 import { cn } from '@/lib/utils';
+import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PLUS_PRICES } from '../../supabase/functions/_shared/plans.js';
 
 const SIGN_UP = '/login?mode=signup';
 const SIGN_IN = '/login';
@@ -27,10 +28,8 @@ const hasStoredSession = () => {
 
 const NAV = [
   { href: '#how', label: 'How it works' },
-  { href: '#features', label: 'Features' },
-  { href: '#privacy', label: 'Privacy' },
-  { href: '#faq', label: 'FAQ' },
-  { href: '#proximity', label: 'City guides' },
+  { href: '/pricing', label: 'Pricing' },
+  { href: '/proximity', label: 'City guides' },
 ];
 
 export default function Home() {
@@ -41,7 +40,7 @@ export default function Home() {
   const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    document.title = 'Waldo – know when your people are nearby';
+    document.title = 'Waldo – travel updates that actually reach your friends';
     return () => { document.title = 'Waldo'; };
   }, []);
 
@@ -131,15 +130,15 @@ export default function Home() {
                   <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60 animate-ping-slow" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
                 </span>
-                City-level sharing. Never GPS.
+                No feed. No algorithm.
               </span>
               <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.75rem] mt-6 text-ink">
-                Know when your people are <em className="text-brand">nearby.</em>
+                Travel updates that <em className="text-brand">actually reach</em> your friends.
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                Waldo is a travel journal your friends can follow. Log the cities you visit, and we'll
-                tell you when someone you know is in the same place — so a work trip becomes a dinner,
-                and a layover becomes a coffee.
+                Post on social media and an algorithm decides which friends see it. Waldo is a travel
+                journal that sends your updates straight to the people you choose, in their inbox, from
+                you. And when you land somewhere a friend lives, you'll both know.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <Link
@@ -156,7 +155,7 @@ export default function Home() {
                   See how it works
                 </a>
               </div>
-              <p className="mt-5 text-sm text-gray-500">Free. Your friends don't need an account to follow along.</p>
+              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? `Free for up to ${FREE_CONNECTION_LIMIT} people.` : 'Free while in beta.'} Your friends never need an app or an account.</p>
             </div>
 
             <HeroVisual />
@@ -167,10 +166,10 @@ export default function Home() {
         <section className="border-y border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
             {[
-              [MapPin, 'City-level only'],
-              [EyeOff, 'You pick who sees what'],
+              [Mail, 'Straight to their inbox'],
+              [EyeOff, 'No algorithm in between'],
               [Users, 'Friends need no app'],
-              [Lock, 'No background tracking'],
+              [MapPin, 'City-level, never GPS'],
             ].map(([Icon, label]) => (
               <div key={label} className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-brand shrink-0" />
@@ -180,10 +179,45 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Why Waldo: feed vs inbox */}
+        <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 pt-24 md:pt-32">
+          <div className="grid md:grid-cols-2 gap-14 items-start">
+            <SectionHeading eyebrow="Why Waldo" title={<>Posting isn't <em>the same as telling.</em></>}>
+              On a feed, your update competes with ads, reels and strangers, and most of your friends
+              never see it. Waldo skips the feed. Each update goes to every person you picked, as an
+              email from you that they can reply to.
+            </SectionHeading>
+            <div className="rounded-3xl border border-gray-200 bg-surface overflow-hidden">
+              <div className="grid grid-cols-2 text-xs font-semibold uppercase tracking-wider">
+                <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200">Social feeds</div>
+                <div className="px-4 sm:px-5 py-4 text-brand border-b border-l border-gray-200">Waldo</div>
+              </div>
+              {[
+                ['An algorithm picks who sees it', 'Everyone you chose gets it'],
+                ['Buried between ads and reels', 'Its own email, from you'],
+                ['Likes from whoever scrolls past', 'Replies go straight to you'],
+                ['Friends need the app', 'Friends just need an inbox'],
+              ].map(([them, us]) => (
+                <div key={us} className="grid grid-cols-2 text-sm">
+                  <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200 flex gap-2">
+                    <X className="w-4 h-4 shrink-0 mt-0.5 text-gray-400" />{them}
+                  </div>
+                  <div className="px-4 sm:px-5 py-4 text-ink border-b border-l border-gray-200 flex gap-2">
+                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-brand" />{us}
+                  </div>
+                </div>
+              ))}
+              <div className="px-4 sm:px-5 py-4 text-xs text-gray-500 flex items-center gap-2">
+                <Reply className="w-3.5 h-3.5 shrink-0" /> Updates only go out when you add a stop, and anyone can unsubscribe in one click.
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* How it works */}
         <section id="how" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
-          <SectionHeading eyebrow="How it works" title={<>Three steps. <em>No tracking.</em></>}>
-            Waldo only knows what you tell it. Add a city when you get somewhere, and the right people hear about it.
+          <SectionHeading eyebrow="How it works" title={<>Post once. <em>Everyone gets it.</em></>}>
+            Add a city when you get somewhere, and every person you picked hears about it. No feed to check, nothing to install.
           </SectionHeading>
           <ol className="mt-16 grid md:grid-cols-3 gap-10 md:gap-8">
             {[
@@ -195,7 +229,7 @@ export default function Home() {
               {
                 n: '02',
                 title: 'Choose your people',
-                body: 'Add friends, family or colleagues by email. They get a short note when you arrive somewhere new — no app, no account.',
+                body: "Add friends, family or colleagues by email. When you arrive somewhere new, each of them gets an email from you. If they reply, it comes straight back to you.",
               },
               {
                 n: '03',
@@ -216,7 +250,7 @@ export default function Home() {
         <section id="features" className="scroll-mt-20 bg-surface border-y border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
             <SectionHeading eyebrow="Features" title={<>A journal <em>worth keeping.</em></>}>
-              Everything you need to remember where you've been, and to make the most of where you're going.
+              A record of where you've been that's yours to keep, and a simple way to keep your people in the loop.
             </SectionHeading>
 
             <div className="mt-16 grid grid-cols-1 md:grid-cols-6 gap-4 md:gap-5">
@@ -366,10 +400,15 @@ export default function Home() {
           <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
           <Accordion type="single" collapsible className="mt-12">
             {[
-              ['Do my friends need to sign up?', 'No. Anyone you add gets location updates by email and can unsubscribe with one click. They only need an account if they want to share their own travels.'],
+              ['Why not just post on Instagram or Facebook?', "Feeds decide who sees your post, and most friends never do. Waldo sends each update directly to the people you chose, so you know it reached them instead of hoping the algorithm showed it."],
+              ['Do my friends need to sign up?', 'No. Anyone you add gets your updates by email and can unsubscribe with one click. They only need an account if they want to share their own travels.'],
+              ['Will my friends get too many emails?', "Waldo only emails when you add a new stop. Friends with a Waldo account can switch to a daily or weekly digest, and anyone can unsubscribe with one click."],
+              ['Can my friends reply?', "Yes. Updates come from your name, and replying writes back to you directly, like any other email."],
               ['How precise is the location?', "City-level. Waldo never tracks your device in the background. If you ask it to, the app can suggest your current city, but it only saves the city name."],
               ['Who can see where I am?', 'Only the people you add, and you can hide any trip or connection. Your public profile is optional.'],
-              ['What does it cost?', "Waldo is free while it's in beta."],
+              ['What does it cost?', !BILLING_ENABLED
+                ? `Waldo is free while it's in beta, with everything included: the delivery report, nudges and up to ${MAX_CONNECTIONS} people. After the beta it stays free for up to ${FREE_CONNECTION_LIMIT} people, and Waldo Plus adds the extras. See the pricing page.`
+                : `Waldo is free for up to ${FREE_CONNECTION_LIMIT} people, and every update goes to everyone you add on every plan. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds up to ${MAX_CONNECTIONS} people, a delivery report showing who got each update and who's seen it, and nudges for anyone who missed one. See the pricing page for details.`],
               ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from the Location page, or delete your account and everything with it.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">
@@ -390,7 +429,7 @@ export default function Home() {
                 Where to next?
               </h2>
               <p className="mt-5 text-lg text-white/85 max-w-md mx-auto">
-                Start your journal in under a minute. Your first city is the hardest part.
+                Start your journal in under a minute. Everyone you add will hear about your next trip.
               </p>
               <Link
                 to={SIGN_UP}

@@ -188,6 +188,13 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     {displayEmail}
                   </div>
                 )}
+                {['bounced', 'complained'].includes((connection.connection_obj || connection).email_status) && (
+                  <div className="text-xs text-amber-700 mb-0.5">
+                    {(connection.connection_obj || connection).email_status === 'bounced'
+                      ? 'Emails to this address bounce. Edit it to start sending again.'
+                      : 'Marked your updates as spam, so they no longer get them.'}
+                  </div>
+                )}
                 {displayPhone && (
                   <div className="text-xs text-gray-500 mb-0.5 truncate">
                     {displayPhone}

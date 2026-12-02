@@ -25,6 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
+import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, isMaxConnectionsError, isPlus, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 
 
 export default function Connections() {
@@ -69,6 +70,8 @@ export default function Connections() {
   });
 
   const connections = connectionsData || [];
+  // People you share with (connections you added; not people who share with you).
+  const ownConnectionCount = connections.filter(c => !String(c.id).startsWith('incoming_')).length;
 
   const { data: suggestions = [] } = useQuery({
       queryKey: ['suggestedConnections'],
@@ -119,7 +122,9 @@ export default function Connections() {
       }
     },
     onError: (error) => {
-        toast.error(error.message || "Failed to invite user");
+        if (isPlanLimitError(error)) planLimitToast();
+        else if (isMaxConnectionsError(error)) maxConnectionsToast();
+        else toast.error(error.message || "Failed to invite user");
     }
   });
 
@@ -128,9 +133,26 @@ export default function Connections() {
       const u = await waldo.auth.me();
       const currentConnections = queryClient.getQueryData(['connectionsWithStatus']) || [];
       const existingEmails = currentConnections.map(c => c.connected_user_email);
-      const newContacts = contacts.filter(c => !existingEmails.includes(c.email));
-      
+      let newContacts = contacts.filter(c => !existingEmails.includes(c.email));
+
       if (newContacts.length === 0) return [];
+
+      // Import as many as fit under the hard ceiling (every plan)...
+      const hardRoom = Math.max(0, MAX_CONNECTIONS - ownConnectionCount);
+      if (newContacts.length > hardRoom) {
+        if (hardRoom === 0) throw new Error(`You can share with up to ${MAX_CONNECTIONS} people.`);
+        toast.info(`Added the first ${hardRoom}. You can share with up to ${MAX_CONNECTIONS} people.`);
+        newContacts = newContacts.slice(0, hardRoom);
+      }
+      // ...and, once billing is on, under the Free plan's limit.
+      if (BILLING_ENABLED && !isPlus(u)) {
+        const room = Math.max(0, FREE_CONNECTION_LIMIT - ownConnectionCount);
+        if (newContacts.length > room) {
+          if (room === 0) throw Object.assign(new Error('Free plan includes up to'), { planLimit: true });
+          toast.info(`Added the first ${room}. The Free plan includes up to ${FREE_CONNECTION_LIMIT} people.`);
+          newContacts = newContacts.slice(0, room);
+        }
+      }
       
       return waldo.entities.Connection.bulkCreate(
         newContacts.map(contact => ({
@@ -149,7 +171,9 @@ export default function Connections() {
       toast.success("Contacts imported successfully!");
     },
     onError: (error) => {
-      toast.error(error.message || "Failed to import contacts");
+      if (isPlanLimitError(error)) planLimitToast();
+      else if (isMaxConnectionsError(error)) maxConnectionsToast();
+      else toast.error(error.message || "Failed to import contacts");
     }
   });
 
@@ -222,7 +246,12 @@ export default function Connections() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="flex justify-end gap-2 mb-4 mt-6 flex-wrap">
+      <div className="flex justify-end items-center gap-2 mb-4 mt-6 flex-wrap">
+            {BILLING_ENABLED && user && !isPlus(user) && ownConnectionCount >= FREE_CONNECTION_LIMIT * 0.8 && (
+              <Link to="/pricing" className="mr-auto text-xs text-gray-500 hover:text-ink">
+                {Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT)} of {FREE_CONNECTION_LIMIT} people on Free · <span className="text-brand font-medium">Share with up to {MAX_CONNECTIONS} on Plus</span>
+              </Link>
+            )}
             {pendingCount > 0 && (
                 <Link to={createPageUrl('PendingInvites')}>
                     <Button

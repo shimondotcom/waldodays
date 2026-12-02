@@ -10,7 +10,7 @@ export default function SiteFooter() {
         <div>
           <Link to="/" aria-label="Waldo home"><Logo className="h-7" /></Link>
           <p className="mt-4 text-sm text-gray-500 max-w-xs leading-relaxed">
-            A travel journal your friends can follow. City-level, never GPS.
+            Travel updates that actually reach your friends. No feed, no algorithm, never GPS.
           </p>
         </div>
         <div>
@@ -18,6 +18,7 @@ export default function SiteFooter() {
           <ul className="mt-4 space-y-2.5 text-sm text-gray-600">
             <li><Link to="/login?mode=signup" className="hover:text-ink">Create an account</Link></li>
             <li><Link to="/login" className="hover:text-ink">Sign in</Link></li>
+            <li><Link to="/pricing" className="hover:text-ink">Pricing</Link></li>
             <li><a href="/proximity" className="hover:text-ink">Proximity city guides</a></li>
             <li><a href="https://x.com/waldocommunity" target="_blank" rel="noopener noreferrer" className="hover:text-ink">@waldocommunity on X</a></li>
           </ul>

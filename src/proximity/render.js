@@ -62,7 +62,7 @@ export function waldoPitchHtml(city) {
   return `<section class="rounded-3xl bg-ink text-paper p-8 sm:p-10 relative overflow-hidden">
 <p class="text-xs font-semibold uppercase tracking-[0.18em] text-paper/60">From the makers of Proximity</p>
 <h2 class="font-display text-4xl sm:text-5xl leading-[1.05] mt-3">Keep a journal of everywhere you go.</h2>
-<p class="mt-4 text-paper/75 leading-relaxed max-w-xl"><strong class="text-paper">Waldo</strong> is a travel journal for the cities you visit. Log a trip in a few seconds, look back on everywhere you've been, and share your journal with the people you choose, or keep it just for you. City-level only, never GPS.</p>
+<p class="mt-4 text-paper/75 leading-relaxed max-w-xl"><strong class="text-paper">Waldo</strong> is a travel journal for the cities you visit. Log a trip in a few seconds, look back on everywhere you've been, and share your journal with the people you choose: they get each update in their inbox, no app needed. Or keep it just for you. City-level only, never GPS.</p>
 <a href="${esc(waldoSignupUrl('', city.slug, 'web'))}" class="mt-7 inline-flex items-center justify-center h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium transition-colors">Start your journal, free</a>
 </section>`;
 }
