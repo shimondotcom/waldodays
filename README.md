@@ -48,7 +48,9 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
   (`src/components/proximity/NewsletterSignup.jsx`), with double opt-in.
 - **SEO**: `api/proximity.js` (Vercel function) serves `/proximity`, `/proximity/<city>` and past
   issues `/proximity/<city>/<date>` with the guide in the HTML, meta tags and Event JSON-LD;
-  `api/sitemap.js` serves `/sitemap.xml`. Markup is shared with React via `src/proximity/render.js`.
+  `api/sitemap.js` serves `/sitemap.xml` (city guides, past issues, `/proximity/about`) and `api/llms.js`
+  serves `/llms.txt` for AI assistants. Each current guide gets "quick answers" (`guideAnswers()` in
+  `proximityShared.js`, also published as FAQPage data). Markup is shared with React via `src/proximity/render.js`.
 - **Setup**: apply the migration, `supabase secrets set ANTHROPIC_API_KEY=...`, deploy the
   `proximity*` functions. Optional secrets: `PROXIMITY_MODEL` (default `claude-opus-5-5`),
   `PROXIMITY_EFFORT` (default `medium`), `PROXIMITY_TIME_BUDGET_MS` (default 330000; keep it under

@@ -5,7 +5,7 @@ import ProximityShell, { usePageMeta } from '@/components/proximity/ProximityShe
 import SubscribeBox from '@/components/proximity/SubscribeBox';
 import CitySearch from '@/components/proximity/CitySearch';
 import { getCities, getGuide, takeBootData } from '@/proximity/api';
-import { guideFooterHtml, guideHeroHtml, guideItemsHtml, waldoPitchHtml } from '@/proximity/render';
+import { answersHtml, guideFooterHtml, guideHeroHtml, guideItemsHtml, shortAnswerHtml, waldoPitchHtml } from '@/proximity/render';
 import { cityPlace, guideTitle, metaDescription } from '../../../supabase/functions/_shared/proximityShared.js';
 
 const STEPS = [
@@ -129,9 +129,11 @@ export default function ProximityCity() {
           <Link to={`/proximity/${city.slug}`} className="hover:text-ink">{city.name}</Link>
         </nav>
         <header dangerouslySetInnerHTML={{ __html: guideHeroHtml({ city, guide, latest: !issue }) }} />
+        {!issue && <div dangerouslySetInnerHTML={{ __html: shortAnswerHtml(city, guide) }} />}
         {data.refreshing && <p className="mt-4 text-sm text-gray-500">A new issue is being written right now; refresh in a few minutes.</p>}
         <div className="mt-10"><SubscribeBox city={city} /></div>
         <div className="mt-16" dangerouslySetInnerHTML={{ __html: guideItemsHtml(guide) }} />
+        {!issue && <div dangerouslySetInnerHTML={{ __html: answersHtml(city, guide) }} />}
       </article>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 mt-16" dangerouslySetInnerHTML={{ __html: waldoPitchHtml(city) }} />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16" dangerouslySetInnerHTML={{ __html: guideFooterHtml({ city, guide, issues: data.issues, cities: state.cities || [] }) }} />

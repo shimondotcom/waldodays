@@ -6,8 +6,15 @@ const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 
 export async function GET() {
   let cities = [];
+  const archives = [];
   try {
     cities = (await callFunction('proximityCities')).body.cities || [];
+    // Past issues: each city's guide endpoint lists its issues (newest first).
+    const results = await Promise.all(cities.filter((c) => c.latest).map((c) =>
+      callFunction('proximityGuide', { slug: c.slug }).then((r) => ({ slug: c.slug, issues: r.body.issues || [] })).catch(() => null)));
+    for (const r of results.filter(Boolean)) {
+      for (const i of r.issues.slice(1)) archives.push({ loc: `${SITE}/proximity/${r.slug}/${i.issue_date}`, lastmod: i.issue_date, changefreq: 'yearly' });
+    }
   } catch (err) {
     console.error('sitemap:', err);
   }
@@ -15,7 +22,9 @@ export async function GET() {
   const urls = [
     { loc: `${SITE}/`, changefreq: 'monthly' },
     { loc: `${SITE}/proximity`, lastmod: today, changefreq: 'weekly' },
+    { loc: `${SITE}/proximity/about`, changefreq: 'monthly' },
     ...cities.filter((c) => c.latest).map((c) => ({ loc: `${SITE}/proximity/${c.slug}`, lastmod: c.latest.issue_date < today ? c.latest.issue_date : today, changefreq: 'weekly' })),
+    ...archives,
     { loc: `${SITE}/pricing`, changefreq: 'monthly' },
     { loc: `${SITE}/privacy`, changefreq: 'yearly' },
     { loc: `${SITE}/terms`, changefreq: 'yearly' },

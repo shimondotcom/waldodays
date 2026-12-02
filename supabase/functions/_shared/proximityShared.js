@@ -109,3 +109,84 @@ export function waldoSignupUrl(siteUrl, slug, medium) {
   const site = String(siteUrl || '').replace(/\/$/, '');
   return `${site}/login?mode=signup&utm_source=proximity&utm_medium=${medium}&utm_campaign=${encodeURIComponent(slug)}`;
 }
+
+// ---------------------------------------------------------------------------
+// Quick answers: plain question-and-answer pairs built from a guide's picks.
+// Shown at the top and bottom of each guide page and published as FAQPage
+// structured data, so search engines and AI answer engines can quote them.
+// ---------------------------------------------------------------------------
+
+const WEEKEND_DAYS = new Set([5, 6, 0]); // Fri, Sat, Sun
+
+/** Dates (YYYY-MM-DD) in the guide's window that fall on Fri/Sat/Sun. */
+function weekendDates(guide) {
+  const out = [];
+  for (let d = guide.period_start; d && d <= guide.period_end; d = addDays(d, 1)) {
+    if (WEEKEND_DAYS.has(toDate(d).getUTCDay())) out.push(d);
+  }
+  return out;
+}
+
+const onAny = (item, dates) => {
+  if (!item.start_date) return false;
+  const end = item.end_date || item.start_date;
+  return dates.some((d) => d >= item.start_date && d <= end);
+};
+
+/** "Title (Fri Dec 4, Venue)" */
+function mention(item) {
+  const detail = [item.when, item.venue].filter(Boolean).join(', ');
+  return detail ? `${item.title} (${detail})` : item.title;
+}
+
+/** "a, b and c" */
+function listOf(parts) {
+  if (parts.length <= 1) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** [{q, a}] for a guide; questions with nothing to say are left out. */
+export function guideAnswers(city, guide) {
+  const items = guide.items || [];
+  const name = city.name;
+  const period = formatPeriod(guide.period_start, guide.period_end);
+  const answers = [];
+
+  const weekend = weekendDates(guide);
+  const weekendPicks = items.filter((i) => onAny(i, weekend))
+    .sort((a, b) => a.start_date.localeCompare(b.start_date)).slice(0, 4);
+  if (weekendPicks.length) {
+    answers.push({
+      q: `What's on in ${name} this weekend?`,
+      a: `This weekend in ${name}: ${listOf(weekendPicks.map(mention))}.`,
+    });
+  }
+
+  const top = items.filter((i) => i.category === 'events').concat(items.filter((i) => i.category !== 'events')).slice(0, 5);
+  if (top.length) {
+    answers.push({
+      q: `What are the best things to do in ${name} this week?`,
+      a: `Our picks for ${period}: ${listOf(top.map(mention))}. The full guide has ${items.length} picks across food, nightlife, culture and the outdoors.`,
+    });
+  }
+
+  const free = items.filter((i) => /free/i.test(i.price || '')).slice(0, 4);
+  if (free.length) {
+    answers.push({
+      q: `What are free things to do in ${name} this week?`,
+      a: `Free this week: ${listOf(free.map(mention))}.`,
+    });
+  }
+
+  const night = items.filter((i) => i.category === 'nightlife').slice(0, 3);
+  if (night.length) {
+    answers.push({ q: `Where to go out in ${name} this week?`, a: `For a night out: ${listOf(night.map(mention))}.` });
+  }
+
+  const food = items.filter((i) => i.category === 'eat_drink').slice(0, 3);
+  if (food.length) {
+    answers.push({ q: `Where to eat and drink in ${name} this week?`, a: `Worth booking or queueing for: ${listOf(food.map(mention))}.` });
+  }
+
+  return answers;
+}

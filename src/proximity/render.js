@@ -5,7 +5,7 @@
 // Every value from the database goes through esc(). Plain JS: no imports
 // with the "@/" alias, no JSX, no browser APIs (it also runs in Node).
 import {
-  cityPath, cityPlace, formatPeriod, groupItems, hostOf, waldoSignupUrl,
+  cityPath, cityPlace, formatPeriod, groupItems, guideAnswers, hostOf, waldoSignupUrl,
 } from '../../supabase/functions/_shared/proximityShared.js';
 
 export const SITE = 'https://waldo.community';
@@ -82,7 +82,7 @@ export function guideFooterHtml({ city, guide, issues = [], cities = [] }) {
       .map((c) => `<li><a href="${cityPath(c.slug)}" class="inline-block rounded-full border border-gray-300 px-3.5 py-1.5 text-sm text-gray-700 hover:border-ink hover:text-ink transition-colors">${esc(c.name)}</a></li>`)
       .join('')}</ul></div>`);
   }
-  parts.push(`<p class="text-xs leading-relaxed text-gray-400 md:col-span-2">Proximity is researched and written by AI each week from local guides, newspapers, listings and social posts, and every pick is checked against the page it came from. Times and prices change: check with the venue before you go.</p>`);
+  parts.push(`<p class="text-xs leading-relaxed text-gray-400 md:col-span-2">Proximity is researched and written by AI each week from local guides, newspapers, listings and social posts, and every pick is checked against the page it came from. Times and prices change: check with the venue before you go. <a href="/proximity/about" class="underline underline-offset-2 hover:text-ink">How Proximity works</a>.</p>`);
   return `<div class="grid gap-10 md:grid-cols-2">${parts.join('\n')}</div>`;
 }
 
@@ -112,10 +112,63 @@ export const indexHowHtml = () =>
     ['03', 'You go out', 'A short, opinionated guide on the web and in your inbox, Thursday morning, just in time for the weekend.'],
   ]
     .map(([n, t, b]) => `<li><span class="font-display text-brand text-3xl">${n}</span><h3 class="text-lg font-semibold text-ink mt-2">${t}</h3><p class="mt-2 text-gray-600 leading-relaxed">${b}</p></li>`)
-    .join('')}</ol>`;
+    .join('')}</ol>
+<p class="mt-10 text-sm text-gray-600"><a href="/proximity/about" class="font-medium text-ink underline underline-offset-4 hover:text-brand">How Proximity works: sources, checks and who writes it</a></p>`;
 
 /** Heading of the newsletter sign-up box on /proximity (the form itself is React). */
 export const subscribeIntroHtml = () =>
   `<p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand">The newsletter</p>
 <h2 class="font-display text-4xl sm:text-5xl leading-[1.05] mt-3 text-ink">Your city's best week, <em>every Thursday.</em></h2>
 <p class="mt-4 text-gray-600 leading-relaxed max-w-2xl">One short email before the weekend with the 10 or so things worth leaving the house for. Free, and one click to unsubscribe.</p>`;
+
+/** "The short version": the first quick answer, right under the intro (current week only). */
+export function shortAnswerHtml(city, guide) {
+  const first = guideAnswers(city, guide)[0];
+  if (!first) return '';
+  return `<section class="mt-8 rounded-2xl border-l-4 border-brand bg-surface px-5 py-4" aria-label="The short version">
+<h2 class="text-sm font-semibold text-ink">${esc(first.q)}</h2>
+<p class="mt-1.5 text-[15px] leading-7 text-gray-700">${esc(first.a)}</p>
+</section>`;
+}
+
+/** All quick answers, after the picks (current week only). */
+export function answersHtml(city, guide) {
+  const answers = guideAnswers(city, guide);
+  if (!answers.length) return '';
+  return `<section class="mt-20" id="quick-answers">
+<div class="border-b border-ink pb-3"><h2 class="font-display text-3xl sm:text-4xl text-ink">${esc(city.name)} this week: quick answers</h2></div>
+${answers.map((x) => `<div class="py-6 border-b border-gray-200"><h3 class="text-lg font-semibold text-ink">${esc(x.q)}</h3><p class="mt-2 text-[15px] leading-7 text-gray-700">${esc(x.a)}</p></div>`).join('\n')}
+</section>`;
+}
+
+/** Content of /proximity/about. */
+export const ABOUT = {
+  title: 'How Proximity works',
+  description: 'How Proximity picks the best things to do in each city every week: the sources it reads, how every pick is checked, and who writes it.',
+};
+
+export function aboutHtml(cities = []) {
+  const P = 'mt-4 text-[17px] leading-8 text-gray-700';
+  const H = 'font-display text-3xl sm:text-4xl text-ink mt-14';
+  const covered = cities.map((c) => `<a href="${cityPath(c.slug)}" class="underline underline-offset-2 hover:text-ink">${esc(c.name)}</a>`);
+  return `<p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand">About Proximity</p>
+<h1 class="font-display text-[2.6rem] leading-[1.04] sm:text-6xl mt-4 text-ink">How Proximity works</h1>
+<p class="${P}">Proximity is a free weekly guide to the best things to do in a city: concerts, parties, pop-ups, openings, markets, exhibitions and places worth going right now. A new issue comes out every Wednesday for the week starting Thursday, on the web and by email.</p>
+
+<h2 class="${H}">Where the picks come from</h2>
+<p class="${P}">Each week, an AI researcher reads what locals read for that city: culture and nightlife guides (the city's "Secret" sites, Time Out, Thrillist, Eater, The Infatuation, Resident Advisor), local newspapers' weekend and culture sections, venue and museum calendars, ticketing pages, official city listings, and posts from well-known local accounts. It then picks 8 to 12 things worth leaving the house for, favouring the new, specific and local over the famous and obvious.</p>
+
+<h2 class="${H}">How every pick is checked</h2>
+<ul class="mt-4 space-y-3 text-[17px] leading-8 text-gray-700 list-disc pl-5 marker:text-brand">
+<li><strong class="text-ink">Real sources only.</strong> Every pick links to the page it came from, and that page must have turned up in the week's research. A pick whose source can't be traced is dropped.</li>
+<li><strong class="text-ink">Links that work.</strong> Source and venue links are checked automatically; picks whose source page is gone are removed.</li>
+<li><strong class="text-ink">The right dates.</strong> Dated picks must fall inside the issue's week, confirmed on the source page.</li>
+<li><strong class="text-ink">Nothing paid.</strong> Picks are not sponsored and venues can't pay to be included.</li>
+</ul>
+
+<h2 class="${H}">Who writes it</h2>
+<p class="${P}">Proximity is researched and written by Claude, an AI model made by Anthropic, following an editorial brief from the Waldo team, and published by <a href="/" class="underline underline-offset-2 hover:text-ink">Waldo</a>, a travel journal for the cities you visit. AI can still get things wrong and plans change, so check times and prices with the venue before you go. Spotted a mistake? Tell us on X at <a href="https://x.com/waldocommunity" class="underline underline-offset-2 hover:text-ink">@waldocommunity</a>.</p>
+
+<h2 class="${H}">Cities</h2>
+<p class="${P}">${covered.length ? `Proximity currently covers ${covered.join(', ')}.` : 'Proximity covers a growing list of cities.'} We add cities as readers request them: if yours is missing, <a href="/proximity#subscribe" class="underline underline-offset-2 hover:text-ink">ask for it here</a>.</p>`;
+}
