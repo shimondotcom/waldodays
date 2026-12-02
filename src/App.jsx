@@ -22,6 +22,7 @@ import ProximityIndex from './pages/proximity/ProximityIndex';
 import ProximityCity from './pages/proximity/ProximityCity';
 import ProximityConfirm from './pages/proximity/ProximityConfirm';
 import ProximityUnsubscribe from './pages/proximity/ProximityUnsubscribe';
+import ProximityAbout from './pages/proximity/ProximityAbout';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -70,6 +71,7 @@ const AppRoutes = () => (
     <Route path="/proximity" element={<ProximityIndex />} />
     <Route path="/proximity/confirm" element={<ProximityConfirm />} />
     <Route path="/proximity/unsubscribe" element={<ProximityUnsubscribe />} />
+    <Route path="/proximity/about" element={<ProximityAbout />} />
     <Route path="/proximity/:slug" element={<ProximityCity />} />
     <Route path="/proximity/:slug/:issue" element={<ProximityCity />} />
     <Route path="*" element={<NotFound />} />

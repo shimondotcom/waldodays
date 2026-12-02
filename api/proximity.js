@@ -10,9 +10,10 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  SITE, cityGridHtml, esc, guideFooterHtml, guideHeroHtml, guideItemsHtml, indexHeroHtml, indexHowHtml, subscribeIntroHtml, waldoPitchHtml, wordmarkHtml,
+  ABOUT, SITE, aboutHtml, answersHtml, cityGridHtml, esc, guideFooterHtml, guideHeroHtml, guideItemsHtml, indexHeroHtml, indexHowHtml,
+  shortAnswerHtml, subscribeIntroHtml, waldoPitchHtml, wordmarkHtml,
 } from '../src/proximity/render.js';
-import { cityPath, cityPlace, guideTitle, metaDescription } from '../supabase/functions/_shared/proximityShared.js';
+import { cityPath, cityPlace, guideAnswers, guideTitle, metaDescription } from '../supabase/functions/_shared/proximityShared.js';
 import { callFunction } from './_proximityData.js';
 
 let template = null;
@@ -62,14 +63,16 @@ function cityPage({ city, guide, issues }, cities, latest) {
   return shell(`<article class="max-w-3xl mx-auto px-4 sm:px-6 pt-12 md:pt-20">
 <nav class="text-sm text-gray-500 mb-8" aria-label="Breadcrumb"><a href="/proximity" class="hover:text-ink">Proximity</a> <span class="mx-1.5">/</span> <a href="${cityPath(city.slug)}" class="hover:text-ink">${esc(city.name)}</a></nav>
 <header>${guideHeroHtml({ city, guide, latest })}</header>
+${latest ? shortAnswerHtml(city, guide) : ''}
 <div class="mt-10">${subscribeBox(city)}</div>
 <div class="mt-16">${guideItemsHtml(guide)}</div>
+${latest ? answersHtml(city, guide) : ''}
 </article>
 <div class="max-w-3xl mx-auto px-4 sm:px-6 mt-16">${waldoPitchHtml(city)}</div>
 <div class="max-w-3xl mx-auto px-4 sm:px-6 py-16">${guideFooterHtml({ city, guide, issues, cities })}</div>`);
 }
 
-function jsonLd({ city, guide }, url, title, description) {
+function jsonLd({ city, guide }, url, title, description, latest) {
   const graph = [
     {
       '@type': 'BreadcrumbList',
@@ -86,7 +89,9 @@ function jsonLd({ city, guide }, url, title, description) {
       dateModified: guide.created_date,
       mainEntityOfPage: url,
       author: { '@type': 'Organization', name: 'Proximity by Waldo', url: `${SITE}/proximity` },
-      publisher: { '@type': 'Organization', name: 'Waldo', logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
+      publisher: { '@type': 'Organization', name: 'Waldo', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
+      publishingPrinciples: `${SITE}/proximity/about`,
+      isAccessibleForFree: true,
       contentLocation: { '@type': 'City', name: cityPlace(city) },
     },
     ...guide.items
@@ -107,6 +112,13 @@ function jsonLd({ city, guide }, url, title, description) {
         },
       })),
   ];
+  const answers = latest ? guideAnswers(city, guide) : [];
+  if (answers.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: answers.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })),
+    });
+  }
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 
@@ -158,6 +170,27 @@ export async function GET(request) {
       }), 200, true);
     }
 
+    if (slug === 'about' && parts.length === 1) {
+      const { body } = await callFunction('proximityCities');
+      const cities = (body.cities || []).filter((c) => c.latest);
+      const canonical = `${SITE}/proximity/about`;
+      return respond(page(tpl, {
+        title: `${ABOUT.title} – Proximity by Waldo`,
+        description: ABOUT.description,
+        canonical,
+        body: shell(`<article class="max-w-3xl mx-auto px-4 sm:px-6 py-12 md:py-20">${aboutHtml(cities)}</article>`),
+        boot: { path: '/proximity/about', cities },
+        ld: {
+          '@context': 'https://schema.org',
+          '@type': 'AboutPage',
+          name: ABOUT.title,
+          description: ABOUT.description,
+          url: canonical,
+          publisher: { '@type': 'Organization', name: 'Waldo', url: SITE },
+        },
+      }), 200, true);
+    }
+
     if (slug === 'confirm' || slug === 'unsubscribe' || parts.length > 2 || (issue && !/^\d{4}-\d{2}-\d{2}$/.test(issue))) {
       return respond(page(tpl, { title: 'Proximity by Waldo', noindex: true }), parts.length > 2 ? 404 : 200, false);
     }
@@ -182,14 +215,16 @@ export async function GET(request) {
 
     const title = guideTitle(data.city, data.guide, { latest: !issue });
     const description = metaDescription(`${data.guide.headline}. ${data.guide.intro}`);
-    const canonical = `${SITE}${path}`;
+    // The current week's dated URL shows the same guide as the city page: point it there.
+    const isLatest = !issue || data.issues?.[0]?.issue_date === issue;
+    const canonical = isLatest ? `${SITE}${cityPath(slug)}` : `${SITE}${path}`;
     return respond(page(tpl, {
       title,
       description,
       canonical,
       body: cityPage(data, cities, !issue),
       boot: { path, guide: data, cities },
-      ld: jsonLd(data, canonical, title, description),
+      ld: jsonLd(data, canonical, title, description, !issue),
     }), 200, !data.refreshing);
   } catch (err) {
     console.error('proximity page:', err);

@@ -26,6 +26,10 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/llms.txt",
+      "destination": "/api/llms"
+    },
+    {
       "source": "/proximity",
       "destination": "/api/proximity"
     },
