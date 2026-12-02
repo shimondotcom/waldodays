@@ -153,7 +153,8 @@ export function guideAnswers(city, guide) {
   const answers = [];
 
   const weekend = weekendDates(guide);
-  const weekendPicks = items.filter((i) => onAny(i, weekend)).slice(0, 4);
+  const weekendPicks = items.filter((i) => onAny(i, weekend))
+    .sort((a, b) => a.start_date.localeCompare(b.start_date)).slice(0, 4);
   if (weekendPicks.length) {
     answers.push({
       q: `What's on in ${name} this weekend?`,
