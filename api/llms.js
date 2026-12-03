@@ -19,7 +19,7 @@ export async function GET() {
   });
   const text = `# Waldo
 
-> Waldo is a travel journal for the cities you visit: log your trips, look back on everywhere you've been, and share your journal with the people you choose. City-level only, never GPS. Waldo also publishes Proximity, a free weekly guide to the best things to do in a city.
+> Waldo emails your photos and updates straight to the people you choose: no feed, no algorithm, no ads, and you can see who has seen each one. Friends don't need an account. You can also log the cities you visit and keep a calendar of everywhere you've been (city-level only, never GPS). Waldo also publishes Proximity, a free weekly guide to the best things to do in a city.
 
 ## Proximity city guides
 
@@ -31,7 +31,7 @@ ${guides.join('\n') || '- New guides are published every Wednesday.'}
 
 - [How Proximity works](${SITE}/proximity/about): sources, how every pick is checked, and who writes it (AI, following an editorial brief).
 - [All Proximity cities](${SITE}/proximity)
-- [Waldo](${SITE}/): the travel journal.
+- [Waldo](${SITE}/): share your week with the people you choose.
 - [Pricing](${SITE}/pricing)
 - [Privacy Policy](${SITE}/privacy)
 `;

@@ -33,9 +33,9 @@ export const DEFAULT_TEMPLATES = {
       para('Nearby, or know someone who is? Reply to this email and it goes straight to {{user_name}}.'),
       button('{{url}}', "See {{user_name}}'s profile"),
       divider(),
-      subheading('Share your travels too'),
-      para("Waldo sends your updates straight to the people you choose, so they actually see them. No feed, no algorithm, never GPS. It's free, and they don't need an account.", { muted: true, size: 14 }),
-      button(SIGN_UP_URL, 'Start your journal', { variant: 'dark' }),
+      subheading('Share your week too'),
+      para("Waldo sends your photos, updates and trips straight to the people you choose, so they actually see them. No feed, no algorithm, no ads. It's free, and they don't need an account.", { muted: true, size: 14 }),
+      button(SIGN_UP_URL, 'Start sharing', { variant: 'dark' }),
     ].join('\n'),
   },
 
@@ -59,8 +59,8 @@ export const DEFAULT_TEMPLATES = {
     body: [
       eyebrow("You've been added"),
       heading('{{inviter_name}} wants to keep you in the loop'),
-      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo. Instead of posting to a feed and hoping you see it, they send their travel updates straight to the people who matter to them.'),
-      para("From now on you'll get a short email when they arrive somewhere new. Reply to any of them to write back. If they're ever passing through your city, you'll be the first to know."),
+      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo. Instead of posting to a feed and hoping you see it, they send their photos and updates straight to the people who matter to them.'),
+      para("From now on you'll get a short email when they share something, like photos from their week or a new city they've arrived in. Reply to any of them to write back. If they're ever passing through your city, you'll be the first to know."),
       panel(checklist([
         'No app to download and no account needed',
         'City-level only, never GPS tracking',
@@ -305,9 +305,9 @@ ${meta ? `<p style="margin:0 0 6px;font-size:13px;line-height:1.5;color:#78716C;
       picks,
       divider(),
       panel([
-        `<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3;color:#1C1917;">Keep a journal of everywhere you go</p>`,
-        `<p style="margin:0 0 14px;">Proximity is made by <strong>Waldo</strong>, a travel journal for the cities you visit. Log a trip in a few seconds, look back on everywhere you've been, and share your journal with the people you choose: they get each update in their inbox, no app needed. Or keep it just for you. City-level only, never GPS.</p>`,
-        `<a href="${escapeHtml(signupUrl)}" target="_blank" style="font-weight:600;color:#E0243A;">Start your journal, free &rarr;</a>`,
+        `<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3;color:#1C1917;">Share your week. Know they saw it.</p>`,
+        `<p style="margin:0 0 14px;">Proximity is made by <strong>Waldo</strong>. Share photos and a few lines about your week, and Waldo emails them straight to the people you choose, from you. No feed, no algorithm, no ads, and you can see who's seen it. Your friends don't need an app or an account. Traveling? Log the cities you visit and keep a calendar of everywhere you've been.</p>`,
+        `<a href="${escapeHtml(signupUrl)}" target="_blank" style="font-weight:600;color:#E0243A;">Start sharing, free &rarr;</a>`,
       ].join('')),
       small(`Read it on the web, and past issues, at <a href="${escapeHtml(guideUrl)}" style="color:inherit;">${escapeHtml(guideUrl.replace(/^https?:\/\//, ''))}</a>. Picks are researched and written by AI from local sources; check details with the venue before you go.`),
     ].filter(Boolean).join('\n'),

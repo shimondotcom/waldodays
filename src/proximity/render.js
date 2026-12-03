@@ -61,9 +61,9 @@ ${s.items.map(itemHtml).join('\n')}
 export function waldoPitchHtml(city) {
   return `<section class="rounded-3xl bg-ink text-paper p-8 sm:p-10 relative overflow-hidden">
 <p class="text-xs font-semibold uppercase tracking-[0.18em] text-paper/60">From the makers of Proximity</p>
-<h2 class="font-display text-4xl sm:text-5xl leading-[1.05] mt-3">Keep a journal of everywhere you go.</h2>
-<p class="mt-4 text-paper/75 leading-relaxed max-w-xl"><strong class="text-paper">Waldo</strong> is a travel journal for the cities you visit. Log a trip in a few seconds, look back on everywhere you've been, and share your journal with the people you choose: they get each update in their inbox, no app needed. Or keep it just for you. City-level only, never GPS.</p>
-<a href="${esc(waldoSignupUrl('', city.slug, 'web'))}" class="mt-7 inline-flex items-center justify-center h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium transition-colors">Start your journal, free</a>
+<h2 class="font-display text-4xl sm:text-5xl leading-[1.05] mt-3">Share your week. <em>Know they saw it.</em></h2>
+<p class="mt-4 text-paper/75 leading-relaxed max-w-xl"><strong class="text-paper">Waldo</strong> emails your photos and a few lines about your week straight to the people you choose, from you. No feed, no algorithm, no ads, and you can see who's seen it. Your friends don't need an app or an account. Traveling? Log the cities you visit and keep a calendar of everywhere you've been.</p>
+<a href="${esc(waldoSignupUrl('', city.slug, 'web'))}" class="mt-7 inline-flex items-center justify-center h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium transition-colors">Start sharing, free</a>
 </section>`;
 }
 
@@ -167,7 +167,7 @@ export function aboutHtml(cities = []) {
 </ul>
 
 <h2 class="${H}">Who writes it</h2>
-<p class="${P}">Proximity is researched and written by Claude, an AI model made by Anthropic, following an editorial brief from the Waldo team, and published by <a href="/" class="underline underline-offset-2 hover:text-ink">Waldo</a>, a travel journal for the cities you visit. AI can still get things wrong and plans change, so check times and prices with the venue before you go. Spotted a mistake? Tell us on X at <a href="https://x.com/waldocommunity" class="underline underline-offset-2 hover:text-ink">@waldocommunity</a>.</p>
+<p class="${P}">Proximity is researched and written by Claude, an AI model made by Anthropic, following an editorial brief from the Waldo team, and published by <a href="/" class="underline underline-offset-2 hover:text-ink">Waldo</a>, which emails your photos and updates straight to the people you choose. AI can still get things wrong and plans change, so check times and prices with the venue before you go. Spotted a mistake? Tell us on X at <a href="https://x.com/waldocommunity" class="underline underline-offset-2 hover:text-ink">@waldocommunity</a>.</p>
 
 <h2 class="${H}">Cities</h2>
 <p class="${P}">${covered.length ? `Proximity currently covers ${covered.join(', ')}.` : 'Proximity covers a growing list of cities.'} We add cities as readers request them: if yours is missing, <a href="/proximity#subscribe" class="underline underline-offset-2 hover:text-ink">ask for it here</a>.</p>`;
