@@ -10,7 +10,7 @@
 // The other emails are built in code because they contain lists or logic.
 import {
   button, checklist, divider, escapeHtml, eyebrow, heading, panel, para, personRow, personTable,
-  placeCard, placeImage, small, subheading,
+  photo, placeCard, placeImage, small, subheading,
 } from './emailLayout.js';
 
 const SIGN_UP_URL = 'https://waldo.community/login?mode=signup';
@@ -194,6 +194,47 @@ export function newFollowerEmail({ subscriberEmail, siteUrl }) {
       button(`${siteUrl}/Connections`, 'Manage connections'),
       small("Don't know them? Remove them from your connections and they'll stop getting updates."),
     ].join('\n'),
+  };
+}
+
+/** First line of a caption, shortened for a subject or preview. */
+export function captionSnippet(caption, max = 70) {
+  const line = String(caption || '').split(/\r?\n/).map((l) => l.trim()).find(Boolean) || '';
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
+}
+
+const photoCount = (n) => `${n} photo${n === 1 ? '' : 's'}`;
+
+/**
+ * A photo update ("what happened this week"), sent from the poster's name
+ * with replies going to them. `images` are URLs checked by sendPhotoUpdate.
+ * @param {{userName: string, recipientName?: string, caption?: string, images?: string[], profileUrl?: string, kind?: 'update' | 'nudge'}} args
+ */
+export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update' }) {
+  const name = escapeHtml(userName);
+  const snippet = captionSnippet(caption);
+  const subject = snippet
+    ? `${userName}: ${snippet}`
+    : `${userName} shared ${photoCount(images.length)}`;
+  const body = String(caption || '').trim();
+  return {
+    subject: kind === 'nudge' ? `In case you missed it: ${subject}` : subject,
+    preheader: images.length
+      ? `${photoCount(images.length)} from ${userName}${snippet ? ` · ${snippet}` : ''}`
+      : snippet,
+    html: [
+      eyebrow(kind === 'nudge' ? 'In case you missed it' : `From ${name}`),
+      heading(images.length ? `${name} shared ${photoCount(images.length)}` : `An update from ${name}`),
+      recipientName ? para(`Hi ${escapeHtml(recipientName)},`) : '',
+      body ? para(escapeHtml(body).replace(/\r?\n/g, '<br />')) : '',
+      images.map((src) => photo(escapeHtml(src))).join('\n'),
+      para(`Reply to this email and it goes straight to ${name}.`, { muted: true, size: 14 }),
+      profileUrl ? button(escapeHtml(profileUrl), `See ${name}'s profile`, { variant: 'dark' }) : '',
+      divider(),
+      subheading('Share your week too'),
+      para("Waldo sends your photos and updates straight to your people's inbox, so they actually see them. No feed, no algorithm, no ads. It's free, and they don't need an account.", { muted: true, size: 14 }),
+      button(SIGN_UP_URL, 'Start sharing'),
+    ].filter(Boolean).join('\n'),
   };
 }
 

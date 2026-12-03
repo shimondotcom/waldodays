@@ -57,9 +57,27 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
   your plan's edge function wall-clock limit). To rewrite an issue by hand:
   `select public.waldo_call_function('proximityGenerate', '{"slug":"tel-aviv","force":true}');`
 
+## Photo updates
+
+`/Updates` lets someone share "what happened this week": up to 10 photos and a caption, emailed
+to everyone in their connections or to people they pick. Trips and the calendar are unchanged.
+
+- **Data**: `posts` (`20261203000001_photo_updates.sql`). The browser can read and delete its own
+  posts; only `sendPhotoUpdate` (service role) creates them, so a sent post can't be re-sent.
+- **Sending**: `functions/sendPhotoUpdate` checks the photos are the user's own uploads, caps it at
+  5 updates a day, then sends in the background through `sendPhotoUpdate()` in
+  `_shared/updates.ts` (the same path as trip updates). Photos are resized to JPEG in the browser
+  before upload so every mail app can show them. Photo updates skip the daily/weekly digest (that
+  only summarises trips), so everyone picked gets them straight away.
+- **Email**: `photoUpdateEmail()` in `_shared/emailTemplates.js` (built in code, not an editable template).
+- **Delivery**: rows in `deliveries` with `post_id` set instead of `location_event_id`;
+  `getDeliveryReport` and `nudgeUnread` take `{ postId }`.
+- **Deploy**: apply the migration, then deploy `sendPhotoUpdate`, `getDeliveryReport`, `nudgeUnread`,
+  `checkDailyArrivals` and `sendLocationNotifications` (the last four share the changed `updates.ts`).
+
 ## Delivery tracking
 
-Every trip update is recorded per person in `deliveries` (`supabase/functions/_shared/updates.ts`,
+Every trip and photo update is recorded per person in `deliveries` (`supabase/functions/_shared/updates.ts`,
 used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Updates go out as
 "<name> via Waldo" with reply-to set to the poster.
 

@@ -1,5 +1,6 @@
 import Location from './pages/Location';
 import Connections from './pages/Connections';
+import Updates from './pages/Updates';
 import Home from './pages/Home';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
@@ -10,6 +11,7 @@ import __Layout from './Layout.jsx';
 
 export const PAGES = {
     "Location": Location,
+    "Updates": Updates,
     "Connections": Connections,
     "Home": Home,
     "Profile": Profile,

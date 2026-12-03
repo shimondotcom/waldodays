@@ -132,6 +132,9 @@ verify_jwt = false
 [functions.nudgeUnread]
 verify_jwt = false
 
+[functions.sendPhotoUpdate]
+verify_jwt = false
+
 [functions.createCheckoutSession]
 verify_jwt = false
 

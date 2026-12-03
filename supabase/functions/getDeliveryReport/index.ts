@@ -1,6 +1,7 @@
-// Who got the signed-in user's trip updates.
-//   {}                      -> { plan, summaries: { [locationEventId]: summary } }  (for the trip list)
+// Who got the signed-in user's trip and photo updates.
+//   {}                      -> { plan, summaries: { [locationEventId or postId]: summary } }  (for the lists)
 //   { locationEventId }     -> { plan, summary, recipients, nudge }                (one trip)
+//   { postId }              -> { plan, summary, recipients, nudge }                (one photo update)
 // Free users see how many people it went to and any delivery problems
 // (bounces, spam reports, failures), since delivery is never paywalled.
 // Plus users also see delivered / seen per person and can nudge.
@@ -14,23 +15,24 @@ serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { locationEventId } = await req.json().catch(() => ({}));
+    const { locationEventId, postId } = await req.json().catch(() => ({}));
     const insights = canUse(user, 'delivery_insights');
     const plan = { plan: user.plan || 'free', insights };
     const db = getServiceClient();
 
-    if (!locationEventId) {
+    if (!locationEventId && !postId) {
       const { data: rows, error } = await db
         .from('deliveries')
-        .select('location_event_id, connection_id, recipient_email, recipient_name, kind, status, error, sent_at, delivered_at, opened_at, created_date')
+        .select('location_event_id, post_id, connection_id, recipient_email, recipient_name, kind, status, error, sent_at, delivered_at, opened_at, created_date')
         .eq('sender_user_id', user.id)
         .order('created_date', { ascending: false })
         .limit(5000);
       if (error) throw error;
       const byEvent = new Map<string, typeof rows>();
       for (const row of rows) {
-        if (!byEvent.has(row.location_event_id)) byEvent.set(row.location_event_id, []);
-        byEvent.get(row.location_event_id)!.push(row);
+        const key = row.location_event_id || row.post_id;
+        if (!byEvent.has(key)) byEvent.set(key, []);
+        byEvent.get(key)!.push(row);
       }
       const summaries: Record<string, unknown> = {};
       for (const [eventId, eventRows] of byEvent) {
@@ -41,11 +43,14 @@ serve(async (req) => {
       return Response.json({ ...plan, summaries });
     }
 
-    // One trip: it must be the user's own.
-    const { data: event } = await db.from('location_events').select('id, created_by_id').eq('id', locationEventId).maybeSingle();
-    if (!event || event.created_by_id !== user.id) return Response.json({ error: 'Not found' }, { status: 404 });
+    // One trip or post: it must be the user's own.
+    const [table, column, id] = postId
+      ? ['posts', 'post_id', postId]
+      : ['location_events', 'location_event_id', locationEventId];
+    const { data: item } = await db.from(table).select('id, created_by_id').eq('id', id).maybeSingle();
+    if (!item || item.created_by_id !== user.id) return Response.json({ error: 'Not found' }, { status: 404 });
 
-    const { data: rows, error } = await db.from('deliveries').select('*').eq('location_event_id', locationEventId);
+    const { data: rows, error } = await db.from('deliveries').select('*').eq(column, id);
     if (error) throw error;
     const people = recipientsFromRows(rows);
     const summary = summarize(people);

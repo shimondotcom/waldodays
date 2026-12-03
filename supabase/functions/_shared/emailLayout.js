@@ -108,6 +108,13 @@ ${meta ? `<p style="margin:12px 0 0;font-family:${SANS};font-size:13px;color:${C
 export const placeImage = (src) =>
   `<tr><td style="padding:0;line-height:0;"><img src="${src}" alt="" width="512" style="display:block;width:100%;max-width:512px;height:auto;max-height:280px;object-fit:cover;border:0;border-radius:18px 18px 0 0;" /></td></tr>`;
 
+/**
+ * A full-width photo in a post. `src` must be attribute-safe (escaped by the
+ * caller). Photos are stacked, not tiled: grids break in Outlook and Gmail.
+ */
+export const photo = (src) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;"><tr><td style="padding:0;line-height:0;"><img src="${src}" alt="" width="480" style="display:block;width:100%;max-width:480px;height:auto;border:0;border-radius:14px;" /></td></tr></table>`;
+
 /** One row of a digest: initial, "Name is in City, Country", dates. Values are escaped by the caller. */
 export const personRow = ({ initial, title, detail }) =>
   `<tr>

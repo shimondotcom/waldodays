@@ -58,7 +58,7 @@ export function canUse(user, feature) {
 
 export const PLAN_FEATURES = [
   // [label, free, plus]  (true / false / text)
-  ['Unlimited trip updates', true, true],
+  ['Unlimited photo and trip updates', true, true],
   ['Email delivery, from your name', true, true],
   ['Replies go straight to you', true, true],
   ['Bounce and spam alerts', true, true],

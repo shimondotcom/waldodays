@@ -144,7 +144,7 @@ export default function Pricing() {
             <p className="mt-2 text-sm text-gray-500">Free forever</p>
             <ul className="mt-7 space-y-3 text-sm text-gray-700 flex-1">
               {[
-                'Unlimited trip updates',
+                'Unlimited photo and trip updates',
                 `Share with up to ${FREE_CONNECTION_LIMIT} people`,
                 'Every update emailed from your name',
                 'Replies go straight to you',
