@@ -106,21 +106,26 @@ function PersonRow({ person }) {
   );
 }
 
-/** Who got one trip update. `trip` is the location_events row. */
-export function DeliveryReportDialog({ trip, open, onOpenChange }) {
+/**
+ * Who got one update. Pass `trip` (a location_events row) or `post` (a posts
+ * row, i.e. a photo update).
+ */
+export function DeliveryReportDialog({ trip, post, open, onOpenChange }) {
   const queryClient = useQueryClient();
+  const id = post?.id || trip?.id;
+  const ref = post ? { postId: post.id } : { locationEventId: trip?.id };
   const { data, isLoading, error } = useQuery({
-    queryKey: ['deliveryReport', trip?.id],
-    queryFn: async () => (await waldo.functions.invoke('getDeliveryReport', { locationEventId: trip.id })).data,
-    enabled: open && !!trip?.id,
+    queryKey: ['deliveryReport', id],
+    queryFn: async () => (await waldo.functions.invoke('getDeliveryReport', ref)).data,
+    enabled: open && !!id,
     staleTime: 15_000,
   });
 
   const nudge = useMutation({
-    mutationFn: async () => (await waldo.functions.invoke('nudgeUnread', { locationEventId: trip.id })).data,
+    mutationFn: async () => (await waldo.functions.invoke('nudgeUnread', ref)).data,
     onSuccess: (res) => {
       toast.success(`Nudged ${res.sent} ${res.sent === 1 ? 'person' : 'people'}`);
-      queryClient.invalidateQueries({ queryKey: ['deliveryReport', trip.id] });
+      queryClient.invalidateQueries({ queryKey: ['deliveryReport', id] });
       queryClient.invalidateQueries({ queryKey: ['deliverySummaries'] });
     },
     onError: (err) => toast.error(err.message || "Couldn't send the nudge"),
@@ -133,7 +138,7 @@ export function DeliveryReportDialog({ trip, open, onOpenChange }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Your {trip?.city} update</DialogTitle>
+          <DialogTitle>{post ? 'Your photo update' : `Your ${trip?.city} update`}</DialogTitle>
           <DialogDescription>Who it went to, and whether it arrived.</DialogDescription>
         </DialogHeader>
 
@@ -158,7 +163,7 @@ export function DeliveryReportDialog({ trip, open, onOpenChange }) {
                   {data.nudge.allowed
                     ? `${data.nudge.count} ${data.nudge.count === 1 ? "hasn't" : "haven't"} opened it yet. Send them a one-time "in case you missed it".`
                     : ({
-                        already_nudged: "You've nudged people about this trip.",
+                        already_nudged: "You've nudged people about this update.",
                         too_soon: 'You can nudge people who missed it 12 hours after it goes out.',
                         too_old: 'Nudges are available for two weeks after an update.',
                         everyone_seen: 'Everyone has opened it.',

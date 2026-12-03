@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, Bell, CalendarDays, Check, Code2, Coffee, Eye, EyeOff, Home as HomeIcon,
+  ArrowRight, Bell, CalendarDays, Camera, Check, CheckCheck, Code2, Eye, EyeOff, Home as HomeIcon,
   Link2, Mail, MapPin, Menu, Reply, Sparkles, Twitter, Users, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -40,7 +40,7 @@ export default function Home() {
   const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    document.title = 'Waldo – travel updates that actually reach your friends';
+    document.title = 'Waldo – updates that actually reach your friends';
     return () => { document.title = 'Waldo'; };
   }, []);
 
@@ -133,19 +133,19 @@ export default function Home() {
                 No feed. No algorithm.
               </span>
               <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.75rem] mt-6 text-ink">
-                Travel updates that <em className="text-brand">actually reach</em> your friends.
+                Share your week. <em className="text-brand">Know they saw it.</em>
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                Post on social media and an algorithm decides which friends see it. Waldo is a travel
-                journal that sends your updates straight to the people you choose, in their inbox, from
-                you. And when you land somewhere a friend lives, you'll both know.
+                Post on social media and an algorithm decides which friends see it, somewhere between the
+                ads and the strangers. Waldo emails your photos and updates straight to the people you
+                choose, from you, and shows you who's seen them.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <Link
                   to={SIGN_UP}
                   className="group inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium shadow-[0_8px_24px_-8px_rgb(var(--brand)/0.6)] transition-colors"
                 >
-                  Start your journal
+                  Share your first update
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
                 <a
@@ -167,9 +167,9 @@ export default function Home() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
             {[
               [Mail, 'Straight to their inbox'],
-              [EyeOff, 'No algorithm in between'],
+              [EyeOff, 'No algorithm, no ads'],
               [Users, 'Friends need no app'],
-              [MapPin, 'City-level, never GPS'],
+              [Eye, "See who's seen it"],
             ].map(([Icon, label]) => (
               <div key={label} className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-brand shrink-0" />
@@ -183,8 +183,8 @@ export default function Home() {
         <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 pt-24 md:pt-32">
           <div className="grid md:grid-cols-2 gap-14 items-start">
             <SectionHeading eyebrow="Why Waldo" title={<>Posting isn't <em>the same as telling.</em></>}>
-              On a feed, your update competes with ads, reels and strangers, and most of your friends
-              never see it. Waldo skips the feed. Each update goes to every person you picked, as an
+              On a feed, your photos compete with ads, reels and strangers, and most of your friends
+              never see them. Waldo skips the feed. Each update goes to every person you picked, as an
               email from you that they can reply to.
             </SectionHeading>
             <div className="rounded-3xl border border-gray-200 bg-surface overflow-hidden">
@@ -197,6 +197,7 @@ export default function Home() {
                 ['Buried between ads and reels', 'Its own email, from you'],
                 ['Likes from whoever scrolls past', 'Replies go straight to you'],
                 ['Friends need the app', 'Friends just need an inbox'],
+                ['You never know who saw it', "See who got it and who's seen it"],
               ].map(([them, us]) => (
                 <div key={us} className="grid grid-cols-2 text-sm">
                   <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200 flex gap-2">
@@ -208,7 +209,7 @@ export default function Home() {
                 </div>
               ))}
               <div className="px-4 sm:px-5 py-4 text-xs text-gray-500 flex items-center gap-2">
-                <Reply className="w-3.5 h-3.5 shrink-0" /> Updates only go out when you add a stop, and anyone can unsubscribe in one click.
+                <Reply className="w-3.5 h-3.5 shrink-0" /> Emails only go out when you share something, and anyone can unsubscribe in one click.
               </div>
             </div>
           </div>
@@ -217,24 +218,24 @@ export default function Home() {
         {/* How it works */}
         <section id="how" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
           <SectionHeading eyebrow="How it works" title={<>Post once. <em>Everyone gets it.</em></>}>
-            Add a city when you get somewhere, and every person you picked hears about it. No feed to check, nothing to install.
+            Share a few photos and a few lines, and every person you picked gets them in their inbox. No feed to check, nothing for them to install.
           </SectionHeading>
           <ol className="mt-16 grid md:grid-cols-3 gap-10 md:gap-8">
             {[
               {
                 n: '01',
-                title: 'Log where you are',
-                body: 'Search for a city and add your dates. Upcoming trips work too — add them now and Waldo shares them when the day comes.',
+                title: 'Add your people',
+                body: "Friends, family, your community: anyone with an email address. They don't need an account or an app.",
               },
               {
                 n: '02',
-                title: 'Choose your people',
-                body: "Add friends, family or colleagues by email. When you arrive somewhere new, each of them gets an email from you. If they reply, it comes straight back to you.",
+                title: 'Share your week',
+                body: "Pick some photos, write a few lines and send. Each person gets an email from you, and if they reply, it comes straight back to your inbox. Traveling? Log the city and they'll hear about that too.",
               },
               {
                 n: '03',
-                title: 'Meet up more',
-                body: "When you and a connection land in the same city, or you're visiting where they live, Waldo lets you both know.",
+                title: "See who's seen it",
+                body: 'Waldo shows who got each update and who opened it, and lets you nudge anyone who missed it. No guessing what the algorithm did.',
               },
             ].map((step) => (
               <li key={step.n} className="relative pt-8 border-t border-gray-300">
@@ -249,16 +250,34 @@ export default function Home() {
         {/* Features bento */}
         <section id="features" className="scroll-mt-20 bg-surface border-y border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
-            <SectionHeading eyebrow="Features" title={<>A journal <em>worth keeping.</em></>}>
-              A record of where you've been that's yours to keep, and a simple way to keep your people in the loop.
+            <SectionHeading eyebrow="Features" title={<>Your updates, <em>and your travels.</em></>}>
+              A simple way to keep your people in the loop, plus a record of where you've been that's yours to keep.
             </SectionHeading>
 
             <div className="mt-16 grid grid-cols-1 md:grid-cols-6 gap-4 md:gap-5">
               <FeatureCard
                 className="md:col-span-4"
+                icon={Camera}
+                title="Photo updates"
+                body="Up to 10 photos and a few lines about your week, emailed from you to everyone or just the people you pick."
+              >
+                <PhotoMock />
+              </FeatureCard>
+
+              <FeatureCard
+                className="md:col-span-2"
+                icon={CheckCheck}
+                title="Know who saw it"
+                body="Delivered and seen, person by person. Nudge anyone who missed it."
+              >
+                <SeenMock />
+              </FeatureCard>
+
+              <FeatureCard
+                className="md:col-span-4"
                 icon={MapPin}
                 title="Your travel log"
-                body="Every city, every stay, with nights counted for you. Add photos and notes, import a CSV, or export everything any time."
+                body="Log a city when you travel and your people hear about it. Every stay, with nights counted for you. Import a CSV or export everything any time."
               >
                 <JournalMock />
               </FeatureCard>
@@ -402,13 +421,15 @@ export default function Home() {
             {[
               ['Why not just post on Instagram or Facebook?', "Feeds decide who sees your post, and most friends never do. Waldo sends each update directly to the people you chose, so you know it reached them instead of hoping the algorithm showed it."],
               ['Do my friends need to sign up?', 'No. Anyone you add gets your updates by email and can unsubscribe with one click. They only need an account if they want to share their own travels.'],
-              ['Will my friends get too many emails?', "Waldo only emails when you add a new stop. Friends with a Waldo account can switch to a daily or weekly digest, and anyone can unsubscribe with one click."],
+              ['What can I share?', "Photos (up to 10 at a time) and a few lines about what's going on, sent to everyone or just the people you pick. You can also log the cities you visit, and Waldo tells your people when you arrive."],
+              ['Will my friends get too many emails?', "Waldo only emails when you share something or arrive somewhere new, and photo updates are capped at five a day. Anyone can unsubscribe with one click."],
               ['Can my friends reply?', "Yes. Updates come from your name, and replying writes back to you directly, like any other email."],
               ['How precise is the location?', "City-level. Waldo never tracks your device in the background. If you ask it to, the app can suggest your current city, but it only saves the city name."],
               ['Who can see where I am?', 'Only the people you add, and you can hide any trip or connection. Your public profile is optional.'],
               ['What does it cost?', !BILLING_ENABLED
                 ? `Waldo is free while it's in beta, with everything included: the delivery report, nudges and up to ${MAX_CONNECTIONS} people. After the beta it stays free for up to ${FREE_CONNECTION_LIMIT} people, and Waldo Plus adds the extras. See the pricing page.`
                 : `Waldo is free for up to ${FREE_CONNECTION_LIMIT} people, and every update goes to everyone you add on every plan. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds up to ${MAX_CONNECTIONS} people, a delivery report showing who got each update and who's seen it, and nudges for anyone who missed one. See the pricing page for details.`],
+              ['Can I see who read my update?', 'Mostly. Waldo shows who each update was delivered to and who opened it. Opens are approximate: some mail apps open emails automatically and others block the signal, so treat "seen" as a strong hint, not proof.'],
               ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from the Location page, or delete your account and everything with it.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">
@@ -426,10 +447,10 @@ export default function Home() {
             <div className="relative">
               <Sparkles className="w-6 h-6 mx-auto opacity-80" />
               <h2 className="font-display text-5xl md:text-7xl leading-[1.02] mt-5">
-                Where to next?
+                What happened this week?
               </h2>
               <p className="mt-5 text-lg text-white/85 max-w-md mx-auto">
-                Start your journal in under a minute. Everyone you add will hear about your next trip.
+                Share your first update in under a minute. Everyone you add gets it in their inbox.
               </p>
               <Link
                 to={SIGN_UP}
@@ -476,62 +497,101 @@ function FeatureCard({ className, icon: Icon, title, body, children }) {
 // Illustrations, built from markup so they follow the light/dark theme.
 // ---------------------------------------------------------------------------
 
-const ROUTE = [
-  { city: 'Lisbon', x: 16, y: 64 },
-  { city: 'Paris', x: 40, y: 40 },
-  { city: 'Rome', x: 64, y: 56 },
-  { city: 'Tel Aviv', x: 86, y: 76 },
+// Stand-ins for photos: warm gradients, so the page needs no image files.
+const PHOTO_TONES = [
+  'from-amber-200 via-orange-300 to-rose-400',
+  'from-sky-200 via-cyan-300 to-teal-400',
+  'from-rose-200 via-fuchsia-300 to-purple-400',
+  'from-lime-200 via-emerald-300 to-teal-500',
+  'from-orange-200 via-amber-300 to-yellow-400',
 ];
+
+function PhotoTile({ tone, className }) {
+  return <div className={cn('rounded-xl bg-gradient-to-br', PHOTO_TONES[tone % PHOTO_TONES.length], className)} />;
+}
+
+function Avatars({ letters, size = 'w-7 h-7' }) {
+  const colors = ['bg-stone-700', 'bg-brand', 'bg-stone-500', 'bg-stone-800', 'bg-stone-600'];
+  return (
+    <div className="flex -space-x-2">
+      {letters.map((l, i) => (
+        <span key={l} className={cn(size, 'rounded-full border-2 border-surface flex items-center justify-center text-[10px] font-semibold text-white', colors[i % colors.length])}>{l}</span>
+      ))}
+    </div>
+  );
+}
 
 function HeroVisual() {
   return (
-    <div className="relative animate-fade-up [animation-delay:150ms] mb-6 md:mb-0" aria-hidden="true">
-      <div className="relative aspect-[5/4] rounded-[2rem] border border-gray-200 bg-surface shadow-[0_30px_80px_-30px_rgba(28,25,23,0.35)] overflow-hidden">
-        <div className="absolute inset-0 bg-dot-grid opacity-80" />
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
-          <path
-            d={`M ${ROUTE[0].x} ${ROUTE[0].y} Q 22 40 ${ROUTE[1].x} ${ROUTE[1].y} T ${ROUTE[2].x} ${ROUTE[2].y} T ${ROUTE[3].x} ${ROUTE[3].y}`}
-            fill="none"
-            stroke="rgb(var(--brand))"
-            strokeWidth="2"
-            strokeDasharray="5 6"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        {ROUTE.map((p, i) => {
-          const current = i === 1;
-          return (
-            <div key={p.city} className="absolute -translate-x-1/2 -translate-y-2" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
-              <div className="relative flex flex-col items-center">
-                {current && <span className="absolute top-0 w-4 h-4 rounded-full bg-brand/40 animate-ping-slow" />}
-                <span className={cn('relative block rounded-full border-2 border-surface shadow', current ? 'w-4 h-4 bg-brand' : 'w-3 h-3 bg-gray-800')} />
-                <span className={cn('mt-1.5 text-[11px] font-medium whitespace-nowrap', current ? 'text-brand' : 'text-gray-600')}>
-                  {p.city}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-
-        <div className="absolute right-4 top-4 sm:right-6 sm:top-6 rounded-2xl bg-surface/95 backdrop-blur border border-gray-200 shadow-lg px-4 py-3 animate-float">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Now in</p>
-          <p className="font-display text-2xl leading-tight text-ink">Paris</p>
-          <p className="text-xs text-gray-500">May 20 – 29 · 9 nights</p>
+    <div className="relative animate-fade-up [animation-delay:150ms] mb-10 md:mb-0" aria-hidden="true">
+      <div className="relative rounded-[2rem] border border-gray-200 bg-surface shadow-[0_30px_80px_-30px_rgba(28,25,23,0.35)] overflow-hidden">
+        <div className="flex items-center gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-gray-100">
+          <span className="w-9 h-9 rounded-full bg-brand text-white text-sm font-semibold flex items-center justify-center shrink-0">M</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink truncate">Maya Cohen <span className="font-normal text-gray-500">via Waldo</span></p>
+            <p className="text-xs text-gray-500">to you · Sunday 9:41</p>
+          </div>
+          <Mail className="w-4 h-4 text-gray-400" />
         </div>
-      </div>
-
-      <div className="absolute -bottom-8 right-2 sm:-right-4 w-[80%] sm:w-72 rounded-2xl bg-surface border border-gray-200 shadow-xl p-4 animate-float [animation-delay:-3s]">
-        <div className="flex items-start gap-3">
-          <span className="w-9 h-9 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0">
-            <Coffee className="w-4 h-4" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-ink">You're both in Paris!</p>
-            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">Maya arrived today. Time for a coffee?</p>
+        <div className="px-5 sm:px-6 py-5">
+          <p className="font-display text-2xl sm:text-3xl leading-tight text-ink">Maya shared 5 photos</p>
+          <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+            Finally made it to the beach on Tuesday, and Noa's birthday dinner went until 2am. Miss you all.
+          </p>
+          <div className="mt-4 grid grid-cols-3 grid-rows-2 gap-2 h-44 sm:h-52">
+            <PhotoTile tone={0} className="col-span-2 row-span-2" />
+            <PhotoTile tone={1} />
+            <PhotoTile tone={2} />
           </div>
         </div>
       </div>
+
+      <div className="hidden sm:block absolute -top-5 -right-5 rounded-2xl bg-surface/95 backdrop-blur border border-gray-200 shadow-lg px-4 py-3 animate-float max-w-[14rem]">
+        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-500"><Reply className="w-3 h-3" />Sam replied</p>
+        <p className="mt-1 text-sm text-ink leading-snug">So jealous. Call me this week!</p>
+      </div>
+
+      <div className="absolute -bottom-8 left-3 sm:-left-6 w-[78%] sm:w-72 rounded-2xl bg-surface border border-gray-200 shadow-xl p-4 animate-float [animation-delay:-3s]">
+        <div className="flex items-center gap-3">
+          <span className="w-9 h-9 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0">
+            <CheckCheck className="w-4 h-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">Seen by 18 of 24</p>
+            <p className="text-xs text-gray-500 mt-0.5">Delivered to everyone you picked</p>
+          </div>
+        </div>
+        <div className="mt-3"><Avatars letters={['A', 'J', 'N', 'R', 'S', 'T']} /></div>
+      </div>
+    </div>
+  );
+}
+
+function PhotoMock() {
+  return (
+    <div className="mt-6 rounded-2xl border border-gray-200 bg-surface p-4" aria-hidden="true">
+      <p className="text-sm text-gray-700">This week: a new job, a very long lunch, and the first rain.</p>
+      <div className="mt-3 grid grid-cols-4 gap-2 h-24">
+        {[3, 1, 4, 2].map((tone) => <PhotoTile key={tone} tone={tone} />)}
+      </div>
+      <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
+        <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />Close friends · 12 people</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-ink text-paper px-3 py-1 font-medium">Send</span>
+      </div>
+    </div>
+  );
+}
+
+function SeenMock() {
+  const rows = [['Noa', 'Seen'], ['Jonah', 'Seen'], ['Ana', 'Delivered']];
+  return (
+    <div className="mt-6 rounded-xl bg-surface border border-gray-200 divide-y divide-gray-100" aria-hidden="true">
+      {rows.map(([name, state]) => (
+        <div key={name} className="flex items-center justify-between px-3 py-2 text-xs">
+          <span className="text-gray-700">{name}</span>
+          <span className={cn('rounded-full border px-2 py-0.5 font-medium', state === 'Seen' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-gray-50 text-gray-600 border-gray-200')}>{state}</span>
+        </div>
+      ))}
     </div>
   );
 }

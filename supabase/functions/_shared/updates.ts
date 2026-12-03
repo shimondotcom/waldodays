@@ -1,13 +1,14 @@
-// Sends one trip update ("Maya is in Lisbon") to a user's connections and
-// records every attempt in public.deliveries, so the sender can see who got
-// it (functions/getDeliveryReport). Used by checkDailyArrivals (the daily
-// arrivals job), sendLocationNotifications and nudgeUnread.
+// Sends a trip update ("Maya is in Lisbon") or a photo update (public.posts)
+// to a user's connections and records every attempt in public.deliveries, so
+// the sender can see who got it (functions/getDeliveryReport). Used by
+// checkDailyArrivals (the daily arrivals job), sendLocationNotifications,
+// sendPhotoUpdate and nudgeUnread.
 //
 // Recording never blocks sending: if the deliveries table can't be written,
 // the email still goes out.
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
-import { formatDateRange, formatDuration } from './emailTemplates.js';
+import { formatDateRange, formatDuration, photoUpdateEmail } from './emailTemplates.js';
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
@@ -43,41 +44,40 @@ async function digestPreference(entities: Row, connection: Row): Promise<string 
   }
 }
 
+type Message = { subject: string; html: string; preheader?: string };
+
 /**
- * @param entities  base44.asServiceRole.entities
- * @param owner     the users row of the person who posted the trip
- * @param event     the location_events row
- * @param connections the owner's connections to send to
- * @param opts.kind 'update' (first send) or 'nudge' ("in case you missed it")
- * @param opts.delayMs pause between emails (Resend rate limits)
+ * Emails one update to each connection and records every attempt.
+ * `subject` is the deliveries reference ({ location_event_id } or { post_id }).
+ * `render` builds the message for one recipient.
  */
-export async function sendTripUpdate(
+async function deliver(
   entities: Row,
   owner: Row,
-  event: Row,
   connections: Row[],
-  opts: { kind?: 'update' | 'nudge'; delayMs?: number } = {},
+  opts: {
+    subject: Row;
+    kind: 'update' | 'nudge';
+    useDigest: boolean;
+    reason: string;
+    delayMs?: number;
+    render: (recipientName: string, unsubscribeUrl: string) => Promise<Message> | Message;
+  },
 ): Promise<SendSummary> {
-  const kind = opts.kind ?? 'update';
   const summary: SendSummary = { sent: 0, failed: 0, digest: 0, skipped: 0 };
-
   const userName = owner.display_name || owner.full_name || owner.email;
-  const duration = formatDuration(event.start_date, event.end_date);
-  const dateRange = formatDateRange(event.start_date, event.end_date);
-  const profileUrl = owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : SITE_URL;
-  const primaryImage = event.images?.length ? event.images[0] : (event.image_url || '');
 
   for (const connection of connections) {
     const recipientEmail = connection.connected_user_email;
     if (!recipientEmail) continue;
     const recipientName = connection.first_name || connection.connected_user_name || '';
     const base = {
-      location_event_id: event.id,
+      ...opts.subject,
       sender_user_id: owner.id,
       connection_id: connection.id,
       recipient_email: recipientEmail,
       recipient_name: [connection.first_name, connection.last_name].filter(Boolean).join(' ') || connection.connected_user_name || null,
-      kind,
+      kind: opts.kind,
       channel: 'email',
     };
 
@@ -93,7 +93,7 @@ export async function sendTripUpdate(
       continue;
     }
 
-    if (kind === 'update') {
+    if (opts.kind === 'update' && opts.useDigest) {
       const freq = await digestPreference(entities, connection);
       if (freq) {
         await record({ ...base, status: 'digest', error: `Gets a ${freq} digest` });
@@ -111,25 +111,14 @@ export async function sendTripUpdate(
 
     const deliveryId = await record({ ...base, status: 'queued' });
     try {
-      const rendered = await renderStoredTemplate(entities, 'location_update_email', {
-        recipient_name: recipientName || 'there',
-        user_name: userName,
-        city: event.city || '',
-        country: event.country || '',
-        url: profileUrl,
-        unsubscribe_url: unsubscribeUrl,
-        duration,
-        date_range: dateRange,
-        image_url: primaryImage,
-      });
-      const subject = kind === 'nudge' ? `In case you missed it: ${rendered.subject}` : rendered.subject;
+      const message = await opts.render(recipientName, unsubscribeUrl);
       // Sent in the poster's name with replies going to them: it reads as a
       // personal note (better inbox placement) and replies reach the friend.
-      const result = await sendEmail(recipientEmail, subject, rendered.html, `${userName} via Waldo`, {
+      const result = await sendEmail(recipientEmail, message.subject, message.html, `${userName} via Waldo`, {
         replyTo: owner.email,
-        preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
+        preheader: message.preheader,
         unsubscribeUrl,
-        reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
+        reason: opts.reason,
       });
       await patch(deliveryId, { status: 'sent', provider_id: result?.id ?? null, sent_at: new Date().toISOString() });
       summary.sent++;
@@ -144,4 +133,85 @@ export async function sendTripUpdate(
   }
 
   return summary;
+}
+
+/**
+ * @param entities  base44.asServiceRole.entities
+ * @param owner     the users row of the person who posted the trip
+ * @param event     the location_events row
+ * @param connections the owner's connections to send to
+ * @param opts.kind 'update' (first send) or 'nudge' ("in case you missed it")
+ * @param opts.delayMs pause between emails (Resend rate limits)
+ */
+export async function sendTripUpdate(
+  entities: Row,
+  owner: Row,
+  event: Row,
+  connections: Row[],
+  opts: { kind?: 'update' | 'nudge'; delayMs?: number } = {},
+): Promise<SendSummary> {
+  const kind = opts.kind ?? 'update';
+  const userName = owner.display_name || owner.full_name || owner.email;
+  const duration = formatDuration(event.start_date, event.end_date);
+  const dateRange = formatDateRange(event.start_date, event.end_date);
+  const profileUrl = owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : SITE_URL;
+  const primaryImage = event.images?.length ? event.images[0] : (event.image_url || '');
+
+  return deliver(entities, owner, connections, {
+    subject: { location_event_id: event.id },
+    kind,
+    useDigest: true,
+    delayMs: opts.delayMs,
+    reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
+    render: async (recipientName, unsubscribeUrl) => {
+      const rendered = await renderStoredTemplate(entities, 'location_update_email', {
+        recipient_name: recipientName || 'there',
+        user_name: userName,
+        city: event.city || '',
+        country: event.country || '',
+        url: profileUrl,
+        unsubscribe_url: unsubscribeUrl,
+        duration,
+        date_range: dateRange,
+        image_url: primaryImage,
+      });
+      return {
+        subject: kind === 'nudge' ? `In case you missed it: ${rendered.subject}` : rendered.subject,
+        html: rendered.html,
+        preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
+      };
+    },
+  });
+}
+
+/**
+ * Sends a photo update (public.posts row) to the given connections. Photo
+ * updates skip the daily/weekly digest (those summarise trips only), so
+ * everyone picked gets it straight away.
+ */
+export async function sendPhotoUpdate(
+  entities: Row,
+  owner: Row,
+  post: Row,
+  connections: Row[],
+  opts: { kind?: 'update' | 'nudge'; delayMs?: number } = {},
+): Promise<SendSummary> {
+  const kind = opts.kind ?? 'update';
+  const userName = owner.display_name || owner.full_name || owner.email;
+  const profileUrl = owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : '';
+  return deliver(entities, owner, connections, {
+    subject: { post_id: post.id },
+    kind,
+    useDigest: false,
+    delayMs: opts.delayMs,
+    reason: `You're getting this because ${escapeHtml(userName)} shares updates with you on Waldo.`,
+    render: (recipientName) => photoUpdateEmail({
+      userName,
+      recipientName,
+      caption: post.caption,
+      images: Array.isArray(post.images) ? post.images : [],
+      profileUrl,
+      kind,
+    }),
+  });
 }

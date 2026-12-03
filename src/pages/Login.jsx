@@ -22,7 +22,7 @@ function safeNext() {
 
 const MODES = {
   signin: { title: 'Welcome back', submit: 'Sign in' },
-  signup: { title: 'Start your journal', submit: 'Create account' },
+  signup: { title: 'Join Waldo', submit: 'Create account' },
   link: { title: 'Sign in by email', submit: 'Send link' },
   forgot: { title: 'Reset your password', submit: 'Send reset link' },
 };

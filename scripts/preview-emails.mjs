@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { fillTemplate, renderLayout } from '../supabase/functions/_shared/emailLayout.js';
 import {
   DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, confirmFollowEmail, newFollowerEmail, proximityEmail,
-  proximityConfirmEmail, proximityIssueEmail,
+  proximityConfirmEmail, proximityIssueEmail, photoUpdateEmail,
 } from '../supabase/functions/_shared/emailTemplates.js';
 import { formatPeriod, groupItems, waldoSignupUrl } from '../supabase/functions/_shared/proximityShared.js';
 
@@ -65,6 +65,14 @@ emails.push({ name: 'proximity_confirm', ...proximityConfirmEmail({ cityName: 'T
 emails.push({ name: 'proximity_issue', unsubscribe: true, ...proximityIssueEmail({
   city: sampleCity, guide: sampleGuide, sections: groupItems(sampleGuide.items), period: formatPeriod(sampleGuide.period_start, sampleGuide.period_end),
   guideUrl: `${SITE}/proximity/tel-aviv`, signupUrl: waldoSignupUrl(SITE, 'tel-aviv', 'email'), welcome: true,
+}) });
+emails.push({ name: 'photo_update', unsubscribe: true, ...photoUpdateEmail({
+  userName: 'Maya Cohen', recipientName: 'Sam', profileUrl: `${SITE}/u/maya`,
+  caption: 'What a week. Finally made it to the beach on Tuesday, and Noa\'s birthday dinner went until 2am.\nMiss you all <3',
+  images: [sample.image_url, 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1024&q=70'],
+}) });
+emails.push({ name: 'photo_update_nudge', unsubscribe: true, ...photoUpdateEmail({
+  userName: 'Maya Cohen', recipientName: 'Sam', caption: '', images: [sample.image_url], kind: 'nudge',
 }) });
 emails.push({ name: 'new_follower', ...newFollowerEmail({ subscriberEmail: 'sam@example.com', siteUrl: SITE }) });
 
