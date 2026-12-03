@@ -42,7 +42,7 @@ export default function ProximityConfirm() {
       </p>
       {status === 'success' && (
         <div className="mt-6 rounded-2xl bg-paper p-5 text-sm text-gray-700 leading-relaxed">
-          <strong className="text-ink">Keep a travel journal.</strong> Waldo, the makers of Proximity, lets you log the cities you visit and share your journal with the people you choose.{' '}
+          <strong className="text-ink">Share your week.</strong> Waldo, the makers of Proximity, emails your photos and updates straight to the people you choose, and shows you who's seen them.{' '}
           <Link to={`/login?mode=signup&utm_source=proximity&utm_medium=web&utm_campaign=confirm`} className="font-medium text-brand">Start yours free →</Link>
         </div>
       )}
