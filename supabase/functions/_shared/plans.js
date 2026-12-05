@@ -58,16 +58,16 @@ export function canUse(user, feature) {
 
 export const PLAN_FEATURES = [
   // [label, free, plus]  (true / false / text)
-  ['Unlimited photo and trip updates', true, true],
-  ['Email delivery, from your name', true, true],
+  ['Google Calendar sync: trips found for you', true, true],
+  ['Arrival emails, from your name', true, true],
+  ['Add trips by hand', true, true],
   ['Replies go straight to you', true, true],
   ['Bounce and spam alerts', true, true],
   ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`],
-  ['Same-city alerts and home bases', true, true],
+  ['Friends-in-town alerts and home bases', true, true],
   ['Export your data any time', true, true],
   ['Delivery report: delivered and seen, per person', false, true],
   ['Nudge friends who missed an update', false, true],
-  ['Days per country calendar (visas, tax)', false, true],
+  ['Days per country and US state (visas, tax)', false, true],
   ['Embed your current city on your site', false, true],
-  ['Text and WhatsApp delivery', false, 'Coming soon'],
 ];

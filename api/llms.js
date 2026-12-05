@@ -19,7 +19,7 @@ export async function GET() {
   });
   const text = `# Waldo
 
-> Waldo emails your photos and updates straight to the people you choose: no feed, no algorithm, no ads, and you can see who has seen each one. Friends don't need an account. You can also log the cities you visit and keep a calendar of everywhere you've been (city-level only, never GPS). Waldo also publishes Proximity, a free weekly guide to the best things to do in a city.
+> Connect your Google Calendar, and Waldo tells your people where you are. It finds trips in your calendar (flights, hotel stays, multi-day events in another city), adds them to your travel journal, and on the day you arrive it emails the people you chose, so friends who live there know you're in town. No posting and no feed: it's email, and you can see who got it. Friends don't need an account. Your journal also counts days per country and US state, for visas and tax residency (city-level only, never GPS). Waldo also publishes Proximity, a free weekly guide to the best things to do in a city.
 
 ## Proximity city guides
 
@@ -31,7 +31,7 @@ ${guides.join('\n') || '- New guides are published every Wednesday.'}
 
 - [How Proximity works](${SITE}/proximity/about): sources, how every pick is checked, and who writes it (AI, following an editorial brief).
 - [All Proximity cities](${SITE}/proximity)
-- [Waldo](${SITE}/): share your week with the people you choose.
+- [Waldo](${SITE}/): connect your Google Calendar and Waldo tells your people where you are.
 - [Pricing](${SITE}/pricing)
 - [Privacy Policy](${SITE}/privacy)
 `;

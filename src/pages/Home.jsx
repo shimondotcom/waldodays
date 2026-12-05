@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, Bell, CalendarDays, Camera, Check, CheckCheck, Code2, Eye, EyeOff, Home as HomeIcon,
-  Link2, Mail, MapPin, Menu, Reply, Sparkles, Twitter, Users, X,
+  ArrowRight, CalendarDays, Check, CheckCheck, Code2, Eye, Link2, Mail, MapPin, Menu, Reply, Sparkles,
+  Twitter, Users, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -40,7 +40,7 @@ export default function Home() {
   const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    document.title = 'Waldo – updates that actually reach your friends';
+    document.title = 'Waldo – tells your people where you are';
     return () => { document.title = 'Waldo'; };
   }, []);
 
@@ -130,22 +130,22 @@ export default function Home() {
                   <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60 animate-ping-slow" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
                 </span>
-                No feed. No algorithm.
+                Works with Google Calendar
               </span>
               <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.75rem] mt-6 text-ink">
-                Share your week. <em className="text-brand">Know they saw it.</em>
+                You land. <em className="text-brand">Your people know.</em>
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                Post on social media and an algorithm decides which friends see it, somewhere between the
-                ads and the strangers. Waldo emails your photos and updates straight to the people you
-                choose, from you, and shows you who's seen them.
+                Connect your Google Calendar and Waldo finds your trips. On the day you arrive, it emails
+                the people you chose, so friends who live there know you're in town. Nothing to post, and
+                nothing to remember.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <Link
                   to={SIGN_UP}
                   className="group inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium shadow-[0_8px_24px_-8px_rgb(var(--brand)/0.6)] transition-colors"
                 >
-                  Share your first update
+                  Get started
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
                 <a
@@ -166,10 +166,10 @@ export default function Home() {
         <section className="border-y border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
             {[
-              [Mail, 'Straight to their inbox'],
-              [EyeOff, 'No algorithm, no ads'],
+              [CalendarDays, 'Trips found in your calendar'],
+              [Mail, 'An email the day you land'],
               [Users, 'Friends need no app'],
-              [Eye, "See who's seen it"],
+              [Eye, 'See who got it'],
             ].map(([Icon, label]) => (
               <div key={label} className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-brand shrink-0" />
@@ -179,63 +179,28 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Why Waldo: feed vs inbox */}
-        <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 pt-24 md:pt-32">
-          <div className="grid md:grid-cols-2 gap-14 items-start">
-            <SectionHeading eyebrow="Why Waldo" title={<>Posting isn't <em>the same as telling.</em></>}>
-              On a feed, your photos compete with ads, reels and strangers, and most of your friends
-              never see them. Waldo skips the feed. Each update goes to every person you picked, as an
-              email from you that they can reply to.
-            </SectionHeading>
-            <div className="rounded-3xl border border-gray-200 bg-surface overflow-hidden">
-              <div className="grid grid-cols-2 text-xs font-semibold uppercase tracking-wider">
-                <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200">Social feeds</div>
-                <div className="px-4 sm:px-5 py-4 text-brand border-b border-l border-gray-200">Waldo</div>
-              </div>
-              {[
-                ['An algorithm picks who sees it', 'Everyone you chose gets it'],
-                ['Buried between ads and reels', 'Its own email, from you'],
-                ['Likes from whoever scrolls past', 'Replies go straight to you'],
-                ['Friends need the app', 'Friends just need an inbox'],
-                ['You never know who saw it', "See who got it and who's seen it"],
-              ].map(([them, us]) => (
-                <div key={us} className="grid grid-cols-2 text-sm">
-                  <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200 flex gap-2">
-                    <X className="w-4 h-4 shrink-0 mt-0.5 text-gray-400" />{them}
-                  </div>
-                  <div className="px-4 sm:px-5 py-4 text-ink border-b border-l border-gray-200 flex gap-2">
-                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-brand" />{us}
-                  </div>
-                </div>
-              ))}
-              <div className="px-4 sm:px-5 py-4 text-xs text-gray-500 flex items-center gap-2">
-                <Reply className="w-3.5 h-3.5 shrink-0" /> Emails only go out when you share something, and anyone can unsubscribe in one click.
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* How it works */}
         <section id="how" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
-          <SectionHeading eyebrow="How it works" title={<>Post once. <em>Everyone gets it.</em></>}>
-            Share a few photos and a few lines, and every person you picked gets them in their inbox. No feed to check, nothing for them to install.
+          <SectionHeading eyebrow="How it works" title={<>Connect once. <em>Waldo does the telling.</em></>}>
+            You already put your trips in your calendar. Waldo reads them and lets your people know, so you
+            don't have to.
           </SectionHeading>
           <ol className="mt-16 grid md:grid-cols-3 gap-10 md:gap-8">
             {[
               {
                 n: '01',
-                title: 'Add your people',
-                body: "Friends, family, your community: anyone with an email address. They don't need an account or an app.",
+                title: 'Connect Google Calendar',
+                body: 'Waldo looks for trips: flights, hotel stays, multi-day events in another city. Each one goes into your travel journal. Or add trips by hand.',
               },
               {
                 n: '02',
-                title: 'Share your week',
-                body: "Pick some photos, write a few lines and send. Each person gets an email from you, and if they reply, it comes straight back to your inbox. Traveling? Log the city and they'll hear about that too.",
+                title: 'Pick your people',
+                body: "Family, friends, the people you'd want to see on the road: anyone with an email address. They don't need an account or an app.",
               },
               {
                 n: '03',
-                title: "See who's seen it",
-                body: 'Waldo shows who got each update and who opened it, and lets you nudge anyone who missed it. No guessing what the algorithm did.',
+                title: 'When you land, they get an email',
+                body: 'On the day you arrive, everyone you picked hears from you: "Maya is in Lisbon, Dec 10–14." If they reply, it comes straight to your inbox.',
               },
             ].map((step) => (
               <li key={step.n} className="relative pt-8 border-t border-gray-300">
@@ -247,66 +212,97 @@ export default function Home() {
           </ol>
         </section>
 
+        {/* Why email */}
+        <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 pb-24 md:pb-32">
+          <div className="grid md:grid-cols-2 gap-14 items-start">
+            <SectionHeading eyebrow="Why email" title={<>They actually <em>get it.</em></>}>
+              A post on a feed reaches whoever the algorithm picks. An email reaches everyone you chose,
+              from you, in the inbox they already check. And Waldo shows you who got it and who opened it.
+            </SectionHeading>
+            <div className="rounded-3xl border border-gray-200 bg-surface overflow-hidden">
+              <div className="grid grid-cols-2 text-xs font-semibold uppercase tracking-wider">
+                <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200">Posting it</div>
+                <div className="px-4 sm:px-5 py-4 text-brand border-b border-l border-gray-200">Waldo</div>
+              </div>
+              {[
+                ['You have to remember to post', 'Your calendar already knows'],
+                ['An algorithm picks who sees it', 'Everyone you chose gets it'],
+                ['Buried between ads and reels', 'Its own email, from you'],
+                ['Friends need the app', 'Friends just need an inbox'],
+                ['You never know who saw it', 'See who got it and who opened it'],
+              ].map(([them, us]) => (
+                <div key={us} className="grid grid-cols-2 text-sm">
+                  <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200 flex gap-2">
+                    <X className="w-4 h-4 shrink-0 mt-0.5 text-gray-400" />{them}
+                  </div>
+                  <div className="px-4 sm:px-5 py-4 text-ink border-b border-l border-gray-200 flex gap-2">
+                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-brand" />{us}
+                  </div>
+                </div>
+              ))}
+              <div className="px-4 sm:px-5 py-4 text-xs text-gray-500 flex items-center gap-2">
+                <Reply className="w-3.5 h-3.5 shrink-0" /> Waldo emails when you arrive somewhere new, and anyone can unsubscribe in one click.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Friends in town */}
+        <section id="friends" className="scroll-mt-20 bg-surface border-y border-gray-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32 grid md:grid-cols-2 gap-14 items-center">
+            <SectionHeading eyebrow="Friends in town" title={<>Coming to their city? <em>They'll know.</em></>}>
+              Friends who live where you're going find out you're in town, so the coffee actually happens.
+              Ask people where they live with one link, and Waldo tells you who's around when you get there.
+            </SectionHeading>
+            <div className="rounded-3xl border border-gray-200 bg-paper p-6 md:p-7 [&>*:first-child]:mt-0">
+              <AlertMock />
+              <HomeBaseMock />
+            </div>
+          </div>
+        </section>
+
+        {/* Days per country */}
+        <section id="days" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
+          <div className="grid md:grid-cols-2 gap-14 items-center">
+            <div>
+              <SectionHeading eyebrow="For visas and tax" title={<>Count your days, <em>without a spreadsheet.</em></>}>
+                Every trip lands in your journal, so Waldo can count the days you've spent in each country
+                and US state. Handy when a visa or your tax residency depends on it.
+              </SectionHeading>
+              <p className="mt-5 text-sm text-gray-500">
+                {BILLING_ENABLED ? 'Part of Waldo Plus.' : 'Part of Waldo Plus, and free while in beta.'}
+              </p>
+            </div>
+            <div className="rounded-3xl border border-gray-200 bg-surface p-6 md:p-7 [&>*:first-child]:mt-0">
+              <CalendarMock />
+            </div>
+          </div>
+        </section>
+
         {/* Features bento */}
         <section id="features" className="scroll-mt-20 bg-surface border-y border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
-            <SectionHeading eyebrow="Features" title={<>Your updates, <em>and your travels.</em></>}>
-              A simple way to keep your people in the loop, plus a record of where you've been that's yours to keep.
+            <SectionHeading eyebrow="Features" title={<>A travel journal <em>that keeps itself.</em></>}>
+              Every trip, from your calendar or added by hand, in one place that's yours to keep.
             </SectionHeading>
 
             <div className="mt-16 grid grid-cols-1 md:grid-cols-6 gap-4 md:gap-5">
               <FeatureCard
                 className="md:col-span-4"
-                icon={Camera}
-                title="Photo updates"
-                body="Up to 10 photos and a few lines about your week, emailed from you to everyone or just the people you pick."
-              >
-                <PhotoMock />
-              </FeatureCard>
-
-              <FeatureCard
-                className="md:col-span-2"
-                icon={CheckCheck}
-                title="Know who saw it"
-                body="Delivered and seen, person by person. Nudge anyone who missed it."
-              >
-                <SeenMock />
-              </FeatureCard>
-
-              <FeatureCard
-                className="md:col-span-4"
                 icon={MapPin}
-                title="Your travel log"
-                body="Log a city when you travel and your people hear about it. Every stay, with nights counted for you. Import a CSV or export everything any time."
+                title="Your travel journal"
+                body="Trips from your calendar land here on their own, with nights counted for you. Add one by hand, import a CSV, or export everything any time."
               >
                 <JournalMock />
               </FeatureCard>
 
               <FeatureCard
                 className="md:col-span-2"
-                icon={Bell}
-                title="Same-city alerts"
-                body="Two connections in one city? You both get a nudge."
+                icon={CheckCheck}
+                title="Know who got it"
+                body="Delivered and opened, person by person. Nudge anyone who missed it."
               >
-                <AlertMock />
-              </FeatureCard>
-
-              <FeatureCard
-                className="md:col-span-2"
-                icon={HomeIcon}
-                title="Home bases"
-                body="Ask friends where they live with one link, and see everyone on a map."
-              >
-                <HomeBaseMock />
-              </FeatureCard>
-
-              <FeatureCard
-                className="md:col-span-4"
-                icon={CalendarDays}
-                title="A calendar of every day"
-                body="See where you were on any date, and how many days you've spent in each country — handy for visas and tax residency."
-              >
-                <CalendarMock />
+                <SeenMock />
               </FeatureCard>
 
               <FeatureCard
@@ -354,8 +350,8 @@ export default function Home() {
                 Waldo is not <em>a tracker.</em>
               </h2>
               <p className="mt-6 text-lg text-stone-400 leading-relaxed max-w-md">
-                Location apps watch you all day. Waldo waits for you to tell it something — and even
-                then, it only ever keeps the city.
+                Location apps watch your phone all day. Waldo never does. It finds trips in your calendar,
+                and all your people ever see is the city and the dates.
               </p>
               <Link to="/privacy" className="inline-flex items-center gap-2 mt-8 text-sm font-medium text-stone-200 hover:text-white underline underline-offset-4 decoration-stone-600">
                 Read the privacy policy <ArrowRight className="w-4 h-4" />
@@ -367,9 +363,9 @@ export default function Home() {
                 <div className="px-4 sm:px-5 py-4 text-[#ff6b78] border-b border-l border-stone-800">Waldo</div>
               </div>
               {[
-                ['Live GPS, all the time', 'The city, when you add it'],
+                ['Live GPS, all the time', 'The city and the dates'],
                 ['Runs in the background', 'Nothing runs on your phone'],
-                ['Everyone in the circle sees all', 'Per-person visibility'],
+                ['Everyone in the circle sees all', 'You pick who hears about it'],
                 ['Your history is the product', 'Export or delete it any time'],
               ].map(([them, us]) => (
                 <div key={us} className="grid grid-cols-2 text-sm">
@@ -382,7 +378,7 @@ export default function Home() {
                 </div>
               ))}
               <div className="px-4 sm:px-5 py-4 text-xs text-stone-500 flex items-center gap-2">
-                <Eye className="w-3.5 h-3.5 shrink-0" /> Mark any trip private and it stays in your journal only.
+                <Eye className="w-3.5 h-3.5 shrink-0" /> Turn off automatic sharing and every trip waits for your OK.
               </div>
             </div>
           </div>
@@ -419,18 +415,20 @@ export default function Home() {
           <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
           <Accordion type="single" collapsible className="mt-12">
             {[
-              ['Why not just post on Instagram or Facebook?', "Feeds decide who sees your post, and most friends never do. Waldo sends each update directly to the people you chose, so you know it reached them instead of hoping the algorithm showed it."],
-              ['Do my friends need to sign up?', 'No. Anyone you add gets your updates by email and can unsubscribe with one click. They only need an account if they want to share their own travels.'],
-              ['What can I share?', "Photos (up to 10 at a time) and a few lines about what's going on, sent to everyone or just the people you pick. You can also log the cities you visit, and Waldo tells your people when you arrive."],
-              ['Will my friends get too many emails?', "Waldo only emails when you share something or arrive somewhere new, and photo updates are capped at five a day. Anyone can unsubscribe with one click."],
-              ['Can my friends reply?', "Yes. Updates come from your name, and replying writes back to you directly, like any other email."],
-              ['How precise is the location?', "City-level. Waldo never tracks your device in the background. If you ask it to, the app can suggest your current city, but it only saves the city name."],
+              ['How does Waldo find my trips?', 'Connect your Google Calendar and Waldo looks for flights, hotel stays and multi-day events in another city. Each trip goes into your travel journal. You can also add trips by hand.'],
+              ['When do my people hear about it?', 'On the day you arrive. Everyone you picked gets one short email with the city and your dates, like "Maya is in Lisbon, Dec 10–14".'],
+              ['Can I keep a trip to myself?', "Yes. Turn off automatic sharing and each trip from your calendar waits in your journal until you tap Share. Tap 'Not this one' and it's gone for good."],
+              ['Why email, and not a post or an app?', "Because they actually get it. A feed decides who sees your post, and most friends never do. An email goes to everyone you chose, and Waldo shows you who got it and who opened it."],
+              ['Do my friends need to sign up?', 'No. Anyone you add gets your emails and can unsubscribe with one click. They only need an account if they want to share their own trips.'],
+              ['Will my friends get too many emails?', 'No. They hear from Waldo when you arrive somewhere new, not every time your calendar changes. Anyone can unsubscribe with one click.'],
+              ['Can my friends reply?', 'Yes. Emails come from your name, and replying writes back to you directly, like any other email.'],
+              ['How precise is the location?', 'City-level. Waldo never tracks your phone. It takes the city from your calendar, or from what you type in.'],
               ['Who can see where I am?', 'Only the people you add, and you can hide any trip or connection. Your public profile is optional.'],
               ['What does it cost?', !BILLING_ENABLED
-                ? `Waldo is free while it's in beta, with everything included: the delivery report, nudges and up to ${MAX_CONNECTIONS} people. After the beta it stays free for up to ${FREE_CONNECTION_LIMIT} people, and Waldo Plus adds the extras. See the pricing page.`
-                : `Waldo is free for up to ${FREE_CONNECTION_LIMIT} people, and every update goes to everyone you add on every plan. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds up to ${MAX_CONNECTIONS} people, a delivery report showing who got each update and who's seen it, and nudges for anyone who missed one. See the pricing page for details.`],
-              ['Can I see who read my update?', 'Mostly. Waldo shows who each update was delivered to and who opened it. Opens are approximate: some mail apps open emails automatically and others block the signal, so treat "seen" as a strong hint, not proof.'],
-              ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from the Location page, or delete your account and everything with it.'],
+                ? `Waldo is free while it's in beta, with everything included: calendar sync, the delivery report, nudges, days per country and up to ${MAX_CONNECTIONS} people. After the beta it stays free for up to ${FREE_CONNECTION_LIMIT} people, and Waldo Plus adds the extras. See the pricing page.`
+                : `Waldo is free for up to ${FREE_CONNECTION_LIMIT} people, and every arrival email goes to everyone you add on every plan. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds up to ${MAX_CONNECTIONS} people, days per country for visas and tax, a delivery report showing who got each email and who opened it, and nudges for anyone who missed one. See the pricing page for details.`],
+              ['Can I see who got it?', 'Mostly. Waldo shows who each email was delivered to and who opened it. Opens are approximate: some mail apps open emails automatically and others block the signal, so treat "opened" as a strong hint, not proof.'],
+              ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from your journal, or delete your account and everything with it.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">
                 <AccordionTrigger className="text-left text-base md:text-lg font-medium py-5 hover:no-underline">{q}</AccordionTrigger>
@@ -447,10 +445,10 @@ export default function Home() {
             <div className="relative">
               <Sparkles className="w-6 h-6 mx-auto opacity-80" />
               <h2 className="font-display text-5xl md:text-7xl leading-[1.02] mt-5">
-                What happened this week?
+                Going somewhere soon?
               </h2>
               <p className="mt-5 text-lg text-white/85 max-w-md mx-auto">
-                Share your first update in under a minute. Everyone you add gets it in their inbox.
+                Connect your calendar in a minute. Your people will know when you land.
               </p>
               <Link
                 to={SIGN_UP}
@@ -497,19 +495,6 @@ function FeatureCard({ className, icon: Icon, title, body, children }) {
 // Illustrations, built from markup so they follow the light/dark theme.
 // ---------------------------------------------------------------------------
 
-// Stand-ins for photos: warm gradients, so the page needs no image files.
-const PHOTO_TONES = [
-  'from-amber-200 via-orange-300 to-rose-400',
-  'from-sky-200 via-cyan-300 to-teal-400',
-  'from-rose-200 via-fuchsia-300 to-purple-400',
-  'from-lime-200 via-emerald-300 to-teal-500',
-  'from-orange-200 via-amber-300 to-yellow-400',
-];
-
-function PhotoTile({ tone, className }) {
-  return <div className={cn('rounded-xl bg-gradient-to-br', PHOTO_TONES[tone % PHOTO_TONES.length], className)} />;
-}
-
 function Avatars({ letters, size = 'w-7 h-7' }) {
   const colors = ['bg-stone-700', 'bg-brand', 'bg-stone-500', 'bg-stone-800', 'bg-stone-600'];
   return (
@@ -529,54 +514,42 @@ function HeroVisual() {
           <span className="w-9 h-9 rounded-full bg-brand text-white text-sm font-semibold flex items-center justify-center shrink-0">M</span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink truncate">Maya Cohen <span className="font-normal text-gray-500">via Waldo</span></p>
-            <p className="text-xs text-gray-500">to you · Sunday 9:41</p>
+            <p className="text-xs text-gray-500">to you · Wednesday 9:41</p>
           </div>
           <Mail className="w-4 h-4 text-gray-400" />
         </div>
         <div className="px-5 sm:px-6 py-5">
-          <p className="font-display text-2xl sm:text-3xl leading-tight text-ink">Maya shared 5 photos</p>
-          <p className="mt-2 text-sm text-gray-600 leading-relaxed">
-            Finally made it to the beach on Tuesday, and Noa's birthday dinner went until 2am. Miss you all.
-          </p>
-          <div className="mt-4 grid grid-cols-3 grid-rows-2 gap-2 h-44 sm:h-52">
-            <PhotoTile tone={0} className="col-span-2 row-span-2" />
-            <PhotoTile tone={1} />
-            <PhotoTile tone={2} />
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-brand">Just arrived</p>
+          <p className="mt-1 font-display text-2xl sm:text-3xl leading-tight text-ink">Maya is in Lisbon</p>
+          <div className="mt-4 rounded-2xl border border-gray-200 bg-paper px-5 py-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Now in</p>
+            <p className="mt-1 font-display text-3xl sm:text-4xl leading-none text-ink">Lisbon</p>
+            <p className="mt-1 text-sm text-gray-600">Portugal</p>
+            <p className="mt-3 text-xs text-gray-500">Dec 10 – Dec 14 · 4 nights</p>
           </div>
+          <p className="mt-4 text-sm text-gray-600 leading-relaxed">Nearby, or know someone who is? Reply and it goes straight to Maya.</p>
         </div>
       </div>
 
       <div className="hidden sm:block absolute -top-5 -right-5 rounded-2xl bg-surface/95 backdrop-blur border border-gray-200 shadow-lg px-4 py-3 animate-float max-w-[14rem]">
-        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-500"><Reply className="w-3 h-3" />Sam replied</p>
-        <p className="mt-1 text-sm text-ink leading-snug">So jealous. Call me this week!</p>
+        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-500"><CalendarDays className="w-3 h-3" />Found in your calendar</p>
+        <p className="mt-1 text-sm text-ink leading-snug">Flight to Lisbon, Dec 10</p>
       </div>
 
       <div className="absolute -bottom-8 left-3 sm:-left-6 w-[78%] sm:w-72 rounded-2xl bg-surface border border-gray-200 shadow-xl p-4 animate-float [animation-delay:-3s]">
         <div className="flex items-center gap-3">
           <span className="w-9 h-9 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0">
-            <CheckCheck className="w-4 h-4" />
+            <Reply className="w-4 h-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">Seen by 18 of 24</p>
-            <p className="text-xs text-gray-500 mt-0.5">Delivered to everyone you picked</p>
+            <p className="text-sm font-semibold text-ink">Sam replied</p>
+            <p className="text-xs text-gray-500 mt-0.5">"I live 10 minutes away. Dinner Thursday?"</p>
           </div>
         </div>
-        <div className="mt-3"><Avatars letters={['A', 'J', 'N', 'R', 'S', 'T']} /></div>
-      </div>
-    </div>
-  );
-}
-
-function PhotoMock() {
-  return (
-    <div className="mt-6 rounded-2xl border border-gray-200 bg-surface p-4" aria-hidden="true">
-      <p className="text-sm text-gray-700">This week: a new job, a very long lunch, and the first rain.</p>
-      <div className="mt-3 grid grid-cols-4 gap-2 h-24">
-        {[3, 1, 4, 2].map((tone) => <PhotoTile key={tone} tone={tone} />)}
-      </div>
-      <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
-        <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />Close friends · 12 people</span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-ink text-paper px-3 py-1 font-medium">Send</span>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <Avatars letters={['A', 'J', 'N', 'R', 'S', 'T']} />
+          <span className="text-xs text-gray-500">Delivered to all 24</span>
+        </div>
       </div>
     </div>
   );

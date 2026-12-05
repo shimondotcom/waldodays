@@ -143,3 +143,12 @@ verify_jwt = false
 
 [functions.stripeWebhook]
 verify_jwt = false
+
+[functions.googleCalendarConnect]
+verify_jwt = false
+
+[functions.googleCalendar]
+verify_jwt = false
+
+[functions.syncGoogleCalendars]
+verify_jwt = false

@@ -103,8 +103,8 @@ export default function Pricing() {
             Delivery is <em className="text-brand">always free.</em>
           </h1>
           <p className="mt-6 text-lg text-gray-600 leading-relaxed">
-            On every plan, every update goes to everyone you add. No algorithm, no boosting, no paying to
-            reach your own friends. Plus is for knowing exactly how it landed.
+            On every plan, when you land somewhere new, everyone you chose gets an email. No paying to
+            reach your own friends. Plus is for knowing exactly how it landed, and for counting your days.
           </p>
           {!BILLING_ENABLED && (
             <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
@@ -144,12 +144,12 @@ export default function Pricing() {
             <p className="mt-2 text-sm text-gray-500">Free forever</p>
             <ul className="mt-7 space-y-3 text-sm text-gray-700 flex-1">
               {[
-                'Unlimited photo and trip updates',
-                `Share with up to ${FREE_CONNECTION_LIMIT} people`,
-                'Every update emailed from your name',
+                'Google Calendar sync, or add trips by hand',
+                `Arrival emails to up to ${FREE_CONNECTION_LIMIT} people`,
+                'Every email sent from your name',
                 'Replies go straight to you',
                 'Alerts when an email bounces',
-                'Same-city alerts and home bases',
+                'Friends-in-town alerts and home bases',
               ].map((f) => <li key={f} className="flex gap-2.5"><Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />{f}</li>)}
             </ul>
             <div className="mt-8">{freeCta()}</div>
@@ -174,10 +174,9 @@ export default function Pricing() {
                 `Share with up to ${MAX_CONNECTIONS} people`,
                 'Delivery report: delivered and seen, per person',
                 'Nudge friends who missed an update',
-                'Days per country calendar, for visas and tax',
+                'Days per country and US state, for visas and tax',
                 'Embed your current city on your site',
               ].map((f) => <li key={f} className="flex gap-2.5"><Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />{f}</li>)}
-              <li className="flex gap-2.5 text-gray-500"><Check className="w-4 h-4 text-gray-300 shrink-0 mt-0.5" />Text and WhatsApp delivery, coming soon</li>
             </ul>
             <div className="mt-8">{plusCta()}</div>
             {onPlus && user?.plan_current_period_end && (
@@ -195,8 +194,8 @@ export default function Pricing() {
             <div>
               <p className="font-display text-3xl leading-tight">We'll never charge you to reach your friends.</p>
               <p className="mt-2 text-stone-400 leading-relaxed">
-                Feeds sell your reach back to you. On Waldo, an update goes to everyone you added whatever plan
-                you're on, and if one doesn't arrive, we tell you, on Free too. Your friends never pay anything.
+                Feeds sell your reach back to you. On Waldo, every arrival email goes to everyone you chose, whatever
+                plan you're on, and if one doesn't arrive, we tell you, on Free too. Your friends never pay anything.
               </p>
             </div>
           </div>
@@ -231,11 +230,11 @@ export default function Pricing() {
             {[
               ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Waldo is free while it's in beta, with every feature on this page included for up to ${MAX_CONNECTIONS} people. Nothing is charged until Plus launches.`]] : []),
               [BILLING_ENABLED ? 'I joined during the beta. What changes?' : 'What happens after the beta?', `Waldo stays free for up to ${FREE_CONNECTION_LIMIT} people. If you joined during the beta, you keep the calendar and embed on Free too. Plus is ${money(PLUS_PRICES.month)} a month or ${money(PLUS_PRICES.year)} a year for up to ${MAX_CONNECTIONS} people, the delivery report and nudges.`],
-              ['Do my friends have to pay?', 'Never. Friends get your updates by email for free, with or without a Waldo account.'],
+              ['Do my friends have to pay?', 'Never. Friends get your emails for free, with or without a Waldo account.'],
+              ['Do I have to connect my calendar?', 'No. You can add trips by hand instead, and Waldo emails your people the same way when you arrive.'],
               [`What if I have more than ${FREE_CONNECTION_LIMIT} people on Free?`, `Everyone you already added keeps getting your updates. You just can't add more until you upgrade or remove someone.`],
               ['How accurate is "seen"?', "It's a good guide, not a guarantee. Some mail apps open emails automatically and others block the signal. Delivered and bounced are reliable: they come from your friends' mail servers."],
               ['Can I cancel any time?', 'Yes. Cancel from your profile and you keep Plus until the end of the period you paid for. Then you move to Free, and nobody stops getting your updates.'],
-              ['When are text and WhatsApp coming?', "We're working on it. They'll be part of Plus, because each message costs us real money to send, unlike email."],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">
                 <AccordionTrigger className="text-left text-base md:text-lg font-medium py-5 hover:no-underline">{q}</AccordionTrigger>

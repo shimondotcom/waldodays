@@ -10,7 +10,7 @@ export default function SiteFooter() {
         <div>
           <Link to="/" aria-label="Waldo home"><Logo className="h-7" /></Link>
           <p className="mt-4 text-sm text-gray-500 max-w-xs leading-relaxed">
-            Updates that actually reach your friends. No feed, no algorithm, no ads.
+            Connect your Google Calendar, and Waldo tells your people where you are. No posting, no feed.
           </p>
         </div>
         <div>

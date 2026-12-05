@@ -2,20 +2,19 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { useAuth } from '@/lib/AuthContext';
-import { MapPin, Share2, Users, Shield, Globe, ChevronLeft, Camera } from 'lucide-react';
+import { MapPin, Share2, Users, Shield, Globe, ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
 
 const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
-  { name: 'Updates', icon: Camera, page: 'Updates' },
   { name: 'Connections', icon: Users, page: 'Connections' },
   { name: 'Map', icon: Globe, page: 'map', path: '/map' },
   { name: 'Share', icon: Share2, page: 'Share' },
 ];
 
-const ROOT_TABS = ['Location', 'Updates', 'Connections', 'map', 'Share'];
+const ROOT_TABS = ['Location', 'Connections', 'map', 'Share'];
 
 
 // Pages that work without signing in (unsubscribe links come from emails).

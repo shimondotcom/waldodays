@@ -57,6 +57,42 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
   your plan's edge function wall-clock limit). To rewrite an issue by hand:
   `select public.waldo_call_function('proximityGenerate', '{"slug":"tel-aviv","force":true}');`
 
+## Google Calendar sync
+
+Connect Google Calendar on the Journal page and Waldo adds your trips by itself. The trip emails
+that already exist then go out on arrival day (`checkDailyArrivals`), as for trips added by hand.
+
+- **Finding trips**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested by
+  `node scripts/test-calendar-trips.mjs`. It recognises flights ("Flight to London (BA 286)" from
+  Gmail, "TP 1234 SFO to LIS" from TripIt), hotel stays ("Stay at ..." with an address), "Trip to X"
+  titles and all-day events of 2+ days with a location. Same city with touching dates becomes one
+  trip; a flight's stay runs to your next flight; trips at your home base are dropped.
+- **Syncing**: `_shared/googleCalendar.ts` reads your own calendars plus subscribed ones named like
+  travel (a TripIt feed), a year back and a year ahead, geocodes places with Mapbox and saves trips
+  as `location_events` with `source = 'google_calendar'`. Trips you edited are left alone, trips you
+  deleted are remembered in `calendar_dismissals`, and trips you added by hand win over the calendar.
+  Past trips fill in the journal and day counts but are never emailed.
+- **Sharing**: each connection has `auto_share`. Off means found trips are added as private with
+  `needs_review` and wait on the Journal page for Share or "Not this one".
+- **Functions**: `googleCalendarConnect` (OAuth start/finish; Google returns to `/google/callback`),
+  `googleCalendar` (status, sync now, settings, disconnect), `syncGoogleCalendars` (cron, every
+  2 hours at :17). Tokens live in `calendar_connections`, which only the service role can read.
+- **Setup**:
+  1. Google Cloud console: create a project, enable the **Google Calendar API**, set up the OAuth
+     consent screen (External; scopes `openid`, `email`, `calendar.events.readonly`,
+     `calendar.calendarlist.readonly`) and create an OAuth client of type "Web application" with
+     the redirect URI `https://waldo.community/google/callback` (and
+     `http://localhost:5173/google/callback` for development).
+  2. Publish the consent screen to **In production**. In "Testing" Google expires refresh tokens
+     after 7 days. Until Google verifies the app (calendar scopes are "sensitive"), people see an
+     "unverified app" warning and at most 100 people can connect; verification needs the privacy
+     policy, a demo video and a few weeks.
+  3. `supabase secrets set GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=...` (`MAPBOX_ACCESS_TOKEN` is
+     already set). Optional: `GOOGLE_CALENDAR_REDIRECT_URL`.
+  4. Apply the migration `20261205000001_google_calendar.sql`, then deploy `googleCalendarConnect`,
+     `googleCalendar`, `syncGoogleCalendars` and `checkEndingTrips`.
+  Until the secrets are set, the Journal page doesn't show the calendar card.
+
 ## Photo updates
 
 `/Updates` lets someone share "what happened this week": up to 10 photos and a caption, emailed
