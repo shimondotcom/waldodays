@@ -258,19 +258,12 @@ function SectionHeading({ eyebrow, title, children }) {
 // Illustrations, built from markup so they follow the light/dark theme.
 // ---------------------------------------------------------------------------
 
-// Stand-in "photos": painted scenes in CSS, so the page ships no stock images.
-const SCENES = {
-  sunset: 'linear-gradient(180deg,#f59e72 0%,#fbc78d 42%,#fde2b4 52%,#4c8fb3 53%,#2f6a8c 75%,#1f4b66 100%)',
-  hike: 'radial-gradient(circle at 72% 26%,#fff6d8 0 9%,transparent 10%),linear-gradient(180deg,#a7d3e6 0%,#d6ecf3 40%,#7aa35a 41%,#4f7a3a 70%,#365c29 100%)',
-  market: 'radial-gradient(circle at 22% 68%,#e76f51 0 13%,transparent 14%),radial-gradient(circle at 50% 74%,#f4a261 0 12%,transparent 13%),radial-gradient(circle at 78% 66%,#e9c46a 0 13%,transparent 14%),radial-gradient(circle at 36% 40%,#2a9d8f 0 11%,transparent 12%),radial-gradient(circle at 66% 38%,#8ab17d 0 10%,transparent 11%),linear-gradient(180deg,#f3e3c7,#e2c9a0)',
-  home: 'linear-gradient(90deg,transparent 0 30%,rgba(255,255,255,.55) 30% 62%,transparent 62%),linear-gradient(180deg,#e8d5b5 0 18%,#bfd9ea 18% 58%,#c9a27e 58% 100%)',
-  city: 'linear-gradient(180deg,#26324a 0%,#3d4b6b 45%,transparent 45%),repeating-linear-gradient(90deg,#1b2233 0 14%,#2b3550 14% 22%,#11172a 22% 33%),#1b2233',
-  dinner: 'radial-gradient(circle at 50% 55%,#fff 0 20%,#e9e4dc 21% 24%,transparent 25%),radial-gradient(circle at 50% 55%,#c0563a 0 12%,transparent 13%),linear-gradient(135deg,#7a4b33,#4a2d1f)',
-};
-
-function PhotoTile({ scene, label, className }) {
+// Hero photos are from Unsplash (free to use under the Unsplash License),
+// saved in public/images/hero.
+function PhotoTile({ src, label, className }) {
   return (
-    <div className={cn('relative overflow-hidden rounded-lg', className)} style={{ background: SCENES[scene] }}>
+    <div className={cn('relative overflow-hidden rounded-lg bg-gray-200', className)}>
+      <img src={src} alt="" className="absolute inset-0 w-full h-full object-cover" loading="eager" decoding="async" />
       {label && (
         <span className="absolute left-1.5 bottom-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">{label}</span>
       )}
@@ -295,9 +288,9 @@ function PhotoUpdateVisual() {
         </div>
         <div className="p-4">
           <div className="grid grid-cols-3 grid-rows-2 gap-1.5 h-48 sm:h-56">
-            <PhotoTile scene="sunset" label="Sat · Ocean swim" className="col-span-2 row-span-2" />
-            <PhotoTile scene="hike" />
-            <PhotoTile scene="home" label="+3" />
+            <PhotoTile src="/images/hero/swim.webp" label="Sat · Ocean swim" className="col-span-2 row-span-2" />
+            <PhotoTile src="/images/hero/hike.webp" />
+            <PhotoTile src="/images/hero/home.webp" label="+3" />
           </div>
           <p className="mt-3 text-sm text-gray-700 leading-relaxed">
             Keys to the new apartment on Monday, boxes everywhere by Wednesday. Took Saturday off to swim. Housewarming soon, you&rsquo;re all invited.
