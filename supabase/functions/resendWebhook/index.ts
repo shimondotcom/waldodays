@@ -3,13 +3,16 @@
 // Setup (Resend dashboard -> Webhooks): endpoint
 //   https://<project-ref>.supabase.co/functions/v1/resendWebhook
 // with the events email.sent, email.delivered, email.delivery_delayed,
-// email.bounced, email.complained, email.failed, email.opened, email.clicked.
+// email.bounced, email.complained, email.failed, email.suppressed,
+// email.opened, email.clicked.
 // Put its signing secret (whsec_...) in the RESEND_WEBHOOK_SECRET function
 // secret. Opens and clicks are only reported when open/click tracking is
 // turned on for the sending domain in Resend.
 //
-// Events for emails that aren't trip updates (digests, Proximity...) have no
-// deliveries row and are ignored.
+// Events for emails that aren't updates (invites, digests, Proximity...) have
+// no deliveries row. Their hard bounces still mark the address as bounced on
+// every connection that uses it, so updates aren't sent to it and the sender
+// is told to check it.
 import { getServiceClient, serve } from '../_shared/compat.ts';
 import { verifySvix } from '../_shared/svix.ts';
 import { checkSender } from '../_shared/sendingHealth.ts';
@@ -50,7 +53,21 @@ serve(async (req) => {
     console.error('[resendWebhook] lookup failed:', error.message);
     return Response.json({ error: 'Lookup failed' }, { status: 500 }); // Resend retries
   }
-  if (!delivery) return Response.json({ ignored: true });
+  if (!delivery) {
+    const hardBounce = type === 'email.suppressed'
+      || (type === 'email.bounced' && !/transient/i.test(event.data?.bounce?.type || ''));
+    const to: string[] = Array.isArray(event.data?.to) ? event.data.to : [event.data?.to].filter(Boolean);
+    if (hardBounce && to.length) {
+      for (const email of to) {
+        await db.from('connections')
+          .update({ email_status: 'bounced' })
+          .ilike('connected_user_email', String(email).replace(/[\\%_]/g, (c) => `\\${c}`))
+          .or('email_status.is.null,email_status.neq.complained');
+      }
+      return Response.json({ ok: true, marked: to.length });
+    }
+    return Response.json({ ignored: true });
+  }
 
   const at = event.created_at || new Date().toISOString();
   // deno-lint-ignore no-explicit-any
@@ -92,6 +109,14 @@ serve(async (req) => {
       fields.complained_at = at;
       fields.error = 'Marked as spam';
       connectionStatus = 'complained';
+      break;
+    // Resend didn't send it: the address bounced or reported spam before
+    // (Resend's suppression list, shared by everything sent from this account).
+    case 'email.suppressed':
+      moveTo('bounced');
+      fields.bounced_at = at;
+      fields.error = 'Not sent: an earlier email to this address bounced. Check the email address.';
+      connectionStatus = 'bounced';
       break;
     case 'email.failed':
       moveTo('failed');
