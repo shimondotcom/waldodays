@@ -62,16 +62,22 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
 Connect Google Calendar on the Journal page and Waldo adds your trips by itself. The trip emails
 that already exist then go out on arrival day (`checkDailyArrivals`), as for trips added by hand.
 
-- **Finding trips**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested by
-  `node scripts/test-calendar-trips.mjs`. It recognises flights ("Flight to London (BA 286)" from
+- **Finding where you were**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested
+  by `node scripts/test-calendar-trips.mjs`. It recognises flights ("Flight to London (BA 286)" from
   Gmail, "TP 1234 SFO to LIS" from TripIt), hotel stays ("Stay at ..." with an address), "Trip to X"
-  titles and all-day events of 2+ days with a location. Same city with touching dates becomes one
-  trip; a flight's stay runs to your next flight; trips at your home base are dropped.
+  titles, multi-day events with a location, and meetings with a physical address (video links,
+  phone numbers and rooms are ignored, as are invites you never answered). Each day goes to its
+  strongest signal: flights, hotels and trips beat meetings, meetings beat "still there since my
+  last flight", and on a tie the later one wins (the evening meeting is where you sleep). Days in one
+  city join across up to 2 empty days (7 at home). Stays at home and meeting-only days elsewhere in
+  your country are saved but "quiet": never emailed.
 - **Syncing**: `_shared/googleCalendar.ts` reads your own calendars plus subscribed ones named like
-  travel (a TripIt feed), a year back and a year ahead, geocodes places with Mapbox and saves trips
-  as `location_events` with `source = 'google_calendar'`. Trips you edited are left alone, trips you
-  deleted are remembered in `calendar_dismissals`, and trips you added by hand win over the calendar.
-  Past trips fill in the journal and day counts but are never emailed.
+  travel (a TripIt feed), a year back and a year ahead, geocodes places with Mapbox (biased towards
+  your home, cached in `geocode_cache` by SHA-256 of the query, at most 400 new lookups a sync) and
+  saves stays as `location_events` with `source = 'google_calendar'`. Days covered by trips you
+  added or edited yourself are never touched; the calendar fills around them. Trips you deleted are
+  remembered in `calendar_dismissals`. Past trips fill in the journal and day counts but are never
+  emailed. Each sync's counts are kept in `calendar_connections.last_summary`.
 - **Sharing**: each connection has `auto_share`. Off means found trips are added as private with
   `needs_review` and wait on the Journal page for Share or "Not this one".
 - **Functions**: `googleCalendarConnect` (OAuth start/finish; Google returns to `/google/callback`),

@@ -190,7 +190,7 @@ export default function Home() {
               {
                 n: '01',
                 title: 'Connect Google Calendar',
-                body: 'Waldo looks through a year back and a year ahead for flights, hotel stays and multi-day trips somewhere else, including a TripIt calendar if you use one.',
+                body: 'Waldo looks through a year back and a year ahead for flights, hotel stays, trips and where your meetings are, including a TripIt calendar if you use one.',
               },
               {
                 n: '02',
@@ -389,7 +389,7 @@ export default function Home() {
           <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
           <Accordion type="single" collapsible className="mt-12">
             {[
-              ['How does Waldo find my trips?', 'Connect your Google Calendar and Waldo looks for flights (including the ones Gmail adds), hotel stays, "Trip to…" events and multi-day events in another city, a year back and a year ahead. Each trip goes into your journal with its city and dates. You can also add trips by hand or import a CSV.'],
+              ['How does Waldo find my trips?', 'Connect your Google Calendar and Waldo works out where you were each day, a year back and a year ahead: flights (including the ones Gmail adds), hotel stays, "Trip to…" events, and the address of each meeting you go to. A meeting in Haifa puts you in Haifa that day; a hotel or a second day of meetings there makes it an overnight stay. Video calls are ignored. Everything goes into your journal with its city and dates, and days you logged yourself are never touched.'],
               ['How are days counted?', 'Each calendar day counts once, for the place your journal says you were. On a travel day, the trip that starts that day gets it. Days with no trip logged are shown separately, so gaps are easy to spot and fill. You can see the last 183 days, the last 365 days and each calendar year, by country and by US state.'],
               ['Is this tax or legal advice?', 'No. Waldo keeps an accurate record of where you were and counts the days. Residency and visa rules differ from place to place (some count partial days differently), so for decisions that matter, check the numbers with an accountant or lawyer. Waldo gives them a clean record to start from.'],
               ['What if my calendar is wrong or missing a trip?', 'Edit any trip in your journal, add the ones that were never in your calendar, or delete one that did not happen. Trips you change or delete stay that way: Waldo will not overwrite them.'],

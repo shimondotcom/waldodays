@@ -207,11 +207,12 @@ export function explainNothingNew(summary) {
   if (!summary || summary.events == null) return 'No new trips in your calendar.';
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const read = `Checked ${plural(summary.events, 'event')} in ${plural(summary.calendars || 1, 'calendar')}`;
-  if (!summary.signals) return `${read} and found nothing that looks like a trip (a flight, a hotel stay, or a multi-day event somewhere else).`;
+  if (!summary.signals) return `${read} and found nothing that says where you were (a flight, a hotel stay, a trip, or a meeting with an address).`;
   const parts = [];
   if (summary.alreadyInJournal) parts.push(`${summary.alreadyInJournal} already in your journal`);
   if (summary.atHome) parts.push(`${summary.atHome} in your home city`);
   if (summary.unplaced) parts.push(`${summary.unplaced} with no place Waldo could find`);
   if (summary.dismissed) parts.push(`${summary.dismissed} you removed before`);
-  return `${read}. Found ${plural(summary.signals, 'travel event')}, nothing new to add${parts.length ? `: ${parts.join(', ')}` : ''}.`;
+  if (summary.pending) parts.push(`${plural(summary.pending, 'place')} still to look up next check`);
+  return `${read}. Found ${plural(summary.signals, 'event')} with a place, nothing new to add${parts.length ? `: ${parts.join(', ')}` : ''}. Days you logged yourself are never changed.`;
 }
