@@ -126,7 +126,7 @@ export default function Login() {
       title={MODES[mode].title}
       subtitle={{
         signin: 'Sign in to see where everyone is.',
-        signup: 'Connect your calendar and Waldo counts your days in every country. Takes under a minute.',
+        signup: 'Waldo runs on your Google Calendar. Create your account, then connect your calendar. Takes under a minute.',
         link: "We'll email you a link that signs you straight in.",
         forgot: "Enter your email and we'll send you a reset link.",
       }[mode]}
@@ -194,6 +194,12 @@ export default function Login() {
           {MODES[mode].submit}
         </Button>
       </form>
+
+      {mode === 'signup' && (
+        <p className="text-xs text-gray-400 text-center mt-5">
+          Next, you'll connect Google Calendar. Outlook, Apple and other calendars are coming soon.
+        </p>
+      )}
 
       {mode === 'signin' && (
         <button type="button" className="w-full mt-5 text-sm text-gray-600 hover:text-ink underline underline-offset-4" onClick={() => switchMode('link')}>

@@ -66,7 +66,7 @@ export default function GoogleCallback() {
             <XCircle className="w-8 h-8 text-red-500 mx-auto" />
             <p className="font-semibold text-gray-900">Calendar not connected</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <Link to="/Location" className="inline-block text-sm text-brand hover:underline">Back to your journal</Link>
+            <Link to="/Location" className="inline-block text-sm text-brand hover:underline">Try again</Link>
           </>
         )}
       </div>

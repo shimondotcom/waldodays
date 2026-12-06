@@ -60,9 +60,13 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
     await waldo.functions.invoke('googleCalendar', { action: 'settings', auto_share: value });
   });
 
-  const disconnect = () => run('disconnect', async () => {
+  const disconnect = () => {
+    if (!window.confirm("Waldo needs a calendar to work, so you'll be asked to connect one again. Trips already in your journal stay there. Disconnect?")) return;
+    return doDisconnect();
+  };
+
+  const doDisconnect = () => run('disconnect', async () => {
     await waldo.functions.invoke('googleCalendar', { action: 'disconnect' });
-    setMessage({ ok: true, text: 'Disconnected. Trips already in your journal stay there.' });
     refresh();
   });
 
