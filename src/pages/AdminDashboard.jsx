@@ -4,12 +4,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
 import { Shield, Mail, Users, MapPin, Calendar, TrendingUp, Globe, Activity } from 'lucide-react';
 import EmailTemplateViewer from '../components/admin/EmailTemplateViewer';
+import BuiltInEmailPreview, { BUILT_IN_EMAILS } from '../components/admin/BuiltInEmailPreview';
 import PausedSenders from '../components/admin/PausedSenders';
 import GrowthPanel from '../components/admin/GrowthPanel';
 import { toast } from "sonner";
 
 export default function AdminDashboard() {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [selectedBuiltIn, setSelectedBuiltIn] = useState(BUILT_IN_EMAILS[0]);
   const [selectedPanel, setSelectedPanel] = useState('growth');
   const queryClient = useQueryClient();
 
@@ -362,9 +364,9 @@ export default function AdminDashboard() {
                       templates.map(template => (
                         <button
                           key={template.id}
-                          onClick={() => setSelectedTemplate(template)}
+                          onClick={() => { setSelectedTemplate(template); setSelectedBuiltIn(null); }}
                           className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                            selectedTemplate?.id === template.id
+                            !selectedBuiltIn && selectedTemplate?.id === template.id
                               ? 'bg-red-50 text-brand font-medium'
                               : 'text-gray-600 hover:bg-gray-50'
                           }`}
@@ -374,15 +376,38 @@ export default function AdminDashboard() {
                       ))
                     )}
                   </div>
+                  <div className="p-4 border-y border-gray-100 bg-gray-50">
+                    <h3 className="font-medium text-gray-900 text-sm">Built-in emails</h3>
+                    <p className="text-xs text-gray-500">Posts, reminders and digests. Preview only.</p>
+                  </div>
+                  <div className="p-2 space-y-1">
+                    {BUILT_IN_EMAILS.map(email => (
+                      <button
+                        key={email.id}
+                        onClick={() => setSelectedBuiltIn(email)}
+                        className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                          selectedBuiltIn?.id === email.id
+                            ? 'bg-red-50 text-brand font-medium'
+                            : 'text-gray-600 hover:bg-gray-50'
+                        }`}
+                      >
+                        {email.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="bg-surface rounded-xl border border-gray-200 p-6 overflow-y-auto">
-                  <EmailTemplateViewer
-                    key={selectedTemplate?.id}
-                    template={selectedTemplate}
-                    onSave={(data) => updateTemplateMutation.mutate(data)}
-                    isSaving={updateTemplateMutation.isPending}
-                  />
+                  {selectedBuiltIn ? (
+                    <BuiltInEmailPreview email={selectedBuiltIn} />
+                  ) : (
+                    <EmailTemplateViewer
+                      key={selectedTemplate?.id}
+                      template={selectedTemplate}
+                      onSave={(data) => updateTemplateMutation.mutate(data)}
+                      isSaving={updateTemplateMutation.isPending}
+                    />
+                  )}
                 </div>
               </div>
             )}
