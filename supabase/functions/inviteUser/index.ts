@@ -98,7 +98,7 @@ serve(async (req) => {
                     console.log(`Sending invite email to ${email} from ${inviterName}`);
                     await sendEmail(email, subject, html, `${inviterName} via Waldo`, {
                         replyTo: user.email,
-                        preheader: `You'll get a short note when ${inviterName} arrives somewhere new.`,
+                        preheader: `You'll get photos from ${inviterName}'s week, straight to your inbox.`,
                         unsubscribeUrl,
                         reason: `You're getting this because ${escapeHtml(inviterName)} added you as a connection on Waldo.`,
                     });

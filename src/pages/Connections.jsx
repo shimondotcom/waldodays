@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { waldo } from '@/api/waldoClient';
+import { supabase, waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw, Users } from "lucide-react";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
@@ -111,6 +111,17 @@ export default function Connections() {
   });
 
   const connections = connectionsData || [];
+
+  // New users: once they've added people, point them to their first update.
+  const { data: hasPosted = true } = useQuery({
+    queryKey: ['hasPosted', user?.id],
+    queryFn: async () => {
+      const { count, error } = await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('created_by_id', user.id);
+      if (error) throw error;
+      return (count ?? 0) > 0;
+    },
+    enabled: !!user?.id,
+  });
 
   // Contacts you've imported (Google or a file): saved for Add from contacts.
   const { data: savedContacts } = useQuery({
@@ -375,6 +386,18 @@ export default function Connections() {
 
   return (
     <div className="max-w-4xl mx-auto">
+      {!hasPosted && ownConnectionCount > 0 && (
+        <Link
+          to="/Updates"
+          className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm hover:bg-brand/10 transition-colors"
+        >
+          <span>
+            <span className="font-medium text-ink">Next: share your first update.</span>{' '}
+            <span className="text-gray-600">A few photos and a line or two, to all {ownConnectionCount} {ownConnectionCount === 1 ? 'person' : 'people'} you&rsquo;ve added.</span>
+          </span>
+          <span className="shrink-0 font-medium text-brand">Post &rarr;</span>
+        </Link>
+      )}
       <div className="flex justify-end items-center gap-2 mb-4 mt-6 flex-wrap">
             {user && connectionLimit(user) < MAX_CONNECTIONS && ownConnectionCount >= FREE_CONNECTION_LIMIT * 0.7 && (
               <Link to="/pricing" className="mr-auto text-xs text-gray-500 hover:text-ink">
