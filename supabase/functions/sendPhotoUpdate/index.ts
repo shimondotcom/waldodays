@@ -17,6 +17,28 @@ const MAX_POSTS_PER_DAY = 5;
 
 const SUPABASE_URL = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
 
+// A photo the user uploaded is a public URL in the uploads bucket, in their own
+// folder: .../storage/v1/object/public/uploads/<auth id>/<uuid>.<ext>. The
+// browser may use the project's custom domain (auth.waldo.community) rather
+// than SUPABASE_URL, so only the path is checked, and the URL is rebuilt on
+// SUPABASE_URL: whatever host was sent, emails only ever show Waldo's storage.
+// Returns null if any URL isn't one of the user's uploads.
+function ownUploadUrls(urls: string[], authId: string): string[] | null {
+  const own = new RegExp(`^/storage/v1/object/public/uploads/${authId}/[A-Za-z0-9-]+\\.[a-z0-9]+$`);
+  const out: string[] = [];
+  for (const raw of urls) {
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      return null;
+    }
+    if (url.protocol !== 'https:' || !own.test(url.pathname)) return null;
+    out.push(`${SUPABASE_URL}${url.pathname}`);
+  }
+  return out;
+}
+
 // deno-lint-ignore no-explicit-any
 declare const EdgeRuntime: { waitUntil(p: Promise<any>): void } | undefined;
 
@@ -28,19 +50,19 @@ serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const caption = typeof body.caption === 'string' ? body.caption.trim() : '';
-    const images: string[] = Array.isArray(body.images) ? body.images.filter((u: unknown) => typeof u === 'string') : [];
+    const rawImages: string[] = Array.isArray(body.images) ? body.images.filter((u: unknown) => typeof u === 'string') : [];
     const connectionIds: string[] | null = Array.isArray(body.connectionIds)
       ? body.connectionIds.filter((id: unknown) => typeof id === 'string')
       : null;
 
-    if (!caption && !images.length) return Response.json({ error: 'Add a photo or write something first.' }, { status: 400 });
+    if (!caption && !rawImages.length) return Response.json({ error: 'Add a photo or write something first.' }, { status: 400 });
     if (caption.length > MAX_CAPTION) return Response.json({ error: `Keep it under ${MAX_CAPTION} characters.` }, { status: 400 });
-    if (images.length > MAX_IMAGES) return Response.json({ error: `Up to ${MAX_IMAGES} photos per update.` }, { status: 400 });
+    if (rawImages.length > MAX_IMAGES) return Response.json({ error: `Up to ${MAX_IMAGES} photos per update.` }, { status: 400 });
 
     // Only photos this user uploaded to Waldo, so nobody can send arbitrary
     // images from the Waldo domain.
-    const ownPrefix = `${SUPABASE_URL}/storage/v1/object/public/uploads/${user.auth_id}/`;
-    if (images.some((url) => !url.startsWith(ownPrefix) || url.includes('..'))) {
+    const images = ownUploadUrls(rawImages, user.auth_id);
+    if (!images) {
       return Response.json({ error: 'Photos must be uploaded to Waldo.' }, { status: 400 });
     }
 
