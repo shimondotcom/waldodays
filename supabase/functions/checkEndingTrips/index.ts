@@ -1,9 +1,33 @@
-import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
+import { syncConnection } from '../_shared/googleCalendar.ts';
 
 serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
+        const db = getServiceClient();
+
+        // Does this person have a trip that starts when (or after) this one ends?
+        const hasNextTrip = async (event) => {
+            const theirs = await base44.asServiceRole.entities.LocationEvent.filter({ created_by: event.created_by });
+            return theirs.some((loc) => loc.id !== event.id && loc.start_date >= event.end_date);
+        };
+
+        // Before asking someone where they are, look in their Google Calendar:
+        // the next stop may already be there. Returns true if a sync ran.
+        const syncTheirCalendar = async (user) => {
+            if (!user?.id) return false;
+            const { data: conns } = await db.from('calendar_connections')
+                .select('*').eq('user_id', user.id).neq('status', 'revoked').limit(1);
+            if (!conns?.length) return false;
+            try {
+                await syncConnection(db, conns[0]);
+                return true;
+            } catch (err) {
+                console.error(`[checkEndingTrips] calendar sync failed for ${user.id}:`, err.message);
+                return false;
+            }
+        };
 
         const todayStr = new Date().toISOString().split('T')[0];
 
@@ -29,16 +53,17 @@ serve(async (req) => {
                 continue;
             }
 
-            // Check if user has an upcoming trip starting on or after today
-            const futureLocations = await base44.asServiceRole.entities.LocationEvent.filter({
-                created_by: userEmail,
-                start_date: event.end_date
-            });
+            // Get user's name
+            const users = await base44.asServiceRole.entities.User.filter({ email: userEmail });
+            const user = users.length > 0 ? users[0] : null;
 
-            // Filter out the current event itself and past events
-            const hasUpcomingTrip = futureLocations.some(
-                loc => loc.id !== event.id && loc.start_date >= event.end_date
-            );
+            // Already posted where they're going next? Otherwise check their
+            // calendar for it before emailing.
+            let hasUpcomingTrip = await hasNextTrip(event);
+            if (!hasUpcomingTrip && await syncTheirCalendar(user)) {
+                hasUpcomingTrip = await hasNextTrip(event);
+                if (hasUpcomingTrip) console.log(`Next trip for ${userEmail} found in Google Calendar`);
+            }
 
             if (hasUpcomingTrip) {
                 // Mark as sent so we don't keep checking, but skip the email
@@ -47,9 +72,6 @@ serve(async (req) => {
                 continue;
             }
 
-            // Get user's name
-            const users = await base44.asServiceRole.entities.User.filter({ email: userEmail });
-            const user = users.length > 0 ? users[0] : null;
             const userName = user?.display_name || user?.full_name || userEmail;
 
             const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'location_expiry_reminder', {

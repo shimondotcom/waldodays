@@ -1,15 +1,21 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow, format, parseISO } from 'date-fns';
 import { CalendarDays, Loader2, RefreshCw, CheckCircle, AlertTriangle } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { createPageUrl } from '@/utils';
 
-// Google Calendar on the Journal page: connect, choose whether found trips are
-// shared straight away, review the ones waiting, sync now, disconnect.
+// Google Calendar: connect, choose whether found trips are shared straight
+// away, review the ones waiting, sync now, disconnect.
 // Server side: functions/googleCalendarConnect and functions/googleCalendar.
-export default function GoogleCalendarCard({ locations = [], onShareTrip, onDismissTrip }) {
+//
+// placement="journal" (the Journal page) only shows up when there's something
+// to do: connect, reconnect, or trips waiting to be shared. Once a calendar is
+// connected and working, it's managed from placement="settings" (Profile).
+export default function GoogleCalendarCard({ locations = [], onShareTrip, onDismissTrip, placement = 'journal' }) {
   const queryClient = useQueryClient();
   const [autoShare, setAutoShare] = useState(true);
   const [busy, setBusy] = useState(null);
@@ -66,6 +72,11 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
   const today = new Date().toISOString().slice(0, 10);
   const toReview = locations.filter((l) => l.needs_review && l.source === 'google_calendar' && (l.end_date || today) >= today);
   const needsReconnect = status.connected && status.status === 'revoked';
+  const onJournal = placement === 'journal';
+  // Connected and working: nothing for the journal to show unless trips are
+  // waiting (or a message from an action taken here is still on screen).
+  if (onJournal && status.connected && !needsReconnect && toReview.length === 0 && !message) return null;
+  const showReview = onJournal && toReview.length > 0;
 
   return (
     <div className="bg-surface rounded-2xl border border-gray-200 p-5 sm:p-6">
@@ -121,11 +132,11 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                 Connected{status.google_email ? <> as <span className="text-gray-700">{status.google_email}</span></> : null}
                 {status.last_synced_at ? ` · checked ${formatDistanceToNow(parseISO(status.last_synced_at), { addSuffix: true })}` : ''}
               </p>
-              {status.last_error && (
+              {status.last_error && !onJournal && (
                 <p className="text-xs text-amber-700 mt-1">Last check didn't finish: {status.last_error}</p>
               )}
 
-              {toReview.length > 0 && (
+              {showReview && (
                 <div className="mt-4 rounded-xl border border-gray-200 divide-y divide-gray-100">
                   <p className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 rounded-t-xl">
                     Found in your calendar
@@ -145,6 +156,12 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                 </div>
               )}
 
+              {onJournal ? (
+                <p className="text-xs text-gray-400 mt-3">
+                  Sharing and sync settings are in{' '}
+                  <Link to={createPageUrl('Profile')} className="text-gray-600 underline hover:text-brand">Settings</Link>.
+                </p>
+              ) : (<>
               <label className="flex items-center justify-between gap-4 mt-4 py-3 border-t border-gray-100 cursor-pointer">
                 <span>
                   <span className="block text-sm font-medium text-gray-900">Share trips automatically</span>
@@ -166,6 +183,7 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                   Disconnect
                 </button>
               </div>
+              </>)}
             </>
           )}
 

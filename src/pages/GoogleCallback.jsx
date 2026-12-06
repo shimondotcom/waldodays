@@ -35,7 +35,7 @@ export default function GoogleCallback() {
         setMessage(data.sync_error
           ? "Connected. The first check didn't finish; Waldo will try again shortly."
           : describeSync(data.summary));
-        setTimeout(() => window.location.replace('/Location'), 2500);
+        setTimeout(() => window.location.replace('/Location'), 3500);
       })
       .catch((err) => {
         setStatus('error');
@@ -57,6 +57,7 @@ export default function GoogleCallback() {
             <CheckCircle className="w-8 h-8 text-green-500 mx-auto" />
             <p className="font-semibold text-gray-900">Google Calendar connected</p>
             <p className="text-sm text-gray-500">{message}</p>
+            <p className="text-xs text-gray-400">You can change how trips are shared, or disconnect, any time in Settings.</p>
             <p className="text-xs text-gray-400">Taking you to your journal…</p>
           </>
         )}
