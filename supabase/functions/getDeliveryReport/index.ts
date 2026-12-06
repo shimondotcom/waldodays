@@ -6,7 +6,7 @@
 // (bounces, spam reports, failures), since delivery is never paywalled.
 // Plus users also see delivered / seen per person and can nudge.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
-import { freeView, nudgePlan, recipientsFromRows, summarize } from '../_shared/deliveryReport.js';
+import { freeView, markResolved, nudgePlan, recipientsFromRows, summarize } from '../_shared/deliveryReport.js';
 import { canUse } from '../_shared/plans.js';
 
 serve(async (req) => {
@@ -19,6 +19,12 @@ serve(async (req) => {
     const insights = canUse(user, 'delivery_insights');
     const plan = { plan: user.plan || 'free', insights };
     const db = getServiceClient();
+
+    // The sender's current list: problems with people since removed, or whose
+    // address was changed, no longer count (markResolved).
+    const { data: connections, error: connError } = await db
+      .from('connections').select('id, connected_user_email').eq('user_id', user.id);
+    if (connError) throw connError;
 
     if (!locationEventId && !postId) {
       const { data: rows, error } = await db
@@ -37,6 +43,7 @@ serve(async (req) => {
       const summaries: Record<string, unknown> = {};
       for (const [eventId, eventRows] of byEvent) {
         const people = recipientsFromRows(eventRows);
+        markResolved(people, connections);
         const summary = summarize(people);
         summaries[eventId] = insights ? summary : { ...freeView(summary, people), recipients: undefined };
       }
@@ -53,6 +60,7 @@ serve(async (req) => {
     const { data: rows, error } = await db.from('deliveries').select('*').eq(column, id);
     if (error) throw error;
     const people = recipientsFromRows(rows);
+    markResolved(people, connections);
     const summary = summarize(people);
 
     if (!insights) {
