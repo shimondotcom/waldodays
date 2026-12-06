@@ -108,11 +108,15 @@ that already exist then go out on arrival day (`checkDailyArrivals`), as for tri
 Connections → Import → Google Contacts sends you to Google for one-off, read-only access to your
 contacts (`contacts.readonly`) and the people you've emailed (`contacts.other.readonly`), using the
 same OAuth client and `/google/callback` redirect as the calendar. `googleContacts` (`start`/`finish`)
-reads them with the People API and returns `{ name, email }` without storing the token or the
-list; the import dialog then lets you pick who to add.
+reads them with the People API and returns `{ name, email }` without storing the token. The
+names and emails are saved in `saved_contacts` (service role only; a new import replaces them), so
+Import opens your saved list next time (`list`) and you can add more people without going back to
+Google; "Refresh from Google" re-imports and "Remove saved Google contacts" (`clear`) deletes them.
+People already in your connections show as "Added" in the picker.
 
 - **Setup** (once, in the same Google Cloud project as the calendar): enable the **People API** and
-  add both contacts scopes to the OAuth consent screen. Deploy `googleContacts`.
+  add both contacts scopes to the OAuth consent screen. Apply the migration
+  `20261206000008_saved_contacts.sql`, then deploy `googleContacts` and `updateProfile`.
 
 ## Photo updates
 

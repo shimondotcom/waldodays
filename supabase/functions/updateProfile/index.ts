@@ -1,4 +1,4 @@
-import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 
 serve(async (req) => {
     try {
@@ -21,6 +21,10 @@ serve(async (req) => {
             const outgoing = await base44.asServiceRole.entities.Connection.filter({ user_id: user.id });
             const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id });
             await Promise.all([...outgoing, ...incoming].map(c => base44.asServiceRole.entities.Connection.delete(c.id)));
+
+            // Delete contacts saved from Google Contacts
+            const { error: contactsError } = await getServiceClient().from('saved_contacts').delete().eq('user_id', user.id);
+            if (contactsError) throw new Error(contactsError.message);
 
             // Mark user as deleted
             await base44.asServiceRole.entities.User.update(user.id, { 

@@ -88,6 +88,12 @@ export default function Connections() {
   const connections = connectionsData || [];
   // People you share with (connections you added; not people who share with you).
   const ownConnectionCount = connections.filter(c => !String(c.id).startsWith('incoming_')).length;
+  // Emails of people you already share with: shown as "Added" in the import picker.
+  const ownConnectionEmails = new Set(
+    connections.filter(c => !String(c.id).startsWith('incoming_'))
+      .map(c => (c.connected_user_email || c.email || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
 
   const { data: suggestions = [] } = useQuery({
       queryKey: ['suggestedConnections'],
@@ -631,6 +637,7 @@ export default function Connections() {
         initialContacts={googleContacts}
         onImport={(contacts) => bulkImportMutation.mutate(contacts)}
         isImporting={bulkImportMutation.isPending}
+        existingEmails={ownConnectionEmails}
       />
 
 
