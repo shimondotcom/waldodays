@@ -1,9 +1,12 @@
 // Copies Resend's suppression list (addresses it won't deliver to after a hard
 // bounce or spam report) into public.email_suppressions, and marks the
 // connections that use those addresses. resendWebhook keeps it current
-// (suppression.added / suppression.removed); this runs daily as a safety net
-// (cron waldo-sync-suppressions) and filled the table the first time.
-// Internal: called by pg_cron through waldo_call_function.
+// (suppression.added / suppression.removed), so this is NOT scheduled.
+// It needs a Resend key that can read suppressions; the RESEND_API_KEY the
+// functions use is send-only on purpose, so this returns 401 with it. To
+// backfill, export the list from Resend and insert into email_suppressions,
+// then run select public.waldo_apply_email_suppressions().
+// Internal: call through waldo_call_function.
 import { getServiceClient, serve } from '../_shared/compat.ts';
 
 // deno-lint-ignore no-explicit-any
