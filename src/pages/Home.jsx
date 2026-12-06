@@ -10,7 +10,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import NewsletterSignup from '@/components/proximity/NewsletterSignup';
 import { cn } from '@/lib/utils';
-import { BILLING_ENABLED, MAX_CONNECTIONS, PLUS_PRICES } from '../../supabase/functions/_shared/plans.js';
+import { BILLING_ENABLED, MAX_CONNECTIONS, PRICES, TRIAL_DAYS } from '../../supabase/functions/_shared/plans.js';
 
 const SIGN_UP = '/login?mode=signup';
 const SIGN_IN = '/login';
@@ -155,7 +155,7 @@ export default function Home() {
                   See how it works
                 </a>
               </div>
-              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? 'Free to start.' : 'Free while in beta.'} Connecting your calendar takes about a minute.</p>
+              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? (TRIAL_DAYS > 0 ? `${TRIAL_DAYS}-day trial, then $${PRICES.year} a year.` : `$${PRICES.year} a year.`) : 'Free while in beta.'} Connecting your calendar takes about a minute.</p>
             </div>
 
             <HeroVisual />
@@ -397,8 +397,8 @@ export default function Home() {
               ['Does anyone else see my trips?', 'Only if you want them to. You can choose people who get a short email when you arrive somewhere new, or turn automatic sharing off and approve each trip. Your public profile is optional.'],
               ['How precise is the location?', 'City-level. Waldo never tracks your phone. It takes the city from your calendar, or from what you type in.'],
               ['What does it cost?', !BILLING_ENABLED
-                ? `Waldo is free while it's in beta, with everything included: calendar sync, days per country and US state, sharing with up to ${MAX_CONNECTIONS} people, the delivery report and nudges. See the pricing page for what happens after the beta.`
-                : `Waldo is free to start. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds days per country and US state for visas and tax, up to ${MAX_CONNECTIONS} people, and the delivery report. See the pricing page for details.`],
+                ? `Waldo is free while it's in beta, with everything included. After the beta it's one plan: $${PRICES.year} a year or $${PRICES.month} a month, for calendar sync, days per country and US state, sharing with up to ${MAX_CONNECTIONS} people and the delivery report. There's no free plan, so no ads and no selling your data.`
+                : `One plan: $${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, after a ${TRIAL_DAYS}-day trial` : ''}. It includes everything: calendar sync, days per country and US state, sharing with up to ${MAX_CONNECTIONS} people and the delivery report. There's no free plan, so no ads and no selling your data.`],
               ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from your journal, or delete your account and everything with it.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Check, Loader2, Minus, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Loader2, ShieldCheck } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import { useAuth } from '@/lib/AuthContext';
 import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PLAN_FEATURES, PLUS_PRICES, isPlus, openBillingPortal, startCheckout,
+  BILLING_ENABLED, FEATURES, PRICES, TRIAL_DAYS, isSubscribed, isTrialing, openBillingPortal, startCheckout,
 } from '@/lib/billing';
 import { cn } from '@/lib/utils';
 
@@ -33,12 +33,13 @@ export default function Pricing() {
     return () => { document.title = 'Waldo'; };
   }, []);
 
-  const afterBeta = BILLING_ENABLED ? '' : ' after the beta';
-  const prices = PLUS_PRICES;
-  const yearlySaving = Math.round((1 - PLUS_PRICES.year / (PLUS_PRICES.month * 12)) * 100);
-  const onPlus = isPlus(user);
+  const yearlySaving = Math.round((1 - PRICES.year / (PRICES.month * 12)) * 100);
+  const subscribed = isSubscribed(user);
+  // One trial per account: not for anyone who has subscribed before.
+  const trialOffered = TRIAL_DAYS > 0 && !user?.stripe_subscription_id;
+  const startLabel = trialOffered ? `Start your ${TRIAL_DAYS}-day trial` : 'Subscribe';
 
-  const upgrade = async () => {
+  const subscribe = async () => {
     setBusy(true);
     try {
       await startCheckout(interval);
@@ -47,31 +48,30 @@ export default function Pricing() {
     }
   };
 
-  const plusCta = () => {
+  const cta = () => {
     if (!BILLING_ENABLED) {
       return isAuthenticated
-        ? <span className={ctaClass('muted')}>Included free during the beta</span>
-        : <Link to={SIGN_UP} className={ctaClass('brand')}>Start free <ArrowRight className="w-4 h-4" /></Link>;
+        ? <span className={ctaClass('muted')}>You're in the beta</span>
+        : <Link to={SIGN_UP} className={ctaClass('brand')}>Join the beta <ArrowRight className="w-4 h-4" /></Link>;
     }
     if (!isAuthenticated) {
-      return <Link to={SIGN_UP_THEN_PRICING} className={ctaClass('brand')}>Start with Plus <ArrowRight className="w-4 h-4" /></Link>;
+      return <Link to={SIGN_UP_THEN_PRICING} className={ctaClass('brand')}>{startLabel} <ArrowRight className="w-4 h-4" /></Link>;
     }
-    if (onPlus) {
+    if (subscribed) {
       return <button onClick={() => openBillingPortal()} className={ctaClass('outline')}>Manage billing</button>;
     }
     return (
-      <button onClick={upgrade} disabled={busy} className={ctaClass('brand')}>
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Upgrade to Plus <ArrowRight className="w-4 h-4" /></>}
+      <button onClick={subscribe} disabled={busy} className={ctaClass('brand')}>
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <>{startLabel} <ArrowRight className="w-4 h-4" /></>}
       </button>
     );
   };
 
-  const freeCta = () => {
-    if (!isAuthenticated) return <Link to={SIGN_UP} className={ctaClass('outline')}>Start free</Link>;
-    if (!BILLING_ENABLED) return <span className={ctaClass('muted')}>You're in the beta</span>;
-    if (!onPlus) return <span className={ctaClass('muted')}>Your current plan</span>;
-    return <Link to="/Location" className={ctaClass('outline')}>Back to your journal</Link>;
-  };
+  const finePrint = !BILLING_ENABLED
+    ? 'No charge during the beta.'
+    : trialOffered
+      ? `${TRIAL_DAYS} days to try it, then ${interval === 'year' ? `${money(PRICES.year)} a year` : `${money(PRICES.month)} a month`}. Cancel before the trial ends and you won't be charged.`
+      : 'Cancel any time.';
 
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col">
@@ -100,18 +100,19 @@ export default function Pricing() {
         <section className="max-w-3xl mx-auto px-4 sm:px-6 pt-16 md:pt-24 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">Pricing</p>
           <h1 className="font-display text-5xl md:text-7xl leading-[1.02] mt-4">
-            Delivery is <em className="text-brand">always free.</em>
+            One plan. <em className="text-brand">Everything in it.</em>
           </h1>
           <p className="mt-6 text-lg text-gray-600 leading-relaxed">
-            On every plan, when you land somewhere new, everyone you chose gets an email. No paying to
-            reach your own friends. Plus is for knowing exactly how it landed, and for counting your days.
+            Days counted per country and US state, trips found in your calendar, and an email to your people
+            when you land. {money(PRICES.year)} a year, less than most dedicated day counters charge for the
+            counting alone. No ads, and we never sell your data.
           </p>
           {!BILLING_ENABLED && (
             <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
               <p className="font-semibold text-ink">Waldo is free while in beta.</p>
               <p className="mt-1 text-sm text-gray-600 leading-relaxed">
-                Everything below, Plus included, is free for everyone right now, for up to {MAX_CONNECTIONS} people.
-                The prices below start when Plus launches.
+                Everything below is included at no charge until billing starts. We'll email you before then,
+                {TRIAL_DAYS > 0 ? ` and you'll get a ${TRIAL_DAYS}-day trial to decide.` : ' so nothing is charged without you choosing to subscribe.'}
               </p>
             </div>
           )}
@@ -135,55 +136,33 @@ export default function Pricing() {
           </div>
         </section>
 
-        {/* Plans */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-2 gap-5">
-          <div className="rounded-3xl border border-gray-200 bg-surface p-7 flex flex-col">
-            <p className="font-semibold text-ink">Free</p>
-            <p className="mt-1 text-sm text-gray-500">Keep your people in the loop.</p>
-            <p className="mt-6 font-display text-6xl leading-none">$0</p>
-            <p className="mt-2 text-sm text-gray-500">Free forever</p>
-            <ul className="mt-7 space-y-3 text-sm text-gray-700 flex-1">
-              {[
-                'Google Calendar sync, or add trips by hand',
-                `Arrival emails to up to ${FREE_CONNECTION_LIMIT} people`,
-                'Every email sent from your name',
-                'Replies go straight to you',
-                'Alerts when an email bounces',
-                'Friends-in-town alerts and home bases',
-              ].map((f) => <li key={f} className="flex gap-2.5"><Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />{f}</li>)}
-            </ul>
-            <div className="mt-8">{freeCta()}</div>
-          </div>
-
-          <div className="relative rounded-3xl border-2 border-brand bg-surface p-7 flex flex-col shadow-[0_24px_60px_-36px_rgb(var(--brand)/0.6)]">
-            <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">
-              {!BILLING_ENABLED ? 'Free during the beta' : 'Know it landed'}
-            </span>
-            <p className="font-semibold text-ink">Plus</p>
-            <p className="mt-1 text-sm text-gray-500">Know exactly who got it.</p>
+        {/* Plan */}
+        <section className="max-w-xl mx-auto px-4 sm:px-6 py-12">
+          <div className="relative rounded-3xl border-2 border-brand bg-surface p-7 md:p-9 flex flex-col shadow-[0_24px_60px_-36px_rgb(var(--brand)/0.6)]">
+            {TRIAL_DAYS > 0 && (
+              <span className="absolute -top-3 left-7 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">
+                {!BILLING_ENABLED ? 'Free during the beta' : `${TRIAL_DAYS}-day trial`}
+              </span>
+            )}
+            <p className="font-semibold text-ink">Waldo</p>
+            <p className="mt-1 text-sm text-gray-500">Know where you've been. Tell who you want.</p>
             <p className="mt-6 font-display text-6xl leading-none">
-              {interval === 'year' ? money(prices.year / 12) : money(prices.month)}
-              <span className="font-sans text-base text-gray-500"> / month</span>
+              {interval === 'year' ? money(PRICES.year) : money(PRICES.month)}
+              <span className="font-sans text-base text-gray-500"> / {interval === 'year' ? 'year' : 'month'}</span>
             </p>
             <p className="mt-2 text-sm text-gray-500">
-              {interval === 'year' ? `${money(prices.year)} billed yearly${afterBeta}` : `Billed monthly${afterBeta}`}
+              {interval === 'year' ? `That's ${money(PRICES.year / 12)} a month, billed yearly` : 'Billed monthly'}
+              {!BILLING_ENABLED ? ', once the beta ends' : ''}
             </p>
             <ul className="mt-7 space-y-3 text-sm text-gray-700 flex-1">
-              {[
-                'Everything in Free',
-                `Share with up to ${MAX_CONNECTIONS} people`,
-                'Delivery report: delivered and seen, per person',
-                'Nudge friends who missed an update',
-                'Days per country and US state, for visas and tax',
-                'Embed your current city on your site',
-              ].map((f) => <li key={f} className="flex gap-2.5"><Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />{f}</li>)}
+              {FEATURES.map((f) => <li key={f} className="flex gap-2.5"><Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />{f}</li>)}
             </ul>
-            <div className="mt-8">{plusCta()}</div>
-            {onPlus && user?.plan_current_period_end && (
-              <p className="mt-3 text-xs text-gray-500 text-center">
-                You're on Plus. {user.plan_cancel_at_period_end ? 'Ends' : 'Renews'} {new Date(user.plan_current_period_end).toLocaleDateString()}.
-              </p>
-            )}
+            <div className="mt-8">{cta()}</div>
+            <p className="mt-3 text-xs text-gray-500 text-center">
+              {subscribed && user?.plan_current_period_end
+                ? `${isTrialing(user) ? 'Your trial ends' : user.plan_cancel_at_period_end ? 'Ends' : 'Renews'} ${new Date(user.plan_current_period_end).toLocaleDateString()}.`
+                : finePrint}
+            </p>
           </div>
         </section>
 
@@ -192,49 +171,27 @@ export default function Pricing() {
           <div className="rounded-3xl bg-stone-950 text-stone-100 p-7 md:p-10 flex flex-col md:flex-row gap-5 md:items-center">
             <ShieldCheck className="w-8 h-8 text-[#ff6b78] shrink-0" />
             <div>
-              <p className="font-display text-3xl leading-tight">We'll never charge you to reach your friends.</p>
+              <p className="font-display text-3xl leading-tight">You're the customer, not the product.</p>
               <p className="mt-2 text-stone-400 leading-relaxed">
-                Feeds sell your reach back to you. On Waldo, every arrival email goes to everyone you chose, whatever
-                plan you're on, and if one doesn't arrive, we tell you, on Free too. Your friends never pay anything.
+                Your subscription pays for Waldo, so there are no ads and nothing to sell. Every arrival email goes
+                to everyone you chose, and if one doesn't arrive, we tell you. Your friends never pay anything.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Comparison */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-20">
-          <h2 className="font-display text-4xl md:text-5xl text-center">Compare plans</h2>
-          {!BILLING_ENABLED && (
-            <p className="mt-3 text-center text-gray-600">How the plans will work after the beta. Until then, everyone gets everything.</p>
-          )}
-          <div className="mt-10 rounded-3xl border border-gray-200 bg-surface overflow-hidden">
-            <div className="grid grid-cols-[1fr_5rem_5rem] sm:grid-cols-[1fr_8rem_8rem] text-xs font-semibold uppercase tracking-wider text-gray-500 border-b border-gray-200">
-              <div className="px-4 sm:px-6 py-4">Feature</div>
-              <div className="py-4 text-center">Free</div>
-              <div className="py-4 text-center text-brand">Plus</div>
-            </div>
-            {PLAN_FEATURES.map(([label, free, plus]) => (
-              <div key={label} className="grid grid-cols-[1fr_5rem_5rem] sm:grid-cols-[1fr_8rem_8rem] items-center text-sm border-b border-gray-100 last:border-0">
-                <div className="px-4 sm:px-6 py-3.5 text-gray-700">{label}</div>
-                <Cell value={free} />
-                <Cell value={plus} />
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* FAQ */}
-        <section className="max-w-3xl mx-auto px-4 sm:px-6 pb-24">
+        <section className="max-w-3xl mx-auto px-4 sm:px-6 py-20 md:py-24">
           <h2 className="font-display text-4xl md:text-5xl text-center">Questions</h2>
           <Accordion type="single" collapsible className="mt-10">
             {[
-              ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Waldo is free while it's in beta, with every feature on this page included for up to ${MAX_CONNECTIONS} people. Nothing is charged until Plus launches.`]] : []),
-              [BILLING_ENABLED ? 'I joined during the beta. What changes?' : 'What happens after the beta?', `Waldo stays free for up to ${FREE_CONNECTION_LIMIT} people. If you joined during the beta, you keep the calendar and embed on Free too. Plus is ${money(PLUS_PRICES.month)} a month or ${money(PLUS_PRICES.year)} a year for up to ${MAX_CONNECTIONS} people, the delivery report and nudges.`],
+              ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes, while it's in beta, with everything on this page included. We'll email you before billing starts${TRIAL_DAYS > 0 ? `, and you'll get a ${TRIAL_DAYS}-day trial then` : ''}. Nothing is charged unless you subscribe.`]] : []),
+              ['Is there a free plan?', `No. A free plan would have to be paid for by ads or by selling data, and Waldo handles where you've been. One plan at ${money(PRICES.year)} a year keeps it simple and keeps your data yours.`],
+              ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `You get ${TRIAL_DAYS} days with everything included. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['Do my friends have to pay?', 'Never. Friends get your emails for free, with or without a Waldo account.'],
-              ['Do I have to connect my calendar?', 'No. You can add trips by hand instead, and Waldo emails your people the same way when you arrive.'],
-              [`What if I have more than ${FREE_CONNECTION_LIMIT} people on Free?`, `Everyone you already added keeps getting your updates. You just can't add more until you upgrade or remove someone.`],
+              ['What happens if I cancel?', 'You keep everything until the end of the period you paid for. After that your journal and day counts stay put and you can export them any time, but calendars stop syncing and no more updates go out until you subscribe again.'],
+              ['Do I have to connect my calendar?', 'No. You can add trips by hand instead, and Waldo counts the days and emails your people the same way.'],
               ['How accurate is "seen"?', "It's a good guide, not a guarantee. Some mail apps open emails automatically and others block the signal. Delivered and bounced are reliable: they come from your friends' mail servers."],
-              ['Can I cancel any time?', 'Yes. Cancel from your profile and you keep Plus until the end of the period you paid for. Then you move to Free, and nobody stops getting your updates.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">
                 <AccordionTrigger className="text-left text-base md:text-lg font-medium py-5 hover:no-underline">{q}</AccordionTrigger>
@@ -246,16 +203,6 @@ export default function Pricing() {
       </main>
 
       <SiteFooter />
-    </div>
-  );
-}
-
-function Cell({ value }) {
-  return (
-    <div className="py-3.5 flex justify-center text-center text-xs sm:text-sm">
-      {value === true ? <Check className="w-4 h-4 text-brand" aria-label="Included" />
-        : value === false ? <Minus className="w-4 h-4 text-gray-300" aria-label="Not included" />
-        : <span className="text-gray-700">{value}</span>}
     </div>
   );
 }

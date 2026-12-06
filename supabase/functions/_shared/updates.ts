@@ -9,6 +9,7 @@
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
 import { formatDateRange, formatDuration, photoUpdateEmail } from './emailTemplates.js';
+import { hasAccess } from './plans.js';
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
@@ -65,6 +66,11 @@ async function deliver(
   },
 ): Promise<SendSummary> {
   const summary: SendSummary = { sent: 0, failed: 0, digest: 0, skipped: 0 };
+  // No subscription (once billing is on): nothing goes out.
+  if (!hasAccess(owner)) {
+    console.log(`[updates] ${owner.id} has no subscription; not sending`);
+    return summary;
+  }
   const userName = owner.display_name || owner.full_name || owner.email;
 
   for (const connection of connections) {

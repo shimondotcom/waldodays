@@ -1,73 +1,71 @@
-// Waldo's plans: one source of truth for the pricing page, the app and the
+// Waldo's pricing: one source of truth for the pricing page, the app and the
 // edge functions. Prices are what we display; the actual charge is the Stripe
 // price configured in the edge function secrets (see README "Billing"), so
 // keep the two in step when changing a price.
 //
-// The principle behind the split: delivery is never paywalled. Every update
-// goes to everyone you added on every plan, and problems with delivery
-// (bounces, spam reports) are always shown. Plus pays for knowing *how* it
-// landed, for a bigger list, and later for extra channels (SMS, WhatsApp).
+// There is no free plan. Waldo is one paid plan (stored as users.plan = 'plus'
+// for historical reasons, shown as "Waldo") with a short trial that needs a
+// card up front and turns into a paid subscription unless cancelled. Without
+// an active subscription (or trial) an account is read-only: trips and data
+// stay and can be exported, but no updates go out, calendars don't sync and
+// nobody new can be added.
+//
+// Priced to sit well under the dedicated day counters (Bounded Premium is
+// $69/year) while also doing the arrival emails.
 
-// The billing switch. While false (the beta), everyone gets every feature
-// free, there's no people limit, checkout is closed and everyone who signs up
-// is a founding member (they keep the calendar and embed on Free afterwards;
-// there is no founding price). To launch Plus: set this to true AND turn on the
-// database side with a migration
+// The billing switch. While false (the beta), nobody is charged and everyone
+// has full access; checkout is closed. To launch: set this to true AND turn on
+// the database side with a migration
 //   create or replace function public.waldo_billing_enabled() returns boolean
 //     language sql immutable as $$ select true $$;
-//   alter table public.users alter column founding_member set default false;
-// (see 20261201000004_delivery_and_billing.sql), then set up Stripe (README "Billing").
+// then set up Stripe (README "Billing"). Beta members then start a trial like
+// everyone else.
 export const BILLING_ENABLED = false;
 
-export const FREE_CONNECTION_LIMIT = 25;
+// Days of trial at checkout (card required; Stripe charges when it ends unless
+// cancelled). Set to 0 for no trial. Only one trial per account.
+export const TRIAL_DAYS = 14;
 
-// Hard ceiling on people per account, on every plan and whether or not
-// billing is on. Updates go to people who didn't sign up themselves, so this
-// guards against someone importing a huge list (spam reports would hurt
-// delivery for every Waldo user). Enforced by the database trigger in
-// 20261201000005_free_limit_25.sql; keep the number in step.
+// Hard ceiling on people per account, whether or not billing is on. Updates go
+// to people who didn't sign up themselves, so this guards against someone
+// importing a huge list (spam reports would hurt delivery for every Waldo
+// user). Enforced by the database trigger in 20261206000001_paid_only.sql;
+// keep the number in step.
 export const MAX_CONNECTIONS = 500;
 
-export const PLUS_PRICES = {
+export const PRICES = {
   month: 6, // USD per month
-  year: 48, // USD per year
+  year: 49, // USD per year
 };
 
-/** True when the user has an active Plus subscription. */
-export function isPlus(user) {
+/** True when the user has an active subscription (including a trial). */
+export function isSubscribed(user) {
   return user?.plan === 'plus';
 }
 
-/**
- * Features that differ between plans. Founding members (joined during the
- * beta) keep the features they already had on Free.
- */
-export function canUse(user, feature) {
-  if (!BILLING_ENABLED || isPlus(user)) return true;
-  switch (feature) {
-    case 'delivery_insights': // delivered / opened per person, nudges
-    case 'unlimited_connections':
-      return false;
-    case 'residency_stats': // days per country, calendar
-    case 'embed':
-      return !!user?.founding_member;
-    default:
-      return true;
-  }
+/** True when the user's trial is running. */
+export function isTrialing(user) {
+  return isSubscribed(user) && user?.plan_status === 'trialing';
 }
 
-export const PLAN_FEATURES = [
-  // [label, free, plus]  (true / false / text)
-  ['Google Calendar sync: trips found for you', true, true],
-  ['Arrival emails, from your name', true, true],
-  ['Add trips by hand', true, true],
-  ['Replies go straight to you', true, true],
-  ['Bounce and spam alerts', true, true],
-  ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`],
-  ['Friends-in-town alerts and home bases', true, true],
-  ['Export your data any time', true, true],
-  ['Delivery report: delivered and seen, per person', false, true],
-  ['Nudge friends who missed an update', false, true],
-  ['Days per country and US state (visas, tax)', false, true],
-  ['Embed your current city on your site', false, true],
+/** True when the account is fully usable: during the beta, or with a subscription. */
+export function hasAccess(user) {
+  return !BILLING_ENABLED || isSubscribed(user);
+}
+
+/** Every feature needs access; there are no per-feature tiers. */
+export function canUse(user, _feature) {
+  return hasAccess(user);
+}
+
+// What a subscription includes (pricing page, profile).
+export const FEATURES = [
+  'Google Calendar sync: trips found for you',
+  'Days per country and US state, for visas and tax',
+  `Arrival emails to up to ${MAX_CONNECTIONS} people, from your name`,
+  'Delivery report: delivered and seen, per person',
+  'Nudge friends who missed an update',
+  'Friends-in-town alerts and home bases',
+  'Embed your current city on your site',
+  'Export your data any time',
 ];
