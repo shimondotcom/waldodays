@@ -94,8 +94,8 @@ export default function ShareProfileSection({ user, locations }) {
                         <EmbedSnippet profileId={profileId} />
                     ) : (
                         <p className="text-sm text-gray-600">
-                            Embedding needs a subscription.{' '}
-                            <Link to="/pricing" className="font-medium text-brand hover:underline">Subscribe to Waldo</Link>
+                            Embedding is part of Waldo Plus.{' '}
+                            <Link to="/pricing" className="font-medium text-brand hover:underline">See Waldo Plus</Link>
                         </p>
                     )}
                 </div>

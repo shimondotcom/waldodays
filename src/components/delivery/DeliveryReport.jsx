@@ -213,9 +213,9 @@ export function DeliveryReportDialog({ trip, post, open, onOpenChange }) {
             <div className="rounded-2xl border border-brand/20 bg-brand/[0.04] p-4">
               <p className="text-sm font-semibold text-ink flex items-center gap-2"><Sparkles className="w-4 h-4 text-brand" />See exactly who got it</p>
               <p className="mt-1 text-xs text-gray-600 leading-relaxed">
-                With a subscription you see who it was delivered to and who's seen it, and can nudge anyone who missed it.
+                Waldo Plus shows who it was delivered to and who's seen it, and lets you nudge anyone who missed it.
               </p>
-              <Link to="/pricing" className="mt-3 inline-flex text-xs font-semibold text-brand hover:underline">Subscribe to Waldo →</Link>
+              <Link to="/pricing" className="mt-3 inline-flex text-xs font-semibold text-brand hover:underline">See Waldo Plus →</Link>
             </div>
           </div>
         )}

@@ -134,33 +134,38 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
   Turn on open tracking for the sending domain in Resend, or "seen" stays at zero.
 - A hard bounce or spam report sets `connections.email_status`, and that address is skipped until
   the owner edits it.
-- `getDeliveryReport` filters by plan: without a subscription you see how many people got it plus any problems; subscribers see
+- `getDeliveryReport` filters by plan: Free sees how many people got it plus any problems; Plus sees
   delivered/seen per person and can nudge once (`nudgeUnread`, 12 hours to 14 days after sending).
 
 ## Billing
 
-**There is no free plan.** Waldo is one paid plan: $49/year or $6/month, with a 14-day trial (card up
-front, charged when it ends unless cancelled, one per account). Prices, trial length and the feature
-list live in `supabase/functions/_shared/plans.js`. In the database a subscriber has
-`users.plan = 'plus'` (the name is historical); anything else means no subscription.
+**Freemium.** Prices, trial length, limits and feature lists live in
+`supabase/functions/_shared/plans.js`.
 
-Without a subscription an account is read-only: trips, day counts and exports stay, but no updates go
-out (`_shared/updates.ts`), calendars don't sync (`syncGoogleCalendars`) and nobody new can be added
-(trigger in `20261206000005_paid_only.sql`). The 500-person ceiling applies to everyone.
+- **Free:** Google Calendar sync and arrival emails to up to 10 people. This is the growth loop:
+  every arrival email introduces Waldo.
+- **Waldo Plus**, $49/year or $6/month: days per country and US state (visas, tax), up to 500
+  people, the delivery report and nudges, and the embed. It starts with a 14-day trial (card up front,
+  charged when it ends unless cancelled, one per account). In the database a Plus user has
+  `users.plan = 'plus'`.
 
-**Billing is off during the beta.** `BILLING_ENABLED = false` in `plans.js`: everyone has full access
-at no charge and checkout is closed. The site says "free while in beta". To launch: finish the Stripe
-setup below, set `BILLING_ENABLED = true`, and add a migration that turns on the database side:
+The 10-person limit is enforced when adding people (trigger in `20261206000007_freemium.sql`) and when
+sending: on Free, updates go to the first 10 people added (`_shared/updates.ts`), so an ended
+subscription doesn't keep a big list going. The 500-person ceiling applies to everyone.
+
+**Billing is off during the beta.** `BILLING_ENABLED = false` in `plans.js`: everyone gets every
+feature at no charge and checkout is closed. The site says "free while in beta". To launch: finish
+the Stripe setup below, set `BILLING_ENABLED = true`, and add a migration that turns on the database
+side:
 
 ```sql
 create or replace function public.waldo_billing_enabled() returns boolean language sql immutable as $$ select true $$;
 ```
 
-Email beta members before flipping it: from that moment they need to start a trial to keep updates
-going out.
+Email beta members before flipping it: from then on, day counts and lists over 10 people need Plus.
 
 Setup in Stripe:
-1. Create a "Waldo" product with two recurring prices: $6/month and $49/year. (No trial on the
+1. Create a "Waldo Plus" product with two recurring prices: $6/month and $49/year. (No trial on the
    price itself: checkout adds it.)
 2. Settings → Billing → Customer portal: turn it on (cancel, switch plan, update card).
 3. Developers → Webhooks: add `https://<project-ref>.supabase.co/functions/v1/stripeWebhook` with
@@ -172,5 +177,5 @@ Setup in Stripe:
    ```
 5. Deploy `createCheckoutSession`, `createBillingPortalSession` and `stripeWebhook`.
 
-`users.plan` is written only by `stripeWebhook` (users can't update it). To give someone access by
+`users.plan` is written only by `stripeWebhook` (users can't update it). To give someone Plus by
 hand: `update users set plan = 'plus' where email = '...';`.

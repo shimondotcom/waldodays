@@ -20,7 +20,7 @@ serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (!canUse(user, 'delivery_insights')) {
-      return Response.json({ error: 'Subscribe to Waldo to nudge friends.' }, { status: 403 });
+      return Response.json({ error: 'Nudges are part of Waldo Plus.' }, { status: 403 });
     }
 
     const { locationEventId, postId } = await req.json().catch(() => ({}));

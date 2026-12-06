@@ -1,4 +1,4 @@
-// Starts a Stripe Checkout for a Waldo subscription (with a trial the first time). Body: { interval: 'month' | 'year' }.
+// Starts a Stripe Checkout for Waldo Plus (with a trial the first time). Body: { interval: 'month' | 'year' }.
 // Returns { url } to redirect to. The plan is switched on by stripeWebhook.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { SITE_URL } from '../_shared/email.js';
@@ -12,7 +12,7 @@ serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     if (!BILLING_ENABLED) {
-      return Response.json({ error: 'Waldo is free while in beta. Subscriptions start after the beta.' }, { status: 403 });
+      return Response.json({ error: 'Waldo is free while in beta. Plus launches after the beta.' }, { status: 403 });
     }
 
     const { interval } = await req.json().catch(() => ({}));
@@ -20,7 +20,7 @@ serve(async (req) => {
       return Response.json({ error: 'interval must be month or year' }, { status: 400 });
     }
     if (user.plan === 'plus') {
-      return Response.json({ error: "You're already subscribed. Manage it from your profile." }, { status: 400 });
+      return Response.json({ error: "You're already on Plus. Manage it from your profile." }, { status: 400 });
     }
 
     const price = priceFor(user, interval);

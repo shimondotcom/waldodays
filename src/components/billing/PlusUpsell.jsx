@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** A card in place of a feature when there's no subscription, linking to the pricing page. */
+/** A card in place of a Plus feature, linking to the pricing page. */
 export default function PlusUpsell({ title, children, className }) {
   return (
     <div className={cn('rounded-3xl border border-gray-200 bg-surface p-8 text-center', className)}>
@@ -15,7 +15,7 @@ export default function PlusUpsell({ title, children, className }) {
         to="/pricing"
         className="mt-6 inline-flex items-center justify-center h-10 px-6 rounded-full bg-brand hover:bg-brand-dark text-white text-sm font-medium transition-colors"
       >
-        Subscribe to Waldo
+        See Waldo Plus
       </Link>
     </div>
   );

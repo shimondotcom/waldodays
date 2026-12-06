@@ -5,7 +5,7 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BILLING_ENABLED, MAX_CONNECTIONS, PRICES, TRIAL_DAYS, isSubscribed, isTrialing, openBillingPortal, startCheckout } from '@/lib/billing';
+import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PRICES, TRIAL_DAYS, isSubscribed, isTrialing, openBillingPortal, startCheckout } from '@/lib/billing';
 
 /** Plan & billing section of the Profile page. */
 export default function PlanCard({ user }) {
@@ -20,7 +20,7 @@ export default function PlanCard({ user }) {
     const params = new URLSearchParams(window.location.search);
     if (params.get('billing') !== 'success') return;
     window.history.replaceState(null, '', window.location.pathname);
-    toast.success('Welcome to Waldo!');
+    toast.success('Welcome to Waldo Plus!');
     let tries = 0;
     const timer = setInterval(() => {
       tries += 1;
@@ -53,9 +53,9 @@ export default function PlanCard({ user }) {
             <div>
               <p className="font-semibold text-ink">Beta</p>
               <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">
-                Everything is included at no charge while Waldo is in beta. After the beta Waldo
-                is ${PRICES.year} a year or ${PRICES.month} a month. We'll email you before billing starts
-                {TRIAL_DAYS > 0 ? `, and you'll get a ${TRIAL_DAYS}-day trial to decide` : ''}.
+                Everything, Plus included, is free while Waldo is in beta. After the beta, Free stays free for
+                up to {FREE_CONNECTION_LIMIT} people, and Plus is ${PRICES.year} a year or ${PRICES.month} a month
+                {TRIAL_DAYS > 0 ? `, with a ${TRIAL_DAYS}-day trial` : ''}. We'll email you before anything changes.
               </p>
               <Link to="/pricing" className="mt-2 inline-flex text-xs font-medium text-brand hover:underline">See pricing</Link>
             </div>
@@ -66,7 +66,7 @@ export default function PlanCard({ user }) {
               <span className="inline-flex w-9 h-9 items-center justify-center rounded-full bg-brand/10"><Sparkles className="w-4 h-4 text-brand" /></span>
               <div>
                 <p className="font-semibold text-ink">
-                  Waldo{isTrialing(user) ? ' · trial' : ''}{user.plan_interval ? `, billed ${user.plan_interval === 'year' ? 'yearly' : 'monthly'}` : ''}
+                  Waldo Plus{isTrialing(user) ? ' · trial' : ''}{user.plan_interval ? `, billed ${user.plan_interval === 'year' ? 'yearly' : 'monthly'}` : ''}
                 </p>
                 {periodEnd && (
                   <p className="text-sm text-gray-500">
@@ -85,18 +85,17 @@ export default function PlanCard({ user }) {
         ) : (
           <>
             <div>
-              <p className="font-semibold text-ink">{user?.stripe_subscription_id ? 'Subscription ended' : 'No subscription'}</p>
+              <p className="font-semibold text-ink">Free</p>
               <p className="text-sm text-gray-500 mt-0.5 leading-relaxed">
-                Your journal and day counts are still here and you can export them, but calendars don't sync and
-                no updates go out until you subscribe.
+                Calendar sync, and arrival emails to up to {FREE_CONNECTION_LIMIT} people.
               </p>
             </div>
             <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
               <p className="text-sm font-medium text-ink">
-                {trialOffered ? `Try Waldo for ${TRIAL_DAYS} days` : 'Subscribe to Waldo'}
+                {trialOffered ? `Try Waldo Plus free for ${TRIAL_DAYS} days` : 'Waldo Plus: every day, every country'}
               </p>
               <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                Calendar sync, days per country and US state, arrival emails to up to {MAX_CONNECTIONS} people and the delivery report.
+                Days per country and US state for visas and tax, up to {MAX_CONNECTIONS} people, the delivery report and nudges.
                 {trialOffered ? " You won't be charged if you cancel before the trial ends." : ''}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">

@@ -9,7 +9,7 @@
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
 import { formatDateRange, formatDuration, photoUpdateEmail } from './emailTemplates.js';
-import { hasAccess } from './plans.js';
+import { connectionLimit } from './plans.js';
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
@@ -66,10 +66,13 @@ async function deliver(
   },
 ): Promise<SendSummary> {
   const summary: SendSummary = { sent: 0, failed: 0, digest: 0, skipped: 0 };
-  // No subscription (once billing is on): nothing goes out.
-  if (!hasAccess(owner)) {
-    console.log(`[updates] ${owner.id} has no subscription; not sending`);
-    return summary;
+  // Free plan (once billing is on): only the first people added get updates,
+  // so an ended subscription doesn't keep a big list going.
+  const limit = connectionLimit(owner);
+  if (connections.length > limit) {
+    connections = [...connections]
+      .sort((a, b) => String(a.created_date ?? '').localeCompare(String(b.created_date ?? '')))
+      .slice(0, limit);
   }
   const userName = owner.display_name || owner.full_name || owner.email;
 
