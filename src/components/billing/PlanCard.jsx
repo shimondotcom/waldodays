@@ -87,7 +87,7 @@ export default function PlanCard({ user }) {
             <div>
               <p className="font-semibold text-ink">Free</p>
               <p className="text-sm text-gray-500 mt-0.5 leading-relaxed">
-                Calendar sync, and arrival emails to up to {FREE_CONNECTION_LIMIT} people.
+                Photo updates, calendar sync and arrival emails to up to {FREE_CONNECTION_LIMIT} people.
               </p>
             </div>
             <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
