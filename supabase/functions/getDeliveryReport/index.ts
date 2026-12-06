@@ -42,7 +42,8 @@ serve(async (req) => {
       }
       const summaries: Record<string, unknown> = {};
       for (const [eventId, eventRows] of byEvent) {
-        const people = markResolved(recipientsFromRows(eventRows), connections);
+        const people = recipientsFromRows(eventRows);
+        markResolved(people, connections);
         const summary = summarize(people);
         summaries[eventId] = insights ? summary : { ...freeView(summary, people), recipients: undefined };
       }
@@ -58,7 +59,8 @@ serve(async (req) => {
 
     const { data: rows, error } = await db.from('deliveries').select('*').eq(column, id);
     if (error) throw error;
-    const people = markResolved(recipientsFromRows(rows), connections);
+    const people = recipientsFromRows(rows);
+    markResolved(people, connections);
     const summary = summarize(people);
 
     if (!insights) {
