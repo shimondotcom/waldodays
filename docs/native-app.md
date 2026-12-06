@@ -76,5 +76,19 @@ Google Play has similar rules.
   your Apple Team ID in `/.well-known/apple-app-site-association` on waldo.community and the
   Associated Domains capability in Xcode. The code sign-in covers sign-in without it.
 - **Push notifications** (would need `@capacitor/push-notifications` plus APNs/FCM setup).
-- **App icon and splash screen**: generate them with `npx @capacitor/assets generate` from a
-  1024×1024 icon in `assets/`.
+
+## App icon and splash screen
+
+The icon is the Waldo mark (red hexagon `#F62F42`, white pin) on the page colour `#F7F4EF`; the
+splash is the same mark on light (`#F7F4EF`) or dark (`#1C1917`). Sources are in `assets/`, drawn
+by `scripts/app-icons.cjs`. To change them, edit that script, then:
+
+```bash
+node scripts/app-icons.cjs
+```
+
+```bash
+npx @capacitor/assets generate --ios --android --iconBackgroundColor '#F7F4EF' --iconBackgroundColorDark '#1C1917' --splashBackgroundColor '#F7F4EF' --splashBackgroundColorDark '#1C1917'
+```
+
+(Pass `--ios --android`: without them the tool also rewrites the website's `public/manifest.json`.)
