@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Lock, Menu, Plane, Reply, X } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, CheckCheck, Images, Lock, Mail, Menu, Plane, Reply, Users, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
@@ -158,6 +158,49 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Principles strip */}
+        <section className="border-y border-gray-200 bg-surface/60">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
+            {[
+              [Images, 'Photos and a few lines'],
+              [Users, 'Every person you pick gets it'],
+              [Mail, 'Straight to their inbox'],
+              [CheckCheck, 'See it reached them'],
+            ].map(([Icon, label]) => (
+              <div key={label} className="flex items-center gap-2.5">
+                <Icon className="w-4 h-4 text-brand shrink-0" />
+                {label}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* The problem */}
+        <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+          <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr] gap-12 md:gap-16 items-center">
+            <SectionHeading eyebrow="Why Waldo" title={<>1,200 followers. <em>200 saw your story.</em></>}>
+              Feeds decide who sees what you post, and most of the people you&rsquo;d want to tell never
+              do. Waldo isn&rsquo;t a feed. It&rsquo;s a list: the people you add, each getting your
+              update in their inbox, the way blogs and newsletters used to work.
+            </SectionHeading>
+            <ReachMock />
+          </div>
+          <div className="mt-14 grid md:grid-cols-3 gap-4">
+            {[
+              { who: 'Stories and feeds', what: 'Whoever the algorithm picks', when: 'Gone in 24 hours', us: false },
+              { who: 'Group chats', what: 'Only the people in that chat', when: 'Buried by the next 300 messages', us: false },
+              { who: 'Waldo', what: 'Every person on your list', when: 'In their inbox, and kept in your journal', us: true },
+            ].map((c) => (
+              <div key={c.who} className={cn('rounded-2xl border p-6', c.us ? 'border-brand/40 bg-brand/[0.05]' : 'border-gray-200 bg-surface')}>
+                <p className={cn('text-xs font-semibold uppercase tracking-wider', c.us ? 'text-brand' : 'text-gray-500')}>{c.who}</p>
+                <p className="mt-3 text-lg font-semibold text-ink">{c.what}</p>
+                <p className="mt-1 text-gray-600">{c.when}</p>
+                {c.us && <p className="mt-4 flex items-center gap-1.5 text-sm text-brand"><Check className="w-4 h-4" />And they can reply straight to you</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* How it works */}
         <section id="how" className="scroll-mt-20 border-t border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
@@ -258,19 +301,12 @@ function SectionHeading({ eyebrow, title, children }) {
 // Illustrations, built from markup so they follow the light/dark theme.
 // ---------------------------------------------------------------------------
 
-// Stand-in "photos": painted scenes in CSS, so the page ships no stock images.
-const SCENES = {
-  sunset: 'linear-gradient(180deg,#f59e72 0%,#fbc78d 42%,#fde2b4 52%,#4c8fb3 53%,#2f6a8c 75%,#1f4b66 100%)',
-  hike: 'radial-gradient(circle at 72% 26%,#fff6d8 0 9%,transparent 10%),linear-gradient(180deg,#a7d3e6 0%,#d6ecf3 40%,#7aa35a 41%,#4f7a3a 70%,#365c29 100%)',
-  market: 'radial-gradient(circle at 22% 68%,#e76f51 0 13%,transparent 14%),radial-gradient(circle at 50% 74%,#f4a261 0 12%,transparent 13%),radial-gradient(circle at 78% 66%,#e9c46a 0 13%,transparent 14%),radial-gradient(circle at 36% 40%,#2a9d8f 0 11%,transparent 12%),radial-gradient(circle at 66% 38%,#8ab17d 0 10%,transparent 11%),linear-gradient(180deg,#f3e3c7,#e2c9a0)',
-  home: 'linear-gradient(90deg,transparent 0 30%,rgba(255,255,255,.55) 30% 62%,transparent 62%),linear-gradient(180deg,#e8d5b5 0 18%,#bfd9ea 18% 58%,#c9a27e 58% 100%)',
-  city: 'linear-gradient(180deg,#26324a 0%,#3d4b6b 45%,transparent 45%),repeating-linear-gradient(90deg,#1b2233 0 14%,#2b3550 14% 22%,#11172a 22% 33%),#1b2233',
-  dinner: 'radial-gradient(circle at 50% 55%,#fff 0 20%,#e9e4dc 21% 24%,transparent 25%),radial-gradient(circle at 50% 55%,#c0563a 0 12%,transparent 13%),linear-gradient(135deg,#7a4b33,#4a2d1f)',
-};
-
-function PhotoTile({ scene, label, className }) {
+// Hero photos are from Unsplash (free to use under the Unsplash License),
+// saved in public/images/hero.
+function PhotoTile({ src, label, className }) {
   return (
-    <div className={cn('relative overflow-hidden rounded-lg', className)} style={{ background: SCENES[scene] }}>
+    <div className={cn('relative overflow-hidden rounded-lg bg-gray-200', className)}>
+      <img src={src} alt="" className="absolute inset-0 w-full h-full object-cover" loading="eager" decoding="async" />
       {label && (
         <span className="absolute left-1.5 bottom-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">{label}</span>
       )}
@@ -295,9 +331,9 @@ function PhotoUpdateVisual() {
         </div>
         <div className="p-4">
           <div className="grid grid-cols-3 grid-rows-2 gap-1.5 h-48 sm:h-56">
-            <PhotoTile scene="sunset" label="Sat · Ocean swim" className="col-span-2 row-span-2" />
-            <PhotoTile scene="hike" />
-            <PhotoTile scene="home" label="+3" />
+            <PhotoTile src="/images/hero/swim.webp" label="Sat · Ocean swim" className="col-span-2 row-span-2" />
+            <PhotoTile src="/images/hero/hike.webp" />
+            <PhotoTile src="/images/hero/home.webp" label="+3" />
           </div>
           <p className="mt-3 text-sm text-gray-700 leading-relaxed">
             Keys to the new apartment on Monday, boxes everywhere by Wednesday. Took Saturday off to swim. Housewarming soon, you&rsquo;re all invited.
@@ -322,6 +358,32 @@ function PhotoUpdateVisual() {
         <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60"><Reply className="w-3 h-3" />Noa replied</p>
         <p className="mt-1 text-sm leading-snug">The new place looks amazing!! Count me in for the housewarming 🎉</p>
       </div>
+    </div>
+  );
+}
+
+function ReachMock() {
+  const rows = [
+    { label: 'A story on a feed', sub: '1,200 followers', reached: 200, of: 1200, us: false },
+    { label: 'An update on Waldo', sub: '184 people on your list', reached: 184, of: 184, us: true },
+  ];
+  return (
+    <div className="rounded-3xl border border-gray-200 bg-surface p-6 md:p-7 space-y-6" aria-hidden="true">
+      {rows.map((r) => (
+        <div key={r.label}>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className={cn('text-sm font-semibold', r.us ? 'text-brand' : 'text-ink')}>{r.label}</p>
+            <p className="text-xs text-gray-500">{r.sub}</p>
+          </div>
+          <div className="mt-2 h-3 rounded-full bg-gray-100 overflow-hidden">
+            <div className={cn('h-full rounded-full', r.us ? 'bg-brand' : 'bg-gray-400')} style={{ width: `${(r.reached / r.of) * 100}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-gray-600">
+            <span className="font-display text-2xl text-ink">{r.reached.toLocaleString('en-US')}</span> {r.us ? 'got it in their inbox' : 'saw it'}
+          </p>
+        </div>
+      ))}
+      <p className="text-xs text-gray-500 border-t border-gray-100 pt-4">The feed decides who sees a story. On Waldo, the list does.</p>
     </div>
   );
 }
