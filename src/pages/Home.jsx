@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, BedDouble, CalendarDays, Check, CheckCheck, Code2, Eye, Link2, Mail, MapPin, Menu, Plane,
-  Reply, Sparkles, Twitter, Users, X,
+  Reply, Sparkles, Users, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -293,7 +293,7 @@ export default function Home() {
               </FeatureCard>
 
               <FeatureCard
-                className="md:col-span-2"
+                className="md:col-span-3"
                 icon={Link2}
                 title="A public profile"
                 body="One link anyone can open to see where you are now and subscribe for updates."
@@ -304,7 +304,7 @@ export default function Home() {
               </FeatureCard>
 
               <FeatureCard
-                className="md:col-span-2"
+                className="md:col-span-3"
                 icon={Code2}
                 title="Embed on your site"
                 body="Paste a short snippet into your site to show the city you're in now."
@@ -314,16 +314,6 @@ export default function Home() {
                 </div>
               </FeatureCard>
 
-              <FeatureCard
-                className="md:col-span-2"
-                icon={Twitter}
-                title="Sync your X profile"
-                body="Update the location on your X profile with one tap whenever you move."
-              >
-                <div className="mt-6 flex items-center gap-2 rounded-xl border border-gray-200 bg-surface px-3 py-2.5 text-xs text-gray-700">
-                  <MapPin className="w-3.5 h-3.5 text-brand" /> Lisbon, Portugal
-                </div>
-              </FeatureCard>
             </div>
           </div>
         </section>

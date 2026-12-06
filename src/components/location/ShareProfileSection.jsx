@@ -3,7 +3,6 @@ import { Copy, CheckCircle, Share2, Loader2, Code2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { waldo } from '@/api/waldoClient';
-import TwitterConnectSection from './TwitterConnectSection';
 import { Link } from 'react-router-dom';
 import { canUse } from '@/lib/billing';
 
@@ -47,7 +46,8 @@ export default function ShareProfileSection({ user }) {
 
     return (
         <div className="max-w-lg mx-auto py-8 space-y-8">
-            <TwitterConnectSection />
+            {/* X location sync is paused until X offers a supported way to update a
+                profile location (see TwitterConnectSection.jsx to bring it back). */}
 
             <div className="bg-surface rounded-xl border border-gray-200 p-6">
                 <div className="flex items-center gap-2 mb-2">
