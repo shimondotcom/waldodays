@@ -24,7 +24,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from 'react-router-dom';
-import { createPageUrl } from '../utils';
 import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, connectionLimit, isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 
 
@@ -145,14 +144,57 @@ export default function Connections() {
     }
   });
 
+  // Invite people one at a time through inviteUser, the same path as "Add":
+  // the connection is saved as invited (so it shows in the list) and they get the invite email.
+  const inviteMany = async (people) => {
+    let sent = 0, emailFailed = 0, failed = 0;
+    for (const p of people) {
+      try {
+        const { data } = await waldo.functions.invoke('inviteUser', {
+          email: p.email,
+          firstName: p.firstName,
+          lastName: p.lastName,
+          visibility: newConnectionVisibility,
+        });
+        if (data?.error) throw new Error(data.error);
+        if (data?.emailSent) sent++; else emailFailed++;
+      } catch (e) {
+        if (isPlanLimitError(e) || isMaxConnectionsError(e)) throw e;
+        failed++;
+      }
+    }
+    return { sent, emailFailed, failed, total: people.length };
+  };
+
+  const reportInvites = ({ sent, emailFailed, failed, total }) => {
+    if (total === 0) return toast.info('Those contacts are already in your connections.');
+    if (failed === 0 && emailFailed === 0) return toast.success(`Added and invited ${sent} ${sent === 1 ? 'person' : 'people'}`);
+    const parts = [`Added ${total - failed} of ${total}`];
+    if (emailFailed) parts.push(`${emailFailed} invite email${emailFailed === 1 ? '' : 's'} failed to send`);
+    if (failed) parts.push(`${failed} couldn't be added`);
+    toast.warning(parts.join(' · '));
+  };
+
+  const splitName = (name = '') => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    return { firstName: parts[0] || '', lastName: parts.slice(1).join(' ') };
+  };
+
   const bulkImportMutation = useMutation({
     mutationFn: async (contacts) => {
       const u = await waldo.auth.me();
-      const currentConnections = queryClient.getQueryData(['connectionsWithStatus']) || [];
-      const existingEmails = currentConnections.map(c => c.connected_user_email);
-      let newContacts = contacts.filter(c => !existingEmails.includes(c.email));
+      // Check against every connection you own, including uninvited ones the list doesn't show.
+      const own = await waldo.entities.Connection.filter({ user_id: u.id });
+      const existing = new Set(own.filter(c => c.invited).map(c => (c.connected_user_email || '').toLowerCase()));
+      const seen = new Set();
+      let newContacts = contacts.filter(c => {
+        const e = (c.email || '').trim().toLowerCase();
+        if (!e || existing.has(e) || seen.has(e)) return false;
+        seen.add(e);
+        return true;
+      });
 
-      if (newContacts.length === 0) return [];
+      if (newContacts.length === 0) return { sent: 0, emailFailed: 0, failed: 0, total: 0 };
 
       // Import as many as fit under the hard ceiling (every plan)...
       const hardRoom = Math.max(0, MAX_CONNECTIONS - ownConnectionCount);
@@ -171,31 +213,59 @@ export default function Connections() {
           newContacts = newContacts.slice(0, room);
         }
       }
-      
-      return waldo.entities.Connection.bulkCreate(
-        newContacts.map(contact => ({
-          user_id: u.id,
-          connected_user_email: contact.email,
-          connected_user_name: contact.name,
-          status: 'accepted',
-          invited: false,
-        }))
-      );
+
+      return inviteMany(newContacts.map(c => ({ email: c.email.trim(), ...splitName(c.name) })));
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] }); // Updated query key
-      queryClient.invalidateQueries({ queryKey: ['pendingCount'] }); // Invalidate pending count
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       setShowImportDialog(false);
-      toast.success("Contacts imported successfully!");
+      reportInvites(result);
     },
     onError: (error) => {
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       if (isPlanLimitError(error)) planLimitToast();
       else if (isMaxConnectionsError(error)) maxConnectionsToast();
       else toast.error(error.message || "Failed to import contacts");
     }
   });
 
-
+  // Contacts saved by the old import as uninvited: hidden from the list. Invite them now.
+  const sendPendingInvitesMutation = useMutation({
+    mutationFn: async () => {
+      const pending = await waldo.entities.Connection.filter({ user_id: user.id, invited: false });
+      const invitedEmails = new Set(
+        (await waldo.entities.Connection.filter({ user_id: user.id, invited: true }))
+          .map(c => (c.connected_user_email || '').toLowerCase())
+      );
+      const byEmail = new Map();
+      const dupes = [];
+      for (const c of pending) {
+        const e = (c.connected_user_email || '').trim().toLowerCase();
+        if (!e || invitedEmails.has(e) || byEmail.has(e)) { dupes.push(c.id); continue; }
+        byEmail.set(e, c);
+      }
+      // Remove duplicate rows first so inviteUser updates the one remaining row per email.
+      for (const id of dupes) await waldo.entities.Connection.delete(id);
+      return inviteMany([...byEmail.values()].map(c => ({
+        email: c.connected_user_email.trim(),
+        ...(c.first_name ? { firstName: c.first_name, lastName: c.last_name || '' } : splitName(c.connected_user_name)),
+      })));
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
+      reportInvites(result);
+    },
+    onError: (error) => {
+      queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
+      if (isPlanLimitError(error)) planLimitToast();
+      else if (isMaxConnectionsError(error)) maxConnectionsToast();
+      else toast.error(error.message || "Failed to send invites");
+    }
+  });
 
   const deleteConnectionMutation = useMutation({
     mutationFn: async (id) => {
@@ -245,7 +315,6 @@ export default function Connections() {
   });
 
 
-  // inviteConnectionMutation and inviteAllMutation have been removed as per the instructions
 
 
   const handleEdit = (connection) => {
@@ -271,16 +340,16 @@ export default function Connections() {
               </Link>
             )}
             {pendingCount > 0 && (
-                <Link to={createPageUrl('PendingInvites')}>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
-                    >
-                        <Mail className="w-4 h-4" />
-                        Pending Invites ({pendingCount})
-                    </Button>
-                </Link>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+                    disabled={sendPendingInvitesMutation.isPending}
+                    onClick={() => sendPendingInvitesMutation.mutate()}
+                >
+                    {sendPendingInvitesMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                    Send {pendingCount} pending invite{pendingCount === 1 ? '' : 's'}
+                </Button>
             )}
             {connections.filter(c => c.email || c.connected_user_email).length > 0 && (
             <Button
