@@ -82,11 +82,11 @@ export const DEFAULT_TEMPLATES = {
     body: [
       eyebrow("You've been added"),
       heading('{{inviter_name}} wants to keep you in the loop'),
-      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo, so you know where they are without having to ask.'),
-      para("When {{inviter_name}} travels, you'll get a short email on the day they arrive, with the city and the dates. Reply to write back. If they're ever coming to your city, you'll be the first to know."),
+      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo, so you can keep up with them without another app or feed.'),
+      para("Every so often you'll get an email from {{inviter_name}} with a few photos from their week. When they travel, you'll also get a short note on the day they land. Reply to any of them and it goes straight to {{inviter_name}}."),
       panel(checklist([
         'No app to download and no account needed',
-        'City-level only, never GPS tracking',
+        'Straight to your inbox, with no feed or algorithm',
         'Unsubscribe with one click, any time',
       ])),
       button('{{app_url}}', 'What is Waldo?', { variant: 'dark' }),
