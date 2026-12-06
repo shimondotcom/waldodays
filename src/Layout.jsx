@@ -6,6 +6,9 @@ import { MapPin, Share2, Users, Shield, Globe, ChevronLeft } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
+import { useQuery } from '@tanstack/react-query';
+import { waldo } from '@/api/waldoClient';
+import ConnectCalendarGate from '@/components/onboarding/ConnectCalendarGate';
 
 const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
@@ -28,6 +31,18 @@ export default function Layout({ children, currentPageName }) {
   const canGoBack = !isRootTab && window.history.length > 1;
   const isPublicPage = PUBLIC_PAGES.includes(currentPageName);
   const isFirstRender = useRef(true);
+
+  // Google Calendar is required: until one is connected, signed-in pages show
+  // the connect step instead. If the check fails, or calendar sign-in isn't
+  // set up on the server, the app stays usable rather than locking people out.
+  const { data: calendar, isLoading: isLoadingCalendar } = useQuery({
+    queryKey: ['googleCalendar'],
+    queryFn: async () => (await waldo.functions.invoke('googleCalendar', { action: 'status' })).data,
+    enabled: isAuthenticated && !isPublicPage,
+    staleTime: 30_000,
+    retry: 1,
+  });
+  const needsCalendar = !!calendar && calendar.available && !calendar.connected;
 
   const handleTabClick = (tabPageName) => {
     if (currentPageName === tabPageName) {
@@ -63,8 +78,13 @@ export default function Layout({ children, currentPageName }) {
     return <>{children}</>;
   }
 
-  if (isLoadingAuth || !isAuthenticated) {
+  if (isLoadingAuth || !isAuthenticated || isLoadingCalendar) {
     return null;
+  }
+
+  if (needsCalendar) {
+    const createdAt = user?.created_date ? Date.parse(user.created_date) : 0;
+    return <ConnectCalendarGate isNewAccount={Date.now() - createdAt < 24 * 60 * 60 * 1000} />;
   }
 
   const displayName = user?.display_name || user?.full_name || user?.email;

@@ -34,15 +34,19 @@ export function redirectUrl(): string {
   return Deno.env.get('GOOGLE_CALENDAR_REDIRECT_URL') || `${SITE_URL}/google/callback`;
 }
 
-export function authorizationUrl(state: string): string {
+// Signing in to Waldo with Google also asks for the name and photo.
+export const SIGN_IN_SCOPES = [...SCOPES, 'profile'];
+
+export function authorizationUrl(state: string, scopes: string[] = SCOPES): string {
   const params = new URLSearchParams({
     client_id: env('GOOGLE_CLIENT_ID'),
     redirect_uri: redirectUrl(),
     response_type: 'code',
-    scope: SCOPES.join(' '),
+    scope: scopes.join(' '),
     access_type: 'offline',
-    // Always ask, so Google always returns a refresh token.
-    prompt: 'consent',
+    // Always ask, so Google always returns a refresh token; let people with
+    // several Google accounts pick the right one.
+    prompt: 'consent select_account',
     include_granted_scopes: 'true',
     state,
   });
@@ -66,13 +70,16 @@ async function tokenRequest(body: Record<string, string>): Promise<any> {
   return data;
 }
 
-function emailFromIdToken(idToken?: string): string | null {
-  if (!idToken) return null;
+// The id_token comes straight from Google's token endpoint over TLS, so its
+// claims can be read without checking the signature.
+// deno-lint-ignore no-explicit-any
+function idTokenClaims(idToken?: string): Record<string, any> {
+  if (!idToken) return {};
   try {
     const payload = idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(payload + '='.repeat((4 - (payload.length % 4)) % 4))).email || null;
+    return JSON.parse(atob(payload + '='.repeat((4 - (payload.length % 4)) % 4))) || {};
   } catch {
-    return null;
+    return {};
   }
 }
 
@@ -80,11 +87,15 @@ function emailFromIdToken(idToken?: string): string | null {
 export async function exchangeCode(code: string) {
   const data = await tokenRequest({ code, grant_type: 'authorization_code', redirect_uri: redirectUrl() });
   const granted = String(data.scope || '').split(' ');
+  const claims = idTokenClaims(data.id_token);
   return {
     refresh_token: data.refresh_token as string | undefined,
     access_token: data.access_token as string,
     access_token_expires_at: new Date(Date.now() + (data.expires_in - 60) * 1000).toISOString(),
-    google_email: emailFromIdToken(data.id_token),
+    google_email: (claims.email as string | undefined) || null,
+    email_verified: claims.email_verified === true || claims.email_verified === 'true',
+    name: (claims.name as string | undefined) || null,
+    picture: (claims.picture as string | undefined) || null,
     has_calendar: granted.includes('https://www.googleapis.com/auth/calendar.events.readonly'),
   };
 }
@@ -382,7 +393,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
         .some(([k, v]) => JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null));
       if (!changed) continue;
       const update: Row = { ...fields, calendar_event_id: trip.key };
-      if (current.end_date !== trip.end) { update.reminder_sent = false; update.reminder_pre_sent = false; }
+      if (current.end_date !== trip.end) { update.reminder_sent = false; update.reminder_pre_sent = false; update.reminder_followup_sent = false; }
       const { error } = await db.from('location_events').update(update).eq('id', current.id);
       if (!error) summary.updated++;
       else console.error('[googleCalendar] update failed', error.message);

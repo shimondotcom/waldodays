@@ -1,15 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
-import { waldo } from '@/api/waldoClient';
+import { supabase, waldo } from '@/api/waldoClient';
 import { describeSync } from '@/components/location/GoogleCalendarCard';
 
 // Google sends people back here after they allow Waldo to read their calendar.
-// We finish the connection as the signed-in user, run the first sync, then go
-// back to the journal.
+// Two cases (see googleCalendarConnect):
+//  - signing up / in with Google: the server finds or creates the account,
+//    connects the calendar and returns a one-time token we sign in with;
+//  - connecting a calendar to the signed-in account.
+// Then the first sync runs and we go on to the journal.
+
+// Where to go after signing in with Google (set by Login.jsx); same-site only.
+function nextAfterSignIn() {
+  const raw = sessionStorage.getItem('waldo_next');
+  sessionStorage.removeItem('waldo_next');
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
+}
 export default function GoogleCallback() {
   const [status, setStatus] = useState('loading');
   const [message, setMessage] = useState('');
+  const [isSignIn, setIsSignIn] = useState(false);
+  const [isNew, setIsNew] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -19,6 +31,8 @@ export default function GoogleCallback() {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     const state = params.get('state');
+    const signIn = !!state && state.includes('.s.');
+    setIsSignIn(signIn);
     if (params.get('error') || !code || !state) {
       setStatus('error');
       setMessage(params.get('error') === 'access_denied'
@@ -29,13 +43,32 @@ export default function GoogleCallback() {
     // Keep the code out of the browser history.
     window.history.replaceState(null, '', window.location.pathname);
 
+    const describe = (data) => (data.sync_error
+      ? "Your calendar is connected. The first check didn't finish; Waldo will try again shortly."
+      : describeSync(data.summary));
+
+    if (signIn) {
+      waldo.functions.invoke('googleCalendarConnect', { action: 'signin_finish', code, state })
+        .then(async ({ data }) => {
+          const { error } = await supabase.auth.verifyOtp({ type: 'magiclink', token_hash: data.token_hash });
+          if (error) throw error;
+          setIsNew(!!data.is_new);
+          setStatus('success');
+          setMessage(describe(data));
+          setTimeout(() => window.location.replace(nextAfterSignIn()), 2500);
+        })
+        .catch((err) => {
+          setStatus('error');
+          setMessage(err.message || 'Something went wrong. Please try again.');
+        });
+      return;
+    }
+
     waldo.functions.invoke('googleCalendarConnect', { action: 'finish', code, state })
       .then(({ data }) => {
         setStatus('success');
-        setMessage(data.sync_error
-          ? "Connected. The first check didn't finish; Waldo will try again shortly."
-          : describeSync(data.summary));
-        setTimeout(() => window.location.replace('/Location'), 2500);
+        setMessage(describe(data));
+        setTimeout(() => window.location.replace('/Location'), 3500);
       })
       .catch((err) => {
         setStatus('error');
@@ -49,23 +82,28 @@ export default function GoogleCallback() {
         {status === 'loading' && (
           <>
             <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto" />
-            <p className="text-gray-600">Connecting your calendar and looking for trips…</p>
+            <p className="text-gray-600">
+              {isSignIn ? 'Signing you in and looking for trips in your calendar…' : 'Connecting your calendar and looking for trips…'}
+            </p>
           </>
         )}
         {status === 'success' && (
           <>
             <CheckCircle className="w-8 h-8 text-green-500 mx-auto" />
-            <p className="font-semibold text-gray-900">Google Calendar connected</p>
+            <p className="font-semibold text-gray-900">
+              {isSignIn ? (isNew ? 'Welcome to Waldo' : 'Welcome back') : 'Google Calendar connected'}
+            </p>
             <p className="text-sm text-gray-500">{message}</p>
+            {!isSignIn && <p className="text-xs text-gray-400">You can change how trips are shared any time in Settings.</p>}
             <p className="text-xs text-gray-400">Taking you to your journal…</p>
           </>
         )}
         {status === 'error' && (
           <>
             <XCircle className="w-8 h-8 text-red-500 mx-auto" />
-            <p className="font-semibold text-gray-900">Calendar not connected</p>
+            <p className="font-semibold text-gray-900">{isSignIn ? "Couldn't sign you in" : 'Calendar not connected'}</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <Link to="/Location" className="inline-block text-sm text-brand hover:underline">Back to your journal</Link>
+            <Link to={isSignIn ? '/login?mode=signup' : '/Location'} className="inline-block text-sm text-brand hover:underline">Try again</Link>
           </>
         )}
       </div>

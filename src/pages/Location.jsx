@@ -197,7 +197,7 @@ export default function Location() {
         ...editForm,
         is_edited: true,
         // If the end date changed, allow end-of-trip reminders to fire again for the new date
-        ...(endDateChanged ? { reminder_sent: false, reminder_pre_sent: false } : {}),
+        ...(endDateChanged ? { reminder_sent: false, reminder_pre_sent: false, reminder_followup_sent: false } : {}),
       },
     });
   };
