@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { parseISO, differenceInDays, subDays, startOfYear, endOfYear, isWithinInterval, eachDayOfInterval } from 'date-fns';
+import { assignDays, addDays, localToday } from '@/lib/dayAssignments';
 
 // Country name to ISO 2-letter code mapping
 const COUNTRY_TO_CODE = {
@@ -286,128 +286,83 @@ const getRegionCode = (country, countryCode) => {
   return 'NA';
 };
 
+// The region a logged place counts toward: a country code, or 'US-XX' in the US view.
+const regionFor = (loc, view) => {
+  // Hardfix for Zefat/Safed incorrectly appearing as US in some datasets
+  if (loc.city && (loc.city.toLowerCase().includes('zefat') || loc.city.toLowerCase().includes('safed'))) {
+    return 'IL';
+  }
+
+  const region = getRegionCode(loc.country, loc.country_code);
+  if (view !== 'us' || region !== 'US') return region;
+
+  if (loc.state_code) return `US-${loc.state_code}`;
+  if (loc.state) return `US-${loc.state}`;
+
+  // Try to infer from city
+  const normalizedCity = loc.city?.toLowerCase()?.trim();
+  let foundState = null;
+  if (normalizedCity) {
+    // 1. Common city mapping (exact match)
+    foundState = CITY_TO_STATE[normalizedCity] || null;
+
+    // 2. A state code or name inside the city string (e.g. "Cambridge, VT")
+    if (!foundState) {
+      const parts = normalizedCity.split(/[,\s]+/);
+      const lastPart = parts[parts.length - 1].toUpperCase();
+      if (lastPart.length === 2 && Object.values(STATE_NAMES).includes(lastPart)) {
+        foundState = lastPart;
+      } else {
+        for (const [name, code] of Object.entries(STATE_NAMES)) {
+          if (normalizedCity.includes(name)) {
+            foundState = code;
+            break;
+          }
+        }
+      }
+    }
+  }
+  return foundState ? `US-${foundState}` : 'US-Unknown';
+};
+
 export default function ResidencyCalendar({ locations, view = 'global' }) {
   const calculations = useMemo(() => {
     if (!locations || locations.length === 0) return null;
 
-    const today = new Date();
-    const last183Start = subDays(today, 183);
-    const last365Start = subDays(today, 365);
-    
-    const expandDays = (startDate, endDate) => {
-      const start = parseISO(startDate);
-      if (start > today) return [];
-      const endDate2 = endDate ? parseISO(endDate) : today;
-      const end = endDate2 > today ? today : endDate2;
-      return eachDayOfInterval({ start, end });
-    };
+    const today = localToday();
+    // Days with no trip count where you last were (see dayAssignments.js).
+    const days = assignDays(locations, today);
 
     const countDaysInInterval = (intervalStart, intervalEnd) => {
       const counts = {};
-      let totalDays = differenceInDays(intervalEnd, intervalStart) + 1;
-      
-      // Track each day only once - use a Map with date string as key
-      const dayToRegion = new Map();
-      
-      // Sort locations by start_date descending so more recent entries take precedence
-      const sortedLocations = [...locations].sort((a, b) => 
-        new Date(b.start_date) - new Date(a.start_date)
-      );
-      
-      sortedLocations.forEach(loc => {
-        const days = expandDays(loc.start_date, loc.end_date);
-        days.forEach(day => {
-          if (isWithinInterval(day, { start: intervalStart, end: intervalEnd })) {
-            const dateKey = day.toISOString().split('T')[0];
-            // Only assign if not already assigned (first come = most recent wins)
-            if (!dayToRegion.has(dateKey)) {
-              // Hardfix for Zefat/Safed incorrectly appearing as US in some datasets
-              if (loc.city && (loc.city.toLowerCase().includes('zefat') || loc.city.toLowerCase().includes('safed'))) {
-                  dayToRegion.set(dateKey, 'IL');
-                  return;
-              }
-
-              let region = getRegionCode(loc.country, loc.country_code);
-              
-              if (view === 'us' && region === 'US') {
-                if (loc.state_code) {
-                  region = `US-${loc.state_code}`;
-                } else if (loc.state) {
-                   // Try to map full state name to code if possible, or just use name
-                   // Simple heuristic: if length is 2, assume code.
-                   region = `US-${loc.state.length === 2 ? loc.state : loc.state}`; 
-                } else {
-                   // Try to infer from city
-                   const normalizedCity = loc.city?.toLowerCase()?.trim();
-                   let foundState = null;
-
-                   if (normalizedCity) {
-                     // 1. Check common city mapping first (exact match)
-                     if (CITY_TO_STATE[normalizedCity]) {
-                       foundState = CITY_TO_STATE[normalizedCity];
-                     }
-                     
-                     // 2. If not found, check if city string contains state name or code (e.g. "Cambridge, VT")
-                     if (!foundState) {
-                       // Check for state codes at the end (e.g. "City, VT" or "City VT")
-                       // Sort by length to match longer state names first if needed, but here we check 2-char codes
-                       const parts = normalizedCity.split(/[,\s]+/);
-                       const lastPart = parts[parts.length - 1].toUpperCase();
-                       // Check if last part is a valid 2-letter state code
-                       if (lastPart.length === 2 && Object.values(STATE_NAMES).includes(lastPart)) {
-                         foundState = lastPart;
-                       } else {
-                         // Check for full state names in the string
-                         for (const [name, code] of Object.entries(STATE_NAMES)) {
-                           if (normalizedCity.includes(name)) {
-                             foundState = code;
-                             break;
-                           }
-                         }
-                       }
-                     }
-                   }
-
-                   if (foundState) {
-                       region = `US-${foundState}`;
-                   } else {
-                       region = `US-Unknown`;
-                   }
-                }
-              }
-              
-              dayToRegion.set(dateKey, region);
-            }
-          }
-        });
-      });
-      
-      // Count days per region
-      dayToRegion.forEach((region) => {
+      let assumed = 0;
+      let assigned = 0;
+      for (let d = intervalStart; d <= intervalEnd; d = addDays(d, 1)) {
+        const day = days.get(d);
+        if (!day) continue;
+        const region = regionFor(day.loc, view);
         counts[region] = (counts[region] || 0) + 1;
-      });
-      
-      // Calculate unassigned days
-      const assignedDays = dayToRegion.size;
-      const unassigned = totalDays - assignedDays;
-      if (unassigned > 0) {
-        counts['NA'] = unassigned;
+        assigned++;
+        if (day.assumed) assumed++;
       }
-      
-      return counts;
+
+      const totalDays = Math.round((Date.parse(intervalEnd) - Date.parse(intervalStart)) / 86400000) + 1;
+      const unassigned = totalDays - assigned;
+      if (unassigned > 0) counts['NA'] = unassigned;
+
+      return { counts, assumed };
     };
 
     const countByYear = (year) => {
-      const start = startOfYear(new Date(year, 0, 1));
-      const end = year === today.getFullYear() ? today : endOfYear(new Date(year, 0, 1));
-      return countDaysInInterval(start, end);
+      const end = `${year}-12-31` < today ? `${year}-12-31` : today;
+      return countDaysInInterval(`${year}-01-01`, end);
     };
 
     // Find the earliest year from location data
-    const years = locations.map(loc => new Date(loc.start_date).getFullYear());
+    const years = locations.map(loc => new Date(loc.start_date).getFullYear()).filter(y => !Number.isNaN(y));
     const minYear = Math.min(...years);
-    const currentYear = today.getFullYear();
-    
+    const currentYear = Number(today.slice(0, 4));
+
     // Generate year data for all years from earliest to current
     const yearData = {};
     for (let year = currentYear; year >= minYear; year--) {
@@ -415,8 +370,8 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     }
 
     return {
-      last183: countDaysInInterval(last183Start, today),
-      last365: countDaysInInterval(last365Start, today),
+      last183: countDaysInInterval(addDays(today, -183), today),
+      last365: countDaysInInterval(addDays(today, -365), today),
       ...yearData,
     };
   }, [locations, view]);
@@ -446,7 +401,7 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
     );
   }
 
-  const activeData = calculations[activeTab] || {};
+  const { counts: activeData = {}, assumed: assumedDays = 0 } = calculations[activeTab] || {};
 
   const entries = Object.entries(activeData)
     .filter(([region]) => {
@@ -512,7 +467,14 @@ export default function ResidencyCalendar({ locations, view = 'global' }) {
           })}
 
           <div className="pt-3 border-t border-gray-100 flex justify-between text-xs text-gray-400">
-            <span>{totalDays} days tracked</span>
+            <span>
+              {totalDays} days tracked
+              {assumedDays > 0 && (
+                <span title="Days with no trip logged count where you last were.">
+                  {' '}· {assumedDays} assumed
+                </span>
+              )}
+            </span>
             {threshold && totalDays < threshold && <span>{threshold - totalDays} days remaining in window</span>}
           </div>
         </div>
