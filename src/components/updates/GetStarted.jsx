@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 import { cn } from '@/lib/utils';
+import { isNativeApp } from '@/lib/native';
+import { syncPhoneContacts } from '@/lib/deviceContacts';
 
 // Shown on Post until someone sends their first update: add your people
 // (Google contacts or one at a time), then share a few photos. Adding goes
@@ -49,8 +51,26 @@ export default function GetStarted({ peopleCount }) {
   });
 
   // Google sends people back to Connections, which opens the contact picker.
+  // In the iOS/Android app the phone's own contacts are synced instead, and
+  // Connections opens the picker the same way.
   const importGoogle = async () => {
     setGoogleLoading(true);
+    if (isNativeApp()) {
+      try {
+        const result = await syncPhoneContacts({ ask: true });
+        if (result.denied) {
+          toast.error('Waldo needs access to your contacts.', { description: "Turn on Contacts for Waldo in your phone's Settings." });
+          return;
+        }
+        sessionStorage.setItem('waldo_contacts_imported', String(result.imported));
+        window.location.href = '/Connections';
+      } catch (err) {
+        toast.error(err.message || "Couldn't read your contacts. Please try again.");
+      } finally {
+        setGoogleLoading(false);
+      }
+      return;
+    }
     try {
       const { data } = await waldo.functions.invoke('googleContacts', { action: 'start' });
       window.location.href = data.auth_url;
@@ -85,7 +105,7 @@ export default function GetStarted({ peopleCount }) {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button type="button" variant="outline" className="rounded-full bg-surface" disabled={googleLoading} onClick={importGoogle}>
                     {googleLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <UserPlus className="w-4 h-4 mr-2" />}
-                    Pick from Google contacts
+                    {isNativeApp() ? 'Pick from your contacts' : 'Pick from Google contacts'}
                   </Button>
                   <Button type="button" variant="outline" className="rounded-full bg-surface" onClick={() => setShowForm((v) => !v)}>
                     <Mail className="w-4 h-4 mr-2" />Add by email

@@ -21,9 +21,6 @@ verify_jwt = false
 [functions.checkProximityFriends]
 verify_jwt = false
 
-[functions.contactsShortcut]
-verify_jwt = false
-
 [functions.getConnectionsWithStatus]
 verify_jwt = false
 

@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
+import { isNativeApp } from '@/lib/native';
 
 // Cloudflare Turnstile, the bot check on sign-up forms.
 // Renders nothing until VITE_TURNSTILE_SITE_KEY is set, so forms keep working
 // without it. `onToken` gets a fresh token, or '' when it expires or fails.
 // A token is single-use: after a failed submit, bump `resetKey` to get a new one.
-export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
+// Off in the iOS/Android app: its pages aren't on a domain Turnstile can be set
+// up for (capacitor://localhost), so the widget would never pass.
+export const TURNSTILE_SITE_KEY = isNativeApp() ? '' : (import.meta.env.VITE_TURNSTILE_SITE_KEY || '');
 
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 let scriptPromise = null;

@@ -1,15 +1,16 @@
 // Imported contacts (saved_contacts, service role only). Used by
-// functions/googleContacts and functions/contactsShortcut.
-//   google, iphone: a new import replaces your earlier import from that source
-//   file, android:  adds to what you have
+// functions/googleContacts.
+//   google, phone: a new import replaces your earlier import from that source
+//                  (phone = the address book, synced by the iOS/Android app)
+//   file, android: adds to what you have (android = picked with Chrome's contact picker)
 // An email already saved (from any source) is kept as it is.
 
 export type Contact = { name: string; email: string };
-export type ContactSource = 'google' | 'file' | 'iphone' | 'android';
+export type ContactSource = 'google' | 'file' | 'android' | 'phone';
 
 export const MAX_SAVED = 20000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const REPLACES = new Set<ContactSource>(['google', 'iphone']);
+const REPLACES = new Set<ContactSource>(['google', 'phone']);
 
 // deno-lint-ignore no-explicit-any
 export async function saveContacts(db: any, userId: string, contacts: Contact[], source: ContactSource, ownEmails: string[] = []) {

@@ -1,0 +1,83 @@
+# Waldo for iPhone and Android
+
+The apps are the Waldo web app packaged with [Capacitor](https://capacitorjs.com) (`ios/`,
+`android/`, `capacitor.config.json`). They run the same React build, bundled into the app, so
+almost everything is shared with the website. What the app adds is **phone contacts**: one
+"Allow" and the address book stays synced.
+
+## What's different in the app
+
+`src/lib/native.js` (`isNativeApp()`) switches these:
+
+| | Website | App |
+|---|---|---|
+| Contacts | Google import, file upload, Chrome's picker on Android | **Sync phone contacts**: the whole address book (names and emails), re-synced when the app opens or comes back to the front, at most every 12 hours (`src/lib/deviceContacts.js`, `googleContacts` action `sync_phone`, source `phone`, replaces the previous phone sync) |
+| Sign-in | Password, email link, Google | Password, or an **8-digit code from the email** (`supabase.auth.verifyOtp`). Email links open the website, and Google blocks its sign-in inside apps. |
+| Google Calendar | Connect in place | "Connect" opens waldo.community in Safari. The connection is saved on the server, so the app shows it afterwards. |
+| Start page | Homepage | Sign-in, then Post (`/Updates`) |
+| Bot check | Turnstile | Off (it can't run on `capacitor://localhost`). The honeypot stays. |
+
+The first sync happens when the person taps **Sync phone contacts**, in Connections → Import or
+on Get started. That's when iOS/Android asks for permission. After that, syncs are silent.
+
+## Before the first build: put the code in the sign-in emails
+
+The app signs people in with the code from the same email that carries the link. Supabase sends
+the code as `{{ .Token }}`, but Waldo's email templates don't include it yet. In Supabase →
+Authentication → Email Templates, add the code to **Magic Link** and **Confirm signup**, for example
+under the button:
+
+```html
+<p>Using the Waldo app? Enter this code: <strong>{{ .Token }}</strong></p>
+```
+
+## Build and run (needs a Mac with Xcode for iOS, Android Studio for Android)
+
+```bash
+npm install
+cp .env.example .env.local    # VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY: same values as Vercel
+npm run build:app             # vite build + cap sync (copies dist/ into ios/ and android/)
+```
+
+```bash
+npx cap open ios              # Xcode: pick your Team under Signing & Capabilities, then Run
+```
+
+```bash
+npx cap open android          # Android Studio: Run
+```
+
+Run `npm run build:app` again after every web change. The apps ship the build they were made with,
+so the website and the apps can be on different versions. Keep server changes backwards-compatible.
+
+## Shipping
+
+- **App Store**: Apple Developer Program ($99/year). In Xcode, Product → Archive → Distribute →
+  App Store Connect, then TestFlight, then submit.
+  - Bundle ID `community.waldo.app` (`capacitor.config.json`; change it before the first upload if
+    you want another one).
+  - Privacy "nutrition label": Contacts (names and emails), linked to the user, used for app
+    functionality, not for tracking. Plus email, name and photos, as on the website.
+  - Review notes: give Apple a test account (email and password), and explain that contacts are
+    only used to let the person choose who to share with, and nobody is contacted automatically.
+  - Already in place: account deletion (Profile → Delete Account), and the privacy policy covers
+    phone contacts.
+- **Google Play**: a Play Console account ($25 once). Build → Generate Signed Bundle, then upload.
+  Contacts is a sensitive permission: fill in the Data safety form the same way, and the
+  permissions declaration if Play asks.
+
+## Before turning on billing (`BILLING_ENABLED`)
+
+Apple doesn't allow paying for a digital subscription through Stripe inside an iOS app, outside
+the US storefront. Before billing goes live, the iOS app must either hide upgrade buttons and
+links to pricing (`isNativeApp()` plus `nativePlatform() === 'ios'`), or offer In-App Purchase.
+Google Play has similar rules.
+
+## Not done yet
+
+- **Universal links**, so email links and Google open in the app instead of the website. This needs
+  your Apple Team ID in `/.well-known/apple-app-site-association` on waldo.community and the
+  Associated Domains capability in Xcode. The code sign-in covers sign-in without it.
+- **Push notifications** (would need `@capacitor/push-notifications` plus APNs/FCM setup).
+- **App icon and splash screen**: generate them with `npx @capacitor/assets generate` from a
+  1024×1024 icon in `assets/`.
