@@ -24,6 +24,7 @@ serve(async (req) => {
         status: conn.status,
         last_synced_at: conn.last_synced_at,
         last_error: conn.status === 'active' ? null : conn.last_error,
+        last_summary: conn.last_summary || null,
       });
     }
 

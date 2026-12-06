@@ -100,24 +100,24 @@ export function findSignals(events) {
 
     const dest = flightDestination(title);
     if (dest) {
-      signals.push({ kind: 'flight', eventId: ev.id, place: dest, airport: IATA.test(dest), start: days.start, end: days.start });
+      signals.push({ kind: 'flight', eventId: ev.id, title, place: dest, airport: IATA.test(dest), start: days.start, end: days.start });
       continue;
     }
 
     if (stayTitle(title) && location) {
-      signals.push({ kind: 'stay', eventId: ev.id, place: location, start: days.start, end: days.end });
+      signals.push({ kind: 'stay', eventId: ev.id, title, place: location, start: days.start, end: days.end });
       continue;
     }
 
     const trip = tripDestination(title);
     if (trip) {
-      signals.push({ kind: 'trip', eventId: ev.id, place: location || trip, start: days.start, end: days.end });
+      signals.push({ kind: 'trip', eventId: ev.id, title, place: location || trip, start: days.start, end: days.end });
       continue;
     }
 
     // Any all-day event of two days or more with a place in it.
     if (ev.start?.date && location && daysBetween(days.start, days.end) >= 1) {
-      signals.push({ kind: 'trip', eventId: ev.id, place: location, start: days.start, end: days.end });
+      signals.push({ kind: 'trip', eventId: ev.id, title, place: location, start: days.start, end: days.end });
     }
   }
   return signals;
@@ -154,7 +154,7 @@ export function isHome(place, home) {
  * signals: from findSignals. places: Map(place text -> geocoded place
  * { city, state, state_code, country, country_code, lat, lng } or null).
  * home: the user row (home_city, home_country_code, home_lat, home_lng).
- * Returns trips { place, start, end, key, eventIds } sorted by start, without
+ * Returns trips { place, start, end, key, eventIds, titles } sorted by start, without
  * overlaps (a later trip cuts the one before it short).
  */
 export function buildTrips(signals, places, home, { maxFlightStayDays = 60 } = {}) {
@@ -181,10 +181,11 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60 } = {
       if (s.start < same.start) same.start = s.start;
       if (s.end > same.end) same.end = s.end;
       same.eventIds.push(s.eventId);
+      if (s.title && !same.titles.includes(s.title)) same.titles.push(s.title);
       // A hotel's or trip's exact address beats a flight's city centre.
       if (same.kind === 'flight' && s.kind !== 'flight') { same.place = s.geo; same.kind = s.kind; }
     } else {
-      merged.push({ place: s.geo, kind: s.kind, start: s.start, end: s.end, key: s.eventId, eventIds: [s.eventId] });
+      merged.push({ place: s.geo, kind: s.kind, start: s.start, end: s.end, key: s.eventId, eventIds: [s.eventId], titles: s.title ? [s.title] : [] });
     }
   }
 
@@ -204,7 +205,7 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60 } = {
     }
     out.push(t);
   }
-  return out.map(({ place, start, end, key, eventIds }) => ({ place, start, end, key, eventIds }));
+  return out.map(({ place, start, end, key, eventIds, titles }) => ({ place, start, end, key, eventIds, titles }));
 }
 
 /** Do two date ranges overlap, allowing same-day hand-overs (as the journal does)? */

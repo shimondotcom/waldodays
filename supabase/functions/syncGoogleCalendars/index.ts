@@ -12,7 +12,9 @@ serve(async () => {
   const results = [];
   for (const conn of connections || []) {
     try {
-      results.push({ user_id: conn.user_id, ...(await syncConnection(db, conn)) });
+      // Counts only: each trip (with its event names) is saved on the connection.
+      const { trips: _trips, ...counts } = await syncConnection(db, conn);
+      results.push({ user_id: conn.user_id, ...counts });
     } catch (err) {
       console.error(`[syncGoogleCalendars] ${conn.user_id}:`, (err as Error).message);
       results.push({ user_id: conn.user_id, error: (err as Error).message });

@@ -145,6 +145,8 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                 </div>
               )}
 
+              <LastSyncReport summary={status.last_summary} />
+
               <label className="flex items-center justify-between gap-4 mt-4 py-3 border-t border-gray-100 cursor-pointer">
                 <span>
                   <span className="block text-sm font-medium text-gray-900">Share trips automatically</span>
@@ -192,6 +194,59 @@ export function describeSync(summary) {
   text = text.charAt(0).toUpperCase() + text.slice(1) + '.';
   if (toReview) text += ` ${toReview} waiting for you to share.`;
   return text;
+}
+
+// Why each trip found in the last check did or didn't reach the journal.
+const OUTCOMES = {
+  added: { label: 'Added', tone: 'text-green-700' },
+  to_review: { label: 'Waiting for you', tone: 'text-green-700' },
+  updated: { label: 'Updated', tone: 'text-green-700' },
+  unchanged: { label: 'In your journal', tone: 'text-gray-500' },
+  kept_your_edit: { label: 'Kept your edit', tone: 'text-gray-500' },
+  dismissed: { label: 'You said not this one', tone: 'text-gray-400' },
+  overlaps_your_trip: { label: 'You already logged these days', tone: 'text-gray-400' },
+  at_home: { label: 'At home', tone: 'text-gray-400' },
+  place_not_found: { label: "Couldn't find the place", tone: 'text-amber-700' },
+};
+
+function LastSyncReport({ summary }) {
+  const [open, setOpen] = useState(false);
+  const trips = summary?.trips || [];
+  if (!summary || !Array.isArray(summary.trips)) return null;
+
+  return (
+    <div className="mt-4 rounded-xl border border-gray-200">
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full px-4 py-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 rounded-xl"
+      >
+        <span>Last check: {trips.length ? `${trips.length} trip${trips.length === 1 ? '' : 's'} in your calendar` : 'no trips in your calendar'}</span>
+        <span className="normal-case font-medium text-brand">{trips.length ? (open ? 'Hide' : 'Show') : ''}</span>
+      </button>
+      {open && trips.length > 0 && (
+        <div className="divide-y divide-gray-100 border-t border-gray-100 max-h-80 overflow-y-auto">
+          {trips.map((trip, i) => {
+            const outcome = OUTCOMES[trip.outcome] || { label: trip.outcome, tone: 'text-gray-500' };
+            return (
+              <div key={`${trip.start}-${i}`} className="px-4 py-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {[trip.city, trip.country].filter(Boolean).join(', ') || 'Unknown place'}
+                  </p>
+                  <span className={`text-xs shrink-0 ${outcome.tone}`}>{outcome.label}</span>
+                </div>
+                <p className="text-xs text-gray-400 truncate">
+                  {formatRange(trip.start, trip.end)}
+                  {trip.titles?.length ? ` · ${trip.titles.join(' · ')}` : ''}
+                </p>
+                {trip.your_trip && <p className="text-xs text-gray-400 truncate">Your entry: {trip.your_trip}</p>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function formatRange(start, end) {
