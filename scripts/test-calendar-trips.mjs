@@ -118,7 +118,21 @@ const slept = buildTrips(findSignals([
   at('ls1', 'Avenida da Liberdade, Lisbon', '2027-06-01T10:00:00+01:00'),
   at('ls2', 'Avenida da Liberdade, Lisbon', '2027-06-02T10:00:00+01:00'),
 ]), il, tlvHome);
-assert.deepEqual(slept.map((t) => [t.place.city, t.start, t.end, t.quiet]), [['Lisbon', '2027-06-01', '2027-06-02', false]]);
+assert.deepEqual(slept.map((t) => [t.place.city, t.start, t.end, t.quiet, t.why]), [['Lisbon', '2027-06-01', '2027-06-02', false, 'nights abroad']]);
+
+// In your own country, meetings only make a night with an evening there and the next morning there.
+const commute = buildTrips(findSignals([
+  at('c1', 'Matam, Haifa', '2027-07-04T11:00:00+03:00'),
+  at('c2', 'Matam, Haifa', '2027-07-05T11:00:00+03:00'),
+]), il, tlvHome);
+assert.deepEqual(commute.map((t) => [t.place.city, t.why, t.quiet]), [['Haifa', 'day visit', true]]); // two day trips
+const stayedOver = buildTrips(findSignals([
+  at('s1', 'Matam, Haifa', '2027-07-04T19:30:00+03:00'),
+  at('s2', 'Matam, Haifa', '2027-07-05T08:30:00+03:00'),
+]), il, tlvHome);
+assert.deepEqual(stayedOver.map((t) => [t.place.city, t.why, t.quiet]), [['Haifa', 'evening and next morning', false]]);
+// A one-day "Trip to Haifa" is a visit too.
+assert.equal(buildTrips(findSignals([{ id: 'tr', summary: 'Trip to Haifa', location: 'Matam, Haifa', start: { date: '2027-07-10' }, end: { date: '2027-07-11' } }]), il, tlvHome)[0].why, 'day visit');
 
 // Flew to Lisbon, never logged the flight home, but meetings at home say so.
 const back = buildTrips(findSignals([

@@ -285,6 +285,8 @@ export type SyncSummary = {
   calendars?: number; events?: number; signals?: number; unplaced?: number; atHome?: number;
   alreadyInJournal?: number; dismissed?: number; edited?: number; upcoming?: number;
   meetings?: number; quiet?: number; pending?: number;
+  // How many stays for each reason (flight, hotel, day visit, home...).
+  why?: Record<string, number>;
 };
 
 /**
@@ -350,6 +352,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
     upcoming: trips.filter((t: Row) => t.end >= today).length,
     meetings: placed.filter((sig: Row) => sig.kind === 'meeting').length,
     quiet: trips.filter((t: Row) => t.quiet).length,
+    why: trips.reduce((acc: Record<string, number>, t: Row) => ({ ...acc, [t.why]: (acc[t.why] || 0) + 1 }), {}),
     pending,
   };
   const matched = new Set<string>();

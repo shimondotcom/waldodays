@@ -203,6 +203,34 @@ function homePlace(home) {
   };
 }
 
+// What gets shared: only places you sleep. Why a stay was (or wasn't) shared:
+//   flight / hotel / trip       a flight there, a hotel there, or a trip event of 2+ days
+//   nights abroad               meetings abroad on more than one day (no commuting home)
+//   evening and next morning    in your own country: your last event of a day and
+//                               your first event of the next one are both there
+//   day visit                   none of the above: logged for your day counts, not shared
+//   home                        your home city: logged, never shared
+const SHARED = new Set(['flight', 'hotel', 'trip', 'nights abroad', 'evening and next morning']);
+const EVENING = '17:00';
+const MORNING = '11:00';
+
+function nightReason(run, sigs, domestic, dayEvents) {
+  if (sigs.some((s) => s.kind === 'stay')) return 'hotel';
+  if (sigs.some((s) => s.kind === 'flight')) return 'flight';
+  if (sigs.some((s) => s.kind === 'trip' && s.end > s.start)) return 'trip';
+  if (!domestic && run.last > run.first) return 'nights abroad';
+  for (let d = run.first; d < run.last; d = addDays(d, 1)) {
+    const tonight = dayEvents.get(d) || [];
+    const tomorrow = dayEvents.get(addDays(d, 1)) || [];
+    const last = tonight[tonight.length - 1];
+    const first = tomorrow[0];
+    if (last && first && last.key === run.key && first.key === run.key && last.time >= EVENING && first.time < MORNING) {
+      return 'evening and next morning';
+    }
+  }
+  return 'day visit';
+}
+
 /** The days a journal row covers, leaving its last day to the next stop (same-day hand-over). */
 function journalDays(row, today) {
   const start = row.start_date;
@@ -222,12 +250,11 @@ function journalDays(row, today) {
  * blocked: journal rows ({ start_date, end_date }) whose days are already
  * accounted for (trips you added or edited yourself); no trip touches them.
  *
- * Returns trips { place, start, end, key, eventIds, home, quiet } sorted by
- * start, without overlaps (a trip ends on the day the next one starts).
- * home: the stay is in your home city. quiet: not somewhere we know you slept
- * (home, or a place known only from meetings: in your own country, or for a
- * single day abroad), so it's logged for your day counts but nobody is
- * emailed about it.
+ * Returns trips { place, start, end, key, eventIds, home, quiet, why } sorted
+ * by start, without overlaps (a trip ends on the day the next one starts).
+ * home: the stay is in your home city. why: see nightReason. quiet: not
+ * somewhere we know you slept, so it's logged for your day counts but nobody
+ * is emailed about it.
  *
  * @param {any[]} signals
  * @param {Map<string, any>} places
@@ -302,6 +329,16 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
     }
   }
 
+  // Every timed event of each day, to tell an evening there and the next
+  // morning there (a night) from a visit.
+  const dayEvents = new Map();
+  for (const s of located) {
+    if (s.kind !== 'meeting') continue;
+    if (!dayEvents.has(s.start)) dayEvents.set(s.start, []);
+    dayEvents.get(s.start).push({ time: s.time || '12:00', key: placeKey(s.geo) });
+  }
+  for (const list of dayEvents.values()) list.sort((a, b) => a.time.localeCompare(b.time));
+
   const usedKeys = new Set();
   return runs.map((r, i) => {
     const next = runs[i + 1];
@@ -310,10 +347,7 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
     const namer = sigs.reduce((best, s) => (NAMES[s.kind] > NAMES[best.kind] ? s : best), sigs[0]);
     const atHome = !!homeGeo && namer.geo === homeGeo;
     const domestic = !!homeGeo && homeGeo.country_code === String(namer.geo.country_code || '').toUpperCase();
-    const meetingsOnly = sigs.every((s) => s.kind === 'meeting');
-    // Your people only hear about places you sleep: a flight, a hotel or a
-    // trip says so; meetings alone only do abroad, on more than one day.
-    const overnight = !meetingsOnly || (!domestic && r.last > r.first);
+    const why = atHome ? 'home' : nightReason(r, sigs, domestic, dayEvents);
     let key = String(sigs[0].eventId);
     if (usedKeys.has(key)) key = `${key}@${r.first}`;
     usedKeys.add(key);
@@ -324,7 +358,8 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
       key,
       eventIds: [...new Set(sigs.map((s) => String(s.eventId)))],
       home: atHome,
-      quiet: atHome || !overnight,
+      quiet: !SHARED.has(why),
+      why,
     };
   });
 }

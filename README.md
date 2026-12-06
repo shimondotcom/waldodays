@@ -69,9 +69,11 @@ that already exist then go out on arrival day (`checkDailyArrivals`), as for tri
   phone numbers and rooms are ignored, as are invites you never answered). Each day goes to its
   strongest signal: flights, hotels and trips beat meetings, meetings beat "still there since my
   last flight", and on a tie the later one wins (the evening meeting is where you sleep). Days in one
-  city join across up to 2 empty days (7 at home). Only places you sleep are emailed: a stay with
-  a flight, hotel or trip in it, or meetings abroad on 2+ days. Home, meeting-only stays in your own
-  country and one-day visits are saved but "quiet": they count your days and are never emailed.
+  city join across up to 2 empty days (7 at home). Only places you sleep are emailed, and each
+  stay records why (`why`, counted in `last_summary`): `hotel`, `flight`, `trip` (a trip event of
+  2+ days), `nights abroad` (meetings abroad on 2+ days), or `evening and next morning` (in your own
+  country: your last event of a day, from 17:00, and your first of the next, before 11:00, are both
+  there). Anything else is a `day visit` or `home`: saved for your day counts, never emailed.
 - **Syncing**: `_shared/googleCalendar.ts` reads your own calendars plus subscribed ones named like
   travel (a TripIt feed), a year back and a year ahead, geocodes places with Mapbox (biased towards
   your home, cached in `geocode_cache` by SHA-256 of the query, at most 400 new lookups a sync) and
