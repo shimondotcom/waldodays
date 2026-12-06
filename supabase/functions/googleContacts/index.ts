@@ -2,14 +2,19 @@
 // saves names and email addresses in saved_contacts (service role only);
 // nobody is added or contacted. Step 2 is Connections → Add from contacts,
 // where the person picks who to add (that goes through inviteUser).
-//   { action: 'start' }               -> { auth_url } to send the user to Google
-//   { action: 'finish', code, state } -> { imported } reads Google, replaces your Google-imported contacts
+//   { action: 'start', account? }     -> { auth_url } to send the user to Google
+//                                        (account: preselect that Google account, for a refresh)
+//   { action: 'finish', code, state } -> { imported, account } reads one Google account and
+//                                        replaces the contacts imported from that account only
 //   { action: 'save', contacts, source? } -> { imported } adds contacts from an uploaded file
 //                                        (source 'android': picked with the phone's contact picker)
 //   { action: 'sync_phone', contacts } -> { imported } the address book from the iOS/Android app
 //                                        (src/lib/deviceContacts.js); replaces the earlier phone sync
-//   { action: 'list' }                -> { contacts: [{ name, email }], imports: { google?, file?, android?, phone? } }
-//   { action: 'clear' }               -> { cleared: true } deletes all your imported contacts
+//   { action: 'list' }                -> { contacts: [{ name, email }], imports: { google?, file?, android?, phone? },
+//                                          google_accounts: [{ account, count, imported_at }] }
+//                                        (account null: imported before accounts were recorded)
+//   { action: 'clear', google_account? } -> { cleared: true } deletes all your imported contacts,
+//                                        or with google_account only that account's ('' = account null)
 // Google sends people back to /google/callback (src/pages/GoogleCallback.jsx),
 // the redirect URI already registered for the calendar. The access is one-off:
 // no refresh token is asked for and the token is never stored.
@@ -27,7 +32,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function savedContacts(db: any, userId: string): Promise<any[]> {
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('saved_contacts').select('name, email, source, created_date')
+    const { data, error } = await db.from('saved_contacts').select('name, email, source, account, created_date')
       .eq('user_id', userId).order('email_key').range(from, from + 999);
     if (error) throw new Error(error.message);
     rows.push(...data);
@@ -74,7 +79,8 @@ serve(async (req) => {
       const state = `${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}.c`;
       const { error } = await db.from('calendar_oauth_states').insert({ state, user_id: user.id });
       if (error) throw new Error(error.message);
-      return Response.json({ auth_url: authorizationUrl(state, ['openid', 'email', CONTACTS, OTHER_CONTACTS], true) });
+      const hint = typeof body.account === 'string' && EMAIL.test(body.account) ? body.account : undefined;
+      return Response.json({ auth_url: authorizationUrl(state, ['openid', 'email', CONTACTS, OTHER_CONTACTS], true, hint) });
     }
 
     if (body.action === 'finish') {
@@ -113,8 +119,9 @@ serve(async (req) => {
         }
       }
 
-      const imported = await saveContacts(db, user.id, contacts, 'google');
-      return Response.json({ imported });
+      const account = tokens.google_email ? String(tokens.google_email).toLowerCase() : null;
+      const imported = await saveContacts(db, user.id, contacts, 'google', [], account);
+      return Response.json({ imported, account });
     }
 
     if (body.action === 'save') {
@@ -136,20 +143,35 @@ serve(async (req) => {
       const own = String(user.email || '').toLowerCase();
       // deno-lint-ignore no-explicit-any
       const imports: Record<string, any> = {};
-      for (const r of rows) {
-        const i = imports[r.source] ||= { count: 0, imported_at: r.created_date };
+      // deno-lint-ignore no-explicit-any
+      const accounts = new Map<string | null, any>();
+      const tally = (i: { count: number; imported_at: string }, r: { created_date: string }) => {
         i.count++;
         if (r.created_date > i.imported_at) i.imported_at = r.created_date;
+      };
+      for (const r of rows) {
+        tally(imports[r.source] ||= { count: 0, imported_at: r.created_date }, r);
+        if (r.source !== 'google') continue;
+        const key = r.account || null;
+        if (!accounts.has(key)) accounts.set(key, { account: key, count: 0, imported_at: r.created_date });
+        tally(accounts.get(key), r);
       }
       return Response.json({
         contacts: rows.filter((r) => r.email.toLowerCase() !== own).map((r) => ({ name: r.name, email: r.email }))
           .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
         imports,
+        google_accounts: [...accounts.values()]
+          .sort((a, b) => (a.account === null ? 1 : b.account === null ? -1 : a.account.localeCompare(b.account))),
       });
     }
 
     if (body.action === 'clear') {
-      const { error } = await db.from('saved_contacts').delete().eq('user_id', user.id);
+      let q = db.from('saved_contacts').delete().eq('user_id', user.id);
+      if (typeof body.google_account === 'string') {
+        q = q.eq('source', 'google');
+        q = body.google_account ? q.eq('account', body.google_account.toLowerCase()) : q.is('account', null);
+      }
+      const { error } = await q;
       if (error) throw new Error(error.message);
       return Response.json({ cleared: true });
     }

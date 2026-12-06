@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { waldo } from '@/api/waldoClient';
 import { toast } from 'sonner';
-import { Mail, Upload, Loader2, RefreshCw, ArrowRight, Smartphone } from 'lucide-react';
+import { Mail, Upload, Loader2, RefreshCw, ArrowRight, Smartphone, Plus, X } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,6 +19,10 @@ const hasContactPicker = () => typeof navigator !== 'undefined' && 'contacts' in
 
 const SOURCE_LABELS = { phone: 'Phone', google: 'Google', android: 'Picked on phone', file: 'Files' };
 
+const ADD = '+add';
+
+const dayMonth = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '');
+
 const shortDate = (iso) => (iso
   ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
   : '');
@@ -28,13 +32,17 @@ const shortDate = (iso) => (iso
 // ("Add from contacts"), where you choose who to add.
 export default function ContactImport({ open, onOpenChange, saved, onImported, onChooseContacts }) {
   const [isUploading, setIsUploading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  // undefined: idle; ADD while adding an account, else the row ('' = no account) being refreshed/removed.
+  const [googleBusy, setGoogleBusy] = useState(undefined);
+  const [removingAccount, setRemovingAccount] = useState(undefined);
   const [isClearing, setIsClearing] = useState(false);
   const [isPhoneLoading, setIsPhoneLoading] = useState(false);
   const fileInputRef = useRef(null);
 
   const total = saved?.contacts.length || 0;
-  const google = saved?.imports?.google;
+  // One entry per Google account imported from; account null = an import
+  // made before Waldo recorded which account it came from.
+  const googleAccounts = saved?.google_accounts || [];
   const phone = saved?.imports?.phone;
   const native = isNativeApp();
   // In the app the whole address book syncs, so Chrome's picker isn't needed;
@@ -102,14 +110,30 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
 
   // Sends you to Google to allow read-only access to your contacts; Google
   // returns to /google/callback, which saves them and comes back to Connections.
-  const handleGoogleImport = async () => {
-    setIsGoogleLoading(true);
+  // Each Google account's contacts are kept separately, so importing another
+  // account adds to the list; `account` preselects it in Google's chooser
+  // for a refresh.
+  const handleGoogleImport = async (account, busyKey = ADD) => {
+    setGoogleBusy(busyKey);
     try {
-      const { data } = await waldo.functions.invoke('googleContacts', { action: 'start' });
+      const { data } = await waldo.functions.invoke('googleContacts', { action: 'start', ...(account ? { account } : {}) });
       window.location.href = data.auth_url;
     } catch (err) {
-      setIsGoogleLoading(false);
+      setGoogleBusy(undefined);
       toast.error(err.message || "Couldn't reach Google. Please try again.");
+    }
+  };
+
+  const removeGoogleAccount = async (account) => {
+    setRemovingAccount(account || '');
+    try {
+      await waldo.functions.invoke('googleContacts', { action: 'clear', google_account: account || '' });
+      onImported(null);
+      toast.success(account ? `Contacts from ${account} were removed from Waldo.` : 'Those Google contacts were removed from Waldo.');
+    } catch (err) {
+      toast.error(err.message || "Couldn't remove them. Please try again.");
+    } finally {
+      setRemovingAccount(undefined);
     }
   };
 
@@ -197,22 +221,65 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
               </Button>
             )}
 
+            {!native && googleAccounts.length > 0 && (
+              <div className="rounded-lg border divide-y">
+                {googleAccounts.map((a) => {
+                  const key = a.account || '';
+                  return (
+                    <div key={key} className="flex items-center gap-2 p-2.5 pl-3">
+                      <div className="w-8 h-8 shrink-0 bg-surface rounded-full flex items-center justify-center border">
+                        <Mail className="w-4 h-4 text-red-500" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-sm truncate">{a.account || 'Google'}</div>
+                        <div className="text-xs text-gray-500 whitespace-nowrap">
+                          {a.count} contact{a.count === 1 ? '' : 's'} · {dayMonth(a.imported_at)}
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0 h-8 w-8"
+                        title="Get the latest contacts from this account"
+                        aria-label={`Refresh ${a.account || 'Google'} contacts`}
+                        onClick={() => handleGoogleImport(a.account, key)}
+                        disabled={googleBusy !== undefined}
+                      >
+                        {googleBusy === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0 h-8 w-8 text-gray-500 hover:text-red-600"
+                        title="Remove this account's contacts from Waldo"
+                        aria-label={`Remove ${a.account || 'Google'} contacts`}
+                        onClick={() => removeGoogleAccount(a.account)}
+                        disabled={removingAccount !== undefined}
+                      >
+                        {removingAccount === key ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {!native && (
             <Button
               variant="outline"
               className="w-full justify-start gap-3 h-auto min-h-14 py-2.5 whitespace-normal"
-              onClick={handleGoogleImport}
-              disabled={isGoogleLoading}
+              onClick={() => handleGoogleImport()}
+              disabled={googleBusy !== undefined}
             >
               <div className="w-8 h-8 shrink-0 bg-surface rounded-full flex items-center justify-center border">
-                {isGoogleLoading ? <Loader2 className="w-4 h-4 animate-spin" />
-                  : google ? <RefreshCw className="w-4 h-4 text-red-500" />
+                {googleBusy === ADD ? <Loader2 className="w-4 h-4 animate-spin" />
+                  : googleAccounts.length ? <Plus className="w-4 h-4 text-red-500" />
                   : <Mail className="w-4 h-4 text-red-500" />}
               </div>
               <div className="text-left min-w-0">
-                <div className="font-medium">{google ? 'Refresh from Google' : 'Import from Google Contacts'}</div>
+                <div className="font-medium">{googleAccounts.length ? 'Add another Google account' : 'Import from Google Contacts'}</div>
                 <div className="text-xs text-gray-500">
-                  {google ? 'Get your latest Google contacts' : "Your contacts and people you've emailed"}
+                  {googleAccounts.length ? 'Work and personal contacts add up' : "Your contacts and people you've emailed"}
                 </div>
               </div>
             </Button>
