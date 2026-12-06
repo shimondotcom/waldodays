@@ -60,7 +60,7 @@ export default function ContactPicker({ open, onOpenChange, contacts, existingEm
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-lg max-h-[85dvh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Add from your contacts</DialogTitle>
           <DialogDescription>

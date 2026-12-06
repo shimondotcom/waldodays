@@ -146,7 +146,7 @@ export function DeliveryReportDialog({ trip, post, open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto overflow-x-hidden">
+      <DialogContent className="max-w-md max-h-[85dvh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
           <DialogTitle>{post ? 'Your photo update' : `Your ${trip?.city} update`}</DialogTitle>
           <DialogDescription>Who it went to, and whether it arrived.</DialogDescription>

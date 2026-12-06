@@ -166,7 +166,7 @@ export default function Layout({ children, currentPageName }) {
 
       {/* Mobile tab bar */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-[9999] bg-surface/95 backdrop-blur-md border-t border-gray-200"
+        className="bottom-nav md:hidden fixed bottom-0 inset-x-0 z-[9999] bg-surface/95 backdrop-blur-md border-t border-gray-200"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         aria-label="Main"
       >

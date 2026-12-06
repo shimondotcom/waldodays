@@ -140,3 +140,10 @@
     animation: none !important;
   }
 }
+
+/* The phone tab bar sits above the map (z-[9999] beats Leaflet's layers), so
+   it would also cover dialogs and their buttons. Hide it while any modal
+   (dialog, alert, sheet, drawer: they all render .modal-overlay) is open. */
+body:has(.modal-overlay) .bottom-nav {
+  display: none;
+}
