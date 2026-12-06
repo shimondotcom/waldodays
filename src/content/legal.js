@@ -46,7 +46,7 @@ export const privacy = {
       heading: 'Google user data',
       paragraphs: [
         'This section describes specifically how Waldo handles the information it receives from Google ("Google user data"): your name, email address, profile picture and Google account identifier and, only if you connect Google Calendar, your calendar events.',
-        'Google Calendar (optional): if you choose to connect it, we ask Google for read-only access to your calendar events ("calendar.events.readonly") and your list of calendars ("calendar.calendarlist.readonly"). Waldo reads events from about a year back to a year ahead to find trips (flights, hotel stays and multi-day events in another place). From each trip it keeps only the city and the dates, which it adds to your journal. Event titles, descriptions, attendees and other details are read to recognise trips but are not stored and are never shown to anyone. We keep a refresh token so Waldo can check your calendar for new trips about every two hours. You can disconnect at any time from your journal page, which deletes the token and revokes access; trips already added stay in your journal until you delete them.',
+        'Google Calendar (optional): if you choose to connect it, we ask Google for read-only access to your calendar events ("calendar.events.readonly") and your list of calendars ("calendar.calendarlist.readonly"). We use your list of calendars only to choose which calendars to read: your main calendar, calendars you own and calendars named for travel or trips (holiday and contacts calendars are skipped). Waldo reads events from about a year back to a year ahead to find trips (flights, hotel stays and multi-day events in another place). From each trip it keeps only the city and the dates, which it adds to your journal. Event titles, descriptions, attendees and other details are read to recognise trips but are not stored and are never shown to anyone. We keep a refresh token so Waldo can check your calendar for new trips about every two hours. You can disconnect at any time from your journal page, which deletes the token and revokes access; trips already added stay in your journal until you delete them.',
       ],
       items: [
         'How we use it: only to create and sign in to your Waldo account, to find your trips in your calendar if you connect it, to identify you to connections you choose, and to display your name and profile picture in Waldo. We do not use Google user data for advertising, for building advertising profiles, for credit or lending decisions, or to train AI or machine learning models.',
@@ -124,7 +124,7 @@ export const privacy = {
         'Vercel: website hosting.',
         'Resend: sending email notifications, sign-in links and password resets.',
         'Mapbox: maps and city search (receives the place names you search for).',
-        'Google: optional sign-in with Google.',
+        'Google: optional sign-in with Google and, only if you connect it, read-only access to your Google Calendar to find trips.',
         'X (Twitter): only if you choose to connect your X account.',
       ],
     },
@@ -133,14 +133,14 @@ export const privacy = {
       heading: 'Deleting your account, and how long we keep information',
       paragraphs: [
         'We keep your information while your account is active. You can delete your account at any time from your profile page in Waldo (Profile → Delete Account).',
-        `When you delete your account, we immediately delete your trips and connections and remove your display name, username and photo from your profile. We keep a minimal record (your email address and the name from sign-in) to prevent misuse, unless you ask us to remove it: email ${CONTACT_EMAIL} and we will delete everything within 30 days. Deleted data is removed from our backups within 30 days. Information about people you added as connections is deleted when you remove them or delete your account. Server logs kept by our providers are deleted on their standard schedules, normally within 30 days.`,
+        `When you delete your account, we immediately delete your trips and connections and remove your display name, username and photo from your profile. If you connected Google Calendar, we also revoke Waldo's access and delete your calendar tokens. We keep a minimal record (your email address and the name from sign-in) to prevent misuse, unless you ask us to remove it: email ${CONTACT_EMAIL} and we will delete everything within 30 days. Deleted data is removed from our backups within 30 days. Information about people you added as connections is deleted when you remove them or delete your account. Server logs kept by our providers are deleted on their standard schedules, normally within 30 days.`,
       ],
     },
     {
       id: 'your-rights',
       heading: 'Your choices and rights',
       paragraphs: [
-        "You can view and edit your profile and trips, change each trip's visibility, export your trips as a CSV file, remove connections, disconnect X, and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
+        "You can view and edit your profile and trips, change each trip's visibility, export your trips as a CSV file, remove connections, disconnect X or Google Calendar, and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
       ],
     },
     {

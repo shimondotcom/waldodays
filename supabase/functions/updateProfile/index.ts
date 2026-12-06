@@ -1,4 +1,5 @@
-import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
+import { revokeToken } from '../_shared/googleCalendar.ts';
 
 serve(async (req) => {
     try {
@@ -21,6 +22,15 @@ serve(async (req) => {
             const outgoing = await base44.asServiceRole.entities.Connection.filter({ user_id: user.id });
             const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id });
             await Promise.all([...outgoing, ...incoming].map(c => base44.asServiceRole.entities.Connection.delete(c.id)));
+
+            // Revoke and delete any Google Calendar connection so syncing stops
+            const db = getServiceClient();
+            const { data: cal } = await db.from('calendar_connections').select('id, refresh_token, access_token').eq('user_id', user.id).maybeSingle();
+            if (cal) {
+                await revokeToken(cal.refresh_token || cal.access_token);
+                const { error: calError } = await db.from('calendar_connections').delete().eq('id', cal.id);
+                if (calError) throw calError;
+            }
 
             // Mark user as deleted
             await base44.asServiceRole.entities.User.update(user.id, { 
