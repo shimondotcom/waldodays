@@ -1,15 +1,15 @@
-// Import people from Google Contacts (Connections page → Import → Google Contacts).
+// Imported contacts: step 1 of two (Connections → Import). Importing only
+// saves names and email addresses in saved_contacts (service role only);
+// nobody is added or contacted. Step 2 is Connections → Add from contacts,
+// where the person picks who to add (that goes through inviteUser).
 //   { action: 'start' }               -> { auth_url } to send the user to Google
-//   { action: 'finish', code, state } -> { contacts: [{ name, email }] } (and saves them)
-//   { action: 'list' }                -> { contacts, saved_at } (the saved list, or empty)
-//   { action: 'clear' }               -> { cleared: true } (deletes the saved list)
+//   { action: 'finish', code, state } -> { imported } reads Google, replaces your Google-imported contacts
+//   { action: 'save', contacts }      -> { imported } adds contacts from an uploaded file
+//   { action: 'list' }                -> { contacts: [{ name, email }], imports: { google?, file? } }
+//   { action: 'clear' }               -> { cleared: true } deletes all your imported contacts
 // Google sends people back to /google/callback (src/pages/GoogleCallback.jsx),
 // the redirect URI already registered for the calendar. The access is one-off:
-// no refresh token is asked for and the token is never stored. The names and
-// email addresses are saved in saved_contacts (service role only) so the
-// person can come back and add more people later; a new import replaces them.
-// Nobody is added as a connection here; the browser shows the list and the
-// person picks who to add.
+// no refresh token is asked for and the token is never stored.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { authorizationUrl, exchangeCode } from '../_shared/googleCalendar.ts';
 
@@ -17,20 +17,49 @@ const STATE_TTL_MS = 30 * 60 * 1000;
 const CONTACTS = 'https://www.googleapis.com/auth/contacts.readonly';
 const OTHER_CONTACTS = 'https://www.googleapis.com/auth/contacts.other.readonly';
 const MAX_PAGES = 10; // up to 10,000 of each kind
+const MAX_SAVED = 20000;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Contact = { name: string; email: string };
 
 // deno-lint-ignore no-explicit-any
-async function savedContacts(db: any, userId: string) {
+async function savedContacts(db: any, userId: string): Promise<any[]> {
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('saved_contacts').select('name, email, created_date')
-      .eq('user_id', userId).order('created_date').order('email_key').range(from, from + 999);
+    const { data, error } = await db.from('saved_contacts').select('name, email, source, created_date')
+      .eq('user_id', userId).order('email_key').range(from, from + 999);
     if (error) throw new Error(error.message);
     rows.push(...data);
     if (data.length < 1000) break;
   }
   return rows;
+}
+
+// Saves contacts for one source. A Google import replaces your earlier Google
+// import; files add to what you have. An email already saved is kept as it is.
+// deno-lint-ignore no-explicit-any
+async function saveContacts(db: any, userId: string, contacts: Contact[], source: 'google' | 'file') {
+  if (source === 'google') {
+    const { error } = await db.from('saved_contacts').delete().eq('user_id', userId).eq('source', 'google');
+    if (error) throw new Error(error.message);
+  }
+  const now = new Date().toISOString();
+  const seen = new Set<string>();
+  const rows = [];
+  for (const c of contacts) {
+    const email = String(c.email || '').trim();
+    const key = email.toLowerCase();
+    if (!EMAIL.test(email) || seen.has(key)) continue;
+    seen.add(key);
+    rows.push({ user_id: userId, email_key: key, email, name: String(c.name || '').trim().slice(0, 200) || email.split('@')[0], source, created_date: now });
+    if (rows.length >= MAX_SAVED) break;
+  }
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await db.from('saved_contacts')
+      .upsert(rows.slice(i, i + 500), { onConflict: 'user_id,email_key', ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
+  return rows.length;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -103,32 +132,36 @@ serve(async (req) => {
         for (const e of person.emailAddresses || []) {
           const email = String(e.value || '').trim();
           const key = email.toLowerCase();
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || seen.has(key) || own.has(key)) continue;
+          if (!EMAIL.test(email) || seen.has(key) || own.has(key)) continue;
           seen.add(key);
           contacts.push({ name: name || email.split('@')[0], email });
         }
       }
 
-      // Replace the saved list with this one (keeps Google's order via created_date).
-      const { error: delError } = await db.from('saved_contacts').delete().eq('user_id', user.id);
-      if (delError) throw new Error(delError.message);
-      const base = Date.now();
-      const rows = contacts.map((c, i) => ({
-        user_id: user.id, email_key: c.email.toLowerCase(), email: c.email, name: c.name,
-        created_date: new Date(base + i).toISOString(),
-      }));
-      for (let i = 0; i < rows.length; i += 500) {
-        const { error: insError } = await db.from('saved_contacts').insert(rows.slice(i, i + 500));
-        if (insError) throw new Error(insError.message);
-      }
-      return Response.json({ contacts, saved_at: new Date(base).toISOString() });
+      const imported = await saveContacts(db, user.id, contacts, 'google');
+      return Response.json({ imported });
+    }
+
+    if (body.action === 'save') {
+      if (!Array.isArray(body.contacts)) return Response.json({ error: 'No contacts were sent.' }, { status: 400 });
+      const imported = await saveContacts(db, user.id, body.contacts, 'file');
+      return Response.json({ imported });
     }
 
     if (body.action === 'list') {
       const rows = await savedContacts(db, user.id);
+      const own = String(user.email || '').toLowerCase();
+      // deno-lint-ignore no-explicit-any
+      const imports: Record<string, any> = {};
+      for (const r of rows) {
+        const i = imports[r.source] ||= { count: 0, imported_at: r.created_date };
+        i.count++;
+        if (r.created_date > i.imported_at) i.imported_at = r.created_date;
+      }
       return Response.json({
-        contacts: rows.map((r) => ({ name: r.name, email: r.email })),
-        saved_at: rows[0]?.created_date || null,
+        contacts: rows.filter((r) => r.email.toLowerCase() !== own).map((r) => ({ name: r.name, email: r.email }))
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+        imports,
       });
     }
 

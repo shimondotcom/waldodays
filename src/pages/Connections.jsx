@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw } from "lucide-react";
+import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw, Users } from "lucide-react";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
 import SetConnectionHomeBaseDialog from '../components/connections/SetConnectionHomeBaseDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -12,6 +12,7 @@ import ConnectionsList from '../components/connections/ConnectionsList';
 import PullToRefresh from '../components/ui/PullToRefresh';
 
 import ContactImport from '../components/connections/ContactImport';
+import ContactPicker from '../components/connections/ContactPicker';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,22 +32,26 @@ export default function Connections() {
 
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
-  const [googleContacts, setGoogleContacts] = useState(null);
+  // Import (step 1) saves contacts; the picker (step 2) is where you choose who to add.
+  const [showPicker, setShowPicker] = useState(false);
+  const [justImported, setJustImported] = useState(null);
 
-  // Back from Google Contacts (GoogleCallback.jsx left the list in sessionStorage).
+  const openPickerAfterImport = (count) => {
+    setShowImportDialog(false);
+    if (!count) {
+      toast.info('No contacts with email addresses were found.');
+      return;
+    }
+    setJustImported(count);
+    setShowPicker(true);
+  };
+
+  // Back from Google Contacts (GoogleCallback.jsx saved them and left the count here).
   useEffect(() => {
-    const raw = sessionStorage.getItem('waldo_google_contacts');
-    if (!raw) return;
-    sessionStorage.removeItem('waldo_google_contacts');
-    try {
-      const list = JSON.parse(raw);
-      if (list.length) {
-        setGoogleContacts(list);
-        setShowImportDialog(true);
-      } else {
-        toast.info('No contacts with email addresses were found in that Google account.');
-      }
-    } catch { /* ignore */ }
+    const raw = sessionStorage.getItem('waldo_contacts_imported');
+    if (raw === null) return;
+    sessionStorage.removeItem('waldo_contacts_imported');
+    openPickerAfterImport(Number(raw) || 0);
   }, []);
   const [newConnectionEmail, setNewConnectionEmail] = useState('');
   const [newConnectionFirstName, setNewConnectionFirstName] = useState('');
@@ -86,6 +91,17 @@ export default function Connections() {
   });
 
   const connections = connectionsData || [];
+
+  // Contacts you've imported (Google or a file): saved for Add from contacts.
+  const { data: savedContacts } = useQuery({
+    queryKey: ['savedContacts'],
+    queryFn: async () => {
+      const { data } = await waldo.functions.invoke('googleContacts', { action: 'list' });
+      return { contacts: data.contacts || [], imports: data.imports || {} };
+    },
+    enabled: !!user,
+  });
+  const importedContacts = savedContacts?.contacts || [];
   // People you share with (connections you added; not people who share with you).
   const ownConnectionCount = connections.filter(c => !String(c.id).startsWith('incoming_')).length;
   // Emails of people you already share with: shown as "Added" in the import picker.
@@ -225,7 +241,7 @@ export default function Connections() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
       queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
-      setShowImportDialog(false);
+      setShowPicker(false);
       reportInvites(result);
     },
     onError: (error) => {
@@ -377,6 +393,17 @@ export default function Connections() {
               <Upload className="w-4 h-4" />
               Import
             </Button>
+            {importedContacts.length > 0 && (
+              <Button
+                onClick={() => { setJustImported(null); setShowPicker(true); }}
+                variant="outline"
+                size="sm"
+                className="gap-2"
+              >
+                <Users className="w-4 h-4" />
+                Add from contacts
+              </Button>
+            )}
             <Button
               onClick={() => setShowAddDialog(true)}
               size="sm"
@@ -633,11 +660,23 @@ export default function Connections() {
       {/* Import Contacts Dialog */}
       <ContactImport
         open={showImportDialog}
-        onOpenChange={(o) => { setShowImportDialog(o); if (!o) setGoogleContacts(null); }}
-        initialContacts={googleContacts}
-        onImport={(contacts) => bulkImportMutation.mutate(contacts)}
-        isImporting={bulkImportMutation.isPending}
+        onOpenChange={setShowImportDialog}
+        saved={savedContacts}
+        onImported={(count) => {
+          queryClient.invalidateQueries({ queryKey: ['savedContacts'] });
+          if (count !== null) openPickerAfterImport(count);
+        }}
+        onChooseContacts={() => { setShowImportDialog(false); setJustImported(null); setShowPicker(true); }}
+      />
+
+      <ContactPicker
+        open={showPicker}
+        onOpenChange={setShowPicker}
+        contacts={importedContacts}
         existingEmails={ownConnectionEmails}
+        justImported={justImported}
+        onAdd={(contacts) => bulkImportMutation.mutate(contacts)}
+        isAdding={bulkImportMutation.isPending}
       />
 
 
