@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
 import { Shield, Mail, Users, MapPin, Calendar, TrendingUp, Globe, Activity } from 'lucide-react';
 import EmailTemplateViewer from '../components/admin/EmailTemplateViewer';
+import PausedSenders from '../components/admin/PausedSenders';
 import { toast } from "sonner";
 
 export default function AdminDashboard() {
@@ -190,6 +191,8 @@ export default function AdminDashboard() {
             <p className="text-gray-500">Platform insights and management</p>
           </div>
         </div>
+
+        <PausedSenders users={allUsers} />
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Side Panel Navigation */}

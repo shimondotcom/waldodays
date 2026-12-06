@@ -118,7 +118,7 @@ export default function Updates() {
     onError: (err) => toast.error(err.message || "Couldn't send your update"),
   });
 
-  const canSend = (caption.trim() || photos.length) && !uploading && recipientCount > 0 && !send.isPending;
+  const canSend = (caption.trim() || photos.length) && !uploading && recipientCount > 0 && !send.isPending && !user?.sending_paused_at;
 
   const togglePerson = (id) => setPicked((prev) => {
     const next = new Set(prev);
@@ -131,9 +131,19 @@ export default function Updates() {
       <div>
         <h1 className="font-display text-4xl text-ink">Share your week</h1>
         <p className="mt-2 text-gray-600">
-          Photos and a few lines, emailed from you to the people you pick. No feed and no algorithm, and you can see who's seen it.
+          Photos and a few lines, emailed from you to the people you pick. No feed and no algorithm, and you can see it reached them.
         </p>
       </div>
+
+      {user?.sending_paused_at && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-medium">Sending is paused on your account</p>
+          <p className="mt-1">
+            {user.sending_paused_reason} Check the addresses on your <Link to="/Connections" className="underline">Connections</Link> page
+            and remove anyone who wouldn&rsquo;t expect to hear from you, then reply to the email we sent you and we&rsquo;ll turn it back on.
+          </p>
+        </div>
+      )}
 
       {/* Composer */}
       <div className="rounded-3xl border border-gray-200 bg-surface p-5 sm:p-6 space-y-5">
@@ -243,7 +253,7 @@ export default function Updates() {
         {postsLoading ? (
           <div className="py-10 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>
         ) : posts.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-500">Your updates will show up here, with who got them and who's seen them.</p>
+          <p className="mt-3 text-sm text-gray-500">Your updates will show up here, with who got them.</p>
         ) : (
           <ul className="mt-4 space-y-3">
             {posts.map((post) => {

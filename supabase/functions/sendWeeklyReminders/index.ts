@@ -51,7 +51,7 @@ serve(async (req) => {
     const db = getServiceClient();
     const now = new Date();
 
-    let query = db.from('users').select('*').eq('weekly_reminder', true);
+    let query = db.from('users').select('*').eq('weekly_reminder', true).is('sending_paused_at', null);
     if (force) query = query.eq('id', body.userId);
     const { data: users, error } = await query;
     if (error) throw error;

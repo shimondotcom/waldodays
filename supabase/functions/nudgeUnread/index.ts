@@ -5,6 +5,7 @@ import { createClientFromRequest, getServiceClient, serve } from '../_shared/com
 import { nudgePlan, recipientsFromRows } from '../_shared/deliveryReport.js';
 import { canUse } from '../_shared/plans.js';
 import { sendPhotoUpdate, sendTripUpdate } from '../_shared/updates.ts';
+import { PAUSED_MESSAGE } from '../_shared/sendingHealth.ts';
 
 const REASONS: Record<string, string> = {
   already_nudged: 'You already nudged people about this update.',
@@ -19,6 +20,7 @@ serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.sending_paused_at) return Response.json({ error: PAUSED_MESSAGE }, { status: 403 });
     if (!canUse(user, 'delivery_insights')) {
       return Response.json({ error: 'Nudges are part of Waldo Plus.' }, { status: 403 });
     }
