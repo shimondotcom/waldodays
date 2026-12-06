@@ -41,7 +41,8 @@ export const CALENDAR_SIGN_IN_SCOPES = [...SCOPES, 'profile'];
 
 // `once`: a one-off grant (contacts import, sign-in without the calendar). No
 // refresh token, and the grant isn't merged with the calendar one.
-export function authorizationUrl(state: string, scopes: string[] = SCOPES, once = false): string {
+// `loginHint`: preselect that Google account in the chooser.
+export function authorizationUrl(state: string, scopes: string[] = SCOPES, once = false, loginHint?: string): string {
   const params = new URLSearchParams({
     client_id: env('GOOGLE_CLIENT_ID'),
     redirect_uri: redirectUrl(),
@@ -54,6 +55,7 @@ export function authorizationUrl(state: string, scopes: string[] = SCOPES, once 
     include_granted_scopes: once ? 'false' : 'true',
     state,
   });
+  if (loginHint) params.set('login_hint', loginHint);
   return `${AUTH_URL}?${params}`;
 }
 

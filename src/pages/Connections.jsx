@@ -115,7 +115,7 @@ export default function Connections() {
     queryKey: ['savedContacts'],
     queryFn: async () => {
       const { data } = await waldo.functions.invoke('googleContacts', { action: 'list' });
-      return { contacts: data.contacts || [], imports: data.imports || {} };
+      return { contacts: data.contacts || [], imports: data.imports || {}, google_accounts: data.google_accounts || [] };
     },
     enabled: !!user,
   });

@@ -111,15 +111,19 @@ same OAuth client and `/google/callback` redirect as the calendar. `googleContac
 reads them with the People API without storing the token.
 
 Import and adding are two steps. **Import** (`ContactImport.jsx`) only saves names and emails in
-`saved_contacts` (service role only): from Google (`finish`; a new Google import replaces the
-earlier Google rows) or an uploaded file (`save`; adds to what's there). Nobody is added or emailed.
+`saved_contacts` (service role only): from Google (`finish`) or an uploaded file (`save`; adds to what's there). Nobody is added or emailed.
+Google is per account: each row records the Google address it came from (`account`), so someone can
+import a work and a personal account and both lists add up. Importing an account again replaces only
+that account's contacts; the Import dialog lists each account with its own refresh (`start` with
+`account`, which preselects it in Google's chooser) and remove (`clear` with `google_account`). A
+person in two accounts is saved once, under the first account imported.
 **Add from contacts** (`ContactPicker.jsx`, on the Connections toolbar once something is imported)
 lists them (`list`); people you tick go through `inviteUser`, and people already in your connections
 show as "Added". "Remove imported contacts from Waldo" (`clear`) deletes the list.
 
 - **Setup** (once, in the same Google Cloud project as the calendar): enable the **People API** and
   add both contacts scopes to the OAuth consent screen. Apply the migrations
-  `20261206000008_saved_contacts.sql` and `20261206000009_saved_contacts_files.sql`, then deploy `googleContacts` and `updateProfile`.
+  `20261206000008_saved_contacts.sql`, `20261206000009_saved_contacts_files.sql` and `20261206000022_google_contact_accounts.sql`, then deploy `googleContacts` and `updateProfile`.
 
 ### From a phone
 
