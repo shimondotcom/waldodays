@@ -59,7 +59,7 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
 
 ## Google Calendar sync
 
-Connect Google Calendar on the Journal page and Waldo adds your trips by itself. The trip emails
+Google Calendar is required: new accounts are made with "Sign up with Google", which connects the calendar in the same step (`googleCalendarConnect` `signin_start`/`signin_finish`), and signed-in accounts without a calendar see a "Connect your calendar" step until they connect one. Waldo then adds your trips by itself. The trip emails
 that already exist then go out on arrival day (`checkDailyArrivals`), as for trips added by hand.
 
 - **Finding trips**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested by
