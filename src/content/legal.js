@@ -68,7 +68,6 @@ export const privacy = {
         'Trips: the cities and countries you add, the dates and length of each stay, approximate map coordinates (or precise ones if you choose), notes and descriptions, photos, and who each trip is visible to.',
         'Connections and followers: the names, email addresses and, if you add them, phone numbers and home cities of people you add as connections; and the names and email addresses of contacts you import from Google (see Google user data above) or from a contacts file you upload, which are kept, visible only to you, so you can choose who to add. Imported contacts are not contacted unless you add them, and you can remove them at any time from Connections → Import; and the email addresses of people who choose to follow your public profile for updates.',
         'Comments you post and messages you send through Waldo.',
-        'If you connect an X (Twitter) account: your X username and user ID, and the access tokens needed to update the location shown on your X profile. Waldo changes the location on your X profile only when you choose to sync it from Waldo; it never posts to X on your behalf. You can disconnect X at any time.',
       ],
     },
     {
@@ -126,7 +125,6 @@ export const privacy = {
         'Resend: sending email notifications, sign-in links and password resets.',
         'Mapbox: maps and city search (receives the place names you search for and the locations of your calendar events, to find the city each is in).',
         'Google: sign-in with Google, read-only access to Google Calendar and, if you import them, read-only access to Google Contacts.',
-        'X (Twitter): only if you choose to connect your X account.',
       ],
     },
     {
@@ -141,7 +139,7 @@ export const privacy = {
       id: 'your-rights',
       heading: 'Your choices and rights',
       paragraphs: [
-        "You can view and edit your profile and trips, change each trip's visibility, export your trips as a CSV file, remove connections, disconnect X, and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
+        "You can view and edit your profile and trips, change each trip's visibility, export your trips as a CSV file, remove connections and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
       ],
     },
     {
@@ -157,7 +155,7 @@ export const privacy = {
       items: [
         'All connections to Waldo use HTTPS (TLS encryption in transit), and our providers encrypt stored data at rest.',
         'Database access rules (row level security) limit each user to their own data and to what others have chosen to share with them.',
-        'Passwords are stored only in hashed form; X access tokens and service keys are kept on the server and never sent to your browser.',
+        'Passwords are stored only in hashed form; service keys are kept on the server and never sent to your browser.',
         'Administrative access is limited to the people who run Waldo.',
       ],
       after: [
@@ -243,7 +241,7 @@ export const terms = {
       id: 'third-party',
       heading: 'Third-party services',
       paragraphs: [
-        'Waldo uses third-party services such as Google sign-in, Mapbox maps and, if you choose to connect it, X (Twitter). Your use of those services is also governed by their own terms, and we are not responsible for them. If you connect X, you authorize Waldo to update the location shown on your X profile as described in our Privacy Policy.',
+        'Waldo uses third-party services such as Google sign-in and Mapbox maps. Your use of those services is also governed by their own terms, and we are not responsible for them.',
       ],
     },
     {
