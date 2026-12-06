@@ -68,4 +68,6 @@ end $$;
 revoke all on function public.waldo_apply_email_suppressions() from public, anon, authenticated;
 grant execute on function public.waldo_apply_email_suppressions() to service_role;
 
-select cron.schedule('waldo-sync-suppressions', '41 3 * * *', $$select public.waldo_call_function('syncSuppressions', '{}')$$);
+-- No daily sync: the RESEND_API_KEY the functions use is send-only and can't
+-- read /suppressions. resendWebhook keeps email_suppressions current via
+-- suppression.added / suppression.removed. See syncSuppressions for a manual backfill.
