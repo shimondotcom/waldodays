@@ -110,6 +110,7 @@ export default function Updates() {
       setCaption('');
       setPhotos([]);
       queryClient.invalidateQueries({ queryKey: ['myPosts'] });
+      queryClient.invalidateQueries({ queryKey: ['hasPosted'] });
       queryClient.invalidateQueries({ queryKey: ['deliverySummaries'] });
     },
     onError: (err) => toast.error(err.message || "Couldn't send your update"),

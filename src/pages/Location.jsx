@@ -11,6 +11,7 @@ import TutorialModal from '../components/onboarding/TutorialModal';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
 import GoogleCalendarCard from '../components/location/GoogleCalendarCard';
+import ShareYourWeekCard from '../components/location/ShareYourWeekCard';
 import PullToRefresh from '../components/ui/PullToRefresh';
 import { DeliveryReportDialog } from '../components/delivery/DeliveryReport';
 import PlusUpsell from '../components/billing/PlusUpsell';
@@ -220,6 +221,8 @@ export default function Location() {
       {showTutorial && <TutorialModal onClose={handleCloseTutorial} />}
       {/* Tabs */}
       <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} user={user} />
+
+      <ShareYourWeekCard userId={user?.id} />
 
       {/* Post Form */}
       <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} />

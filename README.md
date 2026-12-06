@@ -125,6 +125,8 @@ show as "Added". "Remove imported contacts from Waldo" (`clear`) deletes the lis
 
 `/Updates` lets someone share "what happened this week": up to 10 photos and a caption, emailed
 to everyone in their connections or to people they pick. Trips and the calendar are unchanged.
+It is the lead feature on the homepage and the first tab in the app ("Post"); until someone sends
+their first update, the Location page shows a "Share your week" card (`ShareYourWeekCard.jsx`).
 
 - **Data**: `posts` (`20261203000001_photo_updates.sql`). The browser can read and delete its own
   posts; only `sendPhotoUpdate` (service role) creates them, so a sent post can't be re-sent.

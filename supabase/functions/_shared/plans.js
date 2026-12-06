@@ -69,6 +69,7 @@ export function canUse(user, feature) {
 }
 
 export const FREE_FEATURES = [
+  `Photo updates to up to ${FREE_CONNECTION_LIMIT} people, from your name`,
   'Google Calendar sync: trips found for you',
   `Arrival emails to up to ${FREE_CONNECTION_LIMIT} people, from your name`,
   'Replies go straight to you',
@@ -88,6 +89,7 @@ export const PAID_FEATURES = [
 
 export const PLAN_FEATURES = [
   // [label, free, plus]  (true / false / text)
+  ['Photo updates, from your name', true, true],
   ['Google Calendar sync: trips found for you', true, true],
   ['Arrival emails, from your name', true, true],
   ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`],
