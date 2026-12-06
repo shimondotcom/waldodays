@@ -103,6 +103,17 @@ that already exist then go out on arrival day (`checkDailyArrivals`), as for tri
      `googleCalendar`, `syncGoogleCalendars` and `checkEndingTrips`.
   Until the secrets are set, the Journal page doesn't show the calendar card.
 
+## Google Contacts import
+
+Connections → Import → Google Contacts sends you to Google for one-off, read-only access to your
+contacts (`contacts.readonly`) and the people you've emailed (`contacts.other.readonly`), using the
+same OAuth client and `/google/callback` redirect as the calendar. `googleContacts` (`start`/`finish`)
+reads them with the People API and returns `{ name, email }` without storing the token or the
+list; the import dialog then lets you pick who to add.
+
+- **Setup** (once, in the same Google Cloud project as the calendar): enable the **People API** and
+  add both contacts scopes to the OAuth consent screen. Deploy `googleContacts`.
+
 ## Photo updates
 
 `/Updates` lets someone share "what happened this week": up to 10 photos and a caption, emailed

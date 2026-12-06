@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw } from "lucide-react";
@@ -32,6 +32,23 @@ export default function Connections() {
 
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
+  const [googleContacts, setGoogleContacts] = useState(null);
+
+  // Back from Google Contacts (GoogleCallback.jsx left the list in sessionStorage).
+  useEffect(() => {
+    const raw = sessionStorage.getItem('waldo_google_contacts');
+    if (!raw) return;
+    sessionStorage.removeItem('waldo_google_contacts');
+    try {
+      const list = JSON.parse(raw);
+      if (list.length) {
+        setGoogleContacts(list);
+        setShowImportDialog(true);
+      } else {
+        toast.info('No contacts with email addresses were found in that Google account.');
+      }
+    } catch { /* ignore */ }
+  }, []);
   const [newConnectionEmail, setNewConnectionEmail] = useState('');
   const [newConnectionFirstName, setNewConnectionFirstName] = useState('');
   const [newConnectionLastName, setNewConnectionLastName] = useState('');
@@ -541,7 +558,8 @@ export default function Connections() {
       {/* Import Contacts Dialog */}
       <ContactImport
         open={showImportDialog}
-        onOpenChange={setShowImportDialog}
+        onOpenChange={(o) => { setShowImportDialog(o); if (!o) setGoogleContacts(null); }}
+        initialContacts={googleContacts}
         onImport={(contacts) => bulkImportMutation.mutate(contacts)}
         isImporting={bulkImportMutation.isPending}
       />

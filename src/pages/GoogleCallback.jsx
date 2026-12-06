@@ -22,6 +22,7 @@ export default function GoogleCallback() {
   const [message, setMessage] = useState('');
   const [isSignIn, setIsSignIn] = useState(false);
   const [isNew, setIsNew] = useState(false);
+  const [isContacts, setIsContacts] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -32,7 +33,9 @@ export default function GoogleCallback() {
     const code = params.get('code');
     const state = params.get('state');
     const signIn = !!state && state.includes('.s.');
+    const contactsImport = !!state && state.endsWith('.c');
     setIsSignIn(signIn);
+    setIsContacts(contactsImport);
     if (params.get('error') || !code || !state) {
       setStatus('error');
       setMessage(params.get('error') === 'access_denied'
@@ -46,6 +49,19 @@ export default function GoogleCallback() {
     const describe = (data) => (data.sync_error
       ? "Your calendar is connected. The first check didn't finish; Waldo will try again shortly."
       : describeSync(data.summary));
+
+    if (contactsImport) {
+      waldo.functions.invoke('googleContacts', { action: 'finish', code, state })
+        .then(({ data }) => {
+          sessionStorage.setItem('waldo_google_contacts', JSON.stringify(data.contacts || []));
+          window.location.replace('/Connections');
+        })
+        .catch((err) => {
+          setStatus('error');
+          setMessage(err.status === 401 ? 'Please sign in to Waldo, then try the import again.' : err.message);
+        });
+      return;
+    }
 
     if (signIn) {
       waldo.functions.invoke('googleCalendarConnect', { action: 'signin_finish', code, state })
@@ -83,7 +99,7 @@ export default function GoogleCallback() {
           <>
             <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto" />
             <p className="text-gray-600">
-              {isSignIn ? 'Signing you in and looking for trips in your calendar…' : 'Connecting your calendar and looking for trips…'}
+              {isContacts ? 'Getting your Google contacts…' : isSignIn ? 'Signing you in and looking for trips in your calendar…' : 'Connecting your calendar and looking for trips…'}
             </p>
           </>
         )}
@@ -101,9 +117,9 @@ export default function GoogleCallback() {
         {status === 'error' && (
           <>
             <XCircle className="w-8 h-8 text-red-500 mx-auto" />
-            <p className="font-semibold text-gray-900">{isSignIn ? "Couldn't sign you in" : 'Calendar not connected'}</p>
+            <p className="font-semibold text-gray-900">{isContacts ? "Couldn't import contacts" : isSignIn ? "Couldn't sign you in" : 'Calendar not connected'}</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <Link to={isSignIn ? '/login?mode=signup' : '/Location'} className="inline-block text-sm text-brand hover:underline">Try again</Link>
+            <Link to={isContacts ? '/Connections' : isSignIn ? '/login?mode=signup' : '/Location'} className="inline-block text-sm text-brand hover:underline">Try again</Link>
           </>
         )}
       </div>
