@@ -129,12 +129,17 @@ It is the lead feature on the homepage and the first tab in the app ("Post"); un
 their first update, the Location page shows a "Share your week" card (`ShareYourWeekCard.jsx`).
 
 - **Data**: `posts` (`20261203000001_photo_updates.sql`). The browser can read and delete its own
-  posts; only `sendPhotoUpdate` (service role) creates them, so a sent post can't be re-sent.
+  posts; only `sendPhotoUpdate` (service role) creates them.
 - **Sending**: `functions/sendPhotoUpdate` checks the photos are the user's own uploads, caps it at
   5 updates a day, then sends in the background through `sendPhotoUpdate()` in
   `_shared/updates.ts` (the same path as trip updates). Photos are resized to JPEG in the browser
   before upload so every mail app can show them. Photo updates skip the daily/weekly digest (that
   only summarises trips), so everyone picked gets them straight away.
+- **Send to more people**: `functions/addPhotoUpdateRecipients` (`list` / `send`) sends an update
+  that already went out to people who haven't had it, such as people added since. Anyone with a
+  sent, delivered, delayed or complained delivery for that post is never sent it again; failed or
+  bounced ones can be retried. New sends join the post's delivery report.
+- **Seen**: opens come from Resend's open tracking (on for waldo.community) through `resendWebhook`.
 - **Email**: `photoUpdateEmail()` in `_shared/emailTemplates.js` (built in code, not an editable template).
 - **Delivery**: rows in `deliveries` with `post_id` set instead of `location_event_id`;
   `getDeliveryReport` and `nudgeUnread` take `{ postId }`.
