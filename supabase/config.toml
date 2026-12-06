@@ -155,3 +155,9 @@ verify_jwt = false
 
 [functions.googleContacts]
 verify_jwt = false
+
+[functions.sendWeeklyReminders]
+verify_jwt = false
+
+[functions.unsubscribeReminder]
+verify_jwt = false

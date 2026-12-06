@@ -62,7 +62,7 @@ async function deliver(
     useDigest: boolean;
     reason: string;
     delayMs?: number;
-    render: (recipientName: string, unsubscribeUrl: string) => Promise<Message> | Message;
+    render: (recipientName: string, unsubscribeUrl: string, connection: Row) => Promise<Message> | Message;
   },
 ): Promise<SendSummary> {
   const summary: SendSummary = { sent: 0, failed: 0, digest: 0, skipped: 0 };
@@ -120,7 +120,7 @@ async function deliver(
 
     const deliveryId = await record({ ...base, status: 'queued' });
     try {
-      const message = await opts.render(recipientName, unsubscribeUrl);
+      const message = await opts.render(recipientName, unsubscribeUrl, connection);
       // Sent in the poster's name with replies going to them: it reads as a
       // personal note (better inbox placement) and replies reach the friend.
       const result = await sendEmail(recipientEmail, message.subject, message.html, `${userName} via Waldo`, {
@@ -208,19 +208,28 @@ export async function sendPhotoUpdate(
   const kind = opts.kind ?? 'update';
   const userName = owner.display_name || owner.full_name || owner.email;
   const profileUrl = owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : '';
+  // Recipients who already use Waldo don't need the "try Waldo" pitch.
+  const emails = [...new Set(connections.map((c) => String(c.connected_user_email || '').toLowerCase()).filter(Boolean))];
+  const waldoUsers = new Set<string>();
+  for (let i = 0; i < emails.length; i += 100) {
+    const rows = await entities.User.filter({ email: { $in: emails.slice(i, i + 100) } });
+    for (const u of rows || []) if (!u.deleted) waldoUsers.add(String(u.email).toLowerCase());
+  }
   return deliver(entities, owner, connections, {
     subject: { post_id: post.id },
     kind,
     useDigest: false,
     delayMs: opts.delayMs,
     reason: `You're getting this because ${escapeHtml(userName)} shares updates with you on Waldo.`,
-    render: (recipientName) => photoUpdateEmail({
+    render: (recipientName, _unsubscribeUrl, connection) => photoUpdateEmail({
       userName,
       recipientName,
       caption: post.caption,
       images: Array.isArray(post.images) ? post.images : [],
       profileUrl,
       kind,
+      replyTo: owner.email,
+      isWaldoUser: !!connection.connected_user_id || waldoUsers.has(String(connection.connected_user_email || '').toLowerCase()),
     }),
   });
 }

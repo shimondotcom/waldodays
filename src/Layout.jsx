@@ -6,6 +6,7 @@ import { MapPin, Share2, Users, Shield, Globe, ChevronLeft, Images } from 'lucid
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
+import { waldo } from '@/api/waldoClient';
 
 const navItems = [
   { name: 'Post', icon: Images, page: 'Updates' },
@@ -39,6 +40,22 @@ export default function Layout({ children, currentPageName }) {
       }
     }
   };
+
+  // Keep the user's time zone current (from the browser), so emails timed to
+  // local time, like the Sunday "share your week" reminder, arrive at the
+  // right hour.
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return;
+    let zone;
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      return;
+    }
+    if (zone && zone !== user.timezone) {
+      waldo.auth.updateMe({ timezone: zone }).catch(() => {});
+    }
+  }, [isAuthenticated, user?.id, user?.timezone]);
 
   // Send signed-out visitors home from private pages.
   useEffect(() => {
