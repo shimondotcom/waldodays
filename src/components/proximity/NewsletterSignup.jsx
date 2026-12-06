@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Loader2, Mail } from 'lucide-react';
 import { getCities, subscribe } from '@/proximity/api';
 import RequestCityForm from '@/components/proximity/RequestCityForm';
+import Turnstile, { Honeypot, TURNSTILE_SITE_KEY } from '@/components/Turnstile';
 
 // Newsletter sign-up with a city picker (only cities Proximity covers).
 // "Don't see your city?" opens the request form instead of adding a city.
@@ -13,6 +14,9 @@ export default function NewsletterSignup({ defaultCity = '', stacked = false }) 
   const [state, setState] = useState('idle'); // idle | sending | sent | error
   const [error, setError] = useState('');
   const [requesting, setRequesting] = useState(false);
+  const [captcha, setCaptcha] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [website, setWebsite] = useState(''); // honeypot
 
   useEffect(() => {
     getCities().then(setCities).catch(() => setCities([]));
@@ -27,14 +31,20 @@ export default function NewsletterSignup({ defaultCity = '', stacked = false }) 
       setState('error');
       return;
     }
+    if (TURNSTILE_SITE_KEY && !captcha) {
+      setError('One moment: we\'re checking you\'re not a bot. Try again in a second.');
+      setState('error');
+      return;
+    }
     setState('sending');
     setError('');
     try {
-      await subscribe(slug, email);
+      await subscribe(slug, email, { captchaToken: captcha, website });
       setState('sent');
     } catch (err) {
       setError(err?.response?.data?.error || 'Something went wrong. Please try again.');
       setState('error');
+      setCaptchaReset((n) => n + 1);
     }
   };
 
@@ -50,7 +60,8 @@ export default function NewsletterSignup({ defaultCity = '', stacked = false }) 
   const field = 'h-12 rounded-full border border-gray-300 bg-paper text-[15px] text-ink focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand';
   return (
     <div>
-      <form onSubmit={submit} className={stacked ? 'grid gap-2.5 sm:grid-cols-2' : 'flex flex-col md:flex-row gap-2.5'}>
+      <form onSubmit={submit} className={`relative ${stacked ? 'grid gap-2.5 sm:grid-cols-2' : 'flex flex-col md:flex-row gap-2.5'}`}>
+        <Honeypot value={website} onChange={setWebsite} />
         <label className={stacked ? 'relative' : 'relative md:w-56 shrink-0'}>
           <span className="sr-only">Your city</span>
           <select
@@ -88,6 +99,7 @@ export default function NewsletterSignup({ defaultCity = '', stacked = false }) 
           Subscribe
         </button>
       </form>
+      <Turnstile onToken={setCaptcha} resetKey={captchaReset} className="mt-3" />
       {state === 'error' && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
       <div className="mt-4">
         {requesting ? (

@@ -161,7 +161,7 @@ people" variant).
 
 - **When**: `sendWeeklyReminders` runs hourly at :23 (job `waldo-weekly-reminder`) and emails people whose
   local time is Sunday 18:00-18:59. The app saves each user's time zone from the browser (`Layout.jsx`);
-  anyone without one is treated as UTC.
+  anyone without one has never opened the app (unfinished or bot sign-ups, old imported accounts) and is skipped.
 - **Skipped**: people who turned it off (`users.weekly_reminder`, Profile → Emails or the one-click link),
   who shared an update in the last 6 days, or who got one in the last 5 (`users.weekly_reminder_sent_at`).
 - **Unsubscribe**: `/Unsubscribe?type=reminder&u=<id>&t=<token>` calls `unsubscribeReminder`; the token is an
@@ -170,6 +170,28 @@ people" variant).
   get it this hour; `'{"userId":"<users.id>","force":true}'` sends one now.
 - **Deploy**: apply `20261206000013_weekly_reminder.sql`, then deploy `sendWeeklyReminders`,
   `unsubscribeReminder`, and `sendPhotoUpdate`/`nudgeUnread` (they share the changed photo email).
+
+## Bot protection and growth numbers
+
+Bots fill in sign-up forms with other people's addresses ("subscription bombing"), which makes Waldo
+email strangers. Both public forms (account sign-up on `/login`, Proximity sign-up) have a hidden
+honeypot field and a Cloudflare Turnstile check (`src/components/Turnstile.jsx`,
+`supabase/functions/_shared/turnstile.ts`). Turnstile does nothing until it has keys:
+
+1. Cloudflare dashboard → Turnstile → add a widget for `waldo.community` and `www.waldo.community`
+   (mode: Managed).
+2. Vercel → project env: `VITE_TURNSTILE_SITE_KEY=<site key>`, then redeploy.
+3. `supabase secrets set TURNSTILE_SECRET_KEY=<secret key>` (Proximity sign-up checks it server-side).
+4. Only after step 2 is live: Supabase → Authentication → Attack Protection → turn on CAPTCHA,
+   provider Turnstile, same secret key. From then on every email sign-up, password sign-in, magic
+   link and password reset needs a token, which `Login.jsx` sends.
+
+The admin dashboard's **Growth** panel reads `public.waldo_admin_growth(days)`
+(`20261206000021_admin_growth.sql`, admins only): the sign-up funnel, the update loop (sent →
+delivered → opened → recipients who joined), network, Proximity and per-sender numbers. Links in
+emails carry `utm_source=email&utm_medium=email&utm_campaign=<kind>` (`tagLinks()` in
+`_shared/email.js`), which Vercel Web Analytics (`<Analytics />` in `src/main.jsx`) breaks down once
+it's enabled in the Vercel project's Analytics tab.
 
 ## Delivery tracking
 

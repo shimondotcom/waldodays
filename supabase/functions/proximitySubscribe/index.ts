@@ -2,6 +2,7 @@ import { getServiceClient, serve } from '../_shared/compat.ts';
 import { sendEmail, SITE_URL } from '../_shared/email.js';
 import { proximityConfirmEmail } from '../_shared/emailTemplates.js';
 import { clientIp, isEmail, isSlug, newToken } from '../_shared/proximityDb.js';
+import { verifyTurnstile } from '../_shared/turnstile.ts';
 
 // Public: sign up for a city's Proximity newsletter, step 1 of 2 (double opt-in).
 // Stores the request and emails a confirmation link (step 2: proximityConfirm).
@@ -18,6 +19,11 @@ serve(async (req) => {
         const email = String(body.email || '').trim().toLowerCase();
         if (!isEmail(email)) return Response.json({ error: 'Please enter a valid email address.' }, { status: 400 });
         if (!isSlug(slug)) return Response.json({ error: 'Pick a city first.' }, { status: 400 });
+        // Bots fill the hidden "website" field: answer as if it worked and send nothing.
+        if (body.website) return Response.json(PENDING);
+        if (!(await verifyTurnstile(body.captchaToken, clientIp(req)))) {
+            return Response.json({ error: "We couldn't check that you're not a bot. Please reload the page and try again." }, { status: 400 });
+        }
 
         const { data: city } = await db.from('proximity_cities').select('slug,name').eq('slug', slug).maybeSingle();
         if (!city) return Response.json({ error: 'Pick a city first.' }, { status: 400 });
@@ -60,6 +66,7 @@ serve(async (req) => {
         const confirmUrl = `${SITE_URL}/proximity/confirm?token=${token}`;
         const { subject, html, preheader } = proximityConfirmEmail({ cityName: city.name, confirmUrl });
         await sendEmail(email, subject, html, 'Proximity by Waldo', {
+            campaign: 'proximity_confirm',
             preheader,
             reason: `You're getting this because someone entered this address on waldo.community/proximity/${slug}.`,
         });

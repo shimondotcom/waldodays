@@ -1,5 +1,6 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
+import { greetingName } from '../_shared/emailTemplates.js';
 
 function generateToken() {
     const array = new Uint8Array(24);
@@ -36,7 +37,7 @@ serve(async (req) => {
         const token = generateToken();
         // Raw text; renderStoredTemplate escapes it for the HTML body.
         const requesterName = String(user.display_name || user.full_name || user.email);
-        const friendFirstName = friend_name ? String(friend_name).trim().split(/\s+/)[0] : 'there';
+        const friendFirstName = greetingName(friend_name || owned[0].first_name || owned[0].connected_user_name, friend_email) || 'there';
 
         // Update the Connection with pending status and token
         await base44.asServiceRole.entities.Connection.update(connection_id, {
@@ -53,6 +54,7 @@ serve(async (req) => {
         });
 
         await sendEmail(friend_email, subject, html, `${requesterName} via Waldo`, {
+            campaign: 'home_base_request',
             preheader: 'Share your home city in about ten seconds. No account needed.',
             reason: `You're getting this because ${escapeHtml(requesterName)} asked for your home city on Waldo.`,
         });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Turnstile, { Honeypot, TURNSTILE_SITE_KEY } from '@/components/Turnstile';
 import { MapPin, Loader2, MailCheck } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import AuthLayout from '@/components/AuthLayout';
@@ -42,6 +43,9 @@ export default function Login() {
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
   const [withCalendar, setWithCalendar] = useState(false);
+  const [captcha, setCaptcha] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [website, setWebsite] = useState(''); // honeypot
   const next = safeNext();
 
   useEffect(() => {
@@ -79,8 +83,20 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (TURNSTILE_SITE_KEY && !captcha) {
+      setError("One moment: we're checking you're not a bot. Try again in a second.");
+      return;
+    }
     setBusy(true);
     setError('');
+    // Bots fill the hidden field: look like it worked and send nothing.
+    if (website) {
+      setSent('We sent you a link. Open it to continue.');
+      setBusy(false);
+      return;
+    }
+    // Every Supabase Auth call below needs this once the captcha is on in Supabase.
+    const captchaToken = captcha || undefined;
     try {
       const cleanEmail = email.trim().toLowerCase();
       if (mode === 'signup') {
@@ -94,13 +110,14 @@ export default function Login() {
           options: {
             emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(landing)}`,
             shouldCreateUser: true,
+            captchaToken,
             data: name.trim() ? { full_name: name.trim().slice(0, 80) } : undefined,
           },
         });
         if (err) throw err;
         setSent(`We sent a link to ${cleanEmail}. Open it to finish signing up. It works once and expires in an hour.`);
       } else if (mode === 'signin') {
-        const { error: err } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+        const { error: err } = await supabase.auth.signInWithPassword({ email: cleanEmail, password, options: { captchaToken } });
         if (err) throw err;
         window.location.replace(next);
       } else if (mode === 'link') {
@@ -108,13 +125,14 @@ export default function Login() {
           email: cleanEmail,
           // New accounts are made with Google, so an email link only signs in
           // to an existing account.
-          options: { emailRedirectTo: callbackUrl, shouldCreateUser: false },
+          options: { emailRedirectTo: callbackUrl, shouldCreateUser: false, captchaToken },
         });
         if (err && !/signups not allowed|not found/i.test(err.message)) throw err;
         setSent(`If ${cleanEmail} has a Waldo account, a sign-in link is on its way. New here? Create an account instead.`);
       } else if (mode === 'forgot') {
         const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
+          captchaToken,
         });
         if (err) throw err;
         setSent(`If ${cleanEmail} has an account, a password reset link is on its way.`);
@@ -124,6 +142,7 @@ export default function Login() {
       setError(msg === 'Invalid login credentials'
         ? 'Wrong email or password. If you used Waldo before the move, use "Forgot password" or "Email me a sign-in link" once.'
         : msg);
+      setCaptchaReset((n) => n + 1); // tokens are single-use
     } finally {
       setBusy(false);
     }
@@ -194,7 +213,8 @@ export default function Login() {
         </>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="relative space-y-4">
+        <Honeypot value={website} onChange={setWebsite} />
         {mode === 'signup' && (
           <div className="space-y-2">
             <Label htmlFor="name">Your name</Label>
@@ -227,6 +247,7 @@ export default function Login() {
           </div>
         )}
 
+        <Turnstile onToken={setCaptcha} resetKey={`${mode}-${captchaReset}`} />
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
 
         <Button type="submit" disabled={busy} className="w-full h-11 rounded-full bg-brand hover:bg-brand-dark text-white">

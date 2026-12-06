@@ -5,11 +5,12 @@ import { createPageUrl } from '../utils';
 import { Shield, Mail, Users, MapPin, Calendar, TrendingUp, Globe, Activity } from 'lucide-react';
 import EmailTemplateViewer from '../components/admin/EmailTemplateViewer';
 import PausedSenders from '../components/admin/PausedSenders';
+import GrowthPanel from '../components/admin/GrowthPanel';
 import { toast } from "sonner";
 
 export default function AdminDashboard() {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
-  const [selectedPanel, setSelectedPanel] = useState('overview');
+  const [selectedPanel, setSelectedPanel] = useState('growth');
   const queryClient = useQueryClient();
 
   const { data: currentUser, isLoading: isUserLoading } = useQuery({
@@ -47,7 +48,7 @@ export default function AdminDashboard() {
     queryKey: ['emailTemplates'],
     queryFn: () => waldo.entities.EmailTemplate.list('name', 100),
     enabled: currentUser?.role === 'admin',
-    select: (data) => data.filter(t => ['location_update_email', 'next_location_reminder', 'invite_email', 'home_base_request', 'location_request', 'friend_location_request'].includes(t.name)),
+    select: (data) => data.filter(t => ['location_update_email', 'location_expiry_reminder', 'next_location_reminder', 'invite_email', 'home_base_request', 'location_request', 'friend_location_request'].includes(t.name)),
   });
 
   // Calculate analytics
@@ -149,6 +150,7 @@ export default function AdminDashboard() {
 
   const templateLabels = {
     location_update_email: 'Location Update',
+    location_expiry_reminder: 'Last Day of a Stay',
     next_location_reminder: 'End of Trip Reminder',
     invite_email: 'Invite Email',
     home_base_request: 'Home Base Request',
@@ -157,6 +159,7 @@ export default function AdminDashboard() {
   };
 
   const panelItems = [
+    { id: 'growth', label: 'Growth', icon: TrendingUp },
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'activity', label: 'Recent Activity', icon: TrendingUp },
     { id: 'emailTemplates', label: 'Email Templates', icon: Mail },
@@ -220,6 +223,8 @@ export default function AdminDashboard() {
 
           {/* Main Content Panel */}
           <div className="lg:col-span-3">
+            {selectedPanel === 'growth' && currentUser?.role === 'admin' && <GrowthPanel />}
+
             {selectedPanel === 'overview' && (
               <div className="bg-surface rounded-xl border border-gray-200 p-6">
                 <h3 className="font-medium text-gray-900 mb-6 flex items-center gap-2">

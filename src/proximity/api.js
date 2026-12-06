@@ -44,7 +44,8 @@ export async function requestCity(query, email) {
   return data;
 }
 
-export async function subscribe(slug, email) {
-  const { data } = await waldo.functions.invoke('proximitySubscribe', { slug, email });
+/** `captchaToken`: Turnstile token; `website`: the honeypot field (empty for people). */
+export async function subscribe(slug, email, { captchaToken = '', website = '' } = {}) {
+  const { data } = await waldo.functions.invoke('proximitySubscribe', { slug, email, captchaToken, website });
   return data;
 }

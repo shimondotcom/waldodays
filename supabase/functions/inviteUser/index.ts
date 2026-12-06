@@ -1,5 +1,6 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
+import { greetingName } from '../_shared/emailTemplates.js';
 
 serve(async (req) => {
     try {
@@ -89,7 +90,7 @@ serve(async (req) => {
 
                     const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'invite_email', {
                         inviter_name: inviterName,
-                        recipient_name: firstName || 'there',
+                        recipient_name: greetingName(firstName, email) || 'there',
                         unsubscribe_url: unsubscribeUrl,
                         email,
                         app_url: origin,
@@ -97,6 +98,7 @@ serve(async (req) => {
 
                     console.log(`Sending invite email to ${email} from ${inviterName}`);
                     await sendEmail(email, subject, html, `${inviterName} via Waldo`, {
+                        campaign: 'invite',
                         replyTo: user.email,
                         preheader: `You'll get photos from ${inviterName}'s week, straight to your inbox.`,
                         unsubscribeUrl,
