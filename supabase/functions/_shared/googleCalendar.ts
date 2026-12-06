@@ -6,7 +6,7 @@
 // Optional: GOOGLE_CALENDAR_REDIRECT_URL (default <SITE_URL>/google/callback).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { SITE_URL } from './email.js';
-import { addDays, buildTrips, findSignals, isHome, overlaps } from './calendarTrips.js';
+import { addDays, buildTrips, findSignals, overlaps } from './calendarTrips.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -200,29 +200,7 @@ export async function geocodeCity(text: string, airport = false): Promise<Place 
   };
 }
 
-/**
- * What one sync did with each trip it found, saved on the connection
- * (calendar_connections.last_summary) so you can see why a trip did or didn't
- * reach the journal. `titles` are the calendar event names; they stay in that
- * table, which only the service role and the owner's own status call read.
- */
-export type TripOutcome =
-  | 'added' | 'to_review' | 'updated' | 'unchanged' | 'kept_your_edit'
-  | 'dismissed' | 'overlaps_your_trip' | 'at_home' | 'place_not_found';
-export type TripReport = {
-  titles: string[];
-  city: string | null;
-  country: string | null;
-  start: string;
-  end: string;
-  outcome: TripOutcome;
-  your_trip?: string; // overlaps_your_trip: the trip you logged for those dates
-};
-export type SyncSummary = {
-  added: number; updated: number; removed: number; toReview: number; found: number;
-  trips: TripReport[];
-};
-const MAX_REPORTED = 200;
+export type SyncSummary = { added: number; updated: number; removed: number; toReview: number; found: number };
 
 /**
  * Reads the calendar of one connection and brings the user's calendar trips in
@@ -232,9 +210,8 @@ const MAX_REPORTED = 200;
 export async function syncConnection(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   try {
     const summary = await syncInner(db, conn);
-    const syncedAt = new Date().toISOString();
     await db.from('calendar_connections')
-      .update({ last_synced_at: syncedAt, last_error: null, status: 'active', last_summary: { ...summary, synced_at: syncedAt } })
+      .update({ last_synced_at: new Date().toISOString(), last_error: null, status: 'active' })
       .eq('id', conn.id);
     return summary;
   } catch (err) {
@@ -274,29 +251,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   const { data: dismissedRows } = await db.from('calendar_dismissals').select('calendar_event_id').eq('user_id', user.id);
   const dismissed = new Set((dismissedRows || []).map((r: Row) => r.calendar_event_id));
 
-  const summary: SyncSummary = { added: 0, updated: 0, removed: 0, toReview: 0, found: trips.length, trips: [] };
-  const report = (trip: Row, outcome: TripOutcome, extra: Partial<TripReport> = {}) => {
-    summary.trips.push({
-      titles: trip.titles || [],
-      city: trip.place?.city ?? null,
-      country: trip.place?.country ?? null,
-      start: trip.start,
-      end: trip.end,
-      outcome,
-      ...extra,
-    });
-  };
-
-  // Events that look like travel but didn't become a trip: the place couldn't
-  // be found on the map, or it's where you live.
-  for (const s of signals) {
-    const place = places.get(s.place);
-    if (!place || !place.city || !place.country) {
-      report({ titles: s.title ? [s.title] : [], place: { city: s.place, country: null }, start: s.start, end: s.end }, 'place_not_found');
-    } else if (isHome(place, user)) {
-      report({ titles: s.title ? [s.title] : [], place, start: s.start, end: s.end }, 'at_home');
-    }
-  }
+  const summary: SyncSummary = { added: 0, updated: 0, removed: 0, toReview: 0, found: trips.length };
   const matched = new Set<string>();
   const yesterday = addDays(today, -1);
 
@@ -315,26 +270,20 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
 
     if (current) {
       matched.add(current.id);
-      if (current.is_edited) { report(trip, 'kept_your_edit'); continue; } // you changed it: yours now
+      if (current.is_edited) continue; // you changed it: yours now
       const changed = Object.entries({ ...fields, calendar_event_id: trip.key })
         .some(([k, v]) => JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null));
-      if (!changed) { report(trip, 'unchanged'); continue; }
+      if (!changed) continue;
       const update: Row = { ...fields, calendar_event_id: trip.key };
       if (current.end_date !== trip.end) { update.reminder_sent = false; update.reminder_pre_sent = false; }
       const { error } = await db.from('location_events').update(update).eq('id', current.id);
-      if (!error) { summary.updated++; report(trip, 'updated'); }
+      if (!error) summary.updated++;
       continue;
     }
 
-    if (trip.eventIds.some((id: string) => dismissed.has(id))) { report(trip, 'dismissed'); continue; }
+    if (trip.eventIds.some((id: string) => dismissed.has(id))) continue;
     // A trip you added by hand for these dates wins.
-    const yours = byHand.find((e) => overlaps(e, { start_date: trip.start, end_date: trip.end }));
-    if (yours) {
-      report(trip, 'overlaps_your_trip', {
-        your_trip: `${[yours.city, yours.country].filter(Boolean).join(', ') || 'A trip'} (${yours.start_date} to ${yours.end_date || 'now'})`,
-      });
-      continue;
-    }
+    if (byHand.some((e) => overlaps(e, { start_date: trip.start, end_date: trip.end }))) continue;
 
     const upcoming = trip.end >= today;
     const review = !conn.auto_share && upcoming;
@@ -354,7 +303,6 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
     if (!error) {
       summary.added++;
       if (review) summary.toReview++;
-      report(trip, review ? 'to_review' : 'added');
     } else if (error.code !== '23505') {
       console.error('[googleCalendar] insert failed', error.message);
     }
@@ -368,8 +316,6 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
     if (!error) summary.removed = stale.length;
   }
 
-  summary.trips.sort((a, b) => a.start.localeCompare(b.start));
-  if (summary.trips.length > MAX_REPORTED) summary.trips = summary.trips.slice(-MAX_REPORTED);
   return summary;
 }
 
