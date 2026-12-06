@@ -12,7 +12,6 @@ import ConnectionsList from '../components/connections/ConnectionsList';
 import PullToRefresh from '../components/ui/PullToRefresh';
 
 import ContactImport from '../components/connections/ContactImport';
-import InviteButton from '@/components/InviteButton';
 import ContactPicker from '../components/connections/ContactPicker';
 import { Button } from "@/components/ui/button";
 import {
@@ -416,7 +415,6 @@ export default function Connections() {
               Request Home Bases
             </Button>
             )}
-            <InviteButton user={user} variant="outline" size="sm">Invite</InviteButton>
             <Button
               onClick={() => setShowImportDialog(true)}
               variant="outline"
