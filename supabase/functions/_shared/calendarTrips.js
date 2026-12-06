@@ -231,6 +231,27 @@ function nightReason(run, sigs, domestic, dayEvents) {
   return 'day visit';
 }
 
+function countryOf(geo) {
+  return String(geo?.country_code || '').toUpperCase();
+}
+
+const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A full address: something before the city it was matched to ("Avenida da Liberdade, Lisbon"), not a bare name ("Sarona"). */
+function streetAndCity(text, geo) {
+  const parts = text.split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
+  const city = String(geo?.city || '').toLowerCase();
+  return parts.length >= 2 && parts.slice(1).some((p) => p === city || p.replace(/^\d{4,6}\s+/, '') === city);
+}
+
+/** Does the address text name the country it was matched to ("…, Lisboa, Portugal", "…, NY, USA")? */
+function namesCountry(text, geo) {
+  const names = [geo?.country, geo?.country_code];
+  if (countryOf(geo) === 'US') names.push('USA', 'United States');
+  if (countryOf(geo) === 'GB') names.push('UK', 'United Kingdom', 'England', 'Scotland', 'Wales');
+  return names.filter(Boolean).some((n) => new RegExp(`(^|[\\s,])${escapeRe(String(n))}($|[\\s,.])`, 'i').test(text));
+}
+
 /** The days a journal row covers, leaving its last day to the next stop (same-day hand-over). */
 function journalDays(row, today) {
   const start = row.start_date;
@@ -273,6 +294,29 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
 
   const off = new Set();
   for (const row of blocked) for (const d of journalDays(row, today)) off.add(d);
+
+  // A meeting's address can match a town of the same name anywhere ("Sarona"
+  // is a market in Tel Aviv and a town in Wisconsin). Abroad, a meeting only
+  // counts if its address is a full one (a street and the city, or the
+  // country), or a flight, hotel or trip puts you in that country around then.
+  const flightsByTime = located.filter((s) => s.kind === 'flight').sort((a, b) => a.start.localeCompare(b.start));
+  const travel = located.filter((s) => s.kind !== 'meeting').map((s) => {
+    let end = s.end;
+    if (s.kind === 'flight') {
+      const next = flightsByTime.find((n) => n.start > s.start);
+      if (next && daysBetween(s.start, next.start) <= maxFlightStayDays) end = next.start;
+    }
+    return { cc: countryOf(s.geo), start: addDays(s.start, -2), end: addDays(end, 2) };
+  });
+  const plausible = (s) => {
+    if (s.kind !== 'meeting' || !homeGeo) return true;
+    const cc = countryOf(s.geo);
+    if (cc === homeGeo.country_code) return true;
+    const text = String(s.text ?? s.place);
+    if (namesCountry(text, s.geo) || streetAndCity(text, s.geo)) return true;
+    return travel.some((t) => t.cc === cc && t.start <= s.start && s.start <= t.end);
+  };
+  for (let i = located.length - 1; i >= 0; i--) if (!plausible(located[i])) located.splice(i, 1);
 
   // Each day goes to its strongest signal; on a tie, the later one.
   const claims = new Map();
