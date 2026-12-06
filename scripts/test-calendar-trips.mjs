@@ -186,4 +186,26 @@ assert.deepEqual(buildTrips(findSignals([
 ]), vague, tlvHome), []);
 assert.deepEqual(buildTrips(findSignals([at('v4', 'Matam, Haifa', '2027-12-10T10:00:00+02:00')]), vague, tlvHome).map((t) => t.place.city), ['Haifa']);
 
+// Home until something says otherwise.
+const tlvRow = (start, end) => ({ city: 'Tel Aviv-Yafo', country: 'Israel', country_code: 'IL', start_date: start, end_date: end, coordinates: { lat: 32.08, lng: 34.78 } });
+const lisRow = (start, end) => ({ city: 'Lisbon', country: 'Portugal', country_code: 'PT', start_date: start, end_date: end, coordinates: { lat: 38.72, lng: -9.14 } });
+// Your own stay at home ended yesterday, nothing since: a home stay runs from its end to today.
+const assumed = buildTrips([], new Map(), tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
+assert.deepEqual(assumed.map((t) => [t.place.city, t.start, t.end, t.key, t.assumedHome, t.quiet]), [['Tel Aviv-Yafo', '2026-12-06', '2026-12-07', 'home', true, true]]);
+// A calendar stay at home that ended before today is stretched to today.
+const stretched = buildTrips(findSignals([at('h1', 'Rothschild 22, Tel Aviv', '2026-12-03T10:00:00+02:00')]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-03')], today: '2026-12-07' });
+assert.deepEqual(stretched.map((t) => [t.start, t.end, t.assumedHome]), [['2026-12-03', '2026-12-07', true]]);
+// Abroad: never assumed to go on.
+assert.deepEqual(buildTrips([], new Map(), tlvHome, { blocked: [lisRow('2026-12-01', '2026-12-05')], today: '2026-12-07' }), []);
+// Something covers today (a trip you logged): nothing assumed.
+assert.deepEqual(buildTrips([], new Map(), tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-03'), lisRow('2026-12-03', '2026-12-10')], today: '2026-12-07' }), []);
+// A flight away after the home stay: the trip takes over, home isn't stretched.
+const away = buildTrips(findSignals([{ id: 'fa', summary: 'Flight to Lisbon', start: { dateTime: '2026-12-05T08:00:00+02:00' }, end: { dateTime: '2026-12-05T12:00:00+00:00' } }]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-04')], today: '2026-12-07' });
+assert.deepEqual(away.map((t) => [t.place.city, t.assumedHome || false]), [['Lisbon', false]]);
+// A future trip doesn't stop home running up to today.
+const ahead = buildTrips(findSignals([{ id: 'tr2', summary: 'Trip to Lisbon', location: 'Avenida da Liberdade, Lisbon', start: { date: '2026-12-20' }, end: { date: '2026-12-24' } }]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
+assert.deepEqual(ahead.map((t) => [t.place.city, t.start, t.end]), [['Tel Aviv-Yafo', '2026-12-06', '2026-12-07'], ['Lisbon', '2026-12-20', '2026-12-23']]);
+// Without today (older callers), nothing changes.
+assert.deepEqual(buildTrips([], new Map(), tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')] }), []);
+
 console.log('calendar trip detection: all checks passed');

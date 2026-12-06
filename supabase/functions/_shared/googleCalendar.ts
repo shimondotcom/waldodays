@@ -409,9 +409,12 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
       const ext = yours.calendar_extension;
       // You changed the end date after the calendar set it: it's yours now.
       if (ext && yours.end_date !== ext.to) continue;
-      if (yours.end_date !== trip.end || ext?.key !== trip.key) {
+      // assumedHome: you're home until something says otherwise (no reminders).
+      const home = !!trip.assumedHome;
+      if (yours.end_date !== trip.end || ext?.key !== trip.key || !!ext?.home !== home) {
+        const extension = { key: trip.key, from: ownEnd(yours), to: trip.end, ...(home ? { home: true } : {}) };
         const { error } = await db.from('location_events')
-          .update({ end_date: trip.end, calendar_extension: { key: trip.key, from: ownEnd(yours), to: trip.end } })
+          .update({ end_date: trip.end, calendar_extension: extension })
           .eq('id', yours.id);
         if (!error) summary.extended = (summary.extended || 0) + 1;
         else console.error('[googleCalendar] extend failed', error.message);

@@ -90,6 +90,10 @@ serve(async (req) => {
                 continue;
             }
 
+            // A stay at home that the calendar sync keeps running up to today
+            // (nothing says you've left): it isn't ending, so nothing to ask.
+            if (event.calendar_extension?.home) continue;
+
             const user = await userFor(userEmail);
             if (!usable(user) || await findNextTrip(event, user)) {
                 await entities.LocationEvent.update(event.id, { reminder_sent: true });
