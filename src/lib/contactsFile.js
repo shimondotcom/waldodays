@@ -1,6 +1,9 @@
-// Reads names and email addresses from an uploaded contacts file (CSV, or any
-// text with email addresses in it). Used by Connections → Import → Upload file.
+// Reads names and email addresses from an uploaded contacts file (CSV, vCard,
+// or any text with email addresses in it). Used by Connections → Import → Upload file.
+import { parseContactsText } from '../../supabase/functions/_shared/contactsText.js';
+
 export function parseContactsFile(text, filename) {
+  if (!filename.toLowerCase().endsWith('.csv')) return parseContactsText(text);
   const contacts = [];
   const lines = text.split('\n');
 
@@ -45,15 +48,6 @@ export function parseContactsFile(text, filename) {
         contacts.push({ email, name: name || email.split('@')[0] });
       }
     }
-  } else {
-    // Try to extract emails from any text
-    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-    const matches = text.match(emailRegex) || [];
-    matches.forEach(email => {
-      if (!contacts.find(c => c.email === email)) {
-        contacts.push({ email, name: email.split('@')[0] });
-      }
-    });
   }
 
   return contacts;

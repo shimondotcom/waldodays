@@ -121,6 +121,20 @@ show as "Added". "Remove imported contacts from Waldo" (`clear`) deletes the lis
   add both contacts scopes to the OAuth consent screen. Apply the migrations
   `20261206000008_saved_contacts.sql` and `20261206000009_saved_contacts_files.sql`, then deploy `googleContacts` and `updateProfile`.
 
+### From a phone
+
+- **Android** (Chrome): Import → **Choose from this phone** uses the browser's Contact Picker
+  (`navigator.contacts.select`). The person ticks contacts in the system sheet, and those with an email
+  are saved through `googleContacts` `save` with `source: 'android'`. It's shown only where the API exists.
+- **iPhone**: Safari can't read contacts, so Import → **Sync iPhone contacts** runs the *Waldo Contacts*
+  Shortcut. `contactsShortcut` gives a single-use token, the Shortcut POSTs the address book with it,
+  and then it opens `/Connections?contacts_imported=N`, which shows the picker. Each sync replaces the
+  earlier iPhone import. Build the Shortcut and set `VITE_IOS_SHORTCUT_URL` as described in
+  [docs/ios-contacts-shortcut.md](docs/ios-contacts-shortcut.md). Until it's set, iPhones don't see the option.
+- `.vcf` uploads (and the Shortcut) are parsed by `_shared/contactsText.js`, which keeps names.
+- **Setup**: apply `20261206000016_phone_contacts.sql`, deploy `contactsShortcut` (JWT check off in
+  `config.toml`; the Shortcut has no session) and `googleContacts`.
+
 ## Photo updates
 
 `/Updates` lets someone share "what happened this week": up to 10 photos and a caption, emailed

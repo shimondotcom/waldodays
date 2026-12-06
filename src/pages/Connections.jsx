@@ -53,6 +53,26 @@ export default function Connections() {
     sessionStorage.removeItem('waldo_contacts_imported');
     openPickerAfterImport(Number(raw) || 0);
   }, []);
+
+  // Back from the iPhone Shortcut (functions/contactsShortcut sends it here).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const imported = params.get('contacts_imported');
+    const failed = params.get('contacts_error');
+    if (imported === null && failed === null) return;
+    params.delete('contacts_imported');
+    params.delete('contacts_error');
+    const qs = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+    if (failed !== null) {
+      toast.error(failed === 'expired'
+        ? 'That sync link expired. Open Import and tap Sync iPhone contacts again.'
+        : "Your iPhone contacts didn't come through. Please try again from Import.");
+      return;
+    }
+    queryClient.invalidateQueries({ queryKey: ['savedContacts'] });
+    openPickerAfterImport(Number(imported) || 0);
+  }, []);
   const [newConnectionEmail, setNewConnectionEmail] = useState('');
   const [newConnectionFirstName, setNewConnectionFirstName] = useState('');
   const [newConnectionLastName, setNewConnectionLastName] = useState('');

@@ -4,23 +4,23 @@
 // where the person picks who to add (that goes through inviteUser).
 //   { action: 'start' }               -> { auth_url } to send the user to Google
 //   { action: 'finish', code, state } -> { imported } reads Google, replaces your Google-imported contacts
-//   { action: 'save', contacts }      -> { imported } adds contacts from an uploaded file
-//   { action: 'list' }                -> { contacts: [{ name, email }], imports: { google?, file? } }
+//   { action: 'save', contacts, source? } -> { imported } adds contacts from an uploaded file
+//                                        (source 'android': picked with the phone's contact picker)
+//   { action: 'list' }                -> { contacts: [{ name, email }], imports: { google?, file?, iphone?, android? } }
+// iPhone contacts arrive through functions/contactsShortcut.
 //   { action: 'clear' }               -> { cleared: true } deletes all your imported contacts
 // Google sends people back to /google/callback (src/pages/GoogleCallback.jsx),
 // the redirect URI already registered for the calendar. The access is one-off:
 // no refresh token is asked for and the token is never stored.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { authorizationUrl, exchangeCode } from '../_shared/googleCalendar.ts';
+import { type Contact, saveContacts } from '../_shared/savedContacts.ts';
 
 const STATE_TTL_MS = 30 * 60 * 1000;
 const CONTACTS = 'https://www.googleapis.com/auth/contacts.readonly';
 const OTHER_CONTACTS = 'https://www.googleapis.com/auth/contacts.other.readonly';
 const MAX_PAGES = 10; // up to 10,000 of each kind
-const MAX_SAVED = 20000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-type Contact = { name: string; email: string };
 
 // deno-lint-ignore no-explicit-any
 async function savedContacts(db: any, userId: string): Promise<any[]> {
@@ -33,33 +33,6 @@ async function savedContacts(db: any, userId: string): Promise<any[]> {
     if (data.length < 1000) break;
   }
   return rows;
-}
-
-// Saves contacts for one source. A Google import replaces your earlier Google
-// import; files add to what you have. An email already saved is kept as it is.
-// deno-lint-ignore no-explicit-any
-async function saveContacts(db: any, userId: string, contacts: Contact[], source: 'google' | 'file') {
-  if (source === 'google') {
-    const { error } = await db.from('saved_contacts').delete().eq('user_id', userId).eq('source', 'google');
-    if (error) throw new Error(error.message);
-  }
-  const now = new Date().toISOString();
-  const seen = new Set<string>();
-  const rows = [];
-  for (const c of contacts) {
-    const email = String(c.email || '').trim();
-    const key = email.toLowerCase();
-    if (!EMAIL.test(email) || seen.has(key)) continue;
-    seen.add(key);
-    rows.push({ user_id: userId, email_key: key, email, name: String(c.name || '').trim().slice(0, 200) || email.split('@')[0], source, created_date: now });
-    if (rows.length >= MAX_SAVED) break;
-  }
-  for (let i = 0; i < rows.length; i += 500) {
-    const { error } = await db.from('saved_contacts')
-      .upsert(rows.slice(i, i + 500), { onConflict: 'user_id,email_key', ignoreDuplicates: true });
-    if (error) throw new Error(error.message);
-  }
-  return rows.length;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -84,13 +57,14 @@ async function people(token: string, path: string, params: Record<string, string
 
 serve(async (req) => {
   try {
-    if (!Deno.env.get('GOOGLE_CLIENT_ID')) {
-      return Response.json({ error: 'Google isn\'t set up on this server yet.' }, { status: 503 });
-    }
     const user = await createClientFromRequest(req).auth.me();
     if (!user) return Response.json({ error: 'Please sign in to Waldo first.' }, { status: 401 });
     const db = getServiceClient();
     const body = await req.json().catch(() => ({}));
+
+    if ((body.action === 'start' || body.action === 'finish') && !Deno.env.get('GOOGLE_CLIENT_ID')) {
+      return Response.json({ error: 'Google isn\'t set up on this server yet.' }, { status: 503 });
+    }
 
     if (body.action === 'start') {
       await db.from('calendar_oauth_states').delete().lt('created_date', new Date(Date.now() - STATE_TTL_MS).toISOString());
@@ -144,7 +118,9 @@ serve(async (req) => {
 
     if (body.action === 'save') {
       if (!Array.isArray(body.contacts)) return Response.json({ error: 'No contacts were sent.' }, { status: 400 });
-      const imported = await saveContacts(db, user.id, body.contacts, 'file');
+      // 'android' = picked with the phone's contact picker (ContactImport.jsx).
+      const source = body.source === 'android' ? 'android' : 'file';
+      const imported = await saveContacts(db, user.id, body.contacts, source, [user.email]);
       return Response.json({ imported });
     }
 

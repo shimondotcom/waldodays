@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { waldo } from '@/api/waldoClient';
 import { toast } from 'sonner';
-import { Mail, Upload, Loader2, RefreshCw, ArrowRight } from 'lucide-react';
+import { Mail, Upload, Loader2, RefreshCw, ArrowRight, Smartphone } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,6 +11,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { parseContactsFile } from '@/lib/contactsFile';
+
+// iCloud link to the "Waldo Contacts" Shortcut (docs/ios-contacts-shortcut.md).
+// Until it's set, iPhones don't see the option.
+const IOS_SHORTCUT_URL = import.meta.env.VITE_IOS_SHORTCUT_URL;
+const SHORTCUT_ADDED = 'waldo_contacts_shortcut_added';
+
+const isIOS = () => typeof navigator !== 'undefined'
+  && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+// The Contact Picker API: Chrome on Android (Safari only behind a flag).
+const hasContactPicker = () => typeof navigator !== 'undefined' && 'contacts' in navigator && 'select' in navigator.contacts;
+
+const SOURCE_LABELS = { google: 'Google', iphone: 'iPhone', android: 'Phone', file: 'Files' };
 
 const shortDate = (iso) => (iso
   ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -23,11 +35,57 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
   const [isUploading, setIsUploading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
+  const [isPhoneLoading, setIsPhoneLoading] = useState(false);
+  const [shortcutAdded, setShortcutAdded] = useState(() => {
+    try { return localStorage.getItem(SHORTCUT_ADDED) === '1'; } catch { return false; }
+  });
   const fileInputRef = useRef(null);
 
   const total = saved?.contacts.length || 0;
   const google = saved?.imports?.google;
-  const file = saved?.imports?.file;
+  const iphone = saved?.imports?.iphone;
+  const showPicker = hasContactPicker();
+  const showShortcut = !showPicker && isIOS() && !!IOS_SHORTCUT_URL;
+
+  // Android: the browser's own contact list; you tick who to bring in.
+  const handlePhonePicker = async () => {
+    setIsPhoneLoading(true);
+    try {
+      const picked = await navigator.contacts.select(['name', 'email'], { multiple: true });
+      const contacts = picked.flatMap((p) => (p.email || []).map((email) => ({ name: p.name?.[0] || '', email })));
+      if (!picked.length) return; // closed without choosing
+      if (!contacts.length) {
+        toast.info('None of those contacts have an email address.');
+        return;
+      }
+      const { data } = await waldo.functions.invoke('googleContacts', { action: 'save', source: 'android', contacts });
+      onImported(data.imported ?? contacts.length);
+    } catch (err) {
+      toast.error(err.message || "Couldn't read your contacts. Please try again.");
+    } finally {
+      setIsPhoneLoading(false);
+    }
+  };
+
+  // iPhone: the Shortcut reads the address book, sends it to Waldo
+  // (functions/contactsShortcut) and opens Connections again.
+  const markShortcutAdded = () => {
+    try { localStorage.setItem(SHORTCUT_ADDED, '1'); } catch { /* private mode */ }
+    setShortcutAdded(true);
+  };
+
+  const handleShortcutSync = async () => {
+    setIsPhoneLoading(true);
+    try {
+      const { data } = await waldo.functions.invoke('contactsShortcut', { action: 'token' });
+      window.location.href = data.run_url;
+    } catch (err) {
+      toast.error(err.message || "Couldn't start the sync. Please try again.");
+    } finally {
+      // Shortcuts takes over the screen; don't leave the button spinning when they come back.
+      setTimeout(() => setIsPhoneLoading(false), 1500);
+    }
+  };
 
   const handleFileUpload = async (e) => {
     const f = e.target.files?.[0];
@@ -97,7 +155,10 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
               <div>
                 <div className="font-medium text-sm">{total} contact{total === 1 ? '' : 's'} imported</div>
                 <div className="text-xs text-gray-500 mt-0.5">
-                  {[google && `Google, ${shortDate(google.imported_at)}`, file && `Files, ${shortDate(file.imported_at)}`].filter(Boolean).join(' · ')}
+                  {Object.entries(SOURCE_LABELS)
+                    .filter(([key]) => saved?.imports?.[key])
+                    .map(([key, label]) => `${label}, ${shortDate(saved.imports[key].imported_at)}`)
+                    .join(' · ')}
                 </div>
               </div>
               <Button onClick={onChooseContacts} className="w-full gap-2 bg-brand hover:bg-brand-dark">
@@ -107,6 +168,71 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
           )}
 
           <div className="space-y-3">
+            {showPicker && (
+              <Button
+                variant="outline"
+                className="w-full justify-start gap-3 h-14"
+                onClick={handlePhonePicker}
+                disabled={isPhoneLoading}
+              >
+                <div className="w-8 h-8 bg-green-50 rounded-full flex items-center justify-center border">
+                  {isPhoneLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Smartphone className="w-4 h-4 text-green-600" />}
+                </div>
+                <div className="text-left">
+                  <div className="font-medium">Choose from this phone</div>
+                  <div className="text-xs text-gray-500">Pick people from your phone's contacts</div>
+                </div>
+              </Button>
+            )}
+
+            {showShortcut && !shortcutAdded && (
+              <div className="rounded-lg border p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 shrink-0 bg-blue-50 rounded-full flex items-center justify-center border">
+                    <Smartphone className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-sm">Import your iPhone contacts</div>
+                    <div className="text-xs text-gray-500 mt-0.5">
+                      Safari can't read your contacts, so Waldo uses a Shortcut instead. Add it once (tap <b>Add Shortcut</b>), then come back here.
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button asChild variant="outline" onClick={markShortcutAdded}>
+                    <a href={IOS_SHORTCUT_URL} target="_blank" rel="noopener noreferrer">1. Get the Shortcut</a>
+                  </Button>
+                  <Button onClick={() => { markShortcutAdded(); handleShortcutSync(); }} disabled={isPhoneLoading} className="bg-brand hover:bg-brand-dark">
+                    {isPhoneLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : '2. Sync contacts'}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {showShortcut && shortcutAdded && (
+              <div className="space-y-1">
+                <Button
+                  variant="outline"
+                  className="w-full justify-start gap-3 h-14"
+                  onClick={handleShortcutSync}
+                  disabled={isPhoneLoading}
+                >
+                  <div className="w-8 h-8 bg-blue-50 rounded-full flex items-center justify-center border">
+                    {isPhoneLoading ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : iphone ? <RefreshCw className="w-4 h-4 text-blue-600" />
+                      : <Smartphone className="w-4 h-4 text-blue-600" />}
+                  </div>
+                  <div className="text-left">
+                    <div className="font-medium">{iphone ? 'Refresh iPhone contacts' : 'Sync iPhone contacts'}</div>
+                    <div className="text-xs text-gray-500">Runs the Waldo Contacts Shortcut</div>
+                  </div>
+                </Button>
+                <a href={IOS_SHORTCUT_URL} target="_blank" rel="noopener noreferrer" className="block text-xs text-gray-500 hover:underline px-1">
+                  Don't have the Shortcut? Get it here
+                </a>
+              </div>
+            )}
+
             <Button
               variant="outline"
               className="w-full justify-start gap-3 h-14"
@@ -137,7 +263,7 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
               </div>
               <div className="text-left">
                 <div className="font-medium">Import from a file</div>
-                <div className="text-xs text-gray-500">CSV or text file with email addresses</div>
+                <div className="text-xs text-gray-500">vCard (.vcf), CSV or text file with email addresses</div>
               </div>
             </Button>
 
