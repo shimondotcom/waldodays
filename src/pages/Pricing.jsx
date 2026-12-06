@@ -190,7 +190,7 @@ export default function Pricing() {
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `You get ${TRIAL_DAYS} days with everything included. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['Do my friends have to pay?', 'Never. Friends get your emails for free, with or without a Waldo account.'],
               ['What happens if I cancel?', 'You keep everything until the end of the period you paid for. After that your journal and day counts stay put and you can export them any time, but calendars stop syncing and no more updates go out until you subscribe again.'],
-              ['Do I have to connect my calendar?', 'No. You can add trips by hand instead, and Waldo counts the days and emails your people the same way.'],
+              ['Which calendars work?', 'Google Calendar today, with others coming soon. Once it is connected you can still add, edit or delete trips by hand.'],
               ['How accurate is "seen"?', "It's a good guide, not a guarantee. Some mail apps open emails automatically and others block the signal. Delivered and bounced are reliable: they come from your friends' mail servers."],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">

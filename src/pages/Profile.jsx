@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import HomeBaseSection from '@/components/location/HomeBaseSection';
 import PlanCard from '@/components/billing/PlanCard';
+import GoogleCalendarCard from '@/components/location/GoogleCalendarCard';
 
 const THEME_OPTIONS = [
   { value: 'system', label: 'System', icon: Monitor },
@@ -222,6 +223,9 @@ export default function Profile() {
 
       {/* Home Base */}
       <HomeBaseSection user={user} onUpdate={() => queryClient.invalidateQueries({ queryKey: ['currentUser'] })} />
+
+      {/* Google Calendar */}
+      <GoogleCalendarCard placement="settings" />
 
       {/* Appearance */}
       <Card>

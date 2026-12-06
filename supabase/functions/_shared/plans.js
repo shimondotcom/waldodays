@@ -29,7 +29,7 @@ export const TRIAL_DAYS = 14;
 // Hard ceiling on people per account, whether or not billing is on. Updates go
 // to people who didn't sign up themselves, so this guards against someone
 // importing a huge list (spam reports would hurt delivery for every Waldo
-// user). Enforced by the database trigger in 20261206000001_paid_only.sql;
+// user). Enforced by the database trigger in 20261206000005_paid_only.sql;
 // keep the number in step.
 export const MAX_CONNECTIONS = 500;
 

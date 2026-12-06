@@ -6,7 +6,7 @@
 // Optional: GOOGLE_CALENDAR_REDIRECT_URL (default <SITE_URL>/google/callback).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { SITE_URL } from './email.js';
-import { addDays, buildTrips, findSignals, overlaps } from './calendarTrips.js';
+import { addDays, buildTrips, findSignals, isHome } from './calendarTrips.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -34,15 +34,19 @@ export function redirectUrl(): string {
   return Deno.env.get('GOOGLE_CALENDAR_REDIRECT_URL') || `${SITE_URL}/google/callback`;
 }
 
-export function authorizationUrl(state: string): string {
+// Signing in to Waldo with Google also asks for the name and photo.
+export const SIGN_IN_SCOPES = [...SCOPES, 'profile'];
+
+export function authorizationUrl(state: string, scopes: string[] = SCOPES): string {
   const params = new URLSearchParams({
     client_id: env('GOOGLE_CLIENT_ID'),
     redirect_uri: redirectUrl(),
     response_type: 'code',
-    scope: SCOPES.join(' '),
+    scope: scopes.join(' '),
     access_type: 'offline',
-    // Always ask, so Google always returns a refresh token.
-    prompt: 'consent',
+    // Always ask, so Google always returns a refresh token; let people with
+    // several Google accounts pick the right one.
+    prompt: 'consent select_account',
     include_granted_scopes: 'true',
     state,
   });
@@ -66,13 +70,16 @@ async function tokenRequest(body: Record<string, string>): Promise<any> {
   return data;
 }
 
-function emailFromIdToken(idToken?: string): string | null {
-  if (!idToken) return null;
+// The id_token comes straight from Google's token endpoint over TLS, so its
+// claims can be read without checking the signature.
+// deno-lint-ignore no-explicit-any
+function idTokenClaims(idToken?: string): Record<string, any> {
+  if (!idToken) return {};
   try {
     const payload = idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(payload + '='.repeat((4 - (payload.length % 4)) % 4))).email || null;
+    return JSON.parse(atob(payload + '='.repeat((4 - (payload.length % 4)) % 4))) || {};
   } catch {
-    return null;
+    return {};
   }
 }
 
@@ -80,11 +87,15 @@ function emailFromIdToken(idToken?: string): string | null {
 export async function exchangeCode(code: string) {
   const data = await tokenRequest({ code, grant_type: 'authorization_code', redirect_uri: redirectUrl() });
   const granted = String(data.scope || '').split(' ');
+  const claims = idTokenClaims(data.id_token);
   return {
     refresh_token: data.refresh_token as string | undefined,
     access_token: data.access_token as string,
     access_token_expires_at: new Date(Date.now() + (data.expires_in - 60) * 1000).toISOString(),
-    google_email: emailFromIdToken(data.id_token),
+    google_email: (claims.email as string | undefined) || null,
+    email_verified: claims.email_verified === true || claims.email_verified === 'true',
+    name: (claims.name as string | undefined) || null,
+    picture: (claims.picture as string | undefined) || null,
     has_calendar: granted.includes('https://www.googleapis.com/auth/calendar.events.readonly'),
   };
 }
@@ -163,16 +174,25 @@ async function listEvents(token: string, calendarId: string, timeMin: string, ti
   return out;
 }
 
-type Place = { city: string; state: string | null; state_code: string | null; country: string; country_code: string | null; lat: number; lng: number };
+type Place = {
+  city: string; state: string | null; state_code: string | null; country: string; country_code: string | null;
+  lat: number; lng: number; relevance?: number;
+};
 
-/** Free text ("Lisbon", a hotel address, an airport code) -> the city it's in. */
-export async function geocodeCity(text: string, airport = false): Promise<Place | null> {
+const round = (n: number, places = 2) => Math.round(n * 10 ** places) / 10 ** places;
+
+/**
+ * Free text ("Lisbon", a hotel address, an airport code) -> the city it's in.
+ * near: [lng, lat] to prefer places close to home ("Azrieli" is in Tel Aviv).
+ */
+export async function geocodeCity(text: string, airport = false, near: [number, number] | null = null): Promise<Place | null> {
   const token = env('MAPBOX_ACCESS_TOKEN');
   const query = airport ? `${text} airport` : text;
   const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query.slice(0, 200))}.json`
-    + `?access_token=${token}&limit=1&language=en${airport ? '&types=poi' : ''}`;
+    + `?access_token=${token}&limit=1&language=en${airport ? '&types=poi' : ''}`
+    + (near && !airport ? `&proximity=${near[0]},${near[1]}` : '');
   const res = await fetch(url);
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`Mapbox ${res.status}`);
   const feature = (await res.json()).features?.[0];
   if (!feature) return null;
 
@@ -195,12 +215,90 @@ export async function geocodeCity(text: string, airport = false): Promise<Place 
     state_code: regionCode ? regionCode.replace(/^[A-Z]{2}-/i, '').toUpperCase() : null,
     country: country.text,
     country_code: countryCode ? countryCode.toUpperCase() : null,
-    lat: feature.center[1],
-    lng: feature.center[0],
+    // Only the city is kept: an address's exact point is rounded to ~1 km.
+    lat: round(feature.center[1]),
+    lng: round(feature.center[0]),
+    relevance: typeof feature.relevance === 'number' ? feature.relevance : 1,
   };
 }
 
-export type SyncSummary = { added: number; updated: number; removed: number; toReview: number; found: number };
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// New places looked up per sync; the rest wait for the next one (every 2 hours).
+const MAX_NEW_LOOKUPS = 400;
+// A place Mapbox couldn't find is tried again after this long.
+const RETRY_MISSES_MS = 30 * 86400000;
+// A meeting's location has to be a clear match ("Conference room B" can match
+// a street somewhere); flights, hotels and trips name the place on purpose.
+const MEETING_MIN_RELEVANCE = 0.8;
+
+/** Geocodes every signal's place, through geocode_cache. */
+async function locate(db: SupabaseClient, signals: Row[], user: Row) {
+  const near: [number, number] | null = user.home_lat != null && user.home_lng != null
+    ? [round(user.home_lng, 1), round(user.home_lat, 1)] : null;
+  const queries = new Map<string, { text: string; airport: boolean; hash: string }>();
+  for (const s of signals) {
+    const id = `${s.airport ? 'airport' : 'place'}|${s.place}`;
+    if (queries.has(id)) continue;
+    const nearKey = s.airport || !near ? '' : near.join(',');
+    const hash = await sha256(`v1|${s.airport ? 'a' : 'q'}|${nearKey}|${String(s.place).trim().toLowerCase()}`);
+    queries.set(id, { text: s.place, airport: !!s.airport, hash });
+  }
+
+  const cached = new Map<string, Row>();
+  const hashes = [...queries.values()].map((q) => q.hash);
+  for (let i = 0; i < hashes.length; i += 200) {
+    const { data } = await db.from('geocode_cache').select('query_hash, place, created_date').in('query_hash', hashes.slice(i, i + 200));
+    for (const row of data || []) cached.set(row.query_hash, row);
+  }
+
+  const found = new Map<string, Place | null>();
+  const todo: { id: string; text: string; airport: boolean; hash: string }[] = [];
+  for (const [id, q] of queries) {
+    const hit = cached.get(q.hash);
+    if (hit && (hit.place || Date.now() - Date.parse(hit.created_date) < RETRY_MISSES_MS)) found.set(id, hit.place || null);
+    else todo.push({ id, ...q });
+  }
+
+  const batch = todo.slice(0, MAX_NEW_LOOKUPS);
+  const fresh: Row[] = [];
+  for (let i = 0; i < batch.length; i += 8) {
+    await Promise.all(batch.slice(i, i + 8).map(async (q) => {
+      try {
+        const place = await geocodeCity(q.text, q.airport, near);
+        found.set(q.id, place);
+        fresh.push({ query_hash: q.hash, place, created_date: new Date().toISOString() });
+      } catch {
+        // Mapbox hiccup: try again next sync.
+      }
+    }));
+  }
+  if (fresh.length) await db.from('geocode_cache').upsert(fresh, { onConflict: 'query_hash' });
+
+  // buildTrips looks places up by text; a meeting needs a clear match.
+  const places = new Map<string, Place | null>();
+  for (const s of signals) {
+    const p = found.get(`${s.airport ? 'airport' : 'place'}|${s.place}`) || null;
+    const ok = p && (s.kind !== 'meeting' || (p.relevance ?? 1) >= MEETING_MIN_RELEVANCE);
+    if (s.kind === 'meeting') places.set(`meeting|${s.place}`, ok ? p : null);
+    else if (!places.has(s.place) || ok) places.set(s.place, ok ? p : places.get(s.place) || null);
+  }
+  return { places, pending: todo.length - batch.length };
+}
+
+// Counts only (never event titles), kept on the connection so the Journal
+// page and support can see why a sync added what it did.
+export type SyncSummary = {
+  added: number; updated: number; removed: number; toReview: number; found: number;
+  calendars?: number; events?: number; signals?: number; unplaced?: number; atHome?: number;
+  alreadyInJournal?: number; dismissed?: number; edited?: number; upcoming?: number;
+  meetings?: number; quiet?: number; pending?: number;
+  // How many stays for each reason (flight, hotel, day visit, home...).
+  why?: Record<string, number>;
+};
 
 /**
  * Reads the calendar of one connection and brings the user's calendar trips in
@@ -211,7 +309,7 @@ export async function syncConnection(db: SupabaseClient, conn: Row): Promise<Syn
   try {
     const summary = await syncInner(db, conn);
     await db.from('calendar_connections')
-      .update({ last_synced_at: new Date().toISOString(), last_error: null, status: 'active' })
+      .update({ last_synced_at: new Date().toISOString(), last_error: null, status: 'active', last_summary: summary })
       .eq('id', conn.id);
     return summary;
   } catch (err) {
@@ -233,27 +331,46 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   const timeMax = `${addDays(today, FUTURE_DAYS)}T00:00:00Z`;
 
   const events: Row[] = [];
-  for (const calendarId of await calendarsToRead(token)) {
+  const calendarIds = await calendarsToRead(token);
+  for (const calendarId of calendarIds) {
     events.push(...await listEvents(token, calendarId, timeMin, timeMax));
   }
 
-  const signals = findSignals(events);
-  const places = new Map<string, Place | null>();
-  for (const s of signals) {
-    if (!places.has(s.place)) places.set(s.place, await geocodeCity(s.place, s.airport).catch(() => null));
-  }
-  const trips = buildTrips(signals, places, user);
+  // Meetings are looked up under their own key so a vague match is dropped
+  // for them without affecting a trip to the same place.
+  const signals = findSignals(events).map((sig: Row) => (sig.kind === 'meeting' ? { ...sig, place: `meeting|${sig.place}`, text: sig.place } : sig));
+  const { places, pending } = await locate(db, signals.map((sig: Row) => ({ ...sig, place: sig.text ?? sig.place })), user);
+  const placed = signals.filter((sig: Row) => places.get(sig.place));
 
   const { data: mine } = await db.from('location_events').select('*').eq('created_by_id', user.id);
   const existing = (mine || []) as Row[];
   const fromCalendar = existing.filter((e) => e.source === 'google_calendar' && e.calendar_event_id);
   const byHand = existing.filter((e) => e.source !== 'google_calendar');
+  // Days you logged or edited yourself are yours: the calendar fills around them.
+  const blocked = [...byHand, ...fromCalendar.filter((e) => e.is_edited)];
+  const trips = buildTrips(signals, places, user, { blocked, today });
   const { data: dismissedRows } = await db.from('calendar_dismissals').select('calendar_event_id').eq('user_id', user.id);
   const dismissed = new Set((dismissedRows || []).map((r: Row) => r.calendar_event_id));
 
-  const summary: SyncSummary = { added: 0, updated: 0, removed: 0, toReview: 0, found: trips.length };
+  const summary: SyncSummary = {
+    added: 0, updated: 0, removed: 0, toReview: 0, found: trips.length,
+    calendars: calendarIds.length,
+    events: events.length,
+    signals: signals.length,
+    unplaced: signals.length - placed.length,
+    atHome: placed.filter((sig: Row) => isHome(places.get(sig.place), user)).length,
+    alreadyInJournal: 0, dismissed: 0, edited: 0,
+    upcoming: trips.filter((t: Row) => t.end >= today).length,
+    meetings: placed.filter((sig: Row) => sig.kind === 'meeting').length,
+    quiet: trips.filter((t: Row) => t.quiet).length,
+    why: trips.reduce((acc: Record<string, number>, t: Row) => ({ ...acc, [t.why]: (acc[t.why] || 0) + 1 }), {}),
+    pending,
+  };
   const matched = new Set<string>();
   const yesterday = addDays(today, -1);
+  // A trip you edited keeps its calendar id; a new stay from the same event gets its own.
+  const taken = new Set(fromCalendar.filter((e) => e.is_edited).map((e) => e.calendar_event_id));
+  for (const trip of trips) if (taken.has(trip.key)) trip.key = `${trip.key}@${trip.start}`;
 
   for (const trip of trips) {
     const fields = {
@@ -266,27 +383,29 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
       start_date: trip.start,
       end_date: trip.end,
     };
-    const current = fromCalendar.find((e) => !matched.has(e.id) && trip.eventIds.includes(e.calendar_event_id));
+    const ids = [trip.key, ...trip.eventIds];
+    const current = fromCalendar.find((e) => !matched.has(e.id) && !e.is_edited
+      && (ids.includes(e.calendar_event_id) || ids.includes(String(e.calendar_event_id).replace(/@\d{4}-\d{2}-\d{2}$/, ''))));
 
     if (current) {
       matched.add(current.id);
-      if (current.is_edited) continue; // you changed it: yours now
       const changed = Object.entries({ ...fields, calendar_event_id: trip.key })
         .some(([k, v]) => JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null));
       if (!changed) continue;
       const update: Row = { ...fields, calendar_event_id: trip.key };
-      if (current.end_date !== trip.end) { update.reminder_sent = false; update.reminder_pre_sent = false; }
+      if (current.end_date !== trip.end) { update.reminder_sent = false; update.reminder_pre_sent = false; update.reminder_followup_sent = false; }
       const { error } = await db.from('location_events').update(update).eq('id', current.id);
       if (!error) summary.updated++;
+      else console.error('[googleCalendar] update failed', error.message);
       continue;
     }
 
-    if (trip.eventIds.some((id: string) => dismissed.has(id))) continue;
-    // A trip you added by hand for these dates wins.
-    if (byHand.some((e) => overlaps(e, { start_date: trip.start, end_date: trip.end }))) continue;
+    if (ids.some((id: string) => dismissed.has(id))) { summary.dismissed!++; continue; }
 
     const upcoming = trip.end >= today;
-    const review = !conn.auto_share && upcoming;
+    // Quiet stays (home, a day of meetings elsewhere in your country) count
+    // your days but are never emailed and never wait for review.
+    const review = !conn.auto_share && upcoming && !trip.quiet;
     const { error } = await db.from('location_events').insert({
       ...fields,
       source: 'google_calendar',
@@ -295,8 +414,8 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
       needs_review: review,
       // Arrival emails go out only on the first day (see checkDailyArrivals);
       // trips that started before yesterday are history, not news.
-      notification_sent: trip.start < yesterday,
-      proximity_notified: !upcoming,
+      notification_sent: trip.quiet || trip.start < yesterday,
+      proximity_notified: trip.quiet || !upcoming,
       created_by: user.email,
       created_by_id: user.id,
     });
@@ -308,9 +427,12 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
     }
   }
 
-  // Upcoming calendar trips that are no longer in the calendar (cancelled,
-  // moved to another city) go away, unless you edited them.
-  const stale = fromCalendar.filter((e) => !matched.has(e.id) && !e.is_edited && e.start_date >= today);
+  // Calendar trips the calendar no longer supports (cancelled, moved to
+  // another city) go away, unless you edited them. Older ones than the window
+  // we read stay as they are.
+  const windowStart = addDays(today, -PAST_DAYS);
+  const stale = fromCalendar.filter((e) => !matched.has(e.id) && !e.is_edited && e.start_date >= windowStart);
+  summary.edited = fromCalendar.filter((e) => e.is_edited).length;
   if (stale.length) {
     const { error } = await db.from('location_events').delete().in('id', stale.map((e) => e.id));
     if (!error) summary.removed = stale.length;
