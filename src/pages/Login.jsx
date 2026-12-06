@@ -126,7 +126,7 @@ export default function Login() {
       title={MODES[mode].title}
       subtitle={{
         signin: 'Sign in to see where everyone is.',
-        signup: 'Connect your calendar, pick your people, and Waldo tells them when you land. Takes under a minute.',
+        signup: 'Connect your calendar and Waldo counts your days in every country. Takes under a minute.',
         link: "We'll email you a link that signs you straight in.",
         forgot: "Enter your email and we'll send you a reset link.",
       }[mode]}

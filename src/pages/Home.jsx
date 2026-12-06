@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, CalendarDays, Check, CheckCheck, Code2, Eye, Link2, Mail, MapPin, Menu, Reply, Sparkles,
-  Twitter, Users, X,
+  ArrowRight, BarChart3, Briefcase, CalendarDays, Check, CheckCheck, Code2, Download, Eye, Globe2, Home as HomeIcon,
+  Link2, MapPin, Menu, Plane, Receipt, Sparkles, Twitter, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -10,7 +10,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import NewsletterSignup from '@/components/proximity/NewsletterSignup';
 import { cn } from '@/lib/utils';
-import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PLUS_PRICES } from '../../supabase/functions/_shared/plans.js';
+import { BILLING_ENABLED, MAX_CONNECTIONS, PLUS_PRICES } from '../../supabase/functions/_shared/plans.js';
 
 const SIGN_UP = '/login?mode=signup';
 const SIGN_IN = '/login';
@@ -40,7 +40,7 @@ export default function Home() {
   const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    document.title = 'Waldo – tells your people where you are';
+    document.title = 'Waldo – effortless day tracking for every country';
     return () => { document.title = 'Waldo'; };
   }, []);
 
@@ -132,20 +132,20 @@ export default function Home() {
                 </span>
                 Works with Google Calendar
               </span>
-              <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.75rem] mt-6 text-ink">
-                You land. <em className="text-brand">Your people know.</em>
+              <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.25rem] mt-6 text-ink [text-wrap:balance]">
+                Every day, every country. <em className="text-brand whitespace-nowrap">Counted for you.</em>
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                Connect your Google Calendar and Waldo finds your trips. On the day you arrive, it emails
-                the people you chose, so friends who live there know you're in town. Nothing to post, and
-                nothing to remember.
+                Connect your Google Calendar and Waldo builds your travel history on its own, from your
+                flights, hotel stays and trips. Then it counts your days in each country and US state, for
+                visas and tax residency. No spreadsheet, no digging through old emails.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <Link
                   to={SIGN_UP}
                   className="group inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium shadow-[0_8px_24px_-8px_rgb(var(--brand)/0.6)] transition-colors"
                 >
-                  Get started
+                  Start tracking free
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
                 <a
@@ -155,7 +155,7 @@ export default function Home() {
                   See how it works
                 </a>
               </div>
-              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? `Free for up to ${FREE_CONNECTION_LIMIT} people.` : 'Free while in beta.'} Your friends never need an app or an account.</p>
+              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? 'Free to start.' : 'Free while in beta.'} Connecting your calendar takes about a minute.</p>
             </div>
 
             <HeroVisual />
@@ -166,10 +166,10 @@ export default function Home() {
         <section className="border-y border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
             {[
-              [CalendarDays, 'Trips found in your calendar'],
-              [Mail, 'An email the day you land'],
-              [Users, 'Friends need no app'],
-              [Eye, 'See who got it'],
+              [CalendarDays, 'Fills itself from your calendar'],
+              [Globe2, 'Every country and US state'],
+              [BarChart3, 'Rolling 183 and 365 days'],
+              [Download, 'Export to CSV any time'],
             ].map(([Icon, label]) => (
               <div key={label} className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-brand shrink-0" />
@@ -181,26 +181,26 @@ export default function Home() {
 
         {/* How it works */}
         <section id="how" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
-          <SectionHeading eyebrow="How it works" title={<>Connect once. <em>Waldo does the telling.</em></>}>
-            You already put your trips in your calendar. Waldo reads them and lets your people know, so you
-            don't have to.
+          <SectionHeading eyebrow="How it works" title={<>Connect once. <em>Waldo keeps count.</em></>}>
+            Your trips are already in your calendar. Waldo reads them, keeps your travel history up to date
+            and does the counting, so you never rebuild a year from memory again.
           </SectionHeading>
           <ol className="mt-16 grid md:grid-cols-3 gap-10 md:gap-8">
             {[
               {
                 n: '01',
                 title: 'Connect Google Calendar',
-                body: 'Waldo looks for trips: flights, hotel stays, multi-day events in another city. Each one goes into your travel journal. Or add trips by hand.',
+                body: 'Waldo looks through a year back and a year ahead for flights, hotel stays and multi-day trips somewhere else, including a TripIt calendar if you use one.',
               },
               {
                 n: '02',
-                title: 'Pick your people',
-                body: "Family, friends, the people you'd want to see on the road: anyone with an email address. They don't need an account or an app.",
+                title: 'Your history fills itself in',
+                body: 'Every trip lands in your journal with its city and dates. New trips appear as you book them. Fix anything by hand, add what was never in your calendar, or import a CSV.',
               },
               {
                 n: '03',
-                title: 'When you land, they get an email',
-                body: 'On the day you arrive, everyone you picked hears from you: "Maya is in Lisbon, Dec 10–14." If they reply, it comes straight to your inbox.',
+                title: 'See your days',
+                body: 'Days in each country and US state, for the last 183 days, the last 365, and every calendar year. Days with no trip show up too, so you can fill the gaps.',
               },
             ].map((step) => (
               <li key={step.n} className="relative pt-8 border-t border-gray-300">
@@ -212,47 +212,39 @@ export default function Home() {
           </ol>
         </section>
 
-        {/* Why email */}
-        <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 pb-24 md:pb-32">
-          <div className="grid md:grid-cols-2 gap-14 items-start">
-            <SectionHeading eyebrow="Why email" title={<>They actually <em>get it.</em></>}>
-              A post on a feed reaches whoever the algorithm picks. An email reaches everyone you chose,
-              from you, in the inbox they already check. And Waldo shows you who got it and who opened it.
+        {/* Who it's for */}
+        <section id="who" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 pb-24 md:pb-32">
+          <div className="grid md:grid-cols-2 gap-14 items-center">
+            <SectionHeading eyebrow="Who it's for" title={<>For anyone who lives in <em>more than one place.</em></>}>
+              If someone may one day ask how many days you spent somewhere, Waldo has the answer ready.
             </SectionHeading>
-            <div className="rounded-3xl border border-gray-200 bg-surface overflow-hidden">
-              <div className="grid grid-cols-2 text-xs font-semibold uppercase tracking-wider">
-                <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200">Posting it</div>
-                <div className="px-4 sm:px-5 py-4 text-brand border-b border-l border-gray-200">Waldo</div>
-              </div>
-              {[
-                ['You have to remember to post', 'Your calendar already knows'],
-                ['An algorithm picks who sees it', 'Everyone you chose gets it'],
-                ['Buried between ads and reels', 'Its own email, from you'],
-                ['Friends need the app', 'Friends just need an inbox'],
-                ['You never know who saw it', 'See who got it and who opened it'],
-              ].map(([them, us]) => (
-                <div key={us} className="grid grid-cols-2 text-sm">
-                  <div className="px-4 sm:px-5 py-4 text-gray-500 border-b border-gray-200 flex gap-2">
-                    <X className="w-4 h-4 shrink-0 mt-0.5 text-gray-400" />{them}
-                  </div>
-                  <div className="px-4 sm:px-5 py-4 text-ink border-b border-l border-gray-200 flex gap-2">
-                    <Check className="w-4 h-4 shrink-0 mt-0.5 text-brand" />{us}
-                  </div>
-                </div>
-              ))}
-              <div className="px-4 sm:px-5 py-4 text-xs text-gray-500 flex items-center gap-2">
-                <Reply className="w-3.5 h-3.5 shrink-0" /> Waldo emails when you arrive somewhere new, and anyone can unsubscribe in one click.
-              </div>
+            <div className="rounded-3xl border border-gray-200 bg-surface p-6 md:p-7 [&>*:first-child]:mt-0">
+              <CalendarMock />
             </div>
+          </div>
+          <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              [Briefcase, 'Remote workers and nomads', '"How long have I been in Portugal this year?" One look, not an evening with a spreadsheet.'],
+              [HomeIcon, 'Two homes', 'Splitting the year between New York and Florida, or London and Lisbon? See the count per state and per country.'],
+              [Plane, 'Visas and day limits', 'Keep an eye on stays that come with a limit, with a running count for the last 183 and 365 days.'],
+              [Receipt, 'Tax season', 'Give your accountant a clean day count, or export every trip to CSV, instead of piecing it together from old bookings.'],
+            ].map(([Icon, title, body]) => (
+              <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-5">
+                <Icon className="w-5 h-5 text-brand" />
+                <h3 className="mt-3 font-semibold text-ink">{title}</h3>
+                <p className="mt-2 text-sm text-gray-600 leading-relaxed">{body}</p>
+              </div>
+            ))}
           </div>
         </section>
 
         {/* Friends in town */}
         <section id="friends" className="scroll-mt-20 bg-surface border-y border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32 grid md:grid-cols-2 gap-14 items-center">
-            <SectionHeading eyebrow="Friends in town" title={<>Coming to their city? <em>They'll know.</em></>}>
-              Friends who live where you're going find out you're in town, so the coffee actually happens.
-              Ask people where they live with one link, and Waldo tells you who's around when you get there.
+            <SectionHeading eyebrow="Also in Waldo" title={<>Your people know <em>where you are.</em></>}>
+              Choose who should hear about your trips. On the day you arrive, they get a short email from
+              you with the city and the dates, and friends who live there find out you're in town. You can
+              see who got it, and nothing goes out unless you want it to.
             </SectionHeading>
             <div className="rounded-3xl border border-gray-200 bg-paper p-6 md:p-7 [&>*:first-child]:mt-0">
               <AlertMock />
@@ -261,28 +253,10 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Days per country */}
-        <section id="days" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
-          <div className="grid md:grid-cols-2 gap-14 items-center">
-            <div>
-              <SectionHeading eyebrow="For visas and tax" title={<>Count your days, <em>without a spreadsheet.</em></>}>
-                Every trip lands in your journal, so Waldo can count the days you've spent in each country
-                and US state. Handy when a visa or your tax residency depends on it.
-              </SectionHeading>
-              <p className="mt-5 text-sm text-gray-500">
-                {BILLING_ENABLED ? 'Part of Waldo Plus.' : 'Part of Waldo Plus, and free while in beta.'}
-              </p>
-            </div>
-            <div className="rounded-3xl border border-gray-200 bg-surface p-6 md:p-7 [&>*:first-child]:mt-0">
-              <CalendarMock />
-            </div>
-          </div>
-        </section>
-
         {/* Features bento */}
         <section id="features" className="scroll-mt-20 bg-surface border-y border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32">
-            <SectionHeading eyebrow="Features" title={<>A travel journal <em>that keeps itself.</em></>}>
+            <SectionHeading eyebrow="Features" title={<>A travel history <em>that keeps itself.</em></>}>
               Every trip, from your calendar or added by hand, in one place that's yours to keep.
             </SectionHeading>
 
@@ -350,8 +324,8 @@ export default function Home() {
                 Waldo is not <em>a tracker.</em>
               </h2>
               <p className="mt-6 text-lg text-stone-400 leading-relaxed max-w-md">
-                Location apps watch your phone all day. Waldo never does. It finds trips in your calendar,
-                and all your people ever see is the city and the dates.
+                Location apps watch your phone all day. Waldo never does. It reads trips from your calendar,
+                keeps only the city and the dates, and shares nothing you haven't chosen to share.
               </p>
               <Link to="/privacy" className="inline-flex items-center gap-2 mt-8 text-sm font-medium text-stone-200 hover:text-white underline underline-offset-4 decoration-stone-600">
                 Read the privacy policy <ArrowRight className="w-4 h-4" />
@@ -415,19 +389,16 @@ export default function Home() {
           <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
           <Accordion type="single" collapsible className="mt-12">
             {[
-              ['How does Waldo find my trips?', 'Connect your Google Calendar and Waldo looks for flights, hotel stays and multi-day events in another city. Each trip goes into your travel journal. You can also add trips by hand.'],
-              ['When do my people hear about it?', 'On the day you arrive. Everyone you picked gets one short email with the city and your dates, like "Maya is in Lisbon, Dec 10–14".'],
-              ['Can I keep a trip to myself?', "Yes. Turn off automatic sharing and each trip from your calendar waits in your journal until you tap Share. Tap 'Not this one' and it's gone for good."],
-              ['Why email, and not a post or an app?', "Because they actually get it. A feed decides who sees your post, and most friends never do. An email goes to everyone you chose, and Waldo shows you who got it and who opened it."],
-              ['Do my friends need to sign up?', 'No. Anyone you add gets your emails and can unsubscribe with one click. They only need an account if they want to share their own trips.'],
-              ['Will my friends get too many emails?', 'No. They hear from Waldo when you arrive somewhere new, not every time your calendar changes. Anyone can unsubscribe with one click.'],
-              ['Can my friends reply?', 'Yes. Emails come from your name, and replying writes back to you directly, like any other email.'],
+              ['How does Waldo find my trips?', 'Connect your Google Calendar and Waldo looks for flights (including the ones Gmail adds), hotel stays, "Trip to…" events and multi-day events in another city, a year back and a year ahead. Each trip goes into your journal with its city and dates. You can also add trips by hand or import a CSV.'],
+              ['How are days counted?', 'Each calendar day counts once, for the place your journal says you were. On a travel day, the trip that starts that day gets it. Days with no trip logged are shown separately, so gaps are easy to spot and fill. You can see the last 183 days, the last 365 days and each calendar year, by country and by US state.'],
+              ['Is this tax or legal advice?', 'No. Waldo keeps an accurate record of where you were and counts the days. Residency and visa rules differ from place to place (some count partial days differently), so for decisions that matter, check the numbers with an accountant or lawyer. Waldo gives them a clean record to start from.'],
+              ['What if my calendar is wrong or missing a trip?', 'Edit any trip in your journal, add the ones that were never in your calendar, or delete one that did not happen. Trips you change or delete stay that way: Waldo will not overwrite them.'],
+              ['Do I have to connect my calendar?', 'No. You can add trips by hand or import a CSV. The calendar just means you never have to.'],
+              ['Does anyone else see my trips?', 'Only if you want them to. You can choose people who get a short email when you arrive somewhere new, or turn automatic sharing off and approve each trip. Your public profile is optional.'],
               ['How precise is the location?', 'City-level. Waldo never tracks your phone. It takes the city from your calendar, or from what you type in.'],
-              ['Who can see where I am?', 'Only the people you add, and you can hide any trip or connection. Your public profile is optional.'],
               ['What does it cost?', !BILLING_ENABLED
-                ? `Waldo is free while it's in beta, with everything included: calendar sync, the delivery report, nudges, days per country and up to ${MAX_CONNECTIONS} people. After the beta it stays free for up to ${FREE_CONNECTION_LIMIT} people, and Waldo Plus adds the extras. See the pricing page.`
-                : `Waldo is free for up to ${FREE_CONNECTION_LIMIT} people, and every arrival email goes to everyone you add on every plan. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds up to ${MAX_CONNECTIONS} people, days per country for visas and tax, a delivery report showing who got each email and who opened it, and nudges for anyone who missed one. See the pricing page for details.`],
-              ['Can I see who got it?', 'Mostly. Waldo shows who each email was delivered to and who opened it. Opens are approximate: some mail apps open emails automatically and others block the signal, so treat "opened" as a strong hint, not proof.'],
+                ? `Waldo is free while it's in beta, with everything included: calendar sync, days per country and US state, sharing with up to ${MAX_CONNECTIONS} people, the delivery report and nudges. See the pricing page for what happens after the beta.`
+                : `Waldo is free to start. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds days per country and US state for visas and tax, up to ${MAX_CONNECTIONS} people, and the delivery report. See the pricing page for details.`],
               ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from your journal, or delete your account and everything with it.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">
@@ -445,16 +416,16 @@ export default function Home() {
             <div className="relative">
               <Sparkles className="w-6 h-6 mx-auto opacity-80" />
               <h2 className="font-display text-5xl md:text-7xl leading-[1.02] mt-5">
-                Going somewhere soon?
+                Stop counting days by hand.
               </h2>
               <p className="mt-5 text-lg text-white/85 max-w-md mx-auto">
-                Connect your calendar in a minute. Your people will know when you land.
+                Connect your calendar in a minute. Waldo keeps the count from here.
               </p>
               <Link
                 to={SIGN_UP}
                 className="inline-flex items-center gap-2 mt-9 h-12 px-8 rounded-full bg-white text-[#BF1A2E] font-semibold hover:bg-stone-100 transition-colors"
               >
-                Get started free <ArrowRight className="w-4 h-4" />
+                Start tracking free <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
@@ -495,60 +466,65 @@ function FeatureCard({ className, icon: Icon, title, body, children }) {
 // Illustrations, built from markup so they follow the light/dark theme.
 // ---------------------------------------------------------------------------
 
-function Avatars({ letters, size = 'w-7 h-7' }) {
-  const colors = ['bg-stone-700', 'bg-brand', 'bg-stone-500', 'bg-stone-800', 'bg-stone-600'];
-  return (
-    <div className="flex -space-x-2">
-      {letters.map((l, i) => (
-        <span key={l} className={cn(size, 'rounded-full border-2 border-surface flex items-center justify-center text-[10px] font-semibold text-white', colors[i % colors.length])}>{l}</span>
-      ))}
-    </div>
-  );
-}
-
 function HeroVisual() {
+  // Sample numbers: 365 days, 312 of them in a logged trip.
+  const rows = [
+    ['🇺🇸', 'United States', 168],
+    ['🇵🇹', 'Portugal', 74],
+    ['🇲🇽', 'Mexico', 41],
+    ['🇪🇸', 'Spain', 29],
+  ];
   return (
-    <div className="relative animate-fade-up [animation-delay:150ms] mb-10 md:mb-0" aria-hidden="true">
+    <div className="relative animate-fade-up [animation-delay:150ms] mb-36 md:mb-28" aria-hidden="true">
       <div className="relative rounded-[2rem] border border-gray-200 bg-surface shadow-[0_30px_80px_-30px_rgba(28,25,23,0.35)] overflow-hidden">
-        <div className="flex items-center gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-gray-100">
-          <span className="w-9 h-9 rounded-full bg-brand text-white text-sm font-semibold flex items-center justify-center shrink-0">M</span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink truncate">Maya Cohen <span className="font-normal text-gray-500">via Waldo</span></p>
-            <p className="text-xs text-gray-500">to you · Wednesday 9:41</p>
+        <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-gray-100">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-brand">Your days</p>
+          <p className="mt-1 font-display text-2xl sm:text-3xl leading-tight text-ink">Days by country</p>
+          <div className="mt-4 flex flex-wrap gap-1.5 text-xs">
+            {['Last 183 days', 'Last 365 days', '2026', '2025'].map((t) => (
+              <span
+                key={t}
+                className={cn('rounded-full px-3 py-1 border', t === 'Last 365 days' ? 'bg-ink text-paper border-ink' : 'border-gray-200 text-gray-600')}
+              >
+                {t}
+              </span>
+            ))}
           </div>
-          <Mail className="w-4 h-4 text-gray-400" />
         </div>
-        <div className="px-5 sm:px-6 py-5">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-brand">Just arrived</p>
-          <p className="mt-1 font-display text-2xl sm:text-3xl leading-tight text-ink">Maya is in Lisbon</p>
-          <div className="mt-4 rounded-2xl border border-gray-200 bg-paper px-5 py-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Now in</p>
-            <p className="mt-1 font-display text-3xl sm:text-4xl leading-none text-ink">Lisbon</p>
-            <p className="mt-1 text-sm text-gray-600">Portugal</p>
-            <p className="mt-3 text-xs text-gray-500">Dec 10 – Dec 14 · 4 nights</p>
+        <div className="px-5 sm:px-6 py-5 space-y-3.5">
+          {rows.map(([flag, country, days]) => (
+            <div key={country}>
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="text-ink">{flag} {country}</span>
+                <span className="font-display text-xl text-ink leading-none">{days}<span className="text-xs font-sans text-gray-500 ml-1">days</span></span>
+              </div>
+              <div className="mt-1.5 h-2 rounded-full bg-gray-100 overflow-hidden">
+                <div className="h-full rounded-full bg-brand" style={{ width: `${(days / 365) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+          <div className="flex items-baseline justify-between text-sm pt-1">
+            <span className="text-gray-500">No trip logged</span>
+            <span className="text-gray-500">53 days</span>
           </div>
-          <p className="mt-4 text-sm text-gray-600 leading-relaxed">Nearby, or know someone who is? Reply and it goes straight to Maya.</p>
         </div>
       </div>
 
-      <div className="hidden sm:block absolute -top-5 -right-5 rounded-2xl bg-surface/95 backdrop-blur border border-gray-200 shadow-lg px-4 py-3 animate-float max-w-[14rem]">
+      <div className="hidden sm:block absolute -top-6 -right-5 rounded-2xl bg-surface/95 backdrop-blur border border-gray-200 shadow-lg px-4 py-3 animate-float max-w-[15rem]">
         <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-500"><CalendarDays className="w-3 h-3" />Found in your calendar</p>
-        <p className="mt-1 text-sm text-ink leading-snug">Flight to Lisbon, Dec 10</p>
+        <p className="mt-1 text-sm text-ink leading-snug">Flight to Lisbon (TP 238)</p>
+        <p className="mt-1 flex items-center gap-1 text-xs text-green-700"><Check className="w-3 h-3" />Added: Lisbon, Dec 10–15</p>
       </div>
 
-      <div className="absolute -bottom-8 left-3 sm:-left-6 w-[78%] sm:w-72 rounded-2xl bg-surface border border-gray-200 shadow-xl p-4 animate-float [animation-delay:-3s]">
-        <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0">
-            <Reply className="w-4 h-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">Sam replied</p>
-            <p className="text-xs text-gray-500 mt-0.5">"I live 10 minutes away. Dinner Thursday?"</p>
-          </div>
-        </div>
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <Avatars letters={['A', 'J', 'N', 'R', 'S', 'T']} />
-          <span className="text-xs text-gray-500">Delivered to all 24</span>
+      <div className="absolute top-[calc(100%-0.5rem)] left-3 sm:-left-6 w-[70%] sm:w-60 rounded-2xl bg-surface border border-gray-200 shadow-xl p-4 animate-float [animation-delay:-3s]">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">US states · 2026</p>
+        <div className="mt-2 space-y-1.5 text-sm">
+          {[['New York', 96], ['Florida', 61], ['California', 11]].map(([state, days]) => (
+            <div key={state} className="flex items-center justify-between">
+              <span className="text-gray-700">{state}</span>
+              <span className="font-semibold text-ink">{days}</span>
+            </div>
+          ))}
         </div>
       </div>
     </div>
