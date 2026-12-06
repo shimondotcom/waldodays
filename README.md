@@ -59,7 +59,7 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
 
 ## Google Calendar sync
 
-Google Calendar is optional. New accounts are made with "Sign up with Google" (`googleCalendarConnect` `signin_start`/`signin_finish`), which asks only for name, email and photo, as a one-off grant with no refresh token. Ticking "Also find my trips in Google Calendar" on the sign-up page (`calendar: true`) asks for the calendar in the same step. Otherwise it's connected later from the journal's calendar card (`start`/`finish`). If a Google sign-in comes back with calendar access, the calendar is connected; if not, an existing connection is left alone. New accounts land on `/Updates`. Once connected, Waldo adds your trips by itself. The trip emails
+Google Calendar is optional. New accounts are made with email (a sign-up link from `supabase.auth.signInWithOtp`; the profile is created by `waldo_link_auth_user` once the address is confirmed) or with "Sign up with Google" (`googleCalendarConnect` `signin_start`/`signin_finish`), which asks only for name, email and photo, as a one-off grant with no refresh token. Ticking "Also find my trips in Google Calendar" on the sign-up page (`calendar: true`) asks for the calendar in the same step. Otherwise it's connected later from the journal's calendar card (`start`/`finish`). If a Google sign-in comes back with calendar access, the calendar is connected; if not, an existing connection is left alone. New accounts land on `/Updates`. Once connected, Waldo adds your trips by itself. The trip emails
 that already exist then go out on arrival day (`checkDailyArrivals`), as for trips added by hand.
 
 - **Finding where you were**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested
@@ -139,6 +139,13 @@ their first update, the Location page shows a "Share your week" card (`ShareYour
   that already went out to people who haven't had it, such as people added since. Anyone with a
   sent, delivered, delayed or complained delivery for that post is never sent it again; failed or
   bounced ones can be retried. New sends join the post's delivery report.
+- **Spam safeguard**: `_shared/sendingHealth.ts`. After every bounce or spam report, `resendWebhook`
+  checks the sender's last 30 days. 3 spam reports (or 2 that are at least 5% of what they sent), or
+  8 hard bounces that are at least 10% of what they sent, pause their sending
+  (`users.sending_paused_at`, `20261206000014_sending_pause.sql`). `deliver()` re-checks every 20
+  emails, so a pause stops a big send part-way; the rest are recorded as skipped and can be sent later
+  with "Send to more people". The sender and admins are emailed; admins resume from the admin
+  dashboard (`waldo_resume_sending`). The Post tab explains the pause, and paused users get no Sunday reminder.
 - **Seen**: opens come from Resend's open tracking (on for waldo.community) through `resendWebhook`.
 - **Email**: `photoUpdateEmail()` in `_shared/emailTemplates.js` (built in code, not an editable template).
 - **Delivery**: rows in `deliveries` with `post_id` set instead of `location_event_id`;

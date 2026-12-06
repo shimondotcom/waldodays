@@ -141,7 +141,7 @@ export default function Home() {
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
                 Post a few photos and a line or two. Waldo emails them to every person on your list, not
                 the slice a feed decides to show. Nothing for them to install, replies come straight to
-                you, and you can see who&rsquo;s seen it.
+                you, and you can see it reached them.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <Link
@@ -172,7 +172,7 @@ export default function Home() {
               [Images, 'Photos and a few lines'],
               [Users, 'Every person you pick gets it'],
               [Mail, 'Straight to their inbox'],
-              [CheckCheck, "See who's seen it"],
+              [CheckCheck, 'See it reached them'],
             ].map(([Icon, label]) => (
               <div key={label} className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-brand shrink-0" />
@@ -228,7 +228,7 @@ export default function Home() {
               {
                 n: '03',
                 title: 'Everyone gets it',
-                body: 'Each person gets an email from your name with the photos right in it. Nothing ranks it or hides it. Replies come straight to you, and you can see who\'s opened it.',
+                body: 'Each person gets an email from your name with the photos right in it. Nothing ranks it or hides it. Replies come straight to you, and you can see it was delivered.',
               },
             ].map((step) => (
               <li key={step.n} className="relative pt-8 border-t border-gray-300">
@@ -244,7 +244,7 @@ export default function Home() {
         <section id="journal" className="scroll-mt-20 bg-surface border-y border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-32 grid grid-cols-1 md:grid-cols-2 gap-14 items-center">
             <SectionHeading eyebrow="And for you" title={<>A photo journal of your year, <em>one week at a time.</em></>}>
-              Every update you send is kept in order, with who got it and who&rsquo;s seen it. Week by week
+              Every update you send is kept in order, with who got it. Week by week
               it adds up to a record of what actually happened, without you ever sitting down to write one.
             </SectionHeading>
             <WeeksMock />
@@ -308,8 +308,8 @@ export default function Home() {
               <FeatureCard
                 className="md:col-span-2"
                 icon={CheckCheck}
-                title="Know who got it"
-                body="Delivered and opened, person by person. Nudge anyone who missed it."
+                title="Know it got there"
+                body="See that it reached everyone, and hear about any address that bounced. With Plus, see who opened it, person by person, and nudge anyone who missed it."
               >
                 <SeenMock />
               </FeatureCard>
@@ -415,9 +415,9 @@ export default function Home() {
           <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
           <Accordion type="single" collapsible className="mt-12">
             {[
-              ['Will everyone really see my update?', 'Everyone you send it to gets it in their inbox. Waldo doesn\'t rank, filter or hide anything, and there\'s no feed for it to get lost in. Whether they open it is up to them: the delivery report shows who has, and if an address bounces or marks it as spam, Waldo tells you.'],
+              ['Will everyone really see my update?', 'Everyone you send it to gets it in their inbox. Waldo doesn\'t rank, filter or hide anything, and there\'s no feed for it to get lost in. Whether they open it is up to them. If an address bounces or marks it as spam, Waldo tells you, and with Plus the delivery report shows who opened it.'],
               ['How do I post an update?', 'Open the Post tab on your phone or computer, add up to 10 photos and a few lines, and send it to everyone or pick a few people. Each person gets an email from your name with the photos in it, and their reply comes straight to you.'],
-              ['Do I have to connect my calendar?', 'No. Sign up with Google and you can post updates straight away. Connecting Google Calendar is optional: tick the box when you sign up, or connect it later from your journal, and Waldo starts telling your people when you land somewhere new.'],
+              ['Do I have to connect my calendar?', 'No. Sign up with Google or just your email and you can post updates straight away. Connecting Google Calendar is optional: tick the box when you sign up, or connect it later from your journal, and Waldo starts telling your people when you land somewhere new.'],
               ['How does Waldo know where I am?', 'From your Google Calendar: flights (including the ones Gmail adds), hotel stays, "Trip to…" events, and the address of each meeting you go to. A meeting in Haifa puts you in Haifa that day; a hotel or a second day of meetings there makes it an overnight stay. Video calls and invites you never answered are ignored. It never uses your phone\'s location.'],
               ['Who hears about my trips, and when?', 'Only the people you add, and only when Waldo can tell you\'re sleeping somewhere: a flight or a hotel there, a trip of more than a day, meetings abroad on more than one day, or an evening meeting and the next morning\'s in the same city. They get one short email on the day you arrive, with the city and the dates. Days at home and day trips are logged for you but never emailed. Turn automatic sharing off and every trip waits for your OK.'],
               ['Do my friends need the app?', 'No. They get an email and can reply to it, which goes straight to you. They can unsubscribe with one click. If they join Waldo too, you\'ll each know when you\'re in the same city.'],
@@ -663,10 +663,9 @@ function PhotoUpdateVisual() {
       <div className="absolute top-0 right-0 sm:-right-3 w-52 rounded-2xl bg-surface/95 backdrop-blur border border-gray-200 shadow-lg px-4 py-3 animate-float">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Sent to 184 people</p>
         <div className="mt-2 h-1.5 rounded-full bg-gray-100 overflow-hidden flex">
-          <span className="h-full bg-brand" style={{ width: '77%' }} />
-          <span className="h-full bg-brand/30" style={{ width: '23%' }} />
+          <span className="h-full bg-brand" style={{ width: '100%' }} />
         </div>
-        <p className="mt-2 text-xs text-gray-600"><b className="text-ink">184</b> delivered · <b className="text-ink">141</b> seen</p>
+        <p className="mt-2 text-xs text-gray-600"><b className="text-ink">184</b> of 184 delivered</p>
       </div>
 
       {/* A reply */}
@@ -706,9 +705,9 @@ function ReachMock() {
 
 function WeeksMock() {
   const weeks = [
-    { week: 'This week', title: 'A swim, a hike and the new place', scenes: ['sunset', 'hike', 'home'], seen: 141, sent: 184 },
-    { week: 'Nov 24', title: 'Thanksgiving at my parents’', scenes: ['dinner', 'market'], seen: 52, sent: 61, place: 'Boston' },
-    { week: 'Nov 10', title: 'Three days in Lisbon', scenes: ['city', 'market', 'sunset'], seen: 167, sent: 184, place: 'Lisbon' },
+    { week: 'This week', title: 'A swim, a hike and the new place', scenes: ['sunset', 'hike', 'home'], sent: 184 },
+    { week: 'Nov 24', title: 'Thanksgiving at my parents’', scenes: ['dinner', 'market'], sent: 61, place: 'Boston' },
+    { week: 'Nov 10', title: 'Three days in Lisbon', scenes: ['city', 'market', 'sunset'], sent: 184, place: 'Lisbon' },
   ];
   return (
     <div className="rounded-3xl border border-gray-200 bg-paper p-4 sm:p-5 space-y-3" aria-hidden="true">
@@ -718,7 +717,7 @@ function WeeksMock() {
             <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
               {w.week}{w.place && <> · <MapPin className="inline w-3 h-3 -mt-0.5" /> {w.place}</>}
             </p>
-            <span className="rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700">{w.seen} of {w.sent} seen</span>
+            <span className="rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700">Delivered to {w.sent}</span>
           </div>
           <p className="mt-1.5 text-sm font-semibold text-ink">{w.title}</p>
           <div className="mt-2.5 flex gap-1.5">

@@ -8,6 +8,7 @@
 // background and the delivery report fills in as they do.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { sendPhotoUpdate } from '../_shared/updates.ts';
+import { PAUSED_MESSAGE } from '../_shared/sendingHealth.ts';
 
 const MAX_IMAGES = 10;
 const MAX_CAPTION = 2000;
@@ -47,6 +48,7 @@ serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.sending_paused_at) return Response.json({ error: PAUSED_MESSAGE }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
     const caption = typeof body.caption === 'string' ? body.caption.trim() : '';

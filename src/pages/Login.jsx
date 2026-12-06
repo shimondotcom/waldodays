@@ -23,7 +23,7 @@ function safeNext() {
 
 const MODES = {
   signin: { title: 'Welcome back', submit: 'Sign in' },
-  signup: { title: 'Join Waldo', submit: '' },
+  signup: { title: 'Join Waldo', submit: 'Email me a sign-up link' },
   link: { title: 'Sign in by email', submit: 'Send link' },
   forgot: { title: 'Reset your password', submit: 'Send reset link' },
 };
@@ -37,6 +37,7 @@ export default function Login() {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
@@ -82,7 +83,23 @@ export default function Login() {
     setError('');
     try {
       const cleanEmail = email.trim().toLowerCase();
-      if (mode === 'signin') {
+      if (mode === 'signup') {
+        // No password: the link both confirms the address and signs them in.
+        // The Waldo profile is made once the address is confirmed
+        // (waldo_link_auth_user). An address that already has an account just
+        // gets a sign-in link.
+        const landing = next === '/Location' ? '/Updates' : next;
+        const { error: err } = await supabase.auth.signInWithOtp({
+          email: cleanEmail,
+          options: {
+            emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(landing)}`,
+            shouldCreateUser: true,
+            data: name.trim() ? { full_name: name.trim().slice(0, 80) } : undefined,
+          },
+        });
+        if (err) throw err;
+        setSent(`We sent a link to ${cleanEmail}. Open it to finish signing up. It works once and expires in an hour.`);
+      } else if (mode === 'signin') {
         const { error: err } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
         if (err) throw err;
         window.location.replace(next);
@@ -94,7 +111,7 @@ export default function Login() {
           options: { emailRedirectTo: callbackUrl, shouldCreateUser: false },
         });
         if (err && !/signups not allowed|not found/i.test(err.message)) throw err;
-        setSent(`If ${cleanEmail} has a Waldo account, a sign-in link is on its way. New here? Sign up with Google instead.`);
+        setSent(`If ${cleanEmail} has a Waldo account, a sign-in link is on its way. New here? Create an account instead.`);
       } else if (mode === 'forgot') {
         const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -130,7 +147,7 @@ export default function Login() {
       title={MODES[mode].title}
       subtitle={{
         signin: 'Sign in to see where everyone is.',
-        signup: 'Share your week with everyone you know. Sign up with your Google account to get started.',
+        signup: 'Share your week with everyone you know. Sign up with Google or just your email.',
         link: "We'll email you a link that signs you straight in.",
         forgot: "Enter your email and we'll send you a reset link.",
       }[mode]}
@@ -169,7 +186,7 @@ export default function Login() {
             </svg>
             {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
           </Button>
-          {mode === 'signin' && (
+          {(mode === 'signin' || mode === 'signup') && (
             <div className="flex items-center gap-3 my-6 text-xs text-muted-foreground">
               <div className="h-px bg-border flex-1" /> or <div className="h-px bg-border flex-1" />
             </div>
@@ -177,17 +194,13 @@ export default function Login() {
         </>
       )}
 
-      {mode === 'signup' ? (
-        <>
-          {error && <p className="text-sm text-red-600 mt-4" role="alert">{error}</p>}
-          <p className="text-xs text-gray-500 text-center mt-5 leading-relaxed">
-            {withCalendar
-              ? 'Google asks for your name, email address and read-only access to your calendar.'
-              : 'Google shares only your name, email address and profile picture.'}
-          </p>
-        </>
-      ) : (
       <form onSubmit={handleSubmit} className="space-y-4">
+        {mode === 'signup' && (
+          <div className="space-y-2">
+            <Label htmlFor="name">Your name</Label>
+            <Input id="name" className="h-11" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="How friends know you" />
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" className="h-11" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -221,6 +234,13 @@ export default function Login() {
           {MODES[mode].submit}
         </Button>
       </form>
+
+      {mode === 'signup' && (
+        <p className="text-xs text-gray-500 text-center mt-5 leading-relaxed">
+          {withCalendar
+            ? 'Google asks for your name, email address and read-only access to your calendar. Signing up with email instead? You can connect your calendar later.'
+            : 'With Google, Google shares only your name, email address and profile picture.'}
+        </p>
       )}
 
       {mode === 'signin' && (

@@ -12,6 +12,7 @@
 // can be retried.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { sendPhotoUpdate } from '../_shared/updates.ts';
+import { PAUSED_MESSAGE } from '../_shared/sendingHealth.ts';
 
 // deno-lint-ignore no-explicit-any
 declare const EdgeRuntime: { waitUntil(p: Promise<any>): void } | undefined;
@@ -39,6 +40,7 @@ serve(async (req) => {
     const db = getServiceClient();
     const { data: post } = await db.from('posts').select('*').eq('id', postId).maybeSingle();
     if (!post || post.created_by_id !== user.id) return Response.json({ error: 'Not found' }, { status: 404 });
+    if (action === 'send' && user.sending_paused_at) return Response.json({ error: PAUSED_MESSAGE }, { status: 403 });
 
     const [{ data: connections, error: connError }, { data: rows, error: delError }] = await Promise.all([
       db.from('connections').select('*').eq('user_id', user.id),

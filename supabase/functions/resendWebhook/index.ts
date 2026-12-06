@@ -12,6 +12,7 @@
 // deliveries row and are ignored.
 import { getServiceClient, serve } from '../_shared/compat.ts';
 import { verifySvix } from '../_shared/svix.ts';
+import { checkSender } from '../_shared/sendingHealth.ts';
 
 // How far along a delivery is, so late or out-of-order events never move it back.
 const RANK: Record<string, number> = {
@@ -128,6 +129,15 @@ serve(async (req) => {
       .update({ email_status: connectionStatus })
       .eq('id', delivery.connection_id)
       .eq('connected_user_email', delivery.recipient_email);
+  }
+
+  // Too many bounces or spam reports pause the sender (spam safeguard).
+  if (connectionStatus && delivery.sender_user_id) {
+    try {
+      await checkSender(delivery.sender_user_id);
+    } catch (e) {
+      console.error('[resendWebhook] sender check failed:', (e as Error).message);
+    }
   }
 
   return Response.json({ ok: true });

@@ -10,6 +10,7 @@ import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
 import { formatDateRange, formatDuration, photoUpdateEmail } from './emailTemplates.js';
 import { connectionLimit } from './plans.js';
+import { isSendingPaused } from './sendingHealth.ts';
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
@@ -76,9 +77,16 @@ async function deliver(
   }
   const userName = owner.display_name || owner.full_name || owner.email;
 
+  // Spam safeguard (_shared/sendingHealth.ts): checked before sending and
+  // every few emails, so a pause stops a big send part-way. People not sent
+  // to are recorded as skipped and can be sent it later.
+  let paused = await isSendingPaused(owner.id).catch(() => false);
+  let index = 0;
+
   for (const connection of connections) {
     const recipientEmail = connection.connected_user_email;
     if (!recipientEmail) continue;
+    if (!paused && ++index % 20 === 0) paused = await isSendingPaused(owner.id).catch(() => false);
     const recipientName = connection.first_name || connection.connected_user_name || '';
     const base = {
       ...opts.subject,
@@ -89,6 +97,12 @@ async function deliver(
       kind: opts.kind,
       channel: 'email',
     };
+
+    if (paused) {
+      await record({ ...base, status: 'skipped', error: 'Not sent: sending is paused on your account.' });
+      summary.skipped++;
+      continue;
+    }
 
     if (connection.email_status === 'bounced' || connection.email_status === 'complained') {
       await record({
