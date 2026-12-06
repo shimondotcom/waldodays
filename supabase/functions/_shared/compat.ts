@@ -88,7 +88,7 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
-async function isInternal(req: Request): Promise<boolean> {
+export async function isInternal(req: Request): Promise<boolean> {
   const candidate = req.headers.get('x-waldo-internal');
   if (!candidate) return false;
   const { data, error } = await getServiceClient().rpc('waldo_check_internal_secret', { candidate });

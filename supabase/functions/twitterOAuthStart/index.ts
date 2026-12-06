@@ -1,6 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import OAuth from 'npm:oauth-1.0a@2.2.6';
-import { createHmac } from 'node:crypto';
+import { twitterOAuth } from '../_shared/twitter.ts';
 
 serve(async (req) => {
   try {
@@ -10,21 +9,16 @@ serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const apiKey = Deno.env.get('TWITTER_API_KEY');
-    const apiSecret = Deno.env.get('TWITTER_API_SECRET_KEY');
     const callbackUrl = Deno.env.get('TWITTER_CALLBACK_URL');
-
-    const oauth = new OAuth({
-      consumer: { key: apiKey, secret: apiSecret },
-      signature_method: 'HMAC-SHA1',
-      hash_function(base_string, key) {
-        return createHmac('sha1', key).update(base_string).digest('base64');
-      },
-    });
+    if (!callbackUrl) {
+      console.error('[twitterOAuthStart] TWITTER_CALLBACK_URL is not set');
+      return Response.json({ error: 'X is not set up on the server (TWITTER_CALLBACK_URL missing).' }, { status: 500 });
+    }
+    const oauth = twitterOAuth();
 
     const requestTokenUrl = 'https://api.twitter.com/oauth/request_token';
-    const requestData = { url: requestTokenUrl, method: 'POST' };
-    const headers = oauth.toHeader(oauth.authorize(requestData));
+    const data = { oauth_callback: callbackUrl };
+    const headers = oauth.toHeader(oauth.authorize({ url: requestTokenUrl, method: 'POST', data }));
 
     const response = await fetch(requestTokenUrl, {
       method: 'POST',
@@ -32,20 +26,26 @@ serve(async (req) => {
         ...headers,
         'Content-Type': 'application/x-www-form-urlencoded',
       },
-      body: `oauth_callback=${encodeURIComponent(callbackUrl)}`,
+      body: new URLSearchParams(data).toString(),
     });
 
     const text = await response.text();
     if (!response.ok) {
-      return Response.json({ error: 'Failed to get request token', details: text }, { status: 500 });
+      console.error(`[twitterOAuthStart] request_token failed (${response.status}): ${text}`);
+      return Response.json({ error: `X refused the connection request (${response.status}).`, details: text }, { status: 502 });
     }
 
     const params = new URLSearchParams(text);
     const oauthToken = params.get('oauth_token');
+    if (!oauthToken || params.get('oauth_callback_confirmed') !== 'true') {
+      console.error(`[twitterOAuthStart] unexpected request_token response: ${text}`);
+      return Response.json({ error: 'X did not accept the callback URL.', details: text }, { status: 502 });
+    }
 
-    const authUrl = `https://api.twitter.com/oauth/authorize?oauth_token=${oauthToken}`;
+    const authUrl = `https://api.twitter.com/oauth/authorize?oauth_token=${encodeURIComponent(oauthToken)}`;
     return Response.json({ auth_url: authUrl });
   } catch (error) {
+    console.error(`[twitterOAuthStart] ${error.message}`);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });

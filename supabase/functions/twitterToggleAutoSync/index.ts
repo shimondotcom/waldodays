@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { syncUserTwitterLocation } from '../_shared/twitter.ts';
 
 serve(async (req) => {
   try {
@@ -16,8 +17,18 @@ serve(async (req) => {
       return Response.json({ error: 'No connection found' }, { status: 404 });
     }
 
-    await base44.entities.TwitterConnection.update(connections[0].id, { auto_sync });
-    return Response.json({ success: true, auto_sync });
+    await base44.entities.TwitterConnection.update(connections[0].id, { auto_sync: !!auto_sync });
+
+    // Turning it on brings X up to date right away.
+    if (auto_sync) {
+      try {
+        const result = await syncUserTwitterLocation(base44.asServiceRole.entities, user, { force: true });
+        return Response.json({ success: true, auto_sync: true, synced: result });
+      } catch (error) {
+        return Response.json({ success: true, auto_sync: true, sync_error: error.message });
+      }
+    }
+    return Response.json({ success: true, auto_sync: false });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
