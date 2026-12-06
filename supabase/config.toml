@@ -152,3 +152,6 @@ verify_jwt = false
 
 [functions.syncGoogleCalendars]
 verify_jwt = false
+
+[functions.googleContacts]
+verify_jwt = false

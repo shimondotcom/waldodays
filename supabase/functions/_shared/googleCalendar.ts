@@ -37,17 +37,19 @@ export function redirectUrl(): string {
 // Signing in to Waldo with Google also asks for the name and photo.
 export const SIGN_IN_SCOPES = [...SCOPES, 'profile'];
 
-export function authorizationUrl(state: string, scopes: string[] = SCOPES): string {
+// `once`: a one-off read (contacts import). No refresh token, and the grant
+// isn't merged with the calendar one.
+export function authorizationUrl(state: string, scopes: string[] = SCOPES, once = false): string {
   const params = new URLSearchParams({
     client_id: env('GOOGLE_CLIENT_ID'),
     redirect_uri: redirectUrl(),
     response_type: 'code',
     scope: scopes.join(' '),
-    access_type: 'offline',
+    access_type: once ? 'online' : 'offline',
     // Always ask, so Google always returns a refresh token; let people with
     // several Google accounts pick the right one.
-    prompt: 'consent select_account',
-    include_granted_scopes: 'true',
+    prompt: once ? 'select_account' : 'consent select_account',
+    include_granted_scopes: once ? 'false' : 'true',
     state,
   });
   return `${AUTH_URL}?${params}`;
@@ -96,6 +98,7 @@ export async function exchangeCode(code: string) {
     email_verified: claims.email_verified === true || claims.email_verified === 'true',
     name: (claims.name as string | undefined) || null,
     picture: (claims.picture as string | undefined) || null,
+    granted,
     has_calendar: granted.includes('https://www.googleapis.com/auth/calendar.events.readonly'),
   };
 }

@@ -1,5 +1,7 @@
-import React, { useState, useRef } from 'react';
-import { Mail, Upload, Check, X, Loader2 } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { waldo } from '@/api/waldoClient';
+import { toast } from 'sonner';
+import { Mail, Upload, Loader2 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,13 +12,23 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
-export default function ContactImport({ open, onOpenChange, onImport, isImporting }) {
+export default function ContactImport({ open, onOpenChange, onImport, isImporting, initialContacts }) {
   const [contacts, setContacts] = useState([]);
   const [selectedContacts, setSelectedContacts] = useState(new Set());
   const [step, setStep] = useState('choose'); // 'choose', 'select'
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Contacts brought back from Google (see GoogleCallback.jsx): go straight to picking.
+  useEffect(() => {
+    if (open && initialContacts?.length) {
+      setContacts(initialContacts);
+      setSelectedContacts(new Set());
+      setStep('select');
+    }
+  }, [open, initialContacts]);
 
   const filteredContacts = contacts.filter(c => 
     c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -115,10 +127,17 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
     return result;
   };
 
-  const handleGoogleImport = () => {
-    // For now, show a message that Google import requires setup
-    // In future, this would use Google People API
-    alert('Google Contacts sync requires additional setup. Please use CSV import for now, or add contacts manually.');
+  // Sends you to Google to allow read-only access to your contacts; Google
+  // returns to /google/callback, which brings the list back to this dialog.
+  const handleGoogleImport = async () => {
+    setIsGoogleLoading(true);
+    try {
+      const { data } = await waldo.functions.invoke('googleContacts', { action: 'start' });
+      window.location.href = data.auth_url;
+    } catch (err) {
+      setIsGoogleLoading(false);
+      toast.error(err.message || "Couldn't reach Google. Please try again.");
+    }
   };
 
   const toggleContact = (email) => {
@@ -172,13 +191,14 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
                 variant="outline"
                 className="w-full justify-start gap-3 h-14"
                 onClick={handleGoogleImport}
+                disabled={isGoogleLoading}
               >
                 <div className="w-8 h-8 bg-surface rounded-full flex items-center justify-center border">
-                  <Mail className="w-4 h-4 text-red-500" />
+                  {isGoogleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4 text-red-500" />}
                 </div>
                 <div className="text-left">
                   <div className="font-medium">Google Contacts</div>
-                  <div className="text-xs text-gray-500">Sync from Gmail</div>
+                  <div className="text-xs text-gray-500">Your contacts and people you've emailed</div>
                 </div>
               </Button>
 
