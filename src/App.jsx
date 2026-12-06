@@ -12,6 +12,7 @@ import FriendsMap from './pages/FriendsMap';
 import FriendLocationRequest from './pages/FriendLocationRequest';
 import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
+import GoogleCallback from './pages/GoogleCallback';
 import Share from './pages/Share';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
@@ -62,6 +63,7 @@ const AppRoutes = () => (
     </Route>
     <Route path="/u/:profileId" element={<PublicProfile />} />
     <Route path="/twitter/callback" element={<TwitterCallback />} />
+    <Route path="/google/callback" element={<GoogleCallback />} />
     <Route path="/friend-location" element={<FriendLocationRequest />} />
     <Route path="/login" element={<Login />} />
     <Route path="/reset-password" element={<ResetPassword />} />

@@ -7,7 +7,7 @@
 export const CONTACT_EMAIL = 'hello@waldodays.com';
 export const COMPANY =
   'The Waldo Community Company, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA';
-export const EFFECTIVE_DATE = 'November 29, 2026';
+export const EFFECTIVE_DATE = 'December 5, 2026';
 
 const contactSection = {
   id: 'contact',
@@ -38,18 +38,19 @@ export const privacy = {
       heading: 'Signing in with Google',
       paragraphs: [
         'You can create a Waldo account and sign in with your Google account. When you do, we ask Google only for the basic sign-in scopes "openid", "email" and "profile". From these we receive your name, your email address, your profile picture and a Google account identifier.',
-        'We use this information only to create your Waldo account, sign you in, and show your name and picture on your profile. We do not request or access your Gmail, Google Contacts, Google Drive, Google Calendar, Google Photos or any other Google data.',
+        'We use this information only to create your Waldo account, sign you in, and show your name and picture on your profile. We do not request or access your Gmail, Google Contacts, Google Drive, Google Photos or any other Google data. Google Calendar is separate and optional: see the next section.',
       ],
     },
     {
       id: 'google-user-data',
       heading: 'Google user data',
       paragraphs: [
-        'This section describes specifically how Waldo handles the information it receives from Google ("Google user data"): your name, email address, profile picture and Google account identifier.',
+        'This section describes specifically how Waldo handles the information it receives from Google ("Google user data"): your name, email address, profile picture and Google account identifier and, only if you connect Google Calendar, your calendar events.',
+        'Google Calendar (optional): if you choose to connect it, we ask Google for read-only access to your calendar events ("calendar.events.readonly") and your list of calendars ("calendar.calendarlist.readonly"). Waldo reads events from about a year back to a year ahead to find trips (flights, hotel stays and multi-day events in another place). From each trip it keeps only the city and the dates, which it adds to your journal. Event titles, descriptions, attendees and other details are read to recognise trips but are not stored and are never shown to anyone. We keep a refresh token so Waldo can check your calendar for new trips about every two hours. You can disconnect at any time from your journal page, which deletes the token and revokes access; trips already added stay in your journal until you delete them.',
       ],
       items: [
-        'How we use it: only to create and sign in to your Waldo account, to identify you to connections you choose, and to display your name and profile picture in Waldo. We do not use Google user data for advertising, for building advertising profiles, for credit or lending decisions, or to train AI or machine learning models.',
-        'How we store it: in our authentication and database provider, Supabase, protected by encryption in transit and access controls. Google access tokens are used only during sign-in and are not used to call any other Google API.',
+        'How we use it: only to create and sign in to your Waldo account, to find your trips in your calendar if you connect it, to identify you to connections you choose, and to display your name and profile picture in Waldo. We do not use Google user data for advertising, for building advertising profiles, for credit or lending decisions, or to train AI or machine learning models.',
+        'How we store it: in our authentication and database provider, Supabase, protected by encryption in transit and access controls. Google sign-in tokens are used only during sign-in. If you connect Google Calendar, its tokens are stored in a table only our servers can read and are used only to read your calendar to find trips.',
         'How we share it: we do not sell Google user data or transfer it to data brokers or advertisers. We share it only with the service providers that run Waldo (listed below) as needed to provide the service, when you choose to show your name or picture to your connections or on your public profile, or when required by law.',
         `How we delete it: you can delete your account from your profile page at any time, and you can remove Waldo's access from your Google Account settings (myaccount.google.com/permissions). To have all Google user data removed, including the email address we keep after account deletion, email ${CONTACT_EMAIL}; we complete these requests within 30 days.`,
       ],

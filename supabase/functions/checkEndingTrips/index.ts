@@ -22,6 +22,13 @@ serve(async (req) => {
         for (const event of expiringToday) {
             const userEmail = event.created_by;
 
+            // Trips from Google Calendar end when the calendar says so; the next
+            // one arrives from the calendar too, so there's nothing to ask.
+            if (event.source === 'google_calendar') {
+                await base44.asServiceRole.entities.LocationEvent.update(event.id, { reminder_sent: true });
+                continue;
+            }
+
             // Check if user has an upcoming trip starting on or after today
             const futureLocations = await base44.asServiceRole.entities.LocationEvent.filter({
                 created_by: userEmail,

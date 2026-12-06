@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { format, differenceInDays, parseISO, isWithinInterval, isAfter, addDays, subDays } from "date-fns";
-import { Pencil, AlertTriangle, Send, Lock, Globe } from "lucide-react";
+import { Pencil, AlertTriangle, Send, Lock, Globe, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -118,6 +118,7 @@ export default function LocationsTable({
                 </div>
                 <div className="col-span-2 text-sm text-gray-900 font-medium">
                   {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
+                  <TripSource loc={loc} />
                 </div>
                 <div className="col-span-2 text-sm text-gray-700">
                   {loc.country}
@@ -163,6 +164,7 @@ export default function LocationsTable({
               </div>
               <div className="col-span-5 text-sm text-gray-900 font-medium">
               {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
+                  <TripSource loc={loc} />
               <DeliveryBadge
                 summary={deliverySummaries[loc.id]}
                 insights={deliveryInsights}
@@ -191,5 +193,22 @@ export default function LocationsTable({
       </div>
 
     </div>
+  );
+}
+
+// Where a trip came from, and whether it's still waiting to be shared.
+function TripSource({ loc }) {
+  if (loc.source !== 'google_calendar') return null;
+  return (
+    <span className="inline-flex items-center gap-1 ml-1.5 align-middle">
+      <CalendarDays className="w-3.5 h-3.5 text-gray-400" aria-label="From Google Calendar">
+        <title>From Google Calendar</title>
+      </CalendarDays>
+      {loc.needs_review && (
+        <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-1.5 py-px">
+          Not shared yet
+        </span>
+      )}
+    </span>
   );
 }

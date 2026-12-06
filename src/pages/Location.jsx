@@ -10,6 +10,7 @@ import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 import TutorialModal from '../components/onboarding/TutorialModal';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
+import GoogleCalendarCard from '../components/location/GoogleCalendarCard';
 import PullToRefresh from '../components/ui/PullToRefresh';
 import { DeliveryReportDialog } from '../components/delivery/DeliveryReport';
 import PlusUpsell from '../components/billing/PlusUpsell';
@@ -225,6 +226,12 @@ export default function Location() {
 
       {activeTab === 'location' && (
         <>
+          <GoogleCalendarCard
+            locations={locations}
+            onShareTrip={(trip) => updateMutation.mutate({ id: trip.id, data: { visibility: 'public', needs_review: false } })}
+            onDismissTrip={(trip) => deleteMutation.mutate(trip.id)}
+          />
+
           {/* Title & Actions */}
           <div className="relative flex items-center justify-center mb-4">
             <h2 className="font-display text-3xl text-ink">My journal</h2>
