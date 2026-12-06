@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { format, differenceInDays, parseISO, isWithinInterval, isAfter, addDays, subDays } from "date-fns";
+import { format, differenceInDays, parseISO, addDays, subDays } from "date-fns";
 import { Pencil, AlertTriangle, Send, Lock, Globe, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,14 +28,15 @@ export default function LocationsTable({
     return nights === 1 ? '1 night' : `${nights} nights`;
   };
 
-  const isCurrentTrip = (start, end) => {
-    const today = new Date();
-    const startDate = parseISO(start);
-    if (!end) {
-      return isAfter(today, startDate) || format(today, 'yyyy-MM-dd') === start;
-    }
-    return isWithinInterval(today, { start: startDate, end: parseISO(end) });
-  };
+  // The trip you're on: the one covering today (end day included). If today
+  // falls after your last trip ended and nothing newer has been posted, that
+  // last trip is still where Waldo thinks you are, so it counts as current.
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const coversToday = (l) => l.start_date <= today && (!l.end_date || l.end_date >= today);
+  const currentTrip =
+    locations?.find(coversToday) ||
+    locations?.find((l) => l.start_date <= today);
+  const currentId = currentTrip?.id;
 
   const formatDate = (date) => {
     if (!date) return 'Open Ended';
@@ -73,7 +74,7 @@ export default function LocationsTable({
 
       <div className="divide-y divide-gray-50">
         {locations.map((loc, index) => {
-          const isCurrent = isCurrentTrip(loc.start_date, loc.end_date);
+          const isCurrent = loc.id === currentId;
           const nextLoc = locations[index + 1];
           let gapElement = null;
 
@@ -156,7 +157,7 @@ export default function LocationsTable({
               <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 items-center hover:bg-gray-50 transition-colors">
               <div className="col-span-5 flex items-stretch gap-2">
                 {/* Green line indicator for active location */}
-                <div className={`w-0.5 rounded-full ${isCurrent ? 'bg-green-500' : 'bg-transparent'}`} />
+                <div className={`w-1 rounded-full ${isCurrent ? 'bg-green-300' : 'bg-transparent'}`} />
                 <div className="flex flex-col text-sm text-gray-700">
                   <span>{formatDate(loc.end_date)}</span>
                   <span>{formatDate(loc.start_date)}</span>

@@ -197,7 +197,7 @@ export default function Location() {
         ...editForm,
         is_edited: true,
         // If the end date changed, allow end-of-trip reminders to fire again for the new date
-        ...(endDateChanged ? { reminder_sent: false, reminder_pre_sent: false } : {}),
+        ...(endDateChanged ? { reminder_sent: false, reminder_pre_sent: false, reminder_followup_sent: false } : {}),
       },
     });
   };
@@ -275,7 +275,7 @@ export default function Location() {
           {!canUse(user, 'residency_stats') ? (
             <PlusUpsell title="Every day, every country">
               See where you were on any date and how many days you've spent in each country and US state,
-              for visas and tax residency. Part of Waldo Plus.
+              for visas and tax residency. Your trips are still here: subscribe to see the counts again.
             </PlusUpsell>
           ) : (<>
 

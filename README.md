@@ -59,19 +59,28 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
 
 ## Google Calendar sync
 
-Connect Google Calendar on the Journal page and Waldo adds your trips by itself. The trip emails
+Google Calendar is required: new accounts are made with "Sign up with Google", which connects the calendar in the same step (`googleCalendarConnect` `signin_start`/`signin_finish`), and signed-in accounts without a calendar see a "Connect your calendar" step until they connect one. Waldo then adds your trips by itself. The trip emails
 that already exist then go out on arrival day (`checkDailyArrivals`), as for trips added by hand.
 
-- **Finding trips**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested by
-  `node scripts/test-calendar-trips.mjs`. It recognises flights ("Flight to London (BA 286)" from
+- **Finding where you were**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested
+  by `node scripts/test-calendar-trips.mjs`. It recognises flights ("Flight to London (BA 286)" from
   Gmail, "TP 1234 SFO to LIS" from TripIt), hotel stays ("Stay at ..." with an address), "Trip to X"
-  titles and all-day events of 2+ days with a location. Same city with touching dates becomes one
-  trip; a flight's stay runs to your next flight; trips at your home base are dropped.
+  titles, multi-day events with a location, and meetings with a physical address (video links,
+  phone numbers and rooms are ignored, as are invites you never answered). Each day goes to its
+  strongest signal: flights, hotels and trips beat meetings, meetings beat "still there since my
+  last flight", and on a tie the later one wins (the evening meeting is where you sleep). Days in one
+  city join across up to 2 empty days (7 at home). Only places you sleep are emailed, and each
+  stay records why (`why`, counted in `last_summary`): `hotel`, `flight`, `trip` (a trip event of
+  2+ days), `nights abroad` (meetings abroad on 2+ days), or `evening and next morning` (in your own
+  country: your last event of a day, from 17:00, and your first of the next, before 11:00, are both
+  there). Anything else is a `day visit` or `home`: saved for your day counts, never emailed.
 - **Syncing**: `_shared/googleCalendar.ts` reads your own calendars plus subscribed ones named like
-  travel (a TripIt feed), a year back and a year ahead, geocodes places with Mapbox and saves trips
-  as `location_events` with `source = 'google_calendar'`. Trips you edited are left alone, trips you
-  deleted are remembered in `calendar_dismissals`, and trips you added by hand win over the calendar.
-  Past trips fill in the journal and day counts but are never emailed.
+  travel (a TripIt feed), a year back and a year ahead, geocodes places with Mapbox (biased towards
+  your home, cached in `geocode_cache` by SHA-256 of the query, at most 400 new lookups a sync) and
+  saves stays as `location_events` with `source = 'google_calendar'`. Days covered by trips you
+  added or edited yourself are never touched; the calendar fills around them. Trips you deleted are
+  remembered in `calendar_dismissals`. Past trips fill in the journal and day counts but are never
+  emailed. Each sync's counts are kept in `calendar_connections.last_summary`.
 - **Sharing**: each connection has `auto_share`. Off means found trips are added as private with
   `needs_review` and wait on the Journal page for Share or "Not this one".
 - **Functions**: `googleCalendarConnect` (OAuth start/finish; Google returns to `/google/callback`),
@@ -81,8 +90,9 @@ that already exist then go out on arrival day (`checkDailyArrivals`), as for tri
   1. Google Cloud console: create a project, enable the **Google Calendar API**, set up the OAuth
      consent screen (External; scopes `openid`, `email`, `calendar.events.readonly`,
      `calendar.calendarlist.readonly`) and create an OAuth client of type "Web application" with
-     the redirect URI `https://waldo.community/google/callback` (and
-     `http://localhost:5173/google/callback` for development).
+     the redirect URIs `https://www.waldo.community/google/callback` (the live site runs on www,
+     and `SITE_URL` points there), `https://waldo.community/google/callback` and
+     `http://localhost:5173/google/callback` for development. Google needs an exact match.
   2. Publish the consent screen to **In production**. In "Testing" Google expires refresh tokens
      after 7 days. Until Google verifies the app (calendar scopes are "sensitive"), people see an
      "unverified app" warning and at most 100 people can connect; verification needs the privacy
@@ -124,29 +134,34 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
   Turn on open tracking for the sending domain in Resend, or "seen" stays at zero.
 - A hard bounce or spam report sets `connections.email_status`, and that address is skipped until
   the owner edits it.
-- `getDeliveryReport` filters by plan: Free sees how many people got it plus any problems; Plus sees
+- `getDeliveryReport` filters by plan: without a subscription you see how many people got it plus any problems; subscribers see
   delivered/seen per person and can nudge once (`nudgeUnread`, 12 hours to 14 days after sending).
 
-## Billing (Waldo Plus)
+## Billing
 
-**Billing is off during the beta.** `BILLING_ENABLED = false` in `supabase/functions/_shared/plans.js`:
-everyone gets every feature (delivery report, nudges, calendar, embed) with no people limit, checkout
-is closed, and everyone who signs up is a founding member. The site says "free while in beta". To
-launch Plus: finish the Stripe setup below, set `BILLING_ENABLED = true`, and add a migration that
-turns on the database side:
+**There is no free plan.** Waldo is one paid plan: $49/year or $6/month, with a 14-day trial (card up
+front, charged when it ends unless cancelled, one per account). Prices, trial length and the feature
+list live in `supabase/functions/_shared/plans.js`. In the database a subscriber has
+`users.plan = 'plus'` (the name is historical); anything else means no subscription.
+
+Without a subscription an account is read-only: trips, day counts and exports stay, but no updates go
+out (`_shared/updates.ts`), calendars don't sync (`syncGoogleCalendars`) and nobody new can be added
+(trigger in `20261206000005_paid_only.sql`). The 500-person ceiling applies to everyone.
+
+**Billing is off during the beta.** `BILLING_ENABLED = false` in `plans.js`: everyone has full access
+at no charge and checkout is closed. The site says "free while in beta". To launch: finish the Stripe
+setup below, set `BILLING_ENABLED = true`, and add a migration that turns on the database side:
 
 ```sql
 create or replace function public.waldo_billing_enabled() returns boolean language sql immutable as $$ select true $$;
-alter table public.users alter column founding_member set default false;
 ```
 
-Plans and display prices: `supabase/functions/_shared/plans.js` (Free: 25 people; Plus $6/mo or
-$48/yr). Founding members (everyone who signs up during the beta) keep the calendar and embed on
-Free; there is no founding price. The 50-person cap is enforced by a database trigger
-(`20261201000004_delivery_and_billing.sql`); keep the number in both places.
+Email beta members before flipping it: from that moment they need to start a trial to keep updates
+going out.
 
 Setup in Stripe:
-1. Create a "Waldo Plus" product with two recurring prices: $6/month and $48/year.
+1. Create a "Waldo" product with two recurring prices: $6/month and $49/year. (No trial on the
+   price itself: checkout adds it.)
 2. Settings → Billing → Customer portal: turn it on (cancel, switch plan, update card).
 3. Developers → Webhooks: add `https://<project-ref>.supabase.co/functions/v1/stripeWebhook` with
    `checkout.session.completed` and `customer.subscription.created/updated/deleted`.
@@ -157,5 +172,5 @@ Setup in Stripe:
    ```
 5. Deploy `createCheckoutSession`, `createBillingPortalSession` and `stripeWebhook`.
 
-`users.plan` is written only by `stripeWebhook` (users can't update it). To give someone Plus by
+`users.plan` is written only by `stripeWebhook` (users can't update it). To give someone access by
 hand: `update users set plan = 'plus' where email = '...';`.

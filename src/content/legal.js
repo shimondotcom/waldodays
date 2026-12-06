@@ -7,7 +7,7 @@
 export const CONTACT_EMAIL = 'hello@waldodays.com';
 export const COMPANY =
   'The Waldo Community Company, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA';
-export const EFFECTIVE_DATE = 'December 5, 2026';
+export const EFFECTIVE_DATE = 'December 6, 2026';
 
 const contactSection = {
   id: 'contact',
@@ -46,7 +46,7 @@ export const privacy = {
       heading: 'Google user data',
       paragraphs: [
         'This section describes specifically how Waldo handles the information it receives from Google ("Google user data"): your name, email address, profile picture and Google account identifier and, only if you connect Google Calendar, your calendar events.',
-        'Google Calendar (optional): if you choose to connect it, we ask Google for read-only access to your calendar events ("calendar.events.readonly") and your list of calendars ("calendar.calendarlist.readonly"). Waldo reads events from about a year back to a year ahead to find trips (flights, hotel stays and multi-day events in another place). From each trip it keeps only the city and the dates, which it adds to your journal. Event titles, descriptions, attendees and other details are read to recognise trips but are not stored and are never shown to anyone. We keep a refresh token so Waldo can check your calendar for new trips about every two hours. You can disconnect at any time from your journal page, which deletes the token and revokes access; trips already added stay in your journal until you delete them.',
+        'Google Calendar (optional): if you choose to connect it, we ask Google for read-only access to your calendar events ("calendar.events.readonly") and your list of calendars ("calendar.calendarlist.readonly"). Waldo reads events from about a year back to a year ahead to work out where you were each day: flights, hotel stays, trips, and the addresses of meetings and other events you attend (video-call links and phone numbers are ignored). Event locations are sent to Mapbox to find the city they are in. From all of this Waldo keeps only cities and dates, which it adds to your journal, and a one-way hash of each looked-up location with the city it resolved to, so the same place is not sent to Mapbox again. Event titles, descriptions, addresses, attendees and other details are read for this purpose but are not stored and are never shown to anyone. Days you add or edit yourself are never changed by the calendar. We keep a refresh token so Waldo can check your calendar for new trips about every two hours. You can disconnect at any time from your journal page, which deletes the token and revokes access; trips already added stay in your journal until you delete them.',
       ],
       items: [
         'How we use it: only to create and sign in to your Waldo account, to find your trips in your calendar if you connect it, to identify you to connections you choose, and to display your name and profile picture in Waldo. We do not use Google user data for advertising, for building advertising profiles, for credit or lending decisions, or to train AI or machine learning models.',
@@ -123,7 +123,7 @@ export const privacy = {
         'Supabase: database, sign-in (authentication), file and photo storage and server functions. Data is stored in the European Union (Frankfurt region).',
         'Vercel: website hosting.',
         'Resend: sending email notifications, sign-in links and password resets.',
-        'Mapbox: maps and city search (receives the place names you search for).',
+        'Mapbox: maps and city search (receives the place names you search for and, if you connect Google Calendar, the locations of your calendar events, to find the city each is in).',
         'Google: optional sign-in with Google.',
         'X (Twitter): only if you choose to connect your X account.',
       ],
@@ -251,7 +251,7 @@ export const terms = {
       paragraphs: [
         'You can stop using Waldo and delete your account at any time from your profile page.',
         'We may suspend or close your account, with or without notice, if you break these Terms, if your use puts other people or Waldo at risk, or if required by law. Where reasonable, we will tell you why and give you a chance to export your trips.',
-        'Waldo is provided free of charge. We may change, suspend or discontinue all or part of Waldo at any time. If we discontinue Waldo, we will give reasonable notice where we can so that you can export your trips.',
+        'Waldo is a paid subscription, with no charge during the beta. Subscriptions renew automatically until you cancel; you can cancel any time from your profile and keep access until the end of the period you paid for. We may change, suspend or discontinue all or part of Waldo at any time. If we discontinue Waldo, we will give reasonable notice where we can so that you can export your trips.',
         'Sections of these Terms that by their nature should survive termination (such as Your Content licence limits, disclaimers, limitation of liability, indemnity and governing law) continue to apply.',
       ],
     },

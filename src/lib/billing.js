@@ -1,13 +1,13 @@
 import { waldo } from '@/api/waldoClient';
 import { toast } from 'sonner';
 
-import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS } from '../../supabase/functions/_shared/plans.js';
+import { MAX_CONNECTIONS } from '../../supabase/functions/_shared/plans.js';
 
 export {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PLUS_PRICES, PLAN_FEATURES, canUse, isPlus,
+  BILLING_ENABLED, FEATURES, MAX_CONNECTIONS, PRICES, TRIAL_DAYS, canUse, hasAccess, isSubscribed, isTrialing,
 } from '../../supabase/functions/_shared/plans.js';
 
-/** Sends the signed-in user to Stripe Checkout for Plus. */
+/** Sends the signed-in user to Stripe Checkout for a Waldo subscription. */
 export async function startCheckout(interval = 'year') {
   try {
     const { data } = await waldo.functions.invoke('createCheckoutSession', { interval });
@@ -29,10 +29,10 @@ export async function openBillingPortal() {
   }
 }
 
-/** True for the database error raised when a Free user goes past the people limit. */
+/** True for the database error raised when someone without a subscription adds people. */
 export function isPlanLimitError(err) {
   const msg = err?.response?.data?.error || err?.message || '';
-  return msg.includes('Free plan includes up to');
+  return msg.includes('Subscribe to Waldo to add people');
 }
 
 /** True for the database error raised at the hard ceiling (any plan). */
@@ -48,10 +48,10 @@ export function maxConnectionsToast() {
   });
 }
 
-/** Toast for the people limit, with a link to pricing. */
+/** Toast for adding people without a subscription, with a link to pricing. */
 export function planLimitToast() {
-  toast.error(`The Free plan includes up to ${FREE_CONNECTION_LIMIT} people.`, {
-    description: 'Upgrade to Waldo Plus to share with everyone.',
+  toast.error('Subscribe to Waldo to add people.', {
+    description: 'Your subscription has ended. Everything you added is still here.',
     action: { label: 'See plans', onClick: () => { window.location.href = '/pricing'; } },
   });
 }

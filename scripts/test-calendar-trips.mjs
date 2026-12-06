@@ -1,6 +1,6 @@
 // Checks trip detection from calendar events: node scripts/test-calendar-trips.mjs
 import assert from 'node:assert/strict';
-import { findSignals, buildTrips, flightDestination, tripDestination, eventDays } from '../supabase/functions/_shared/calendarTrips.js';
+import { findSignals, buildTrips, flightDestination, tripDestination, eventDays, physicalLocation } from '../supabase/functions/_shared/calendarTrips.js';
 
 assert.equal(flightDestination('Flight to London (BA 286)'), 'London');
 assert.equal(flightDestination('✈ Flight to Paris'), 'Paris');
@@ -30,7 +30,8 @@ const events = [
   { id: 'o1', summary: 'Out of office', start: { date: '2027-03-01' }, end: { date: '2027-03-08' }, eventType: 'outOfOffice', location: 'Cancun' },
 ];
 const signals = findSignals(events);
-assert.deepEqual(signals.map((s) => s.eventId), ['f1', 'h1', 'f2', 'f3', 't1']);
+assert.deepEqual(signals.map((s) => s.eventId), ['f1', 'h1', 'f2', 'f3', 'm1', 't1']);
+assert.equal(signals.find((s) => s.eventId === 'm1').kind, 'meeting');
 
 const geo = (city, country_code, lat, lng) => ({ city, country: country_code, country_code, lat, lng });
 const places = new Map([
@@ -42,10 +43,11 @@ const places = new Map([
 ]);
 const home = { home_city: 'New York', home_country_code: 'US', home_lat: 40.71, home_lng: -74.0 };
 const trips = buildTrips(signals, places, home);
-assert.deepEqual(trips.map((t) => [t.place.city, t.start, t.end, t.key]), [
-  ['Lisbon', '2026-12-10', '2026-12-15', 'f1'],
-  ['Porto', '2026-12-15', '2026-12-18', 'f2'],
-  ['Mexico City', '2027-03-01', '2027-03-07', 't1'],
+assert.deepEqual(trips.map((t) => [t.place.city, t.start, t.end, t.key, t.quiet]), [
+  ['Lisbon', '2026-12-10', '2026-12-15', 'f1', false],
+  ['Porto', '2026-12-15', '2026-12-18', 'f2', false],
+  ['New York', '2026-12-18', '2026-12-18', 'f3', true], // home again: logged, never emailed
+  ['Mexico City', '2027-03-01', '2027-03-07', 't1', false],
 ]);
 assert.deepEqual(trips[0].eventIds, ['f1', 'h1']);
 // The hotel's address wins over the flight's city centre.
@@ -56,6 +58,111 @@ const nested = buildTrips(
   [{ kind: 'trip', eventId: 'a', place: 'Lisbon', start: '2027-05-01', end: '2027-05-10' },
    { kind: 'trip', eventId: 'b', place: 'Porto', start: '2027-05-04', end: '2027-05-06' }],
   places, home);
-assert.deepEqual(nested.map((t) => [t.place.city, t.start, t.end]), [['Lisbon', '2027-05-01', '2027-05-04'], ['Porto', '2027-05-04', '2027-05-06']]);
+assert.deepEqual(nested.map((t) => [t.place.city, t.start, t.end, t.key]), [
+  ['Lisbon', '2027-05-01', '2027-05-04', 'a'],
+  ['Porto', '2027-05-04', '2027-05-07', 'b'],
+  ['Lisbon', '2027-05-07', '2027-05-10', 'a@2027-05-07'], // back in Lisbon after Porto
+]);
+
+// Meetings: where the event is, is where you are.
+assert.equal(physicalLocation('https://zoom.us/j/123'), null);
+assert.equal(physicalLocation('Google Meet'), null);
+assert.equal(physicalLocation('Microsoft Teams Meeting'), null);
+assert.equal(physicalLocation('+972 50-123-4567'), null);
+assert.equal(physicalLocation('Conference Room B'), null);
+assert.equal(physicalLocation('Room 4'), null);
+assert.equal(physicalLocation('Rothschild Blvd 22, Tel Aviv'), 'Rothschild Blvd 22, Tel Aviv');
+
+const tlvHome = { home_city: 'Tel Aviv-Yafo', home_country: 'Israel', home_country_code: 'IL', home_lat: 32.08, home_lng: 34.78 };
+const il = new Map([
+  ['Rothschild 22, Tel Aviv', geo('Tel Aviv-Yafo', 'IL', 32.06, 34.77)],
+  ['Azrieli, Ramat Gan', geo('Ramat Gan', 'IL', 32.08, 34.81)],
+  ['Matam, Haifa', geo('Haifa', 'IL', 32.79, 34.96)],
+  ['Dan Carmel Hotel, Haifa', geo('Haifa', 'IL', 32.8, 34.99)],
+  ['Lisbon', geo('Lisbon', 'PT', 38.72, -9.14)],
+  ['Avenida da Liberdade, Lisbon', geo('Lisbon', 'PT', 38.72, -9.14)],
+]);
+const at = (id, place, dateTime, extra = {}) => ({ id, summary: 'Meeting', location: place, start: { dateTime }, end: { dateTime }, ...extra });
+const week = [
+  at('m-sun', 'Rothschild 22, Tel Aviv', '2027-01-03T10:00:00+02:00'),
+  at('m-mon', 'Azrieli, Ramat Gan', '2027-01-04T10:00:00+02:00'), // near home = home
+  at('m-tue', 'Matam, Haifa', '2027-01-05T11:00:00+02:00'), // day trip to Haifa
+  at('m-tue2', 'https://meet.google.com/abc', '2027-01-05T19:00:00+02:00'), // virtual: ignored
+  at('m-wed', 'Rothschild 22, Tel Aviv', '2027-01-06T09:00:00+02:00'),
+  at('m-inv', 'Matam, Haifa', '2027-01-07T09:00:00+02:00', { attendees: [{ self: true, responseStatus: 'needsAction' }] }), // never answered
+  at('m-sun2', 'Rothschild 22, Tel Aviv', '2027-01-10T09:00:00+02:00'), // weekend bridged
+];
+const weekTrips = buildTrips(findSignals(week), il, tlvHome);
+assert.deepEqual(weekTrips.map((t) => [t.place.city, t.start, t.end, t.home, t.quiet]), [
+  ['Tel Aviv-Yafo', '2027-01-03', '2027-01-05', true, true],
+  ['Haifa', '2027-01-05', '2027-01-06', false, true], // a day in Haifa: counted, nobody emailed
+  ['Tel Aviv-Yafo', '2027-01-06', '2027-01-10', true, true],
+]);
+
+// Two days of meetings in Haifa and a hotel there: an overnight stay.
+const overnight = buildTrips(findSignals([
+  at('h-a', 'Matam, Haifa', '2027-02-01T10:00:00+02:00'),
+  { id: 'h-hotel', summary: 'Stay at Dan Carmel', location: 'Dan Carmel Hotel, Haifa', start: { date: '2027-02-01' }, end: { date: '2027-02-02' } },
+  at('h-b', 'Matam, Haifa', '2027-02-02T10:00:00+02:00'),
+  at('h-c', 'Rothschild 22, Tel Aviv', '2027-02-02T20:00:00+02:00'), // evening back home
+]), il, tlvHome);
+assert.deepEqual(overnight.map((t) => [t.place.city, t.start, t.end, t.quiet, t.key]), [
+  ['Haifa', '2027-02-01', '2027-02-02', false, 'h-hotel'], // a hotel makes it news
+  ['Tel Aviv-Yafo', '2027-02-02', '2027-02-02', true, 'h-c'],
+]);
+
+// Meetings alone abroad: one day is a visit (quiet), two days means you slept there.
+const visit = buildTrips(findSignals([at('lv1', 'Avenida da Liberdade, Lisbon', '2027-06-01T10:00:00+01:00')]), il, tlvHome);
+assert.deepEqual(visit.map((t) => [t.place.city, t.quiet]), [['Lisbon', true]]);
+const slept = buildTrips(findSignals([
+  at('ls1', 'Avenida da Liberdade, Lisbon', '2027-06-01T10:00:00+01:00'),
+  at('ls2', 'Avenida da Liberdade, Lisbon', '2027-06-02T10:00:00+01:00'),
+]), il, tlvHome);
+assert.deepEqual(slept.map((t) => [t.place.city, t.start, t.end, t.quiet, t.why]), [['Lisbon', '2027-06-01', '2027-06-02', false, 'nights abroad']]);
+
+// In your own country, meetings only make a night with an evening there and the next morning there.
+const commute = buildTrips(findSignals([
+  at('c1', 'Matam, Haifa', '2027-07-04T11:00:00+03:00'),
+  at('c2', 'Matam, Haifa', '2027-07-05T11:00:00+03:00'),
+]), il, tlvHome);
+assert.deepEqual(commute.map((t) => [t.place.city, t.why, t.quiet]), [['Haifa', 'day visit', true]]); // two day trips
+const stayedOver = buildTrips(findSignals([
+  at('s1', 'Matam, Haifa', '2027-07-04T19:30:00+03:00'),
+  at('s2', 'Matam, Haifa', '2027-07-05T08:30:00+03:00'),
+]), il, tlvHome);
+assert.deepEqual(stayedOver.map((t) => [t.place.city, t.why, t.quiet]), [['Haifa', 'evening and next morning', false]]);
+// A one-day "Trip to Haifa" is a visit too.
+assert.equal(buildTrips(findSignals([{ id: 'tr', summary: 'Trip to Haifa', location: 'Matam, Haifa', start: { date: '2027-07-10' }, end: { date: '2027-07-11' } }]), il, tlvHome)[0].why, 'day visit');
+
+// A meeting abroad with no flight, hotel or trip there is a same-name town, not a trip.
+const lookalike = new Map([...il, ['Sarona', geo('Sarona', 'US', 45.7, -91.8)], ['Rua Garrett, Lisboa, Portugal', { ...geo('Lisbon', 'PT', 38.71, -9.14), country: 'Portugal' }]]);
+assert.deepEqual(buildTrips(findSignals([at('sa', 'Sarona', '2027-08-01T10:00:00+03:00')]), lookalike, tlvHome), []);
+// The same name with a flight there around then is a real trip.
+assert.equal(buildTrips(findSignals([
+  { id: 'fs', summary: 'Flight to Sarona', start: { dateTime: '2027-07-30T08:00:00+03:00' }, end: { dateTime: '2027-07-30T20:00:00-05:00' } },
+  at('sa2', 'Sarona', '2027-08-01T10:00:00-05:00'),
+]), lookalike, tlvHome)[0].eventIds.join(), 'fs,sa2');
+// ...unless the address names the country.
+assert.equal(buildTrips(findSignals([at('rg', 'Rua Garrett, Lisboa, Portugal', '2027-08-01T10:00:00+01:00')]), lookalike, tlvHome)[0].place.city, 'Lisbon');
+
+// Flew to Lisbon, never logged the flight home, but meetings at home say so.
+const back = buildTrips(findSignals([
+  { id: 'fl', summary: 'Flight to Lisbon', start: { dateTime: '2027-03-01T08:00:00+02:00' }, end: { dateTime: '2027-03-01T12:00:00+00:00' } },
+  at('lx', 'Avenida da Liberdade, Lisbon', '2027-03-02T15:00:00+00:00'),
+  at('tlv', 'Rothschild 22, Tel Aviv', '2027-03-06T10:00:00+02:00'),
+  { id: 'fl2', summary: 'Flight to Lisbon', start: { dateTime: '2027-04-01T08:00:00+02:00' }, end: { dateTime: '2027-04-01T12:00:00+00:00' } },
+]), il, tlvHome);
+assert.deepEqual(back.map((t) => [t.place.city, t.start, t.end]), [
+  ['Lisbon', '2027-03-01', '2027-03-06'],
+  ['Tel Aviv-Yafo', '2027-03-06', '2027-03-06'], // not Lisbon until April
+  ['Lisbon', '2027-04-01', '2027-04-01'],
+]);
+
+// Days you logged yourself are left alone; the calendar fills around them.
+const around = buildTrips(findSignals(week), il, tlvHome, { blocked: [{ start_date: '2027-01-04', end_date: '2027-01-06' }] });
+assert.deepEqual(around.map((t) => [t.place.city, t.start, t.end]), [
+  ['Tel Aviv-Yafo', '2027-01-03', '2027-01-03'],
+  ['Tel Aviv-Yafo', '2027-01-06', '2027-01-10'],
+]);
 
 console.log('calendar trip detection: all checks passed');

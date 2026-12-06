@@ -1,15 +1,21 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow, format, parseISO } from 'date-fns';
 import { CalendarDays, Loader2, RefreshCw, CheckCircle, AlertTriangle } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { createPageUrl } from '@/utils';
 
-// Google Calendar on the Journal page: connect, choose whether found trips are
-// shared straight away, review the ones waiting, sync now, disconnect.
+// Google Calendar: connect, choose whether found trips are shared straight
+// away, review the ones waiting, sync now, disconnect.
 // Server side: functions/googleCalendarConnect and functions/googleCalendar.
-export default function GoogleCalendarCard({ locations = [], onShareTrip, onDismissTrip }) {
+//
+// placement="journal" (the Journal page) only shows up when there's something
+// to do: connect, reconnect, or trips waiting to be shared. Once a calendar is
+// connected and working, it's managed from placement="settings" (Profile).
+export default function GoogleCalendarCard({ locations = [], onShareTrip, onDismissTrip, placement = 'journal' }) {
   const queryClient = useQueryClient();
   const [autoShare, setAutoShare] = useState(true);
   const [busy, setBusy] = useState(null);
@@ -54,9 +60,13 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
     await waldo.functions.invoke('googleCalendar', { action: 'settings', auto_share: value });
   });
 
-  const disconnect = () => run('disconnect', async () => {
+  const disconnect = () => {
+    if (!window.confirm("Waldo needs a calendar to work, so you'll be asked to connect one again. Trips already in your journal stay there. Disconnect?")) return;
+    return doDisconnect();
+  };
+
+  const doDisconnect = () => run('disconnect', async () => {
     await waldo.functions.invoke('googleCalendar', { action: 'disconnect' });
-    setMessage({ ok: true, text: 'Disconnected. Trips already in your journal stay there.' });
     refresh();
   });
 
@@ -66,6 +76,11 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
   const today = new Date().toISOString().slice(0, 10);
   const toReview = locations.filter((l) => l.needs_review && l.source === 'google_calendar' && (l.end_date || today) >= today);
   const needsReconnect = status.connected && status.status === 'revoked';
+  const onJournal = placement === 'journal';
+  // Connected and working: nothing for the journal to show unless trips are
+  // waiting (or a message from an action taken here is still on screen).
+  if (onJournal && status.connected && !needsReconnect && toReview.length === 0 && !message) return null;
+  const showReview = onJournal && toReview.length > 0;
 
   return (
     <div className="bg-surface rounded-2xl border border-gray-200 p-5 sm:p-6">
@@ -121,11 +136,14 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                 Connected{status.google_email ? <> as <span className="text-gray-700">{status.google_email}</span></> : null}
                 {status.last_synced_at ? ` · checked ${formatDistanceToNow(parseISO(status.last_synced_at), { addSuffix: true })}` : ''}
               </p>
-              {status.last_error && (
+              {status.last_summary && !message && !onJournal && (
+                <p className="text-xs text-gray-400 mt-1">Last check: {describeSync(status.last_summary)}</p>
+              )}
+              {status.last_error && !onJournal && (
                 <p className="text-xs text-amber-700 mt-1">Last check didn't finish: {status.last_error}</p>
               )}
 
-              {toReview.length > 0 && (
+              {showReview && (
                 <div className="mt-4 rounded-xl border border-gray-200 divide-y divide-gray-100">
                   <p className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 bg-gray-50 rounded-t-xl">
                     Found in your calendar
@@ -145,6 +163,12 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                 </div>
               )}
 
+              {onJournal ? (
+                <p className="text-xs text-gray-400 mt-3">
+                  Sharing and sync settings are in{' '}
+                  <Link to={createPageUrl('Profile')} className="text-gray-600 underline hover:text-brand">Settings</Link>.
+                </p>
+              ) : (<>
               <label className="flex items-center justify-between gap-4 mt-4 py-3 border-t border-gray-100 cursor-pointer">
                 <span>
                   <span className="block text-sm font-medium text-gray-900">Share trips automatically</span>
@@ -166,6 +190,7 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                   Disconnect
                 </button>
               </div>
+              </>)}
             </>
           )}
 
@@ -183,7 +208,7 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
 
 export function describeSync(summary) {
   const { added = 0, updated = 0, removed = 0, toReview = 0 } = summary || {};
-  if (!added && !updated && !removed) return 'No new trips in your calendar.';
+  if (!added && !updated && !removed) return explainNothingNew(summary);
   const parts = [];
   if (added) parts.push(`added ${added} trip${added === 1 ? '' : 's'}`);
   if (updated) parts.push(`updated ${updated}`);
@@ -197,4 +222,19 @@ export function describeSync(summary) {
 function formatRange(start, end) {
   if (!end || end === start) return format(parseISO(start), 'EEE d MMM yyyy');
   return `${format(parseISO(start), 'd MMM')} – ${format(parseISO(end), 'd MMM yyyy')}`;
+}
+
+// Why a sync added nothing, from the counts the server keeps (never titles).
+export function explainNothingNew(summary) {
+  if (!summary || summary.events == null) return 'No new trips in your calendar.';
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const read = `Checked ${plural(summary.events, 'event')} in ${plural(summary.calendars || 1, 'calendar')}`;
+  if (!summary.signals) return `${read} and found nothing that says where you were (a flight, a hotel stay, a trip, or a meeting with an address).`;
+  const parts = [];
+  if (summary.alreadyInJournal) parts.push(`${summary.alreadyInJournal} already in your journal`);
+  if (summary.atHome) parts.push(`${summary.atHome} in your home city`);
+  if (summary.unplaced) parts.push(`${summary.unplaced} with no place Waldo could find`);
+  if (summary.dismissed) parts.push(`${summary.dismissed} you removed before`);
+  if (summary.pending) parts.push(`${plural(summary.pending, 'place')} still to look up next check`);
+  return `${read}. Found ${plural(summary.signals, 'event')} with a place, nothing new to add${parts.length ? `: ${parts.join(', ')}` : ''}. Days you logged yourself are never changed.`;
 }
