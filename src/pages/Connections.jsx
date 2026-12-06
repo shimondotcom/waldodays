@@ -25,7 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
-import { MAX_CONNECTIONS, hasAccess, isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
+import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, connectionLimit, isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 
 
 export default function Connections() {
@@ -144,9 +144,15 @@ export default function Connections() {
         toast.info(`Added the first ${hardRoom}. You can share with up to ${MAX_CONNECTIONS} people.`);
         newContacts = newContacts.slice(0, hardRoom);
       }
-      // ...and, once billing is on, only with a subscription.
-      if (!hasAccess(u)) {
-        throw Object.assign(new Error('Subscribe to Waldo to add people.'), { planLimit: true });
+      // ...and, once billing is on, under the Free plan's limit.
+      const limit = connectionLimit(u);
+      if (limit < MAX_CONNECTIONS) {
+        const room = Math.max(0, limit - ownConnectionCount);
+        if (newContacts.length > room) {
+          if (room === 0) throw Object.assign(new Error('Free plan includes up to'), { planLimit: true });
+          toast.info(`Added the first ${room}. The Free plan includes up to ${limit} people.`);
+          newContacts = newContacts.slice(0, room);
+        }
       }
       
       return waldo.entities.Connection.bulkCreate(
@@ -242,9 +248,9 @@ export default function Connections() {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex justify-end items-center gap-2 mb-4 mt-6 flex-wrap">
-            {user && !hasAccess(user) && (
+            {user && connectionLimit(user) < MAX_CONNECTIONS && ownConnectionCount >= FREE_CONNECTION_LIMIT * 0.7 && (
               <Link to="/pricing" className="mr-auto text-xs text-gray-500 hover:text-ink">
-                Updates are paused · <span className="text-brand font-medium">Subscribe to keep your people posted</span>
+                {Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT)} of {FREE_CONNECTION_LIMIT} people on Free · <span className="text-brand font-medium">Share with up to {MAX_CONNECTIONS} on Plus</span>
               </Link>
             )}
             {pendingCount > 0 && (

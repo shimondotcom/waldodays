@@ -1,13 +1,14 @@
 import { waldo } from '@/api/waldoClient';
 import { toast } from 'sonner';
 
-import { MAX_CONNECTIONS } from '../../supabase/functions/_shared/plans.js';
+import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS } from '../../supabase/functions/_shared/plans.js';
 
 export {
-  BILLING_ENABLED, FEATURES, MAX_CONNECTIONS, PRICES, TRIAL_DAYS, canUse, hasAccess, isSubscribed, isTrialing,
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, TRIAL_DAYS,
+  canUse, connectionLimit, isSubscribed, isTrialing,
 } from '../../supabase/functions/_shared/plans.js';
 
-/** Sends the signed-in user to Stripe Checkout for a Waldo subscription. */
+/** Sends the signed-in user to Stripe Checkout for Waldo Plus. */
 export async function startCheckout(interval = 'year') {
   try {
     const { data } = await waldo.functions.invoke('createCheckoutSession', { interval });
@@ -29,10 +30,10 @@ export async function openBillingPortal() {
   }
 }
 
-/** True for the database error raised when someone without a subscription adds people. */
+/** True for the database error raised when a Free user goes past the people limit. */
 export function isPlanLimitError(err) {
   const msg = err?.response?.data?.error || err?.message || '';
-  return msg.includes('Subscribe to Waldo to add people');
+  return msg.includes('Free plan includes up to');
 }
 
 /** True for the database error raised at the hard ceiling (any plan). */
@@ -48,10 +49,10 @@ export function maxConnectionsToast() {
   });
 }
 
-/** Toast for adding people without a subscription, with a link to pricing. */
+/** Toast for the Free plan's people limit, with a link to pricing. */
 export function planLimitToast() {
-  toast.error('Subscribe to Waldo to add people.', {
-    description: 'Your subscription has ended. Everything you added is still here.',
+  toast.error(`The Free plan includes up to ${FREE_CONNECTION_LIMIT} people.`, {
+    description: `Upgrade to Waldo Plus to share with up to ${MAX_CONNECTIONS}.`,
     action: { label: 'See plans', onClick: () => { window.location.href = '/pricing'; } },
   });
 }
