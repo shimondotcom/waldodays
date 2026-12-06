@@ -10,7 +10,9 @@
 //            days with a location ("Lisbon, Portugal, December 2026" from TripIt)
 //   meeting  any other event you're going to that has a real address (not a
 //            Zoom link, a phone number or "Room 4"): a meeting in Haifa puts
-//            you in Haifa that day.
+//            you in Haifa that day. It only counts once geocoded if the
+//            address is exact (see exactAddress): "Sarona" or "Avrami's" alone
+//            never places you.
 //
 // Step 2, buildTrips(signals, places, home): with each place geocoded to a
 // city, every day goes to the strongest signal for it. Flights, hotels and
@@ -241,7 +243,28 @@ const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function streetAndCity(text, geo) {
   const parts = text.split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
   const city = String(geo?.city || '').toLowerCase();
-  return parts.length >= 2 && parts.slice(1).some((p) => p === city || p.replace(/^\d{4,6}\s+/, '') === city);
+  if (parts.length < 2 || !city) return false;
+  // "Tel Aviv" for Tel Aviv-Yafo; a postcode in front ("1100-348 Lisboa").
+  const sameCity = (p) => {
+    const name = p.replace(/^[\d-]{4,8}\s+/, '');
+    return name === city || city.startsWith(`${name}-`) || city.startsWith(`${name} `);
+  };
+  return parts.slice(1).some(sameCity);
+}
+
+/**
+ * Is a meeting's location an exact place we can trust: a full address (a
+ * street or venue and then its city or country, or a street number, the way
+ * Google Maps fills it in: "Sarona Market, Aluf Kalman Magen St 3, Tel
+ * Aviv-Yafo, Israel")? A bare name ("Sarona", "Sarona Market", "Avrami's")
+ * could be anywhere, so it never places you.
+ */
+export function exactAddress(text, geo) {
+  const t = String(text || '');
+  const parts = t.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2) return false;
+  if (streetAndCity(t, geo) || namesCountry(t, geo)) return true;
+  return parts.some((p) => /\p{L}/u.test(p) && /\d/.test(p)); // "רוטשילד 22, תל אביב"
 }
 
 /** Does the address text name the country it was matched to ("…, Lisboa, Portugal", "…, NY, USA")? */
@@ -287,18 +310,19 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
   const located = signals
     .map((s) => {
       const geo = places.get(s.place) || null;
+      // A meeting only places you if its location is an exact address.
+      if (s.kind === 'meeting' && !exactAddress(String(s.text ?? s.place), geo)) return null;
       // Everything around your home city counts as home (Ramat Gan is Tel Aviv).
       return { ...s, geo: geo && homeGeo && isHome(geo, home) ? homeGeo : geo };
     })
-    .filter((s) => s.geo && s.geo.city && s.geo.country);
+    .filter((s) => s && s.geo && s.geo.city && s.geo.country);
 
   const off = new Set();
   for (const row of blocked) for (const d of journalDays(row, today)) off.add(d);
 
-  // A meeting's address can match a town of the same name anywhere ("Sarona"
-  // is a market in Tel Aviv and a town in Wisconsin). Abroad, a meeting only
-  // counts if its address is a full one (a street and the city, or the
-  // country), or a flight, hotel or trip puts you in that country around then.
+  // Even an exact-looking address can match a town of the same name abroad.
+  // Abroad, a meeting only counts if its address names the city it matched or
+  // the country, or a flight, hotel or trip puts you in that country around then.
   const flightsByTime = located.filter((s) => s.kind === 'flight').sort((a, b) => a.start.localeCompare(b.start));
   const travel = located.filter((s) => s.kind !== 'meeting').map((s) => {
     let end = s.end;

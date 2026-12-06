@@ -1,6 +1,6 @@
 // Checks trip detection from calendar events: node scripts/test-calendar-trips.mjs
 import assert from 'node:assert/strict';
-import { findSignals, buildTrips, flightDestination, tripDestination, eventDays, physicalLocation } from '../supabase/functions/_shared/calendarTrips.js';
+import { findSignals, buildTrips, flightDestination, tripDestination, eventDays, physicalLocation, exactAddress } from '../supabase/functions/_shared/calendarTrips.js';
 
 assert.equal(flightDestination('Flight to London (BA 286)'), 'London');
 assert.equal(flightDestination('✈ Flight to Paris'), 'Paris');
@@ -137,11 +137,11 @@ assert.equal(buildTrips(findSignals([{ id: 'tr', summary: 'Trip to Haifa', locat
 // A meeting abroad with no flight, hotel or trip there is a same-name town, not a trip.
 const lookalike = new Map([...il, ['Sarona', geo('Sarona', 'US', 45.7, -91.8)], ['Rua Garrett, Lisboa, Portugal', { ...geo('Lisbon', 'PT', 38.71, -9.14), country: 'Portugal' }]]);
 assert.deepEqual(buildTrips(findSignals([at('sa', 'Sarona', '2027-08-01T10:00:00+03:00')]), lookalike, tlvHome), []);
-// The same name with a flight there around then is a real trip.
+// With a flight there, the flight places you; the bare-name meeting still doesn't.
 assert.equal(buildTrips(findSignals([
   { id: 'fs', summary: 'Flight to Sarona', start: { dateTime: '2027-07-30T08:00:00+03:00' }, end: { dateTime: '2027-07-30T20:00:00-05:00' } },
   at('sa2', 'Sarona', '2027-08-01T10:00:00-05:00'),
-]), lookalike, tlvHome)[0].eventIds.join(), 'fs,sa2');
+]), lookalike, tlvHome)[0].eventIds.join(), 'fs');
 // ...unless the address names the country.
 assert.equal(buildTrips(findSignals([at('rg', 'Rua Garrett, Lisboa, Portugal', '2027-08-01T10:00:00+01:00')]), lookalike, tlvHome)[0].place.city, 'Lisbon');
 
@@ -164,5 +164,26 @@ assert.deepEqual(around.map((t) => [t.place.city, t.start, t.end]), [
   ['Tel Aviv-Yafo', '2027-01-03', '2027-01-03'],
   ['Tel Aviv-Yafo', '2027-01-06', '2027-01-10'],
 ]);
+
+// A meeting only places you at an exact address, never at a bare name.
+assert.equal(exactAddress('Sarona', geo('Sarona', 'US', 45.7, -91.8)), false);
+assert.equal(exactAddress('Sarona Market', geo('Tel Aviv-Yafo', 'IL', 32.07, 34.79)), false);
+assert.equal(exactAddress("Avrami's", geo('Mons', 'BE', 50.45, 3.95)), false);
+assert.equal(exactAddress('Sarona Market, Aluf Kalman Magen St 3, Tel Aviv-Yafo, Israel', geo('Tel Aviv-Yafo', 'IL', 32.07, 34.79)), true);
+assert.equal(exactAddress('Rothschild 22, Tel Aviv', geo('Tel Aviv-Yafo', 'IL', 32.06, 34.77)), true);
+assert.equal(exactAddress('Matam, Haifa', geo('Haifa', 'IL', 32.79, 34.96)), true);
+assert.equal(exactAddress('רוטשילד 22, תל אביב', geo('Tel Aviv-Yafo', 'IL', 32.06, 34.77)), true);
+const vague = new Map([...il,
+  ['Sarona Market', geo('Tel Aviv-Yafo', 'IL', 32.07, 34.79)],
+  ["Avrami's", geo('Mons', 'BE', 50.45, 3.95)],
+  ['Sarona', geo('Sarona', 'US', 45.7, -91.8)],
+  ['Matam, Haifa', geo('Haifa', 'IL', 32.79, 34.96)],
+]);
+assert.deepEqual(buildTrips(findSignals([
+  at('v1', 'Sarona Market', '2027-12-07T10:00:00+02:00'),
+  at('v2', "Avrami's", '2027-12-08T20:00:00+02:00'),
+  at('v3', 'Sarona', '2027-12-09T10:00:00+02:00'),
+]), vague, tlvHome), []);
+assert.deepEqual(buildTrips(findSignals([at('v4', 'Matam, Haifa', '2027-12-10T10:00:00+02:00')]), vague, tlvHome).map((t) => t.place.city), ['Haifa']);
 
 console.log('calendar trip detection: all checks passed');
