@@ -56,6 +56,20 @@ export const DEFAULT_TEMPLATES = {
     ].join('\n'),
   },
 
+  location_followup_reminder: {
+    subject: 'Still in {{city}}?',
+    description: "Sent 3 days after a stay ends when there's still no newer location.",
+    variables: ['first_name', 'user_name', 'city', 'end_date', 'url', 'calendar_tip'],
+    body: [
+      eyebrow('Reminder'),
+      heading('Where are you now, {{first_name}}?'),
+      para('Your stay in <strong>{{city}}</strong> ended on {{end_date}}, and Waldo hasn\'t heard where you went next. Add your current stop so the people following along know where to find you.'),
+      button('{{url}}', 'Add where I am'),
+      small('Still in {{city}}? Open the trip and change its end date.'),
+      '{{#calendar_tip}}' + small('Connect Google Calendar and Waldo picks up your trips by itself, so you won\'t need to remember.') + '{{/calendar_tip}}',
+    ].join('\n'),
+  },
+
   invite_email: {
     subject: '{{inviter_name}} added you on Waldo',
     description: "Sent when someone adds a connection by email: explains Waldo and what they'll receive.",

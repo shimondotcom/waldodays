@@ -275,7 +275,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
         .some(([k, v]) => JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null));
       if (!changed) continue;
       const update: Row = { ...fields, calendar_event_id: trip.key };
-      if (current.end_date !== trip.end) { update.reminder_sent = false; update.reminder_pre_sent = false; }
+      if (current.end_date !== trip.end) { update.reminder_sent = false; update.reminder_pre_sent = false; update.reminder_followup_sent = false; }
       const { error } = await db.from('location_events').update(update).eq('id', current.id);
       if (!error) summary.updated++;
       continue;
