@@ -108,15 +108,18 @@ that already exist then go out on arrival day (`checkDailyArrivals`), as for tri
 Connections → Import → Google Contacts sends you to Google for one-off, read-only access to your
 contacts (`contacts.readonly`) and the people you've emailed (`contacts.other.readonly`), using the
 same OAuth client and `/google/callback` redirect as the calendar. `googleContacts` (`start`/`finish`)
-reads them with the People API and returns `{ name, email }` without storing the token. The
-names and emails are saved in `saved_contacts` (service role only; a new import replaces them), so
-Import opens your saved list next time (`list`) and you can add more people without going back to
-Google; "Refresh from Google" re-imports and "Remove saved Google contacts" (`clear`) deletes them.
-People already in your connections show as "Added" in the picker.
+reads them with the People API without storing the token.
+
+Import and adding are two steps. **Import** (`ContactImport.jsx`) only saves names and emails in
+`saved_contacts` (service role only): from Google (`finish`; a new Google import replaces the
+earlier Google rows) or an uploaded file (`save`; adds to what's there). Nobody is added or emailed.
+**Add from contacts** (`ContactPicker.jsx`, on the Connections toolbar once something is imported)
+lists them (`list`); people you tick go through `inviteUser`, and people already in your connections
+show as "Added". "Remove imported contacts from Waldo" (`clear`) deletes the list.
 
 - **Setup** (once, in the same Google Cloud project as the calendar): enable the **People API** and
-  add both contacts scopes to the OAuth consent screen. Apply the migration
-  `20261206000008_saved_contacts.sql`, then deploy `googleContacts` and `updateProfile`.
+  add both contacts scopes to the OAuth consent screen. Apply the migrations
+  `20261206000008_saved_contacts.sql` and `20261206000009_saved_contacts_files.sql`, then deploy `googleContacts` and `updateProfile`.
 
 ## Photo updates
 

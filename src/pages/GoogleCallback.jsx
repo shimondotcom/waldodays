@@ -53,7 +53,8 @@ export default function GoogleCallback() {
     if (contactsImport) {
       waldo.functions.invoke('googleContacts', { action: 'finish', code, state })
         .then(({ data }) => {
-          sessionStorage.setItem('waldo_google_contacts', JSON.stringify(data.contacts || []));
+          // Saved on the server; Connections opens Add from contacts with this count.
+          sessionStorage.setItem('waldo_contacts_imported', String(data.imported ?? data.contacts?.length ?? 0));
           window.location.replace('/Connections');
         })
         .catch((err) => {
@@ -99,7 +100,7 @@ export default function GoogleCallback() {
           <>
             <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto" />
             <p className="text-gray-600">
-              {isContacts ? 'Getting your Google contacts…' : isSignIn ? 'Signing you in and looking for trips in your calendar…' : 'Connecting your calendar and looking for trips…'}
+              {isContacts ? 'Importing your Google contacts…' : isSignIn ? 'Signing you in and looking for trips in your calendar…' : 'Connecting your calendar and looking for trips…'}
             </p>
           </>
         )}
