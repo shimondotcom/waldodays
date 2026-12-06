@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { waldo } from '@/api/waldoClient';
 import { Link } from 'react-router-dom';
 import { canUse } from '@/lib/billing';
+import InviteButton from '@/components/InviteButton';
 
 function generateProfileId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -55,7 +56,7 @@ export default function ShareProfileSection({ user }) {
                     <h2 className="font-semibold text-gray-900">Your public profile link</h2>
                 </div>
                 <p className="text-sm text-gray-400 mb-5">
-                    Share this link with anyone — they can see your travel timeline and subscribe to your updates without needing a Waldo account.
+                    Share this link with anyone: they can subscribe with their email to get your updates (no Waldo account needed), and see your travel timeline.
                 </p>
                 {generating ? (
                     <div className="flex items-center gap-2 text-gray-400 text-sm">
@@ -76,6 +77,7 @@ export default function ShareProfileSection({ user }) {
                                 <><Copy className="w-4 h-4" /> Copy</>
                             )}
                         </Button>
+                        {profileId && <InviteButton user={{ ...user, profile_id: profileId }} className="shrink-0 bg-brand hover:bg-brand-dark text-white">Share</InviteButton>}
                     </div>
                 )}
             </div>
