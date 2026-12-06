@@ -408,7 +408,7 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
   for (const list of dayEvents.values()) list.sort((a, b) => a.time.localeCompare(b.time));
 
   const usedKeys = new Set();
-  return runs.map((r, i) => {
+  const trips = runs.map((r, i) => {
     const next = runs[i + 1];
     const end = next && next.first === addDays(r.last, 1) ? next.first : r.last;
     const sigs = [...r.sigs].sort((a, b) => orderOf(a).localeCompare(orderOf(b)) || String(a.eventId).localeCompare(String(b.eventId)));
@@ -430,6 +430,37 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
       why,
     };
   });
+  return assumeHome(trips, blocked, home, homeGeo, today);
+}
+
+/**
+ * Home until something says otherwise: when nothing covers today (no trip
+ * from the calendar, nothing you logged) and your latest stay is at home, it
+ * runs on up to today. A calendar stay is stretched; after a stay you logged,
+ * a home stay starts where it ends (the sync extends yours with it). Marked
+ * assumedHome: quiet, never emailed. A stay abroad is never assumed to go on.
+ */
+function assumeHome(trips, blocked, home, homeGeo, today) {
+  if (!today || !homeGeo) return trips;
+  if (trips.some((t) => t.start <= today && today <= t.end)) return trips;
+  const rows = blocked.filter((r) => r.start_date && r.start_date <= today);
+  if (rows.some((r) => !r.end_date || r.end_date >= today)) return trips;
+
+  const latestTrip = trips.filter((t) => t.start <= today).reduce((a, t) => (!a || t.end > a.end ? t : a), null);
+  const latestRow = rows.reduce((a, r) => (!a || r.end_date > a.end_date ? r : a), null);
+
+  if (latestTrip && (!latestRow || latestTrip.end >= latestRow.end_date)) {
+    if (latestTrip.home) Object.assign(latestTrip, { end: today, assumedHome: true });
+    return trips;
+  }
+  if (!latestRow) return trips;
+  const rowPlace = { city: latestRow.city, country_code: latestRow.country_code, lat: latestRow.coordinates?.lat, lng: latestRow.coordinates?.lng };
+  if (!isHome(rowPlace, home)) return trips;
+  const stay = {
+    place: homeGeo, start: latestRow.end_date, end: today, key: 'home', eventIds: ['home'],
+    home: true, quiet: true, why: 'home', assumedHome: true,
+  };
+  return [...trips, stay].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /** Do two date ranges overlap, allowing same-day hand-overs (as the journal does)? */
