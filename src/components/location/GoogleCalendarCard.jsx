@@ -121,6 +121,9 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                 Connected{status.google_email ? <> as <span className="text-gray-700">{status.google_email}</span></> : null}
                 {status.last_synced_at ? ` · checked ${formatDistanceToNow(parseISO(status.last_synced_at), { addSuffix: true })}` : ''}
               </p>
+              {status.last_summary && !message && (
+                <p className="text-xs text-gray-400 mt-1">Last check: {describeSync(status.last_summary)}</p>
+              )}
               {status.last_error && (
                 <p className="text-xs text-amber-700 mt-1">Last check didn't finish: {status.last_error}</p>
               )}
@@ -183,7 +186,7 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
 
 export function describeSync(summary) {
   const { added = 0, updated = 0, removed = 0, toReview = 0 } = summary || {};
-  if (!added && !updated && !removed) return 'No new trips in your calendar.';
+  if (!added && !updated && !removed) return explainNothingNew(summary);
   const parts = [];
   if (added) parts.push(`added ${added} trip${added === 1 ? '' : 's'}`);
   if (updated) parts.push(`updated ${updated}`);
@@ -197,4 +200,18 @@ export function describeSync(summary) {
 function formatRange(start, end) {
   if (!end || end === start) return format(parseISO(start), 'EEE d MMM yyyy');
   return `${format(parseISO(start), 'd MMM')} – ${format(parseISO(end), 'd MMM yyyy')}`;
+}
+
+// Why a sync added nothing, from the counts the server keeps (never titles).
+export function explainNothingNew(summary) {
+  if (!summary || summary.events == null) return 'No new trips in your calendar.';
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const read = `Checked ${plural(summary.events, 'event')} in ${plural(summary.calendars || 1, 'calendar')}`;
+  if (!summary.signals) return `${read} and found nothing that looks like a trip (a flight, a hotel stay, or a multi-day event somewhere else).`;
+  const parts = [];
+  if (summary.alreadyInJournal) parts.push(`${summary.alreadyInJournal} already in your journal`);
+  if (summary.atHome) parts.push(`${summary.atHome} in your home city`);
+  if (summary.unplaced) parts.push(`${summary.unplaced} with no place Waldo could find`);
+  if (summary.dismissed) parts.push(`${summary.dismissed} you removed before`);
+  return `${read}. Found ${plural(summary.signals, 'travel event')}, nothing new to add${parts.length ? `: ${parts.join(', ')}` : ''}.`;
 }

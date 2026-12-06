@@ -6,7 +6,7 @@
 // Optional: GOOGLE_CALENDAR_REDIRECT_URL (default <SITE_URL>/google/callback).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { SITE_URL } from './email.js';
-import { addDays, buildTrips, findSignals, overlaps } from './calendarTrips.js';
+import { addDays, buildTrips, findSignals, isHome, overlaps } from './calendarTrips.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -200,7 +200,13 @@ export async function geocodeCity(text: string, airport = false): Promise<Place 
   };
 }
 
-export type SyncSummary = { added: number; updated: number; removed: number; toReview: number; found: number };
+// Counts only (never event titles), kept on the connection so the Journal
+// page and support can see why a sync added what it did.
+export type SyncSummary = {
+  added: number; updated: number; removed: number; toReview: number; found: number;
+  calendars?: number; events?: number; signals?: number; unplaced?: number; atHome?: number;
+  alreadyInJournal?: number; dismissed?: number; edited?: number; upcoming?: number;
+};
 
 /**
  * Reads the calendar of one connection and brings the user's calendar trips in
@@ -211,7 +217,7 @@ export async function syncConnection(db: SupabaseClient, conn: Row): Promise<Syn
   try {
     const summary = await syncInner(db, conn);
     await db.from('calendar_connections')
-      .update({ last_synced_at: new Date().toISOString(), last_error: null, status: 'active' })
+      .update({ last_synced_at: new Date().toISOString(), last_error: null, status: 'active', last_summary: summary })
       .eq('id', conn.id);
     return summary;
   } catch (err) {
@@ -233,7 +239,8 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   const timeMax = `${addDays(today, FUTURE_DAYS)}T00:00:00Z`;
 
   const events: Row[] = [];
-  for (const calendarId of await calendarsToRead(token)) {
+  const calendarIds = await calendarsToRead(token);
+  for (const calendarId of calendarIds) {
     events.push(...await listEvents(token, calendarId, timeMin, timeMax));
   }
 
@@ -243,6 +250,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
     if (!places.has(s.place)) places.set(s.place, await geocodeCity(s.place, s.airport).catch(() => null));
   }
   const trips = buildTrips(signals, places, user);
+  const placed = signals.filter((sig: Row) => places.get(sig.place));
 
   const { data: mine } = await db.from('location_events').select('*').eq('created_by_id', user.id);
   const existing = (mine || []) as Row[];
@@ -251,7 +259,16 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   const { data: dismissedRows } = await db.from('calendar_dismissals').select('calendar_event_id').eq('user_id', user.id);
   const dismissed = new Set((dismissedRows || []).map((r: Row) => r.calendar_event_id));
 
-  const summary: SyncSummary = { added: 0, updated: 0, removed: 0, toReview: 0, found: trips.length };
+  const summary: SyncSummary = {
+    added: 0, updated: 0, removed: 0, toReview: 0, found: trips.length,
+    calendars: calendarIds.length,
+    events: events.length,
+    signals: signals.length,
+    unplaced: signals.length - placed.length,
+    atHome: placed.filter((sig: Row) => isHome(places.get(sig.place), user)).length,
+    alreadyInJournal: 0, dismissed: 0, edited: 0,
+    upcoming: trips.filter((t: Row) => t.end >= today).length,
+  };
   const matched = new Set<string>();
   const yesterday = addDays(today, -1);
 
@@ -270,7 +287,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
 
     if (current) {
       matched.add(current.id);
-      if (current.is_edited) continue; // you changed it: yours now
+      if (current.is_edited) { summary.edited!++; continue; } // you changed it: yours now
       const changed = Object.entries({ ...fields, calendar_event_id: trip.key })
         .some(([k, v]) => JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null));
       if (!changed) continue;
@@ -281,9 +298,9 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
       continue;
     }
 
-    if (trip.eventIds.some((id: string) => dismissed.has(id))) continue;
+    if (trip.eventIds.some((id: string) => dismissed.has(id))) { summary.dismissed!++; continue; }
     // A trip you added by hand for these dates wins.
-    if (byHand.some((e) => overlaps(e, { start_date: trip.start, end_date: trip.end }))) continue;
+    if (byHand.some((e) => overlaps(e, { start_date: trip.start, end_date: trip.end }))) { summary.alreadyInJournal!++; continue; }
 
     const upcoming = trip.end >= today;
     const review = !conn.auto_share && upcoming;

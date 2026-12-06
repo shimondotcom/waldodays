@@ -23,6 +23,7 @@ serve(async (req) => {
         auto_share: conn.auto_share,
         status: conn.status,
         last_synced_at: conn.last_synced_at,
+        last_summary: conn.last_summary,
         last_error: conn.status === 'active' ? null : conn.last_error,
       });
     }
