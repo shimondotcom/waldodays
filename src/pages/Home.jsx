@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Lock, Menu, Plane, Reply, X } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, CheckCheck, Images, Lock, Mail, Menu, Plane, Reply, Users, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
@@ -155,6 +155,49 @@ export default function Home() {
             </div>
 
             <PhotoUpdateVisual />
+          </div>
+        </section>
+
+        {/* Principles strip */}
+        <section className="border-y border-gray-200 bg-surface/60">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
+            {[
+              [Images, 'Photos and a few lines'],
+              [Users, 'Every person you pick gets it'],
+              [Mail, 'Straight to their inbox'],
+              [CheckCheck, 'See it reached them'],
+            ].map(([Icon, label]) => (
+              <div key={label} className="flex items-center gap-2.5">
+                <Icon className="w-4 h-4 text-brand shrink-0" />
+                {label}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* The problem */}
+        <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+          <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr] gap-12 md:gap-16 items-center">
+            <SectionHeading eyebrow="Why Waldo" title={<>1,200 followers. <em>200 saw your story.</em></>}>
+              Feeds decide who sees what you post, and most of the people you&rsquo;d want to tell never
+              do. Waldo isn&rsquo;t a feed. It&rsquo;s a list: the people you add, each getting your
+              update in their inbox, the way blogs and newsletters used to work.
+            </SectionHeading>
+            <ReachMock />
+          </div>
+          <div className="mt-14 grid md:grid-cols-3 gap-4">
+            {[
+              { who: 'Stories and feeds', what: 'Whoever the algorithm picks', when: 'Gone in 24 hours', us: false },
+              { who: 'Group chats', what: 'Only the people in that chat', when: 'Buried by the next 300 messages', us: false },
+              { who: 'Waldo', what: 'Every person on your list', when: 'In their inbox, and kept in your journal', us: true },
+            ].map((c) => (
+              <div key={c.who} className={cn('rounded-2xl border p-6', c.us ? 'border-brand/40 bg-brand/[0.05]' : 'border-gray-200 bg-surface')}>
+                <p className={cn('text-xs font-semibold uppercase tracking-wider', c.us ? 'text-brand' : 'text-gray-500')}>{c.who}</p>
+                <p className="mt-3 text-lg font-semibold text-ink">{c.what}</p>
+                <p className="mt-1 text-gray-600">{c.when}</p>
+                {c.us && <p className="mt-4 flex items-center gap-1.5 text-sm text-brand"><Check className="w-4 h-4" />And they can reply straight to you</p>}
+              </div>
+            ))}
           </div>
         </section>
 
@@ -315,6 +358,32 @@ function PhotoUpdateVisual() {
         <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60"><Reply className="w-3 h-3" />Noa replied</p>
         <p className="mt-1 text-sm leading-snug">The new place looks amazing!! Count me in for the housewarming 🎉</p>
       </div>
+    </div>
+  );
+}
+
+function ReachMock() {
+  const rows = [
+    { label: 'A story on a feed', sub: '1,200 followers', reached: 200, of: 1200, us: false },
+    { label: 'An update on Waldo', sub: '184 people on your list', reached: 184, of: 184, us: true },
+  ];
+  return (
+    <div className="rounded-3xl border border-gray-200 bg-surface p-6 md:p-7 space-y-6" aria-hidden="true">
+      {rows.map((r) => (
+        <div key={r.label}>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className={cn('text-sm font-semibold', r.us ? 'text-brand' : 'text-ink')}>{r.label}</p>
+            <p className="text-xs text-gray-500">{r.sub}</p>
+          </div>
+          <div className="mt-2 h-3 rounded-full bg-gray-100 overflow-hidden">
+            <div className={cn('h-full rounded-full', r.us ? 'bg-brand' : 'bg-gray-400')} style={{ width: `${(r.reached / r.of) * 100}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-gray-600">
+            <span className="font-display text-2xl text-ink">{r.reached.toLocaleString('en-US')}</span> {r.us ? 'got it in their inbox' : 'saw it'}
+          </p>
+        </div>
+      ))}
+      <p className="text-xs text-gray-500 border-t border-gray-100 pt-4">The feed decides who sees a story. On Waldo, the list does.</p>
     </div>
   );
 }
