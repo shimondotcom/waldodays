@@ -4,7 +4,7 @@
 //   https://<project-ref>.supabase.co/functions/v1/resendWebhook
 // with the events email.sent, email.delivered, email.delivery_delayed,
 // email.bounced, email.complained, email.failed, email.suppressed,
-// email.opened, email.clicked.
+// email.opened, email.clicked, suppression.added, suppression.removed.
 // Put its signing secret (whsec_...) in the RESEND_WEBHOOK_SECRET function
 // secret. Opens and clicks are only reported when open/click tracking is
 // turned on for the sending domain in Resend.
@@ -43,11 +43,31 @@ serve(async (req) => {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const emailId = event?.data?.email_id;
   const type: string = event?.type || '';
+  const db = getServiceClient();
+
+  // Resend's do-not-send list (public.email_suppressions). Connections with the
+  // address are marked, or cleared when Resend lifts it.
+  if (type === 'suppression.added' || type === 'suppression.removed') {
+    const address = String(event?.data?.email || '').trim().toLowerCase();
+    if (!address) return Response.json({ ignored: true });
+    const like = address.replace(/[\\%_]/g, (c) => `\\${c}`);
+    if (type === 'suppression.added') {
+      const origin = ['bounce', 'complaint', 'manual'].includes(event.data.origin) ? event.data.origin : 'bounce';
+      await db.from('email_suppressions').upsert({ email: address, origin }, { onConflict: 'email' });
+      await db.from('connections')
+        .update({ email_status: origin === 'bounce' ? 'bounced' : 'complained' })
+        .ilike('connected_user_email', like).eq('email_status', 'ok');
+    } else {
+      await db.from('email_suppressions').delete().eq('email', address);
+      await db.from('connections').update({ email_status: 'ok' }).ilike('connected_user_email', like);
+    }
+    return Response.json({ ok: true });
+  }
+
+  const emailId = event?.data?.email_id;
   if (!emailId || !type.startsWith('email.')) return Response.json({ ignored: true });
 
-  const db = getServiceClient();
   const { data: delivery, error } = await db.from('deliveries').select('*').eq('provider_id', emailId).maybeSingle();
   if (error) {
     console.error('[resendWebhook] lookup failed:', error.message);
