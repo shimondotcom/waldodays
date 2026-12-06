@@ -46,8 +46,24 @@ export function recipientsFromRows(rows) {
   return people;
 }
 
+/**
+ * Marks problems the sender has already dealt with: the person was removed
+ * from their list (resolved: 'removed') or their email address was changed
+ * since (resolved: 'changed'). They stay in the report but stop counting as
+ * problems. `connections` are the sender's current connections.
+ */
+export function markResolved(people, connections) {
+  const byId = new Map((connections || []).map((c) => [c.id, String(c.connected_user_email || '').toLowerCase()]));
+  for (const p of people) {
+    if (!PROBLEMS.has(p.state) || !p.connection_id) continue;
+    if (!byId.has(p.connection_id)) p.resolved = 'removed';
+    else if (byId.get(p.connection_id) !== String(p.email || '').toLowerCase()) p.resolved = 'changed';
+  }
+  return people;
+}
+
 export function summarize(people) {
-  const count = (states) => people.filter((p) => states.includes(p.state)).length;
+  const count = (states) => people.filter((p) => states.includes(p.state) && !p.resolved).length;
   return {
     total: people.length,
     sent: count(['seen', 'delivered', 'sending']),
@@ -67,7 +83,7 @@ export function freeView(summary, people) {
     digest: summary.digest,
     problems: summary.problems,
     recipients: people
-      .filter((p) => PROBLEMS.has(p.state))
+      .filter((p) => PROBLEMS.has(p.state) && !p.resolved)
       .map(({ name, email, state, error }) => ({ name, email, state, error })),
   };
 }
