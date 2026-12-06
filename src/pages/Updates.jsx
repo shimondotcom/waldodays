@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
-import { ImagePlus, Loader2, Send, Users, X } from 'lucide-react';
+import { ImagePlus, Loader2, Send, UserPlus, Users, X } from 'lucide-react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { DeliveryBadge, DeliveryReportDialog } from '@/components/delivery/DeliveryReport';
+import SendToMoreDialog from '@/components/delivery/SendToMoreDialog';
 import { cn } from '@/lib/utils';
 
 const MAX_PHOTOS = 10;
@@ -49,6 +50,7 @@ export default function Updates() {
   const [everyone, setEveryone] = useState(true);
   const [picked, setPicked] = useState(() => new Set());
   const [reportPost, setReportPost] = useState(null);
+  const [morePost, setMorePost] = useState(null);
 
   const { data: connections = [] } = useQuery({
     queryKey: ['myConnections', user?.id],
@@ -268,6 +270,15 @@ export default function Updates() {
                       ))}
                     </div>
                   )}
+                  {post.status !== 'sending' && (
+                    <button
+                      type="button"
+                      onClick={() => setMorePost(post)}
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-ink"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />Send to more people
+                    </button>
+                  )}
                 </li>
               );
             })}
@@ -276,6 +287,7 @@ export default function Updates() {
       </div>
 
       <DeliveryReportDialog post={reportPost} open={!!reportPost} onOpenChange={(open) => !open && setReportPost(null)} />
+      <SendToMoreDialog post={morePost} open={!!morePost} onOpenChange={(open) => !open && setMorePost(null)} />
     </div>
   );
 }
