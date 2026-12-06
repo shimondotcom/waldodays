@@ -21,9 +21,9 @@ export const privacy = {
   path: '/privacy',
   title: 'Privacy Policy',
   description:
-    'How Waldo collects, uses, stores, shares and deletes your information, including data received through Google Sign-In.',
+    'How Waldo collects, uses, stores, shares and deletes your information, including data received from Google Sign-In and Google Calendar.',
   intro: [
-    'Waldo is a location journal: you record the cities you visit, when you are there and for how long, and choose who to share that with. This policy explains what information we collect, how we use it, who can see it, and the choices you have.',
+    'Waldo is a location journal that runs on your Google Calendar: it finds your trips in your calendar, keeps a record of the cities you were in and when, and on the day you arrive somewhere it lets the people you choose know. You can also add and edit trips yourself. This policy explains what information we collect, how we use it, who can see it, and the choices you have.',
   ],
   sections: [
     {
@@ -35,22 +35,22 @@ export const privacy = {
     },
     {
       id: 'google-sign-in',
-      heading: 'Signing in with Google',
+      heading: 'Signing up with Google',
       paragraphs: [
-        'You can create a Waldo account and sign in with your Google account. When you do, we ask Google only for the basic sign-in scopes "openid", "email" and "profile". From these we receive your name, your email address, your profile picture and a Google account identifier.',
-        'We use this information only to create your Waldo account, sign you in, and show your name and picture on your profile. We do not request or access your Gmail, Google Contacts, Google Drive, Google Photos or any other Google data. Google Calendar is separate and optional: see the next section.',
+        'New Waldo accounts are created with Google, because Waldo works from your Google Calendar. When you sign up or sign in with Google, we ask Google in one step for the sign-in scopes "openid", "email" and "profile" and for read-only access to your Google Calendar ("calendar.events.readonly" and "calendar.calendarlist.readonly"). From the sign-in scopes we receive your name, your email address, your profile picture and a Google account identifier.',
+        'We use your name, email address and picture only to create your Waldo account, sign you in, and show your name and picture on your profile. How Waldo uses your calendar is described in the next section. We do not request or access your Gmail, Google Contacts, Google Drive, Google Photos or any other Google data. Accounts created before Google sign-up was required can keep signing in with email and are asked to connect Google Calendar.',
       ],
     },
     {
       id: 'google-user-data',
       heading: 'Google user data',
       paragraphs: [
-        'This section describes specifically how Waldo handles the information it receives from Google ("Google user data"): your name, email address, profile picture and Google account identifier and, only if you connect Google Calendar, your calendar events.',
-        'Google Calendar (optional): if you choose to connect it, we ask Google for read-only access to your calendar events ("calendar.events.readonly") and your list of calendars ("calendar.calendarlist.readonly"). Waldo reads events from about a year back to a year ahead to work out where you were each day: flights, hotel stays, trips, and the addresses of meetings and other events you attend (video-call links and phone numbers are ignored). Event locations are sent to Mapbox to find the city they are in. From all of this Waldo keeps only cities and dates, which it adds to your journal, and a one-way hash of each looked-up location with the city it resolved to, so the same place is not sent to Mapbox again. Event titles, descriptions, addresses, attendees and other details are read for this purpose but are not stored and are never shown to anyone. Days you add or edit yourself are never changed by the calendar. We keep a refresh token so Waldo can check your calendar for new trips about every two hours. You can disconnect at any time from your journal page, which deletes the token and revokes access; trips already added stay in your journal until you delete them.',
+        'This section describes specifically how Waldo handles the information it receives from Google ("Google user data"): your name, email address, profile picture and Google account identifier, and your Google Calendar events.',
+        'Google Calendar: Waldo needs read-only access to your calendar events ("calendar.events.readonly") and your list of calendars ("calendar.calendarlist.readonly"); it never creates, changes or deletes anything in your calendar. Waldo reads events from about a year back to a year ahead to work out where you were each day: flights, hotel stays, trips, and the addresses of meetings and other events you attend (video-call links and phone numbers are ignored). Event locations are sent to Mapbox to find the city they are in. From all of this Waldo keeps only cities and dates, which it adds to your journal, and a one-way hash of each looked-up location with the city it resolved to, so the same place is not sent to Mapbox again. Event titles, descriptions, addresses, attendees and other details are read for this purpose but are not stored and are never shown to anyone. Days you add or edit yourself are never changed by the calendar. We keep a refresh token so Waldo can check your calendar for new trips about every two hours, and we may check it when a trip ends to see where you are going next. You can disconnect at any time from Settings (your profile page), which deletes the token and revokes access; trips already added stay in your journal until you delete them. Because Waldo works from your calendar, you will be asked to connect a calendar again to keep using it.',
       ],
       items: [
-        'How we use it: only to create and sign in to your Waldo account, to find your trips in your calendar if you connect it, to identify you to connections you choose, and to display your name and profile picture in Waldo. We do not use Google user data for advertising, for building advertising profiles, for credit or lending decisions, or to train AI or machine learning models.',
-        'How we store it: in our authentication and database provider, Supabase, protected by encryption in transit and access controls. Google sign-in tokens are used only during sign-in. If you connect Google Calendar, its tokens are stored in a table only our servers can read and are used only to read your calendar to find trips.',
+        'How we use it: only to create and sign in to your Waldo account, to find your trips in your calendar, to identify you to connections you choose, and to display your name and profile picture in Waldo. We do not use Google user data for advertising, for building advertising profiles, for credit or lending decisions, or to train AI or machine learning models.',
+        'How we store it: in our authentication and database provider, Supabase, protected by encryption in transit and access controls. Google Calendar tokens are stored in a table only our servers can read and are used only to read your calendar to find trips. Google identity tokens are used only during sign-in and are not stored.',
         'How we share it: we do not sell Google user data or transfer it to data brokers or advertisers. We share it only with the service providers that run Waldo (listed below) as needed to provide the service, when you choose to show your name or picture to your connections or on your public profile, or when required by law.',
         `How we delete it: you can delete your account from your profile page at any time, and you can remove Waldo's access from your Google Account settings (myaccount.google.com/permissions). To have all Google user data removed, including the email address we keep after account deletion, email ${CONTACT_EMAIL}; we complete these requests within 30 days.`,
       ],
@@ -123,8 +123,8 @@ export const privacy = {
         'Supabase: database, sign-in (authentication), file and photo storage and server functions. Data is stored in the European Union (Frankfurt region).',
         'Vercel: website hosting.',
         'Resend: sending email notifications, sign-in links and password resets.',
-        'Mapbox: maps and city search (receives the place names you search for and, if you connect Google Calendar, the locations of your calendar events, to find the city each is in).',
-        'Google: optional sign-in with Google.',
+        'Mapbox: maps and city search (receives the place names you search for and the locations of your calendar events, to find the city each is in).',
+        'Google: sign-in with Google and read-only access to Google Calendar.',
         'X (Twitter): only if you choose to connect your X account.',
       ],
     },
