@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { waldo } from '@/api/waldoClient';
 import { toast } from 'sonner';
-import { Mail, Upload, Loader2 } from 'lucide-react';
+import { Mail, Upload, Loader2, Users, RefreshCw } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +12,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
-export default function ContactImport({ open, onOpenChange, onImport, isImporting, initialContacts }) {
+export default function ContactImport({ open, onOpenChange, onImport, isImporting, initialContacts, existingEmails }) {
   const [contacts, setContacts] = useState([]);
   const [selectedContacts, setSelectedContacts] = useState(new Set());
   const [step, setStep] = useState('choose'); // 'choose', 'select'
@@ -20,6 +20,39 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const fileInputRef = useRef(null);
+  // Contacts saved from your last Google import (googleContacts 'list').
+  const [saved, setSaved] = useState(null); // null while loading: { contacts, saved_at }
+  const [isClearing, setIsClearing] = useState(false);
+
+  const isAdded = (email) => !!existingEmails?.has(email.trim().toLowerCase());
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    waldo.functions.invoke('googleContacts', { action: 'list' })
+      .then(({ data }) => { if (!cancelled) setSaved({ contacts: data.contacts || [], saved_at: data.saved_at }); })
+      .catch(() => { if (!cancelled) setSaved({ contacts: [], saved_at: null }); });
+    return () => { cancelled = true; };
+  }, [open, initialContacts]);
+
+  const openSaved = () => {
+    setContacts(saved.contacts);
+    setSelectedContacts(new Set());
+    setStep('select');
+  };
+
+  const clearSaved = async () => {
+    setIsClearing(true);
+    try {
+      await waldo.functions.invoke('googleContacts', { action: 'clear' });
+      setSaved({ contacts: [], saved_at: null });
+      toast.success('Saved Google contacts removed.');
+    } catch (err) {
+      toast.error(err.message || "Couldn't remove them. Please try again.");
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   // Contacts brought back from Google (see GoogleCallback.jsx): go straight to picking.
   useEffect(() => {
@@ -141,6 +174,7 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
   };
 
   const toggleContact = (email) => {
+    if (isAdded(email)) return;
     const newSelected = new Set(selectedContacts);
     if (newSelected.has(email)) {
       newSelected.delete(email);
@@ -150,11 +184,15 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
     setSelectedContacts(newSelected);
   };
 
+  const selectable = filteredContacts.filter(c => !isAdded(c.email));
+  const allSelected = selectable.length > 0 && selectable.every(c => selectedContacts.has(c.email));
+  const addedCount = contacts.filter(c => isAdded(c.email)).length;
+
   const toggleAll = () => {
-    if (selectedContacts.size === filteredContacts.length) {
+    if (allSelected) {
       setSelectedContacts(new Set());
     } else {
-      setSelectedContacts(new Set(filteredContacts.map(c => c.email)));
+      setSelectedContacts(new Set(selectable.map(c => c.email)));
     }
   };
 
@@ -187,6 +225,29 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
             </p>
             
             <div className="space-y-3">
+              {saved === null && (
+                <div className="flex items-center gap-2 text-sm text-gray-500 h-14 px-3">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Looking for your saved contacts…
+                </div>
+              )}
+              {saved?.contacts.length > 0 && (
+                <Button
+                  variant="outline"
+                  className="w-full justify-start gap-3 h-14 border-brand/40"
+                  onClick={openSaved}
+                >
+                  <div className="w-8 h-8 bg-surface rounded-full flex items-center justify-center border">
+                    <Users className="w-4 h-4 text-brand" />
+                  </div>
+                  <div className="text-left">
+                    <div className="font-medium">Your Google contacts ({saved.contacts.length})</div>
+                    <div className="text-xs text-gray-500">
+                      Saved {saved.saved_at ? new Date(saved.saved_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''} · pick more people to add
+                    </div>
+                  </div>
+                </Button>
+              )}
+
               <Button
                 variant="outline"
                 className="w-full justify-start gap-3 h-14"
@@ -194,11 +255,15 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
                 disabled={isGoogleLoading}
               >
                 <div className="w-8 h-8 bg-surface rounded-full flex items-center justify-center border">
-                  {isGoogleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4 text-red-500" />}
+                  {isGoogleLoading ? <Loader2 className="w-4 h-4 animate-spin" />
+                    : saved?.contacts.length ? <RefreshCw className="w-4 h-4 text-red-500" />
+                    : <Mail className="w-4 h-4 text-red-500" />}
                 </div>
                 <div className="text-left">
-                  <div className="font-medium">Google Contacts</div>
-                  <div className="text-xs text-gray-500">Your contacts and people you've emailed</div>
+                  <div className="font-medium">{saved?.contacts.length ? 'Refresh from Google' : 'Google Contacts'}</div>
+                  <div className="text-xs text-gray-500">
+                    {saved?.contacts.length ? 'Get your latest contacts from Google' : "Your contacts and people you've emailed"}
+                  </div>
                 </div>
               </Button>
 
@@ -229,6 +294,16 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
                 className="hidden"
               />
             </div>
+
+            {saved?.contacts.length > 0 && (
+              <button
+                onClick={clearSaved}
+                disabled={isClearing}
+                className="text-xs text-gray-500 hover:text-red-600 hover:underline disabled:opacity-50"
+              >
+                {isClearing ? 'Removing…' : 'Remove saved Google contacts from Waldo'}
+              </button>
+            )}
           </div>
         )}
 
@@ -246,30 +321,35 @@ export default function ContactImport({ open, onOpenChange, onImport, isImportin
                   onClick={toggleAll}
                   className="text-brand hover:underline"
                 >
-                  {selectedContacts.size === filteredContacts.length ? 'Deselect All' : 'Select All'}
+                  {allSelected ? 'Deselect All' : 'Select All'}
                 </button>
                 <span className="text-gray-500">
-                  {selectedContacts.size} selected
+                  {selectedContacts.size} selected{addedCount > 0 ? ` · ${addedCount} already added` : ''}
                 </span>
               </div>
 
               <div className="flex-1 overflow-y-auto space-y-1 min-h-0">
-                {filteredContacts.map((contact) => (
-                  <div 
-                    key={contact.email}
-                    onClick={() => toggleContact(contact.email)}
-                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer"
-                  >
-                    <Checkbox 
-                      checked={selectedContacts.has(contact.email)}
-                      onCheckedChange={() => toggleContact(contact.email)}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm truncate">{contact.name}</div>
-                      <div className="text-xs text-gray-500 truncate">{contact.email}</div>
+                {filteredContacts.map((contact) => {
+                  const added = isAdded(contact.email);
+                  return (
+                    <div
+                      key={contact.email}
+                      onClick={() => toggleContact(contact.email)}
+                      className={added ? "flex items-center gap-3 p-3 rounded-lg opacity-60" : "flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer"}
+                    >
+                      <Checkbox
+                        checked={added || selectedContacts.has(contact.email)}
+                        disabled={added}
+                        onCheckedChange={() => toggleContact(contact.email)}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm truncate">{contact.name}</div>
+                        <div className="text-xs text-gray-500 truncate">{contact.email}</div>
+                      </div>
+                      {added && <span className="text-xs text-gray-500 shrink-0">Added</span>}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
