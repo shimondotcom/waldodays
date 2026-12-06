@@ -12,6 +12,7 @@ import ConnectionsList from '../components/connections/ConnectionsList';
 import PullToRefresh from '../components/ui/PullToRefresh';
 
 import ContactImport from '../components/connections/ContactImport';
+import InviteButton from '@/components/InviteButton';
 import ContactPicker from '../components/connections/ContactPicker';
 import { Button } from "@/components/ui/button";
 import {
@@ -415,6 +416,7 @@ export default function Connections() {
               Request Home Bases
             </Button>
             )}
+            <InviteButton user={user} variant="outline" size="sm">Invite</InviteButton>
             <Button
               onClick={() => setShowImportDialog(true)}
               variant="outline"
@@ -528,12 +530,22 @@ export default function Connections() {
           <DialogHeader>
             <DialogTitle>Add Connection</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          {/* A real form with autocomplete names, so the browser can fill the
+              fields from a contact (on iPhone: the contact suggestion above the keyboard). */}
+          <form
+            className="space-y-4 py-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if ((newConnectionEmail || newConnectionPhone) && !addConnectionMutation.isPending) addConnectionMutation.mutate();
+            }}
+          >
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="firstName">First Name</Label>
                 <Input
                   id="firstName"
+                  name="given-name"
+                  autoComplete="given-name"
                   placeholder="John"
                   value={newConnectionFirstName}
                   onChange={(e) => setNewConnectionFirstName(e.target.value)}
@@ -543,6 +555,8 @@ export default function Connections() {
                 <Label htmlFor="lastName">Last Name</Label>
                 <Input
                   id="lastName"
+                  name="family-name"
+                  autoComplete="family-name"
                   placeholder="Doe"
                   value={newConnectionLastName}
                   onChange={(e) => setNewConnectionLastName(e.target.value)}
@@ -556,7 +570,9 @@ export default function Connections() {
                   <Label htmlFor="email" className="text-xs text-gray-500">Email address</Label>
                   <Input
                     id="email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     placeholder="friend@example.com"
                     value={newConnectionEmail}
                     onChange={(e) => setNewConnectionEmail(e.target.value)}
@@ -567,6 +583,9 @@ export default function Connections() {
                   <Label htmlFor="phone" className="text-xs text-gray-500">Mobile Phone</Label>
                   <Input
                     id="phone"
+                    name="tel"
+                    type="tel"
+                    autoComplete="tel"
                     placeholder="+1 (555) 000-0000"
                     value={newConnectionPhone}
                     onChange={(e) => setNewConnectionPhone(e.target.value)}
@@ -588,13 +607,13 @@ export default function Connections() {
 
 
             <Button
-              onClick={() => addConnectionMutation.mutate()}
+              type="submit"
               disabled={(!newConnectionEmail && !newConnectionPhone) || addConnectionMutation.isPending}
               className="w-full bg-brand hover:bg-brand-dark"
             >
               Add Contact
             </Button>
-          </div>
+          </form>
         </DialogContent>
       </Dialog>
 

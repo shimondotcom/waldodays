@@ -122,9 +122,9 @@ export default function PublicProfile() {
                 <div className="bg-surface rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
                     <div className="flex items-center gap-2 mb-1">
                         <Bell className="w-4 h-4 text-brand" />
-                        <h2 className="font-semibold text-gray-900 text-sm">Get location updates</h2>
+                        <h2 className="font-semibold text-gray-900 text-sm">Get {ownerName.split(' ')[0] || 'their'}{ownerName.split(' ')[0] ? '\u2019s' : ''} updates</h2>
                     </div>
-                    <p className="text-sm text-gray-400 mb-4">Subscribe to receive an email whenever {ownerName.split(' ')[0] || 'they'} travels somewhere new.</p>
+                    <p className="text-sm text-gray-400 mb-4">Photos from {ownerName.split(' ')[0] || 'their'}{ownerName.split(' ')[0] ? '\u2019s' : ''} week by email, and a note when {ownerName.split(' ')[0] || 'they'} travels somewhere new. Unsubscribe anytime.</p>
 
                     {subscribeStatus === 'success' ? (
                         <div className="flex items-center gap-2 text-green-600 text-sm">
@@ -135,6 +135,8 @@ export default function PublicProfile() {
                         <form onSubmit={handleSubscribe} className="flex gap-2">
                             <Input
                                 type="email"
+                                name="email"
+                                autoComplete="email"
                                 placeholder="your@email.com"
                                 value={subscriberEmail}
                                 onChange={e => setSubscriberEmail(e.target.value)}

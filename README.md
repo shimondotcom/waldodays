@@ -130,6 +130,13 @@ show as "Added". "Remove imported contacts from Waldo" (`clear`) deletes the lis
 - **Android in Chrome**: Import → **Choose from this phone** uses the browser's Contact Picker
   (`navigator.contacts.select`), saved through `save` with `source: 'android'`. Shown only where the API exists.
 - `.vcf` uploads are parsed by `_shared/contactsText.js`, which keeps names.
+- **Invite** (Connections toolbar, Get started, Share → profile link): opens the phone's share sheet
+  (`navigator.share`) with your public profile link (`src/lib/invite.js`), so people pick friends
+  from their own contacts in Messages, WhatsApp or Mail. Whoever opens it subscribes with their
+  email on `/u/<name>` and, once confirmed, is one of your people. Without a share sheet the
+  message is copied.
+- **Contact autofill**: the add-person forms use `autocomplete` names (`name`/`given-name`,
+  `family-name`, `email`, `tel`), so browsers can fill them from a contact. Don't set them to `off`.
 - **Setup**: apply `20261206000016_phone_contacts.sql` and `20261206000017_phone_contacts_app.sql`, deploy `googleContacts`.
 
 ## Photo updates
