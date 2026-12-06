@@ -138,6 +138,9 @@ verify_jwt = false
 [functions.addPhotoUpdateRecipients]
 verify_jwt = false
 
+[functions.syncSuppressions]
+verify_jwt = false
+
 [functions.createCheckoutSession]
 verify_jwt = false
 

@@ -80,7 +80,15 @@ serve(async (req) => {
             // 3. Send Email
             let emailSent = false;
             let emailFailureMessage = null;
-            if (email) {
+            // On Resend's do-not-send list (email_suppressions): the trigger has
+            // already marked the connection, and an invite would just bounce.
+            const unreachable = !!email && newConnection?.email_status && newConnection.email_status !== 'ok';
+            if (unreachable) {
+                emailFailureMessage = newConnection.email_status === 'bounced'
+                    ? "an earlier email to this address bounced. Check it's right."
+                    : 'this address reported Waldo emails as spam.';
+            }
+            if (email && !unreachable) {
                 try {
                     // Only links back to this site: the Origin header is caller-controlled.
                     const origin = SITE_URL;
@@ -117,7 +125,10 @@ serve(async (req) => {
             connection: newConnection,
             emailSent: emailSent,
             emailFailureMessage: emailFailureMessage,
-            message: emailSent ? "User invited successfully" : `Connection added, but invite email failed to send: ${emailFailureMessage || 'Unknown error'}`
+            unreachable,
+            message: emailSent ? "User invited successfully"
+                : unreachable ? `Added, but Waldo can't email them: ${emailFailureMessage}`
+                : `Connection added, but invite email failed to send: ${emailFailureMessage || 'Unknown error'}`
         });
 
     } catch (error) {

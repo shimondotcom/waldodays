@@ -192,7 +192,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                   <div className="text-xs text-amber-700 mb-0.5">
                     {(connection.connection_obj || connection).email_status === 'bounced'
                       ? 'Emails to this address bounce. Edit it to start sending again.'
-                      : 'Marked your updates as spam, so they no longer get them.'}
+                      : 'This address reported Waldo emails as spam, so it no longer gets them.'}
                   </div>
                 )}
                 {displayPhone && (

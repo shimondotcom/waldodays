@@ -92,6 +92,13 @@ export default function Connections() {
 
   const connections = connectionsData || [];
 
+  // People Waldo can't email (bounced or reported spam): counted, with a filter
+  // to fix or remove them in one place.
+  const isUnreachable = (c) => ['bounced', 'complained'].includes((c.connection_obj || c).email_status);
+  const unreachableCount = connections.filter(isUnreachable).length;
+  const [onlyUnreachable, setOnlyUnreachable] = useState(false);
+  const listed = onlyUnreachable && unreachableCount > 0 ? connections.filter(isUnreachable) : connections;
+
   // New users: once they've added people, point them to their first update.
   const { data: hasPosted = true } = useQuery({
     queryKey: ['hasPosted', user?.id],
@@ -180,7 +187,7 @@ export default function Connections() {
   // Invite people one at a time through inviteUser, the same path as "Add":
   // the connection is saved as invited (so it shows in the list) and they get the invite email.
   const inviteMany = async (people) => {
-    let sent = 0, emailFailed = 0, failed = 0;
+    let sent = 0, emailFailed = 0, unreachable = 0, failed = 0;
     for (const p of people) {
       try {
         const { data } = await waldo.functions.invoke('inviteUser', {
@@ -190,20 +197,21 @@ export default function Connections() {
           visibility: newConnectionVisibility,
         });
         if (data?.error) throw new Error(data.error);
-        if (data?.emailSent) sent++; else emailFailed++;
+        if (data?.emailSent) sent++; else if (data?.unreachable) unreachable++; else emailFailed++;
       } catch (e) {
         if (isPlanLimitError(e) || isMaxConnectionsError(e)) throw e;
         failed++;
       }
     }
-    return { sent, emailFailed, failed, total: people.length };
+    return { sent, emailFailed, unreachable, failed, total: people.length };
   };
 
-  const reportInvites = ({ sent, emailFailed, failed, total }) => {
+  const reportInvites = ({ sent, emailFailed, unreachable = 0, failed, total }) => {
     if (total === 0) return toast.info('Those contacts are already in your connections.');
-    if (failed === 0 && emailFailed === 0) return toast.success(`Added and invited ${sent} ${sent === 1 ? 'person' : 'people'}`);
+    if (failed === 0 && emailFailed === 0 && unreachable === 0) return toast.success(`Added and invited ${sent} ${sent === 1 ? 'person' : 'people'}`);
     const parts = [`Added ${total - failed} of ${total}`];
     if (emailFailed) parts.push(`${emailFailed} invite email${emailFailed === 1 ? '' : 's'} failed to send`);
+    if (unreachable) parts.push(`${unreachable} can't be emailed (bounced before)`);
     if (failed) parts.push(`${failed} couldn't be added`);
     toast.warning(parts.join(' · '));
   };
@@ -488,8 +496,21 @@ export default function Connections() {
               await queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus', 'pendingCount'] });
             }}
           >
+            {unreachableCount > 0 && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+                <p className="text-amber-900">
+                  <span className="font-medium">
+                    Waldo can&rsquo;t email {unreachableCount} {unreachableCount === 1 ? 'person' : 'people'} on your list.
+                  </span>{' '}
+                  Earlier emails to {unreachableCount === 1 ? 'this address' : 'these addresses'} bounced or were reported as spam. Fix the address or remove them.
+                </p>
+                <Button size="sm" variant="outline" className="shrink-0 bg-surface" onClick={() => setOnlyUnreachable((v) => !v)}>
+                  {onlyUnreachable ? 'Show everyone' : `Show ${unreachableCount === 1 ? 'them' : `these ${unreachableCount}`}`}
+                </Button>
+              </div>
+            )}
             <ConnectionsList 
-              connections={connections}
+              connections={listed}
               isLoading={isLoading}
               currentUserLocation={null}
               onDelete={(id) => deleteConnectionMutation.mutate(id)}
