@@ -134,6 +134,17 @@ assert.deepEqual(stayedOver.map((t) => [t.place.city, t.why, t.quiet]), [['Haifa
 // A one-day "Trip to Haifa" is a visit too.
 assert.equal(buildTrips(findSignals([{ id: 'tr', summary: 'Trip to Haifa', location: 'Matam, Haifa', start: { date: '2027-07-10' }, end: { date: '2027-07-11' } }]), il, tlvHome)[0].why, 'day visit');
 
+// A meeting abroad with no flight, hotel or trip there is a same-name town, not a trip.
+const lookalike = new Map([...il, ['Sarona', geo('Sarona', 'US', 45.7, -91.8)], ['Rua Garrett, Lisboa, Portugal', { ...geo('Lisbon', 'PT', 38.71, -9.14), country: 'Portugal' }]]);
+assert.deepEqual(buildTrips(findSignals([at('sa', 'Sarona', '2027-08-01T10:00:00+03:00')]), lookalike, tlvHome), []);
+// The same name with a flight there around then is a real trip.
+assert.equal(buildTrips(findSignals([
+  { id: 'fs', summary: 'Flight to Sarona', start: { dateTime: '2027-07-30T08:00:00+03:00' }, end: { dateTime: '2027-07-30T20:00:00-05:00' } },
+  at('sa2', 'Sarona', '2027-08-01T10:00:00-05:00'),
+]), lookalike, tlvHome)[0].eventIds.join(), 'fs,sa2');
+// ...unless the address names the country.
+assert.equal(buildTrips(findSignals([at('rg', 'Rua Garrett, Lisboa, Portugal', '2027-08-01T10:00:00+01:00')]), lookalike, tlvHome)[0].place.city, 'Lisbon');
+
 // Flew to Lisbon, never logged the flight home, but meetings at home say so.
 const back = buildTrips(findSignals([
   { id: 'fl', summary: 'Flight to Lisbon', start: { dateTime: '2027-03-01T08:00:00+02:00' }, end: { dateTime: '2027-03-01T12:00:00+00:00' } },

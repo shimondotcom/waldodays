@@ -276,7 +276,12 @@ async function locate(db: SupabaseClient, signals: Row[], user: Row) {
       }
     }));
   }
-  if (fresh.length) await db.from('geocode_cache').upsert(fresh, { onConflict: 'query_hash' });
+  // Two spellings of one place ("Tel Aviv", "tel aviv") share a hash; one row each.
+  const rows = [...new Map(fresh.map((r) => [r.query_hash, r])).values()];
+  if (rows.length) {
+    const { error } = await db.from('geocode_cache').upsert(rows, { onConflict: 'query_hash' });
+    if (error) console.error('[googleCalendar] geocode cache save failed', error.message);
+  }
 
   // buildTrips looks places up by text; a meeting needs a clear match.
   const places = new Map<string, Place | null>();
