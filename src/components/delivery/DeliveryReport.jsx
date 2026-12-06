@@ -91,13 +91,23 @@ function PersonRow({ person }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-ink truncate">{person.name || person.email}</p>
-        <p className="text-xs text-gray-500 truncate">
-          {person.error || (person.name ? person.email : null) || ' '}
-          {person.nudged_at && <span> · nudged</span>}
-        </p>
+        {(person.name || person.nudged_at) && (
+          <p className="text-xs text-gray-500 truncate">
+            {person.name ? person.email : null}
+            {person.nudged_at && <span>{person.name ? ' · ' : ''}nudged</span>}
+          </p>
+        )}
+        {person.error && (
+          <p className={cn('text-xs leading-snug break-words', person.resolved ? 'text-gray-400' : 'text-amber-700')}>{person.error}</p>
+        )}
+        {person.resolved && (
+          <p className="text-xs text-gray-500">
+            {person.resolved === 'removed' ? 'Removed from your list since.' : 'Email address changed since.'}
+          </p>
+        )}
       </div>
       <div className="text-right shrink-0">
-        <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium', state.className)}>
+        <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium', person.resolved ? 'bg-gray-50 text-gray-500 border-gray-200' : state.className)}>
           <Icon className="w-3 h-3" />{state.label}
         </span>
         {when && <p className="mt-0.5 text-[10px] text-gray-400">{when}</p>}
@@ -132,11 +142,11 @@ export function DeliveryReportDialog({ trip, post, open, onOpenChange }) {
   });
 
   const summary = data?.summary;
-  const problems = (data?.recipients || []).filter((p) => ['bounced', 'complained', 'failed', 'skipped'].includes(p.state));
+  const problems = (data?.recipients || []).filter((p) => ['bounced', 'complained', 'failed', 'skipped'].includes(p.state) && !p.resolved);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
           <DialogTitle>{post ? 'Your photo update' : `Your ${trip?.city} update`}</DialogTitle>
           <DialogDescription>Who it went to, and whether it arrived.</DialogDescription>

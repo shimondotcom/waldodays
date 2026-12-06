@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/api/waldoClient';
 import { Loader2, Check } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
@@ -21,16 +23,29 @@ export default function ContactPicker({ open, onOpenChange, contacts, existingEm
     if (open) { setSelected(new Set()); setQuery(''); }
   }, [open]);
 
+  // Addresses Waldo can't email (they bounced or reported spam before): shown,
+  // but not selectable, so no invite is wasted on them.
+  const { data: unreachable } = useQuery({
+    queryKey: ['unreachableEmails', contacts.length],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('waldo_unreachable_emails', { emails: contacts.map((c) => c.email) });
+      if (error) throw error;
+      return new Set(data || []);
+    },
+    enabled: open && contacts.length > 0,
+    staleTime: 5 * 60_000,
+  });
+  const isUnreachable = (email) => !!unreachable?.has(email.trim().toLowerCase());
   const isAdded = (email) => !!existingEmails?.has(email.trim().toLowerCase());
   const q = query.trim().toLowerCase();
   const filtered = contacts.filter(c => !q || c.email.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
-  const selectable = filtered.filter(c => !isAdded(c.email));
+  const selectable = filtered.filter(c => !isAdded(c.email) && !isUnreachable(c.email));
   const allSelected = selectable.length > 0 && selectable.every(c => selected.has(c.email));
   const addedCount = contacts.filter(c => isAdded(c.email)).length;
   const notAdded = contacts.length - addedCount;
 
   const toggle = (email) => {
-    if (isAdded(email)) return;
+    if (isAdded(email) || isUnreachable(email)) return;
     const next = new Set(selected);
     if (next.has(email)) next.delete(email); else next.add(email);
     setSelected(next);
@@ -79,15 +94,16 @@ export default function ContactPicker({ open, onOpenChange, contacts, existingEm
           <div className="flex-1 overflow-y-auto space-y-1 min-h-0">
             {filtered.map((contact) => {
               const added = isAdded(contact.email);
+              const blocked = !added && isUnreachable(contact.email);
               return (
                 <div
                   key={contact.email}
                   onClick={() => toggle(contact.email)}
-                  className={added ? "flex items-center gap-3 p-3 rounded-lg opacity-60" : "flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer"}
+                  className={added || blocked ? "flex items-center gap-3 p-3 rounded-lg opacity-60" : "flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer"}
                 >
                   <Checkbox
                     checked={added || selected.has(contact.email)}
-                    disabled={added}
+                    disabled={added || blocked}
                     onCheckedChange={() => toggle(contact.email)}
                     onClick={(e) => e.stopPropagation()}
                   />
@@ -96,6 +112,7 @@ export default function ContactPicker({ open, onOpenChange, contacts, existingEm
                     <div className="text-xs text-gray-500 truncate">{contact.email}</div>
                   </div>
                   {added && <span className="text-xs text-gray-500 shrink-0">Added</span>}
+                  {blocked && <span className="text-xs text-amber-700 shrink-0">Bounced before</span>}
                 </div>
               );
             })}

@@ -33,8 +33,9 @@ export default function GetStarted({ peopleCount }) {
       if (data?.error) throw new Error(data.error);
       return data;
     },
-    onSuccess: () => {
-      toast.success(`Added ${name.trim() || email.trim()}`);
+    onSuccess: (data) => {
+      if (data?.unreachable) toast.warning(data.message);
+      else toast.success(`Added ${name.trim() || email.trim()}`);
       setName('');
       setEmail('');
       queryClient.invalidateQueries({ queryKey: ['myConnections'] });

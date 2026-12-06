@@ -21,6 +21,9 @@ verify_jwt = false
 [functions.checkProximityFriends]
 verify_jwt = false
 
+[functions.contactsShortcut]
+verify_jwt = false
+
 [functions.getConnectionsWithStatus]
 verify_jwt = false
 
@@ -136,6 +139,9 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.addPhotoUpdateRecipients]
+verify_jwt = false
+
+[functions.syncSuppressions]
 verify_jwt = false
 
 [functions.createCheckoutSession]

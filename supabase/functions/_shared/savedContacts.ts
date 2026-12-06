@@ -1,0 +1,37 @@
+// Imported contacts (saved_contacts, service role only). Used by
+// functions/googleContacts and functions/contactsShortcut.
+//   google, iphone: a new import replaces your earlier import from that source
+//   file, android:  adds to what you have
+// An email already saved (from any source) is kept as it is.
+
+export type Contact = { name: string; email: string };
+export type ContactSource = 'google' | 'file' | 'iphone' | 'android';
+
+export const MAX_SAVED = 20000;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REPLACES = new Set<ContactSource>(['google', 'iphone']);
+
+// deno-lint-ignore no-explicit-any
+export async function saveContacts(db: any, userId: string, contacts: Contact[], source: ContactSource, ownEmails: string[] = []) {
+  if (REPLACES.has(source)) {
+    const { error } = await db.from('saved_contacts').delete().eq('user_id', userId).eq('source', source);
+    if (error) throw new Error(error.message);
+  }
+  const now = new Date().toISOString();
+  const seen = new Set<string>(ownEmails.filter(Boolean).map((e) => e.toLowerCase()));
+  const rows = [];
+  for (const c of contacts) {
+    const email = String(c?.email || '').trim();
+    const key = email.toLowerCase();
+    if (!EMAIL.test(email) || seen.has(key)) continue;
+    seen.add(key);
+    rows.push({ user_id: userId, email_key: key, email, name: String(c.name || '').trim().slice(0, 200) || email.split('@')[0], source, created_date: now });
+    if (rows.length >= MAX_SAVED) break;
+  }
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await db.from('saved_contacts')
+      .upsert(rows.slice(i, i + 500), { onConflict: 'user_id,email_key', ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
+  return rows.length;
+}
