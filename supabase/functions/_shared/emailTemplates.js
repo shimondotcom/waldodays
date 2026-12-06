@@ -15,7 +15,12 @@ import {
 
 const SIGN_UP_URL = 'https://waldo.community/login?mode=signup';
 
-// The "what is Waldo" pitch at the bottom of emails people receive from a Waldo user.
+// The "what is Waldo" pitch at the bottom of photo updates, for recipients who
+// don't use Waldo yet.
+const PHOTO_PITCH_HEADING = 'Share your own week';
+const PHOTO_PITCH_TEXT = "Waldo sends a few photos and a line or two from you to everyone you know, straight to their inbox. No feed and no algorithm deciding who sees it, and nobody needs an app.";
+
+// The "what is Waldo" pitch at the bottom of trip emails people receive from a Waldo user.
 const PITCH_HEADING = 'Let your people know where you are';
 const PITCH_TEXT = "Connect your Google Calendar and Waldo finds your trips. On the day you land, the people you choose get a short email from you, so friends who live there know you're in town. No posting, no feed, and your friends don't need an account.";
 
@@ -226,15 +231,22 @@ const photoCount = (n) => `${n} photo${n === 1 ? '' : 's'}`;
 /**
  * A photo update (photos and a caption), sent from the poster's name
  * with replies going to them. `images` are URLs checked by sendPhotoUpdate.
- * @param {{userName: string, recipientName?: string, caption?: string, images?: string[], profileUrl?: string, kind?: 'update' | 'nudge'}} args
+ * `replyTo` (the poster's email, already the Reply-To) adds a "Reply" button;
+ * `isWaldoUser` drops the "try Waldo" pitch for people who already use it.
+ * @param {{userName: string, recipientName?: string, caption?: string, images?: string[], profileUrl?: string,
+ *          kind?: 'update' | 'nudge', replyTo?: string, isWaldoUser?: boolean}} args
  */
-export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update' }) {
+export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update', replyTo, isWaldoUser = false }) {
   const name = escapeHtml(userName);
+  const firstName = escapeHtml(String(userName || '').trim().split(/\s+/)[0] || userName);
   const snippet = captionSnippet(caption);
   const subject = snippet
     ? `${userName}: ${snippet}`
     : `${userName} shared ${photoCount(images.length)}`;
   const body = String(caption || '').trim();
+  const replyUrl = replyTo
+    ? `mailto:${encodeURIComponent(replyTo).replace(/%40/g, '@')}?subject=${encodeURIComponent(`Re: ${subject}`)}`
+    : '';
   return {
     subject: kind === 'nudge' ? `In case you missed it: ${subject}` : subject,
     preheader: images.length
@@ -245,13 +257,58 @@ export function photoUpdateEmail({ userName, recipientName, caption, images = []
       heading(images.length ? `${name} shared ${photoCount(images.length)}` : `An update from ${name}`),
       recipientName ? para(`Hi ${escapeHtml(recipientName)},`) : '',
       body ? para(escapeHtml(body).replace(/\r?\n/g, '<br />')) : '',
-      images.map((src) => photo(escapeHtml(src))).join('\n'),
-      para(`Reply to this email and it goes straight to ${name}.`, { muted: true, size: 14 }),
-      profileUrl ? button(escapeHtml(profileUrl), `See ${name}'s profile`, { variant: 'dark' }) : '',
-      divider(),
-      subheading(PITCH_HEADING),
-      para(PITCH_TEXT, { muted: true, size: 14 }),
-      button(SIGN_UP_URL, 'Try Waldo'),
+      images.map((src, i) => photo(escapeHtml(src), escapeHtml(`Photo ${i + 1} of ${images.length} from ${userName}`))).join('\n'),
+      replyUrl ? button(escapeHtml(replyUrl), `Reply to ${firstName}`, { variant: 'dark' }) : '',
+      para(
+        `Hit reply and it goes straight to ${firstName}.${profileUrl ? ` <a href="${escapeHtml(profileUrl)}" style="color:inherit;">See ${firstName}&rsquo;s profile</a>.` : ''}`,
+        { muted: true, size: 14 },
+      ),
+      ...(isWaldoUser ? [] : [
+        divider(),
+        subheading(PHOTO_PITCH_HEADING),
+        para(PHOTO_PITCH_TEXT, { muted: true, size: 14 }),
+        button(SIGN_UP_URL, 'Share your week, free'),
+      ]),
+    ].filter(Boolean).join('\n'),
+  };
+}
+
+/**
+ * The Sunday-evening "share your week" reminder, sent to a Waldo user who
+ * hasn't posted that week (functions/sendWeeklyReminders).
+ * @param {{firstName?: string, recipientCount: number, lastPost?: {recipient_count?: number, seen?: number} | null, siteUrl: string}} args
+ *   recipientCount: people who'd get an update now (0 = nobody added yet).
+ */
+export function weeklyReminderEmail({ firstName, recipientCount, lastPost, siteUrl }) {
+  const site = String(siteUrl || 'https://waldo.community').replace(/\/$/, '');
+  const hi = firstName ? `, ${escapeHtml(firstName)}` : '';
+  const people = `${recipientCount} ${recipientCount === 1 ? 'person' : 'people'}`;
+  if (recipientCount === 0) {
+    return {
+      subject: 'How was your week?',
+      preheader: 'Add your people, then share a few photos from your week.',
+      html: [
+        eyebrow('Your week'),
+        heading(`How was your week${hi}?`),
+        para('Add the people you&rsquo;d like to keep up with: friends, family, the old colleagues you keep meaning to write to. Then share a few photos from your week, and every one of them gets it in their inbox.'),
+        button(`${site}/Connections`, 'Add your people'),
+        small('Waldo sends this on Sunday evenings when you haven&rsquo;t shared that week. You can turn it off in your settings or with the link below.'),
+      ].join('\n'),
+    };
+  }
+  const last = lastPost?.recipient_count
+    ? `Your last update went to ${lastPost.recipient_count} ${lastPost.recipient_count === 1 ? 'person' : 'people'}${lastPost.seen ? `, and ${lastPost.seen} have seen it` : ''}.`
+    : '';
+  return {
+    subject: 'How was your week?',
+    preheader: `A few photos and a line or two. Your ${people} will get it.`,
+    html: [
+      eyebrow('Your week'),
+      heading(`How was your week${hi}?`),
+      para(`A few photos and a line or two is all it takes. Your ${people} get it straight in their inbox, with no feed and no algorithm in between.`),
+      last ? para(last, { muted: true, size: 14 }) : '',
+      button(`${site}/Updates`, 'Share your week'),
+      small('Waldo sends this on Sunday evenings when you haven&rsquo;t shared that week. You can turn it off in your settings or with the link below.'),
     ].filter(Boolean).join('\n'),
   };
 }

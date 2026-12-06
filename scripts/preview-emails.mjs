@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { fillTemplate, renderLayout } from '../supabase/functions/_shared/emailLayout.js';
 import {
   DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, confirmFollowEmail, newFollowerEmail, proximityEmail,
-  proximityConfirmEmail, proximityIssueEmail, photoUpdateEmail,
+  proximityConfirmEmail, proximityIssueEmail, photoUpdateEmail, weeklyReminderEmail,
 } from '../supabase/functions/_shared/emailTemplates.js';
 import { formatPeriod, groupItems, waldoSignupUrl } from '../supabase/functions/_shared/proximityShared.js';
 
@@ -70,9 +70,20 @@ emails.push({ name: 'photo_update', unsubscribe: true, ...photoUpdateEmail({
   userName: 'Maya Cohen', recipientName: 'Sam', profileUrl: `${SITE}/u/maya`,
   caption: 'What a week. Finally made it to the beach on Tuesday, and Noa\'s birthday dinner went until 2am.\nMiss you all <3',
   images: [sample.image_url, 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1024&q=70'],
+  replyTo: 'maya@example.com',
+}) });
+emails.push({ name: 'photo_update_to_waldo_user', unsubscribe: true, ...photoUpdateEmail({
+  userName: 'Maya Cohen', recipientName: 'Sam', profileUrl: `${SITE}/u/maya`, caption: 'Quick one from the beach.',
+  images: [sample.image_url], replyTo: 'maya@example.com', isWaldoUser: true,
 }) });
 emails.push({ name: 'photo_update_nudge', unsubscribe: true, ...photoUpdateEmail({
   userName: 'Maya Cohen', recipientName: 'Sam', caption: '', images: [sample.image_url], kind: 'nudge',
+}) });
+emails.push({ name: 'weekly_reminder', unsubscribe: true, ...weeklyReminderEmail({
+  firstName: 'Maya', recipientCount: 184, lastPost: { recipient_count: 184, seen: 141 }, siteUrl: SITE,
+}) });
+emails.push({ name: 'weekly_reminder_no_people', unsubscribe: true, ...weeklyReminderEmail({
+  firstName: 'Maya', recipientCount: 0, lastPost: null, siteUrl: SITE,
 }) });
 emails.push({ name: 'new_follower', ...newFollowerEmail({ subscriberEmail: 'sam@example.com', siteUrl: SITE }) });
 

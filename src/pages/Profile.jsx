@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LogOut, Camera, Save, Loader2, Link, Trash2, Monitor, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/lib/ThemeProvider';
@@ -62,6 +63,23 @@ export default function Profile() {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       toast.success('Profile updated successfully');
     },
+  });
+
+  // The Sunday "How was your week?" email (functions/sendWeeklyReminders).
+  const reminderMutation = useMutation({
+    mutationFn: (on) => waldo.auth.updateMe({ weekly_reminder: on }),
+    onMutate: async (on) => {
+      await queryClient.cancelQueries({ queryKey: ['currentUser'] });
+      const previous = queryClient.getQueryData(['currentUser']);
+      queryClient.setQueryData(['currentUser'], (u) => (u ? { ...u, weekly_reminder: on } : u));
+      return { previous };
+    },
+    onError: (_err, _on, context) => {
+      queryClient.setQueryData(['currentUser'], context?.previous);
+      toast.error("Couldn't save that. Please try again.");
+    },
+    onSuccess: (_data, on) => toast.success(on ? 'Sunday reminder on' : 'Sunday reminder off'),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['currentUser'] }),
   });
 
   const handleUsernameChange = (val) => {
@@ -218,6 +236,28 @@ export default function Profile() {
             <Save className="w-4 h-4 mr-2" />
             Save Changes
           </Button>
+        </CardContent>
+      </Card>
+
+      {/* Emails */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Emails</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <label className="flex items-start justify-between gap-4 cursor-pointer">
+            <span>
+              <span className="block text-sm font-medium text-ink">Sunday reminder</span>
+              <span className="block text-sm text-gray-500 mt-0.5">
+                A short &ldquo;How was your week?&rdquo; email on Sunday evening, only if you haven&rsquo;t shared an update that week.
+              </span>
+            </span>
+            <Switch
+              checked={user?.weekly_reminder !== false}
+              onCheckedChange={(on) => reminderMutation.mutate(on)}
+              disabled={!user}
+            />
+          </label>
         </CardContent>
       </Card>
 

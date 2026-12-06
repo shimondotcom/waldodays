@@ -141,6 +141,24 @@ their first update, the Location page shows a "Share your week" card (`ShareYour
 - **Deploy**: apply the migration, then deploy `sendPhotoUpdate`, `getDeliveryReport`, `nudgeUnread`,
   `checkDailyArrivals` and `sendLocationNotifications` (the last four share the changed `updates.ts`).
 
+## Weekly reminder
+
+On Sunday evening Waldo emails each user "How was your week?" with a link to share an update
+(`weeklyReminderEmail()` in `_shared/emailTemplates.js`; people with nobody added yet get an "Add your
+people" variant).
+
+- **When**: `sendWeeklyReminders` runs hourly at :23 (job `waldo-weekly-reminder`) and emails people whose
+  local time is Sunday 18:00-18:59. The app saves each user's time zone from the browser (`Layout.jsx`);
+  anyone without one is treated as UTC.
+- **Skipped**: people who turned it off (`users.weekly_reminder`, Profile → Emails or the one-click link),
+  who shared an update in the last 6 days, or who got one in the last 5 (`users.weekly_reminder_sent_at`).
+- **Unsubscribe**: `/Unsubscribe?type=reminder&u=<id>&t=<token>` calls `unsubscribeReminder`; the token is an
+  HMAC of the user id (`_shared/reminderToken.ts`), so nothing extra is stored.
+- **Testing**: `select public.waldo_call_function('sendWeeklyReminders', '{"dryRun":true}');` lists who would
+  get it this hour; `'{"userId":"<users.id>","force":true}'` sends one now.
+- **Deploy**: apply `20261206000013_weekly_reminder.sql`, then deploy `sendWeeklyReminders`,
+  `unsubscribeReminder`, and `sendPhotoUpdate`/`nudgeUnread` (they share the changed photo email).
+
 ## Delivery tracking
 
 Every trip and photo update is recorded per person in `deliveries` (`supabase/functions/_shared/updates.ts`,
