@@ -81,8 +81,9 @@ that already exist then go out on arrival day (`checkDailyArrivals`), as for tri
   1. Google Cloud console: create a project, enable the **Google Calendar API**, set up the OAuth
      consent screen (External; scopes `openid`, `email`, `calendar.events.readonly`,
      `calendar.calendarlist.readonly`) and create an OAuth client of type "Web application" with
-     the redirect URI `https://waldo.community/google/callback` (and
-     `http://localhost:5173/google/callback` for development).
+     the redirect URIs `https://www.waldo.community/google/callback` (the live site runs on www,
+     and `SITE_URL` points there), `https://waldo.community/google/callback` and
+     `http://localhost:5173/google/callback` for development. Google needs an exact match.
   2. Publish the consent screen to **In production**. In "Testing" Google expires refresh tokens
      after 7 days. Until Google verifies the app (calendar scopes are "sensitive"), people see an
      "unverified app" warning and at most 100 people can connect; verification needs the privacy
