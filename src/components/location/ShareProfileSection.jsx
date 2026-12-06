@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { waldo } from '@/api/waldoClient';
 import { Link } from 'react-router-dom';
 import { canUse } from '@/lib/billing';
-import InviteButton from '@/components/InviteButton';
 
 function generateProfileId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -77,7 +76,6 @@ export default function ShareProfileSection({ user }) {
                                 <><Copy className="w-4 h-4" /> Copy</>
                             )}
                         </Button>
-                        {profileId && <InviteButton user={{ ...user, profile_id: profileId }} className="shrink-0 bg-brand hover:bg-brand-dark text-white">Share</InviteButton>}
                     </div>
                 )}
             </div>

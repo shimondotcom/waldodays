@@ -164,14 +164,14 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
             {showPicker && (
               <Button
                 variant="outline"
-                className="w-full justify-start gap-3 h-14"
+                className="w-full justify-start gap-3 h-auto min-h-14 py-2.5 whitespace-normal"
                 onClick={handlePhonePicker}
                 disabled={isPhoneLoading}
               >
-                <div className="w-8 h-8 bg-green-50 rounded-full flex items-center justify-center border">
+                <div className="w-8 h-8 shrink-0 bg-green-50 rounded-full flex items-center justify-center border">
                   {isPhoneLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Smartphone className="w-4 h-4 text-green-600" />}
                 </div>
-                <div className="text-left">
+                <div className="text-left min-w-0">
                   <div className="font-medium">Choose from this phone</div>
                   <div className="text-xs text-gray-500">Pick people from your phone's contacts</div>
                 </div>
@@ -180,15 +180,15 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
 
             {native && (
               <Button
-                className="w-full justify-start gap-3 h-14 bg-brand hover:bg-brand-dark"
+                className="w-full justify-start gap-3 h-auto min-h-14 py-2.5 whitespace-normal bg-brand hover:bg-brand-dark"
                 onClick={handlePhoneSync}
                 disabled={isPhoneLoading}
               >
-                <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                <div className="w-8 h-8 shrink-0 bg-white/20 rounded-full flex items-center justify-center">
                   {isPhoneLoading ? <Loader2 className="w-4 h-4 animate-spin" />
                     : phone ? <RefreshCw className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
                 </div>
-                <div className="text-left">
+                <div className="text-left min-w-0">
                   <div className="font-medium">{phone ? 'Refresh phone contacts' : 'Sync phone contacts'}</div>
                   <div className="text-xs opacity-80">
                     {phone ? `Synced ${shortDate(phone.imported_at)} · stays up to date` : 'Your address book, kept up to date'}
@@ -200,16 +200,16 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
             {!native && (
             <Button
               variant="outline"
-              className="w-full justify-start gap-3 h-14"
+              className="w-full justify-start gap-3 h-auto min-h-14 py-2.5 whitespace-normal"
               onClick={handleGoogleImport}
               disabled={isGoogleLoading}
             >
-              <div className="w-8 h-8 bg-surface rounded-full flex items-center justify-center border">
+              <div className="w-8 h-8 shrink-0 bg-surface rounded-full flex items-center justify-center border">
                 {isGoogleLoading ? <Loader2 className="w-4 h-4 animate-spin" />
                   : google ? <RefreshCw className="w-4 h-4 text-red-500" />
                   : <Mail className="w-4 h-4 text-red-500" />}
               </div>
-              <div className="text-left">
+              <div className="text-left min-w-0">
                 <div className="font-medium">{google ? 'Refresh from Google' : 'Import from Google Contacts'}</div>
                 <div className="text-xs text-gray-500">
                   {google ? 'Get your latest Google contacts' : "Your contacts and people you've emailed"}
@@ -220,14 +220,14 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
 
             <Button
               variant="outline"
-              className="w-full justify-start gap-3 h-14"
+              className="w-full justify-start gap-3 h-auto min-h-14 py-2.5 whitespace-normal"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
             >
-              <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 shrink-0 bg-gray-100 rounded-full flex items-center justify-center">
                 {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 text-gray-600" />}
               </div>
-              <div className="text-left">
+              <div className="text-left min-w-0">
                 <div className="font-medium">Import from a file</div>
                 <div className="text-xs text-gray-500">vCard (.vcf), CSV or text file with email addresses</div>
               </div>

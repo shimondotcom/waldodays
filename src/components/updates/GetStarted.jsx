@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Check, Loader2, Mail, UserPlus } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 import { cn } from '@/lib/utils';
-import InviteButton from '@/components/InviteButton';
 import { isNativeApp } from '@/lib/native';
 import { syncPhoneContacts } from '@/lib/deviceContacts';
 
@@ -18,7 +17,6 @@ import { syncPhoneContacts } from '@/lib/deviceContacts';
 // gets the "added you on Waldo" email.
 export default function GetStarted({ peopleCount }) {
   const queryClient = useQueryClient();
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => waldo.auth.me() });
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -112,7 +110,6 @@ export default function GetStarted({ peopleCount }) {
                   <Button type="button" variant="outline" className="rounded-full bg-surface" onClick={() => setShowForm((v) => !v)}>
                     <Mail className="w-4 h-4 mr-2" />Add by email
                   </Button>
-                  <InviteButton user={user} variant="outline" className="rounded-full bg-surface">Share an invite link</InviteButton>
                 </div>
               </>
             )}
