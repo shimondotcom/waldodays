@@ -91,10 +91,13 @@ function PersonRow({ person }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-ink truncate">{person.name || person.email}</p>
-        <p className="text-xs text-gray-500 truncate">
-          {person.error || (person.name ? person.email : null) || ' '}
-          {person.nudged_at && <span> · nudged</span>}
-        </p>
+        {(person.name || person.nudged_at) && (
+          <p className="text-xs text-gray-500 truncate">
+            {person.name ? person.email : null}
+            {person.nudged_at && <span>{person.name ? ' · ' : ''}nudged</span>}
+          </p>
+        )}
+        {person.error && <p className="text-xs text-amber-700 leading-snug break-words">{person.error}</p>}
       </div>
       <div className="text-right shrink-0">
         <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium', state.className)}>
@@ -136,7 +139,7 @@ export function DeliveryReportDialog({ trip, post, open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
           <DialogTitle>{post ? 'Your photo update' : `Your ${trip?.city} update`}</DialogTitle>
           <DialogDescription>Who it went to, and whether it arrived.</DialogDescription>
