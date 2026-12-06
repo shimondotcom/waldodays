@@ -18,6 +18,9 @@ serve(async (req) => {
       connected: true,
       twitter_username: conn.twitter_username,
       auto_sync: conn.auto_sync,
+      last_synced_location: conn.last_synced_location,
+      last_synced_at: conn.last_synced_at,
+      last_sync_error: conn.last_sync_error,
       id: conn.id,
     });
   } catch (error) {

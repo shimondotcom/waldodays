@@ -16,7 +16,7 @@ function generateProfileId() {
     return id;
 }
 
-export default function ShareProfileSection({ user, locations }) {
+export default function ShareProfileSection({ user }) {
     const [copied, setCopied] = useState(false);
     const [profileId, setProfileId] = useState(user.profile_id || null);
     const [generating, setGenerating] = useState(false);
@@ -47,7 +47,7 @@ export default function ShareProfileSection({ user, locations }) {
 
     return (
         <div className="max-w-lg mx-auto py-8 space-y-8">
-            <TwitterConnectSection locations={locations} />
+            <TwitterConnectSection />
 
             <div className="bg-surface rounded-xl border border-gray-200 p-6">
                 <div className="flex items-center gap-2 mb-2">

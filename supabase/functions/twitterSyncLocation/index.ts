@@ -1,67 +1,52 @@
-import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import OAuth from 'npm:oauth-1.0a@2.2.6';
-import { createHmac } from 'node:crypto';
+// Puts the user's current Waldo location on their X profile.
+//   Signed-in user ("Sync now"):  {}                      -> always pushes now
+//   Scheduler / database trigger:  { user_email }         -> that user, if auto-sync is on and it changed
+//                                  { all: true }          -> every connected user with auto-sync on
+import { createClientFromRequest, isInternal, serve } from '../_shared/compat.ts';
+import { syncUserTwitterLocation } from '../_shared/twitter.ts';
 
 serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    const service = base44.asServiceRole.entities;
+    const body = await req.json().catch(() => ({}));
+
+    if (await isInternal(req)) {
+      let users = [];
+      if (body.all) {
+        const connections = await service.TwitterConnection.filter({ auto_sync: true });
+        const ids = [...new Set(connections.map((c) => c.user_id))];
+        users = ids.length ? await service.User.filter({ id: { $in: ids } }) : [];
+      } else if (body.user_email) {
+        users = await service.User.filter({ email: body.user_email });
+      }
+      const results = [];
+      for (const user of users) {
+        try {
+          results.push({ user_id: user.id, ...(await syncUserTwitterLocation(service, user)) });
+        } catch (error) {
+          console.error(`[twitterSyncLocation] ${user.id}: ${error.message}`);
+          results.push({ user_id: user.id, status: 'error', error: error.message });
+        }
+      }
+      return Response.json({ results });
+    }
+
     const user = await base44.auth.me();
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
-
-    const body = await req.json();
-    const { location_text } = body;
-
-    if (!location_text) {
-      return Response.json({ error: 'location_text is required' }, { status: 400 });
+    const result = await syncUserTwitterLocation(service, user, { force: true });
+    switch (result.status) {
+      case 'not_connected':
+        return Response.json({ error: 'Your X account is not connected.' }, { status: 404 });
+      case 'no_location':
+        return Response.json({ error: 'You have no current location or home base to share. (Private stays are never put on X.)' }, { status: 400 });
+      default:
+        return Response.json({ success: true, location: result.location });
     }
-
-    // Get the user's Twitter connection
-    const connections = await base44.entities.TwitterConnection.filter({ user_id: user.id });
-    if (connections.length === 0) {
-      return Response.json({ error: 'No Twitter connection found' }, { status: 404 });
-    }
-
-    const connection = connections[0];
-    const apiKey = Deno.env.get('TWITTER_API_KEY');
-    const apiSecret = Deno.env.get('TWITTER_API_SECRET_KEY');
-
-    const oauth = new OAuth({
-      consumer: { key: apiKey, secret: apiSecret },
-      signature_method: 'HMAC-SHA1',
-      hash_function(base_string, key) {
-        return createHmac('sha1', key).update(base_string).digest('base64');
-      },
-    });
-
-    const updateUrl = 'https://api.twitter.com/1.1/account/update_profile.json';
-    const requestData = {
-      url: updateUrl,
-      method: 'POST',
-      data: { location: location_text },
-    };
-
-    const token = { key: connection.access_token, secret: connection.access_token_secret };
-    const headers = oauth.toHeader(oauth.authorize(requestData, token));
-
-    const formBody = `location=${encodeURIComponent(location_text)}`;
-    const response = await fetch(updateUrl, {
-      method: 'POST',
-      headers: {
-        ...headers,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: formBody,
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      return Response.json({ error: 'Twitter API error', details: data }, { status: 500 });
-    }
-
-    return Response.json({ success: true, location: data.location });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error(`[twitterSyncLocation] ${error.message}`);
+    return Response.json({ error: error.message }, { status: 502 });
   }
 });

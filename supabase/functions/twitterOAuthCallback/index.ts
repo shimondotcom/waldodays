@@ -1,6 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import OAuth from 'npm:oauth-1.0a@2.2.6';
-import { createHmac } from 'node:crypto';
+import { syncUserTwitterLocation, twitterOAuth } from '../_shared/twitter.ts';
 
 serve(async (req) => {
   try {
@@ -21,16 +20,7 @@ serve(async (req) => {
       return Response.json({ error: 'Missing required parameters' }, { status: 400 });
     }
 
-    const apiKey = Deno.env.get('TWITTER_API_KEY');
-    const apiSecret = Deno.env.get('TWITTER_API_SECRET_KEY');
-
-    const oauth = new OAuth({
-      consumer: { key: apiKey, secret: apiSecret },
-      signature_method: 'HMAC-SHA1',
-      hash_function(base_string, key) {
-        return createHmac('sha1', key).update(base_string).digest('base64');
-      },
-    });
+    const oauth = twitterOAuth();
 
     const accessTokenUrl = 'https://api.twitter.com/oauth/access_token';
     const requestData = { url: accessTokenUrl, method: 'POST' };
@@ -47,7 +37,8 @@ serve(async (req) => {
 
     const text = await response.text();
     if (!response.ok) {
-      return Response.json({ error: 'Failed to get access token', details: text }, { status: 500 });
+      console.error(`[twitterOAuthCallback] access_token failed (${response.status}): ${text}`);
+      return Response.json({ error: 'X did not complete the connection. Please try again.', details: text }, { status: 502 });
     }
 
     const params = new URLSearchParams(text);
@@ -65,6 +56,9 @@ serve(async (req) => {
         access_token_secret: accessTokenSecret,
         twitter_user_id: twitterUserId,
         twitter_username: twitterUsername,
+        // New tokens: push the location again even if it hasn't changed.
+        last_synced_location: null,
+        last_sync_error: null,
       });
     } else {
       await base44.asServiceRole.entities.TwitterConnection.create({
@@ -78,7 +72,15 @@ serve(async (req) => {
       });
     }
 
-    return Response.json({ success: true, twitter_username: twitterUsername });
+    // Put the current location on X straight away (auto-sync is on by default).
+    let synced = null;
+    try {
+      synced = await syncUserTwitterLocation(base44.asServiceRole.entities, user);
+    } catch (error) {
+      console.error(`[twitterOAuthCallback] first sync failed: ${error.message}`);
+    }
+
+    return Response.json({ success: true, twitter_username: twitterUsername, synced });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
