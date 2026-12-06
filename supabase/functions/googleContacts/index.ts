@@ -1,10 +1,15 @@
 // Import people from Google Contacts (Connections page → Import → Google Contacts).
 //   { action: 'start' }               -> { auth_url } to send the user to Google
-//   { action: 'finish', code, state } -> { contacts: [{ name, email }] }
+//   { action: 'finish', code, state } -> { contacts: [{ name, email }] } (and saves them)
+//   { action: 'list' }                -> { contacts, saved_at } (the saved list, or empty)
+//   { action: 'clear' }               -> { cleared: true } (deletes the saved list)
 // Google sends people back to /google/callback (src/pages/GoogleCallback.jsx),
 // the redirect URI already registered for the calendar. The access is one-off:
-// no refresh token is asked for and the token is never stored. Nothing is
-// added here; the browser shows the list and the person picks who to add.
+// no refresh token is asked for and the token is never stored. The names and
+// email addresses are saved in saved_contacts (service role only) so the
+// person can come back and add more people later; a new import replaces them.
+// Nobody is added as a connection here; the browser shows the list and the
+// person picks who to add.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { authorizationUrl, exchangeCode } from '../_shared/googleCalendar.ts';
 
@@ -14,6 +19,19 @@ const OTHER_CONTACTS = 'https://www.googleapis.com/auth/contacts.other.readonly'
 const MAX_PAGES = 10; // up to 10,000 of each kind
 
 type Contact = { name: string; email: string };
+
+// deno-lint-ignore no-explicit-any
+async function savedContacts(db: any, userId: string) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from('saved_contacts').select('name, email, created_date')
+      .eq('user_id', userId).order('created_date').order('email_key').range(from, from + 999);
+    if (error) throw new Error(error.message);
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  return rows;
+}
 
 // deno-lint-ignore no-explicit-any
 async function people(token: string, path: string, params: Record<string, string>): Promise<any[]> {
@@ -90,7 +108,34 @@ serve(async (req) => {
           contacts.push({ name: name || email.split('@')[0], email });
         }
       }
-      return Response.json({ contacts });
+
+      // Replace the saved list with this one (keeps Google's order via created_date).
+      const { error: delError } = await db.from('saved_contacts').delete().eq('user_id', user.id);
+      if (delError) throw new Error(delError.message);
+      const base = Date.now();
+      const rows = contacts.map((c, i) => ({
+        user_id: user.id, email_key: c.email.toLowerCase(), email: c.email, name: c.name,
+        created_date: new Date(base + i).toISOString(),
+      }));
+      for (let i = 0; i < rows.length; i += 500) {
+        const { error: insError } = await db.from('saved_contacts').insert(rows.slice(i, i + 500));
+        if (insError) throw new Error(insError.message);
+      }
+      return Response.json({ contacts, saved_at: new Date(base).toISOString() });
+    }
+
+    if (body.action === 'list') {
+      const rows = await savedContacts(db, user.id);
+      return Response.json({
+        contacts: rows.map((r) => ({ name: r.name, email: r.email })),
+        saved_at: rows[0]?.created_date || null,
+      });
+    }
+
+    if (body.action === 'clear') {
+      const { error } = await db.from('saved_contacts').delete().eq('user_id', user.id);
+      if (error) throw new Error(error.message);
+      return Response.json({ cleared: true });
     }
 
     return Response.json({ error: 'Unknown action' }, { status: 400 });
