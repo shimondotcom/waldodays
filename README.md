@@ -132,7 +132,7 @@ show as "Added". "Remove imported contacts from Waldo" (`clear`) deletes the lis
   earlier iPhone import. Build the Shortcut and set `VITE_IOS_SHORTCUT_URL` as described in
   [docs/ios-contacts-shortcut.md](docs/ios-contacts-shortcut.md). Until it's set, iPhones don't see the option.
 - `.vcf` uploads (and the Shortcut) are parsed by `_shared/contactsText.js`, which keeps names.
-- **Setup**: apply `20261206000015_phone_contacts.sql`, deploy `contactsShortcut` (JWT check off in
+- **Setup**: apply `20261206000016_phone_contacts.sql`, deploy `contactsShortcut` (JWT check off in
   `config.toml`; the Shortcut has no session) and `googleContacts`.
 
 ## Photo updates
