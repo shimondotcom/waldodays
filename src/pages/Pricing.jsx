@@ -115,9 +115,9 @@ export default function Pricing() {
             Free to share. <em className="text-brand">Plus to count.</em>
           </h1>
           <p className="mt-6 text-lg text-gray-600 leading-relaxed">
-            Waldo finds your trips in your calendar and tells your people when you land, free for up
-            to {FREE_CONNECTION_LIMIT} people. Plus counts every day per country and US state for visas and
-            tax, for {money(PRICES.year)} a year: less than most day counters charge for the counting alone.
+            Share your week with up to {FREE_CONNECTION_LIMIT} people, free, and let your calendar tell them
+            when you land. Plus is for bigger lists and for counting every day per country and US state for
+            visas and tax, for {money(PRICES.year)} a year.
           </p>
           {!BILLING_ENABLED && (
             <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
@@ -222,7 +222,7 @@ export default function Pricing() {
           <Accordion type="single" collapsible className="mt-10">
             {[
               ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Everything on this page, Plus included, is free while Waldo is in beta. After the beta, Free stays free for up to ${FREE_CONNECTION_LIMIT} people, and we'll email you before anything changes.`]] : []),
-              ['What do I get for free?', `Calendar sync that finds your trips, and an arrival email from your name to up to ${FREE_CONNECTION_LIMIT} people whenever you land somewhere new. No time limit.`],
+              ['What do I get for free?', `Photo updates from your name to up to ${FREE_CONNECTION_LIMIT} people, as often as you like, plus calendar sync that finds your trips and an arrival email to the same people whenever you land somewhere new. No time limit.`],
               ['What does Plus add?', `Days counted per country and US state for any period (the last 183 or 365 days, or a calendar year), for visas and tax residency. Plus sharing with up to ${MAX_CONNECTIONS} people, the delivery report, nudges and the embed.`],
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `Plus is free for ${TRIAL_DAYS} days. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['Do my friends have to pay?', 'Never. Friends get your emails for free, with or without a Waldo account.'],

@@ -3,9 +3,10 @@
 // price configured in the edge function secrets (see README "Billing"), so
 // keep the two in step when changing a price.
 //
-// Freemium. Free keeps the growth loop open: calendar sync finds your trips and
-// the people you choose (up to FREE_CONNECTION_LIMIT) get an email when you
-// land, and every one of those emails introduces Waldo. The paid plan (stored
+// Freemium. Free keeps the growth loop open: photo updates and arrival emails
+// go to the people you choose (up to FREE_CONNECTION_LIMIT, enough for most
+// people's whole circle), and every one of those emails introduces Waldo. The
+// paid plan (stored
 // as users.plan = 'plus' for historical reasons, shown as "Waldo Plus") is for
 // people who need the record: days per country and US state for visas and tax,
 // a bigger list, the delivery report and nudges, and the embed. It starts with
@@ -27,9 +28,9 @@ export const BILLING_ENABLED = false;
 export const TRIAL_DAYS = 14;
 
 // People a Free account can share with. Enforced by the database trigger in
-// 20261206000007_freemium.sql when adding people, and when sending (only the
+// 20261206000012_free_limit_150.sql when adding people, and when sending (only the
 // first FREE_CONNECTION_LIMIT people added get updates); keep the number in step.
-export const FREE_CONNECTION_LIMIT = 10;
+export const FREE_CONNECTION_LIMIT = 150;
 
 // Hard ceiling on people per account, on every plan and whether or not billing
 // is on. Updates go to people who didn't sign up themselves, so this guards
@@ -69,6 +70,7 @@ export function canUse(user, feature) {
 }
 
 export const FREE_FEATURES = [
+  `Photo updates to up to ${FREE_CONNECTION_LIMIT} people, from your name`,
   'Google Calendar sync: trips found for you',
   `Arrival emails to up to ${FREE_CONNECTION_LIMIT} people, from your name`,
   'Replies go straight to you',
@@ -88,6 +90,7 @@ export const PAID_FEATURES = [
 
 export const PLAN_FEATURES = [
   // [label, free, plus]  (true / false / text)
+  ['Photo updates, from your name', true, true],
   ['Google Calendar sync: trips found for you', true, true],
   ['Arrival emails, from your name', true, true],
   ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`],

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MapPin, Loader2, MailCheck } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import AuthLayout from '@/components/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
+  const [withCalendar, setWithCalendar] = useState(false);
   const next = safeNext();
 
   useEffect(() => {
@@ -55,14 +57,18 @@ export default function Login() {
     setSent('');
   };
 
-  // Signing up or in with Google also connects Google Calendar, in one go
-  // (googleCalendarConnect 'signin_start', finished in GoogleCallback.jsx).
+  // Signing up or in with Google (googleCalendarConnect 'signin_start',
+  // finished in GoogleCallback.jsx). Signing up can connect Google Calendar in
+  // the same step; otherwise it can be connected later from the journal.
   const handleGoogle = async () => {
     setError('');
     setBusy(true);
     try {
       sessionStorage.setItem('waldo_next', next);
-      const { data } = await waldo.functions.invoke('googleCalendarConnect', { action: 'signin_start' });
+      const { data } = await waldo.functions.invoke('googleCalendarConnect', {
+        action: 'signin_start',
+        calendar: mode === 'signup' && withCalendar,
+      });
       window.location.assign(data.auth_url);
     } catch (err) {
       setError(err.message || 'Something went wrong');
@@ -83,8 +89,8 @@ export default function Login() {
       } else if (mode === 'link') {
         const { error: err } = await supabase.auth.signInWithOtp({
           email: cleanEmail,
-          // New accounts are made with Google (it connects the calendar too),
-          // so an email link only signs in to an existing account.
+          // New accounts are made with Google, so an email link only signs in
+          // to an existing account.
           options: { emailRedirectTo: callbackUrl, shouldCreateUser: false },
         });
         if (err && !/signups not allowed|not found/i.test(err.message)) throw err;
@@ -124,7 +130,7 @@ export default function Login() {
       title={MODES[mode].title}
       subtitle={{
         signin: 'Sign in to see where everyone is.',
-        signup: 'Waldo runs on your Google Calendar. Sign up with Google and it finds your trips straight away.',
+        signup: 'Share your week with everyone you know. Sign up with your Google account to get started.',
         link: "We'll email you a link that signs you straight in.",
         forgot: "Enter your email and we'll send you a reset link.",
       }[mode]}
@@ -136,6 +142,18 @@ export default function Login() {
     >
       {(mode === 'signin' || mode === 'signup') && (
         <>
+          {mode === 'signup' && (
+            <label className="flex items-start gap-3 mb-5 rounded-xl border border-gray-200 p-3.5 cursor-pointer">
+              <Checkbox checked={withCalendar} onCheckedChange={(v) => setWithCalendar(v === true)} className="mt-0.5" />
+              <span>
+                <span className="block text-sm font-medium text-ink">Also find my trips in Google Calendar</span>
+                <span className="block text-xs text-gray-500 mt-0.5 leading-relaxed">
+                  Optional. When you land somewhere new, the people you choose get a short email. Waldo only reads
+                  your calendar, and shares just the city and dates. You can connect it later instead.
+                </span>
+              </span>
+            </label>
+          )}
           <Button
             type="button"
             variant={mode === 'signup' ? 'default' : 'outline'}
@@ -163,11 +181,9 @@ export default function Login() {
         <>
           {error && <p className="text-sm text-red-600 mt-4" role="alert">{error}</p>}
           <p className="text-xs text-gray-500 text-center mt-5 leading-relaxed">
-            Google asks to let Waldo see your calendar. Waldo only reads it to find your trips, and only the
-            city and dates are ever shared, never event names or who you're with.
-          </p>
-          <p className="text-xs text-gray-400 text-center mt-3">
-            Outlook, Apple and other calendars are coming soon.
+            {withCalendar
+              ? 'Google asks for your name, email address and read-only access to your calendar.'
+              : 'Google shares only your name, email address and profile picture.'}
           </p>
         </>
       ) : (

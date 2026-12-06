@@ -59,7 +59,7 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
 
 ## Google Calendar sync
 
-Google Calendar is required: new accounts are made with "Sign up with Google", which connects the calendar in the same step (`googleCalendarConnect` `signin_start`/`signin_finish`), and signed-in accounts without a calendar see a "Connect your calendar" step until they connect one. Waldo then adds your trips by itself. The trip emails
+Google Calendar is optional. New accounts are made with "Sign up with Google" (`googleCalendarConnect` `signin_start`/`signin_finish`), which asks only for name, email and photo, as a one-off grant with no refresh token. Ticking "Also find my trips in Google Calendar" on the sign-up page (`calendar: true`) asks for the calendar in the same step. Otherwise it's connected later from the journal's calendar card (`start`/`finish`). If a Google sign-in comes back with calendar access, the calendar is connected; if not, an existing connection is left alone. New accounts land on `/Updates`. Once connected, Waldo adds your trips by itself. The trip emails
 that already exist then go out on arrival day (`checkDailyArrivals`), as for trips added by hand.
 
 - **Finding where you were**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested
@@ -125,6 +125,8 @@ show as "Added". "Remove imported contacts from Waldo" (`clear`) deletes the lis
 
 `/Updates` lets someone share "what happened this week": up to 10 photos and a caption, emailed
 to everyone in their connections or to people they pick. Trips and the calendar are unchanged.
+It is the lead feature on the homepage and the first tab in the app ("Post"); until someone sends
+their first update, the Location page shows a "Share your week" card (`ShareYourWeekCard.jsx`).
 
 - **Data**: `posts` (`20261203000001_photo_updates.sql`). The browser can read and delete its own
   posts; only `sendPhotoUpdate` (service role) creates them, so a sent post can't be re-sent.
@@ -160,15 +162,15 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
 **Freemium.** Prices, trial length, limits and feature lists live in
 `supabase/functions/_shared/plans.js`.
 
-- **Free:** Google Calendar sync and arrival emails to up to 10 people. This is the growth loop:
+- **Free:** photo updates, Google Calendar sync and arrival emails to up to 150 people. This is the growth loop:
   every arrival email introduces Waldo.
 - **Waldo Plus**, $49/year or $6/month: days per country and US state (visas, tax), up to 500
   people, the delivery report and nudges, and the embed. It starts with a 14-day trial (card up front,
   charged when it ends unless cancelled, one per account). In the database a Plus user has
   `users.plan = 'plus'`.
 
-The 10-person limit is enforced when adding people (trigger in `20261206000007_freemium.sql`) and when
-sending: on Free, updates go to the first 10 people added (`_shared/updates.ts`), so an ended
+The 150-person limit is enforced when adding people (trigger in `20261206000012_free_limit_150.sql`) and when
+sending: on Free, updates go to the first 150 people added (`_shared/updates.ts`), so an ended
 subscription doesn't keep a big list going. The 500-person ceiling applies to everyone.
 
 **Billing is off during the beta.** `BILLING_ENABLED = false` in `plans.js`: everyone gets every
@@ -180,7 +182,7 @@ side:
 create or replace function public.waldo_billing_enabled() returns boolean language sql immutable as $$ select true $$;
 ```
 
-Email beta members before flipping it: from then on, day counts and lists over 10 people need Plus.
+Email beta members before flipping it: from then on, day counts and lists over 150 people need Plus.
 
 Setup in Stripe:
 1. Create a "Waldo Plus" product with two recurring prices: $6/month and $49/year. (No trial on the

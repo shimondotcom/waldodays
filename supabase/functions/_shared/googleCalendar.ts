@@ -34,11 +34,13 @@ export function redirectUrl(): string {
   return Deno.env.get('GOOGLE_CALENDAR_REDIRECT_URL') || `${SITE_URL}/google/callback`;
 }
 
-// Signing in to Waldo with Google also asks for the name and photo.
-export const SIGN_IN_SCOPES = [...SCOPES, 'profile'];
+// Signing in to Waldo with Google asks only for who you are. Signing up can
+// also ask for the calendar in the same step (CALENDAR_SIGN_IN_SCOPES).
+export const SIGN_IN_SCOPES = ['openid', 'email', 'profile'];
+export const CALENDAR_SIGN_IN_SCOPES = [...SCOPES, 'profile'];
 
-// `once`: a one-off read (contacts import). No refresh token, and the grant
-// isn't merged with the calendar one.
+// `once`: a one-off grant (contacts import, sign-in without the calendar). No
+// refresh token, and the grant isn't merged with the calendar one.
 export function authorizationUrl(state: string, scopes: string[] = SCOPES, once = false): string {
   const params = new URLSearchParams({
     client_id: env('GOOGLE_CLIENT_ID'),

@@ -7,15 +7,17 @@
 //   'finish' runs while signed in, so the calendar is always linked to whoever
 //   is signed in, never to something in the URL.
 //
-// Signing up / signing in with Google, which connects the calendar in the
-// same step (no Waldo session needed):
-//   { action: 'signin_start' }               -> { auth_url }
-//   { action: 'signin_finish', code, state } -> { token_hash } for
+// Signing up / signing in with Google (no Waldo session needed). The calendar
+// is optional: `calendar: true` also asks for it in the same step.
+//   { action: 'signin_start', calendar? }    -> { auth_url }
+//   { action: 'signin_finish', code, state } -> { token_hash, calendar_connected } for
 //      supabase.auth.verifyOtp({ type: 'magiclink', token_hash }) in the browser
 //   The Waldo account is the one with the Google account's verified email
-//   address; it's created if there isn't one yet.
+//   address; it's created if there isn't one yet. If Google returns calendar
+//   access (asked for now, or granted before), the calendar is connected too;
+//   if not, any existing connection is left as it is.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
-import { authorizationUrl, exchangeCode, revokeToken, SIGN_IN_SCOPES, syncConnection } from '../_shared/googleCalendar.ts';
+import { authorizationUrl, CALENDAR_SIGN_IN_SCOPES, exchangeCode, revokeToken, SIGN_IN_SCOPES, syncConnection } from '../_shared/googleCalendar.ts';
 
 const STATE_TTL_MS = 30 * 60 * 1000;
 const SIGN_IN_MARK = '.s';
@@ -79,7 +81,12 @@ serve(async (req) => {
     // ---- Sign up / sign in with Google -----------------------------------
     if (body.action === 'signin_start') {
       const state = await newState(null, `${SIGN_IN_MARK}.a`);
-      return Response.json({ auth_url: authorizationUrl(state, SIGN_IN_SCOPES) });
+      // Without the calendar it's a plain sign-in: no refresh token is asked
+      // for, and Google only asks for consent the first time.
+      const withCalendar = body.calendar === true;
+      return Response.json({
+        auth_url: authorizationUrl(state, withCalendar ? CALENDAR_SIGN_IN_SCOPES : SIGN_IN_SCOPES, !withCalendar),
+      });
     }
 
     if (body.action === 'signin_finish') {
@@ -96,10 +103,6 @@ serve(async (req) => {
       if (!tokens.google_email || !tokens.email_verified) {
         await revokeToken(tokens.refresh_token || tokens.access_token);
         return Response.json({ error: 'Google didn\'t share a verified email address for this account.' }, { status: 400 });
-      }
-      if (!tokens.has_calendar) {
-        await revokeToken(tokens.refresh_token || tokens.access_token);
-        return Response.json({ error: NEEDS_CALENDAR }, { status: 400 });
       }
       const email = tokens.google_email.toLowerCase();
 
@@ -133,11 +136,23 @@ serve(async (req) => {
         return Response.json({ error: 'This Waldo account is closed.' }, { status: 403 });
       }
 
+      // No calendar access in this grant: sign in only. The tokens aren't
+      // kept, and an existing calendar connection is left untouched.
+      if (!tokens.has_calendar) {
+        return Response.json({
+          success: true,
+          is_new: isNew,
+          token_hash: link.properties.hashed_token,
+          calendar_connected: false,
+        });
+      }
+
       const { summary, syncError } = await saveConnection(user, tokens, null);
       return Response.json({
         success: true,
         is_new: isNew,
         token_hash: link.properties.hashed_token,
+        calendar_connected: true,
         summary,
         sync_error: syncError,
       });

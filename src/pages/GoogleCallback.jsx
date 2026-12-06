@@ -4,18 +4,19 @@ import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { describeSync } from '@/components/location/GoogleCalendarCard';
 
-// Google sends people back here after they allow Waldo to read their calendar.
-// Two cases (see googleCalendarConnect):
+// Google sends people back here (see googleCalendarConnect):
 //  - signing up / in with Google: the server finds or creates the account,
-//    connects the calendar and returns a one-time token we sign in with;
-//  - connecting a calendar to the signed-in account.
-// Then the first sync runs and we go on to the journal.
+//    connects the calendar if access to it was given, and returns a one-time
+//    token we sign in with;
+//  - connecting a calendar to the signed-in account (then the first sync runs).
 
 // Where to go after signing in with Google (set by Login.jsx); same-site only.
-function nextAfterSignIn() {
+// New accounts start on Post, unless they were headed somewhere in particular.
+function nextAfterSignIn(isNew) {
   const raw = sessionStorage.getItem('waldo_next');
   sessionStorage.removeItem('waldo_next');
-  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
+  const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
+  return isNew && next === '/Location' ? '/Updates' : next;
 }
 export default function GoogleCallback() {
   const [status, setStatus] = useState('loading');
@@ -71,8 +72,8 @@ export default function GoogleCallback() {
           if (error) throw error;
           setIsNew(!!data.is_new);
           setStatus('success');
-          setMessage(describe(data));
-          setTimeout(() => window.location.replace(nextAfterSignIn()), 2500);
+          setMessage(data.calendar_connected ? describe(data) : '');
+          setTimeout(() => window.location.replace(nextAfterSignIn(!!data.is_new)), data.calendar_connected ? 2500 : 800);
         })
         .catch((err) => {
           setStatus('error');
@@ -100,7 +101,7 @@ export default function GoogleCallback() {
           <>
             <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto" />
             <p className="text-gray-600">
-              {isContacts ? 'Importing your Google contacts…' : isSignIn ? 'Signing you in and looking for trips in your calendar…' : 'Connecting your calendar and looking for trips…'}
+              {isContacts ? 'Importing your Google contacts…' : isSignIn ? 'Signing you in…' : 'Connecting your calendar and looking for trips…'}
             </p>
           </>
         )}
@@ -110,9 +111,9 @@ export default function GoogleCallback() {
             <p className="font-semibold text-gray-900">
               {isSignIn ? (isNew ? 'Welcome to Waldo' : 'Welcome back') : 'Google Calendar connected'}
             </p>
-            <p className="text-sm text-gray-500">{message}</p>
+            {message && <p className="text-sm text-gray-500">{message}</p>}
             {!isSignIn && <p className="text-xs text-gray-400">You can change how trips are shared any time in Settings.</p>}
-            <p className="text-xs text-gray-400">Taking you to your journal…</p>
+            <p className="text-xs text-gray-400">{isSignIn ? 'Taking you in…' : 'Taking you to your journal…'}</p>
           </>
         )}
         {status === 'error' && (
