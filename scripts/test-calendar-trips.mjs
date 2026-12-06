@@ -111,6 +111,15 @@ assert.deepEqual(overnight.map((t) => [t.place.city, t.start, t.end, t.quiet, t.
   ['Tel Aviv-Yafo', '2027-02-02', '2027-02-02', true, 'h-c'],
 ]);
 
+// Meetings alone abroad: one day is a visit (quiet), two days means you slept there.
+const visit = buildTrips(findSignals([at('lv1', 'Avenida da Liberdade, Lisbon', '2027-06-01T10:00:00+01:00')]), il, tlvHome);
+assert.deepEqual(visit.map((t) => [t.place.city, t.quiet]), [['Lisbon', true]]);
+const slept = buildTrips(findSignals([
+  at('ls1', 'Avenida da Liberdade, Lisbon', '2027-06-01T10:00:00+01:00'),
+  at('ls2', 'Avenida da Liberdade, Lisbon', '2027-06-02T10:00:00+01:00'),
+]), il, tlvHome);
+assert.deepEqual(slept.map((t) => [t.place.city, t.start, t.end, t.quiet]), [['Lisbon', '2027-06-01', '2027-06-02', false]]);
+
 // Flew to Lisbon, never logged the flight home, but meetings at home say so.
 const back = buildTrips(findSignals([
   { id: 'fl', summary: 'Flight to Lisbon', start: { dateTime: '2027-03-01T08:00:00+02:00' }, end: { dateTime: '2027-03-01T12:00:00+00:00' } },

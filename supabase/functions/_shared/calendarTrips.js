@@ -224,9 +224,10 @@ function journalDays(row, today) {
  *
  * Returns trips { place, start, end, key, eventIds, home, quiet } sorted by
  * start, without overlaps (a trip ends on the day the next one starts).
- * home: the stay is in your home city. quiet: not news for your people (a
- * stay at home, or a day somewhere in your own country known only from a
- * meeting), so nobody is emailed about it.
+ * home: the stay is in your home city. quiet: not somewhere we know you slept
+ * (home, or a place known only from meetings: in your own country, or for a
+ * single day abroad), so it's logged for your day counts but nobody is
+ * emailed about it.
  *
  * @param {any[]} signals
  * @param {Map<string, any>} places
@@ -310,6 +311,9 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
     const atHome = !!homeGeo && namer.geo === homeGeo;
     const domestic = !!homeGeo && homeGeo.country_code === String(namer.geo.country_code || '').toUpperCase();
     const meetingsOnly = sigs.every((s) => s.kind === 'meeting');
+    // Your people only hear about places you sleep: a flight, a hotel or a
+    // trip says so; meetings alone only do abroad, on more than one day.
+    const overnight = !meetingsOnly || (!domestic && r.last > r.first);
     let key = String(sigs[0].eventId);
     if (usedKeys.has(key)) key = `${key}@${r.first}`;
     usedKeys.add(key);
@@ -320,7 +324,7 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
       key,
       eventIds: [...new Set(sigs.map((s) => String(s.eventId)))],
       home: atHome,
-      quiet: atHome || (meetingsOnly && domestic),
+      quiet: atHome || !overnight,
     };
   });
 }
