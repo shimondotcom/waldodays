@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { DeliveryBadge, DeliveryReportDialog } from '@/components/delivery/DeliveryReport';
 import SendToMoreDialog from '@/components/delivery/SendToMoreDialog';
+import GetStarted from '@/components/updates/GetStarted';
 import { cn } from '@/lib/utils';
 
 const MAX_PHOTOS = 10;
@@ -144,6 +145,8 @@ export default function Updates() {
           </p>
         </div>
       )}
+
+      {!postsLoading && posts.length === 0 && <GetStarted peopleCount={reachable.length} />}
 
       {/* Composer */}
       <div className="rounded-3xl border border-gray-200 bg-surface p-5 sm:p-6 space-y-5">

@@ -1,0 +1,18 @@
+-- The "added you" email now leads with photo updates (travel notes second).
+-- Only replaces the previous built-in wording, so edits made in Admin are kept.
+-- Same content as DEFAULT_TEMPLATES.invite_email in supabase/functions/_shared/emailTemplates.js.
+
+update public.email_templates set
+  subject = $tpl${{inviter_name}} added you on Waldo$tpl$,
+  body = $tpl$<p style="margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#E0243A;">You've been added</p>
+<h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;font-weight:400;color:#1C1917;">{{inviter_name}} wants to keep you in the loop</h1>
+<p style="margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#44403C;">Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo, so you can keep up with them without another app or feed.</p>
+<p style="margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#44403C;">Every so often you'll get an email from {{inviter_name}} with a few photos from their week. When they travel, you'll also get a short note on the day they land. Reply to any of them and it goes straight to {{inviter_name}}.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;background:#F7F4EF;border-radius:16px;"><tr><td style="padding:20px 22px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#44403C;"><table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;"><tr><td valign="top" style="padding:3px 10px 3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;color:#E0243A;">&#10003;</td><td style="padding:3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#44403C;">No app to download and no account needed</td></tr><tr><td valign="top" style="padding:3px 10px 3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;color:#E0243A;">&#10003;</td><td style="padding:3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#44403C;">Straight to your inbox, with no feed or algorithm</td></tr><tr><td valign="top" style="padding:3px 10px 3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;color:#E0243A;">&#10003;</td><td style="padding:3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#44403C;">Unsubscribe with one click, any time</td></tr></table></td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" align="left" style="margin:8px 0 24px;"><tr>
+<td style="border-radius:999px;background:#1C1917;">
+<a href="{{app_url}}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:999px;">What is Waldo?</a>
+</td></tr></table><div style="clear:both;"></div>$tpl$,
+  description = $tpl$Sent when someone adds a connection by email: explains Waldo and what they'll receive.$tpl$,
+  updated_date = now()
+where name = $tpl$invite_email$tpl$ and md5(body) = $tpl$7aead46fa17aeca514e7a294a8f1aeaa$tpl$;
