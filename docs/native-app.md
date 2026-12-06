@@ -20,16 +20,13 @@ almost everything is shared with the website. What the app adds is **phone conta
 The first sync happens when the person taps **Sync phone contacts**, in Connections → Import or
 on Get started. That's when iOS/Android asks for permission. After that, syncs are silent.
 
-## Before the first build: put the code in the sign-in emails
+## The code in the sign-in emails
 
-The app signs people in with the code from the same email that carries the link. Supabase sends
-the code as `{{ .Token }}`, but Waldo's email templates don't include it yet. In Supabase →
-Authentication → Email Templates, add the code to **Magic Link** and **Confirm signup**, for example
-under the button:
-
-```html
-<p>Using the Waldo app? Enter this code: <strong>{{ .Token }}</strong></p>
-```
+The app signs people in with the code (`{{ .Token }}`, 8 digits) from the same email that carries
+the link. The **Magic Link** and **Confirm signup** templates (Supabase → Authentication → Email
+Templates; they aren't in this repo) show it in a box under the button: "Using the Waldo app? Enter
+this code". If you edit those templates, keep `{{ .Token }}` in them, or app sign-in by email stops
+working (password sign-in still works).
 
 ## Build and run (needs a Mac with Xcode for iOS, Android Studio for Android)
 
