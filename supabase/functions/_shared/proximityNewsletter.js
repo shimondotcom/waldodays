@@ -20,6 +20,7 @@ export function issueMessage(city, guide, subscriber, { welcome = false } = {}) 
         html,
         fromName: 'Proximity by Waldo',
         options: {
+            campaign: 'proximity',
             preheader,
             unsubscribeUrl: `${SITE_URL}/proximity/unsubscribe?token=${subscriber.token}`,
             reason: `You're getting this because you subscribed to Proximity ${city.name}.`,

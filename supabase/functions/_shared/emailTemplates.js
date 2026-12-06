@@ -94,7 +94,7 @@ export const DEFAULT_TEMPLATES = {
   },
 
   home_base_request: {
-    subject: 'Where in the world are you based, {{friend_first_name}}? 🌍',
+    subject: "{{requester_name}} asked where you're based 🌍",
     description: 'Sent to a friend asking which city they live in.',
     variables: ['requester_name', 'friend_first_name', 'submit_url'],
     body: [
@@ -118,6 +118,20 @@ export const DEFAULT_TEMPLATES = {
 // ---------------------------------------------------------------------------
 
 const firstWord = (s) => String(s || '').trim().split(/\s+/)[0] || '';
+
+/**
+ * First name to greet someone by, or '' when we don't really know it.
+ * Contacts saved without a name get their email handle as a name
+ * ("levy.agaronnik", "asterman"), and "Hi asterman" reads like spam, so a
+ * name that looks like a handle, or is the email's handle, is dropped.
+ */
+export function greetingName(name, email = '') {
+  const first = firstWord(name);
+  if (!first || /[@._\d]/.test(first)) return '';
+  const handle = String(email || '').split('@')[0].toLowerCase();
+  if (handle && first === first.toLowerCase() && handle.replace(/[^a-z]/g, '').startsWith(first)) return '';
+  return first;
+}
 
 /** "Mar 4 – Mar 9", "From Mar 4", or "" for missing dates. */
 export function formatDateRange(start, end) {

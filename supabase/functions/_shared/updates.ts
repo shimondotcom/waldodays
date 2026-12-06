@@ -8,7 +8,7 @@
 // the email still goes out.
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
-import { formatDateRange, formatDuration, photoUpdateEmail } from './emailTemplates.js';
+import { formatDateRange, formatDuration, greetingName, photoUpdateEmail } from './emailTemplates.js';
 import { connectionLimit } from './plans.js';
 import { isSendingPaused } from './sendingHealth.ts';
 
@@ -87,7 +87,7 @@ async function deliver(
     const recipientEmail = connection.connected_user_email;
     if (!recipientEmail) continue;
     if (!paused && ++index % 20 === 0) paused = await isSendingPaused(owner.id).catch(() => false);
-    const recipientName = connection.first_name || connection.connected_user_name || '';
+    const recipientName = greetingName(connection.first_name || connection.connected_user_name, recipientEmail);
     const base = {
       ...opts.subject,
       sender_user_id: owner.id,
@@ -142,6 +142,7 @@ async function deliver(
         preheader: message.preheader,
         unsubscribeUrl,
         reason: opts.reason,
+        campaign: `${opts.subject.post_id ? 'photo_update' : 'trip_update'}${opts.kind === 'nudge' ? '_nudge' : ''}`,
       });
       await patch(deliveryId, { status: 'sent', provider_id: result?.id ?? null, sent_at: new Date().toISOString() });
       summary.sent++;

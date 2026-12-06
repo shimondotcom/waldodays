@@ -51,8 +51,30 @@ export async function renderStoredTemplate(entities, name, vars) {
  * @param {string} [fromName]
  * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string}} [options]
  */
-function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, reason, replyTo } = {}) {
-    const fullHtml = wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason }) : html;
+/**
+ * Adds utm_source=email, utm_medium=email and utm_campaign=<campaign> to every
+ * link to this site, so Vercel Web Analytics can show which emails bring
+ * people in. Leaves unsubscribe links and links that already carry utm_ alone.
+ */
+export function tagLinks(html, campaign) {
+    if (!campaign) return html;
+    const site = new URL(SITE_URL);
+    const bare = site.hostname.replace(/^www\./, '');
+    return String(html).replace(/href="([^"]+)"/g, (match, raw) => {
+        const href = raw.replace(/&amp;/g, '&');
+        let url;
+        try { url = new URL(href); } catch { return match; }
+        if (url.hostname.replace(/^www\./, '') !== bare) return match;
+        if (/unsubscribe/i.test(url.pathname) || [...url.searchParams.keys()].some((k) => k.startsWith('utm_'))) return match;
+        url.searchParams.set('utm_source', 'email');
+        url.searchParams.set('utm_medium', 'email');
+        url.searchParams.set('utm_campaign', campaign);
+        return `href="${url.toString().replace(/&/g, '&amp;')}"`;
+    });
+}
+
+function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, reason, replyTo, campaign } = {}) {
+    const fullHtml = tagLinks(wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason }) : html, campaign);
     const payload = {
         from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${FROM_ADDRESS}>`,
         to: [to],
@@ -100,11 +122,12 @@ async function postToResend(path, body) {
  *    List-Unsubscribe header (the unsubscribe button in Gmail / Apple Mail).
  *  - reason: a line in the footer saying why the recipient got this.
  *  - replyTo: reply-to address.
+ *  - campaign: tags links to this site with utm_campaign=<campaign> (see tagLinks).
  * @param {string} to
  * @param {string} subject
  * @param {string} html
  * @param {string} [fromName]
- * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string}} [options]
+ * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string, campaign?: string}} [options]
  */
 export async function sendEmail(to, subject, html, fromName = 'Waldo', options = {}) {
     return await postToResend('/emails', buildPayload(to, subject, html, fromName, options));

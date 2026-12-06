@@ -1,7 +1,10 @@
 // The Sunday-evening "How was your week?" email. Runs hourly (job
 // waldo-weekly-reminder, 20261206000013_weekly_reminder.sql) and emails each
-// Waldo user whose local time (users.timezone, UTC if unknown) is Sunday
-// 18:00-18:59, unless:
+// Waldo user whose local time (users.timezone) is Sunday 18:00-18:59, unless:
+//   - they have never opened the app (no users.timezone: the app saves it on
+//     the first visit). That skips sign-ups nobody finished, such as bots and
+//     accounts made by typing someone else's address, and old imported
+//     accounts that never came back,
 //   - they turned it off (users.weekly_reminder = false, Profile or the
 //     one-click link in the email: functions/unsubscribeReminder),
 //   - they already shared an update in the last 6 days,
@@ -59,6 +62,7 @@ serve(async (req) => {
     const summary = { checked: 0, sent: 0, failed: 0, would_send: [] as string[] };
     for (const user of users || []) {
       if (user.deleted || user.disabled || !user.email) continue;
+      if (!user.timezone && !force) continue; // never opened the app
       summary.checked++;
 
       if (!force) {
@@ -108,6 +112,7 @@ serve(async (req) => {
       });
       try {
         await sendEmail(user.email, message.subject, message.html, 'Waldo', {
+          campaign: 'weekly_reminder',
           preheader: message.preheader,
           unsubscribeUrl: await reminderUnsubscribeUrl(user.id),
           reason: "You're getting this because you have a Waldo account.",
