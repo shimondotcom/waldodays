@@ -7,6 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase, waldo } from '@/api/waldoClient';
+import { isNativeApp, linkOrigin } from '@/lib/native';
+
+// In the iOS/Android app an email link can't come back into the app, so the
+// email's code is typed in instead (supabase.auth.verifyOtp). Google sign-in
+// is web-only: Google blocks its sign-in page inside apps.
+const NATIVE = isNativeApp();
 
 // Only allow redirects back into this site.
 function safeNext() {
@@ -24,8 +30,8 @@ function safeNext() {
 
 const MODES = {
   signin: { title: 'Welcome back', submit: 'Sign in' },
-  signup: { title: 'Join Waldo', submit: 'Email me a sign-up link' },
-  link: { title: 'Sign in by email', submit: 'Send link' },
+  signup: { title: 'Join Waldo', submit: NATIVE ? 'Email me a sign-up code' : 'Email me a sign-up link' },
+  link: { title: 'Sign in by email', submit: NATIVE ? 'Send code' : 'Send link' },
   forgot: { title: 'Reset your password', submit: 'Send reset link' },
 };
 
@@ -46,6 +52,9 @@ export default function Login() {
   const [captcha, setCaptcha] = useState('');
   const [captchaReset, setCaptchaReset] = useState(0);
   const [website, setWebsite] = useState(''); // honeypot
+  // App only: the address the code went to, where to go after, and the typed code.
+  const [codeSent, setCodeSent] = useState(null); // { email, landing }
+  const [code, setCode] = useState('');
   const next = safeNext();
 
   useEffect(() => {
@@ -54,12 +63,31 @@ export default function Login() {
     });
   }, [next]);
 
-  const callbackUrl = `${window.location.origin}/login?next=${encodeURIComponent(next)}`;
+  const callbackUrl = `${linkOrigin()}/login?next=${encodeURIComponent(next)}`;
 
   const switchMode = (m) => {
     setMode(m);
     setError('');
     setSent('');
+    setCodeSent(null);
+    setCode('');
+  };
+
+  const verifyCode = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const { error: err } = await supabase.auth.verifyOtp({ email: codeSent.email, token: code.replace(/\s/g, ''), type: 'email' });
+      if (err) throw err;
+      window.location.replace(codeSent.landing);
+    } catch (err) {
+      setError(/expired|invalid/i.test(err?.message || '')
+        ? 'That code is wrong or has expired. Check the latest email, or go back and send a new one.'
+        : err?.message || 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
   };
 
   // Signing up or in with Google (googleCalendarConnect 'signin_start',
@@ -108,14 +136,17 @@ export default function Login() {
         const { error: err } = await supabase.auth.signInWithOtp({
           email: cleanEmail,
           options: {
-            emailRedirectTo: `${window.location.origin}/login?next=${encodeURIComponent(landing)}`,
+            emailRedirectTo: `${linkOrigin()}/login?next=${encodeURIComponent(landing)}`,
             shouldCreateUser: true,
             captchaToken,
             data: name.trim() ? { full_name: name.trim().slice(0, 80) } : undefined,
           },
         });
         if (err) throw err;
-        setSent(`We sent a link to ${cleanEmail}. Open it to finish signing up. It works once and expires in an hour.`);
+        if (NATIVE) setCodeSent({ email: cleanEmail, landing });
+        setSent(NATIVE
+          ? `We sent a code to ${cleanEmail}. Enter it below to finish signing up. It expires in an hour.`
+          : `We sent a link to ${cleanEmail}. Open it to finish signing up. It works once and expires in an hour.`);
       } else if (mode === 'signin') {
         const { error: err } = await supabase.auth.signInWithPassword({ email: cleanEmail, password, options: { captchaToken } });
         if (err) throw err;
@@ -128,10 +159,13 @@ export default function Login() {
           options: { emailRedirectTo: callbackUrl, shouldCreateUser: false, captchaToken },
         });
         if (err && !/signups not allowed|not found/i.test(err.message)) throw err;
-        setSent(`If ${cleanEmail} has a Waldo account, a sign-in link is on its way. New here? Create an account instead.`);
+        if (NATIVE) setCodeSent({ email: cleanEmail, landing: next });
+        setSent(NATIVE
+          ? `If ${cleanEmail} has a Waldo account, a sign-in code is on its way. Enter it below. New here? Create an account instead.`
+          : `If ${cleanEmail} has a Waldo account, a sign-in link is on its way. New here? Create an account instead.`);
       } else if (mode === 'forgot') {
         const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: `${linkOrigin()}/reset-password`,
           captchaToken,
         });
         if (err) throw err;
@@ -154,6 +188,27 @@ export default function Login() {
         <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => switchMode('signin')}>Back to sign in</button>
       }>
         <p className="text-sm text-muted-foreground text-center">{sent}</p>
+        {codeSent && (
+          <form onSubmit={verifyCode} className="mt-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="code">Code from the email</Label>
+              <Input
+                id="code"
+                className="h-12 text-center text-lg tracking-[0.3em]"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </div>
+            {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+            <Button type="submit" disabled={busy || code.replace(/\s/g, '').length < 6} className="w-full h-11 rounded-full bg-brand hover:bg-brand-dark text-white">
+              {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Continue
+            </Button>
+          </form>
+        )}
       </AuthLayout>
     );
   }
@@ -166,8 +221,10 @@ export default function Login() {
       title={MODES[mode].title}
       subtitle={{
         signin: 'Sign in to see where everyone is.',
-        signup: 'Share your week with everyone you know. Sign up with Google or just your email.',
-        link: "We'll email you a link that signs you straight in.",
+        signup: NATIVE
+          ? 'Share your week with everyone you know.'
+          : 'Share your week with everyone you know. Sign up with Google or just your email.',
+        link: NATIVE ? "We'll email you a code to sign in with." : "We'll email you a link that signs you straight in.",
         forgot: "Enter your email and we'll send you a reset link.",
       }[mode]}
       footer={mode === 'signin'
@@ -176,7 +233,7 @@ export default function Login() {
           ? <>Already have an account? <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => switchMode('signin')}>Sign in</button></>
           : <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => switchMode('signin')}>Back to sign in</button>}
     >
-      {(mode === 'signin' || mode === 'signup') && (
+      {(mode === 'signin' || mode === 'signup') && !NATIVE && (
         <>
           {mode === 'signup' && (
             <label className="flex items-start gap-3 mb-5 rounded-xl border border-gray-200 p-3.5 cursor-pointer">
@@ -256,7 +313,7 @@ export default function Login() {
         </Button>
       </form>
 
-      {mode === 'signup' && (
+      {mode === 'signup' && !NATIVE && (
         <p className="text-xs text-gray-500 text-center mt-5 leading-relaxed">
           {withCalendar
             ? 'Google asks for your name, email address and read-only access to your calendar. Signing up with email instead? You can connect your calendar later.'
@@ -266,7 +323,7 @@ export default function Login() {
 
       {mode === 'signin' && (
         <button type="button" className="w-full mt-5 text-sm text-gray-600 hover:text-ink underline underline-offset-4" onClick={() => switchMode('link')}>
-          Email me a sign-in link instead
+          {NATIVE ? 'Email me a sign-in code instead' : 'Email me a sign-in link instead'}
         </button>
       )}
     </AuthLayout>

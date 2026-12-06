@@ -1,11 +1,9 @@
-// Reads names and email addresses out of contact text. Shared by the browser
-// (file upload, src/lib/contactsFile.js) and the iPhone Shortcut endpoint
-// (functions/contactsShortcut). Understands:
+// Reads names and email addresses out of contact text, for file uploads
+// (src/lib/contactsFile.js). Understands:
 //   - vCards (BEGIN:VCARD ... FN / N / EMAIL ... END:VCARD), as exported by
 //     the iPhone Contacts app, iCloud, Google and Outlook
-//   - "Name|email" lines, as sent by the Waldo Contacts Shortcut. A contact
-//     with several addresses arrives as "Name|first@x" followed by lines that
-//     hold only "second@x": those belong to the line above.
+//   - "Name|email" lines. A line holding only "second@x" belongs to the
+//     name on the line above.
 //   - anything else: every email address found, named after its address
 // Returns [{ name, email }], one per address, first occurrence wins.
 

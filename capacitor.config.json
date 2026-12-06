@@ -1,0 +1,11 @@
+{
+  "appId": "community.waldo.app",
+  "appName": "Waldo",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

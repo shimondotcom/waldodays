@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Waldo</string>
+    <string name="title_activity_main">Waldo</string>
+    <string name="package_name">community.waldo.app</string>
+    <string name="custom_url_scheme">community.waldo.app</string>
+</resources>

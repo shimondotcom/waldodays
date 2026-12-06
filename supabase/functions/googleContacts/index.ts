@@ -6,8 +6,9 @@
 //   { action: 'finish', code, state } -> { imported } reads Google, replaces your Google-imported contacts
 //   { action: 'save', contacts, source? } -> { imported } adds contacts from an uploaded file
 //                                        (source 'android': picked with the phone's contact picker)
-//   { action: 'list' }                -> { contacts: [{ name, email }], imports: { google?, file?, iphone?, android? } }
-// iPhone contacts arrive through functions/contactsShortcut.
+//   { action: 'sync_phone', contacts } -> { imported } the address book from the iOS/Android app
+//                                        (src/lib/deviceContacts.js); replaces the earlier phone sync
+//   { action: 'list' }                -> { contacts: [{ name, email }], imports: { google?, file?, android?, phone? } }
 //   { action: 'clear' }               -> { cleared: true } deletes all your imported contacts
 // Google sends people back to /google/callback (src/pages/GoogleCallback.jsx),
 // the redirect URI already registered for the calendar. The access is one-off:
@@ -121,6 +122,12 @@ serve(async (req) => {
       // 'android' = picked with the phone's contact picker (ContactImport.jsx).
       const source = body.source === 'android' ? 'android' : 'file';
       const imported = await saveContacts(db, user.id, body.contacts, source, [user.email]);
+      return Response.json({ imported });
+    }
+
+    if (body.action === 'sync_phone') {
+      if (!Array.isArray(body.contacts)) return Response.json({ error: 'No contacts were sent.' }, { status: 400 });
+      const imported = await saveContacts(db, user.id, body.contacts, 'phone', [user.email]);
       return Response.json({ imported });
     }
 

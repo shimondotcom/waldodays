@@ -7,6 +7,7 @@ import { waldo } from '@/api/waldoClient';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { createPageUrl } from '@/utils';
+import { isNativeApp, SITE_URL } from '@/lib/native';
 
 // Google Calendar: connect, choose whether found trips are shared straight
 // away, review the ones waiting, sync now, disconnect.
@@ -45,6 +46,14 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
   };
 
   const connect = () => run('connect', async () => {
+    // Google blocks its sign-in inside apps: in the iOS/Android app, connect on
+    // the website instead (Safari opens). The connection is saved on the server,
+    // so the app shows it once it's done.
+    if (isNativeApp()) {
+      window.open(`${SITE_URL}/Location`, '_blank');
+      setMessage({ ok: true, text: 'Connect your calendar on waldo.community in Safari (sign in there if asked), then come back.' });
+      return;
+    }
     const { data } = await waldo.functions.invoke('googleCalendarConnect', { action: 'start', auto_share: autoShare });
     window.location.assign(data.auth_url);
   });
