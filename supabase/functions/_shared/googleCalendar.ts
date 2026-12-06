@@ -301,6 +301,7 @@ export type SyncSummary = {
   calendars?: number; events?: number; signals?: number; unplaced?: number; atHome?: number;
   alreadyInJournal?: number; dismissed?: number; edited?: number; upcoming?: number;
   meetings?: number; quiet?: number; pending?: number;
+  extended?: number; unextended?: number;
   // How many stays for each reason (flight, hotel, day visit, home...).
   why?: Record<string, number>;
 };
@@ -352,7 +353,10 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   const fromCalendar = existing.filter((e) => e.source === 'google_calendar' && e.calendar_event_id);
   const byHand = existing.filter((e) => e.source !== 'google_calendar');
   // Days you logged or edited yourself are yours: the calendar fills around them.
-  const blocked = [...byHand, ...fromCalendar.filter((e) => e.is_edited)];
+  // A trip of yours the calendar extended counts only up to your own end date,
+  // so the calendar trip that extended it is found again (and can be undone).
+  const ownEnd = (e: Row) => e.calendar_extension?.from ?? e.end_date;
+  const blocked = [...byHand.map((e) => ({ ...e, end_date: ownEnd(e) })), ...fromCalendar.filter((e) => e.is_edited)];
   const trips = buildTrips(signals, places, user, { blocked, today });
   const { data: dismissedRows } = await db.from('calendar_dismissals').select('calendar_event_id').eq('user_id', user.id);
   const dismissed = new Set((dismissedRows || []).map((r: Row) => r.calendar_event_id));
@@ -372,7 +376,12 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
     pending,
   };
   const matched = new Set<string>();
+  const extended = new Set<string>();
   const yesterday = addDays(today, -1);
+  const sameCity = (e: Row, p: Row) => String(e.city || '').toLowerCase() === String(p.city || '').toLowerCase()
+    && (e.country_code && p.country_code
+      ? String(e.country_code).toUpperCase() === String(p.country_code).toUpperCase()
+      : String(e.country || '').toLowerCase() === String(p.country || '').toLowerCase());
   // A trip you edited keeps its calendar id; a new stay from the same event gets its own.
   const taken = new Set(fromCalendar.filter((e) => e.is_edited).map((e) => e.calendar_event_id));
   for (const trip of trips) if (taken.has(trip.key)) trip.key = `${trip.key}@${trip.start}`;
@@ -389,6 +398,27 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
       end_date: trip.end,
     };
     const ids = [trip.key, ...trip.eventIds];
+
+    // Carries on where a trip of yours in the same city ends (on its last day
+    // or the next): extend yours instead of adding a second row.
+    const yours = byHand.find((e) => !extended.has(e.id) && e.start_date && e.end_date
+      && sameCity(e, trip.place) && e.start_date <= trip.start && trip.start <= addDays(ownEnd(e), 1)
+      && trip.end > ownEnd(e));
+    if (yours) {
+      extended.add(yours.id);
+      const ext = yours.calendar_extension;
+      // You changed the end date after the calendar set it: it's yours now.
+      if (ext && yours.end_date !== ext.to) continue;
+      if (yours.end_date !== trip.end || ext?.key !== trip.key) {
+        const { error } = await db.from('location_events')
+          .update({ end_date: trip.end, calendar_extension: { key: trip.key, from: ownEnd(yours), to: trip.end } })
+          .eq('id', yours.id);
+        if (!error) summary.extended = (summary.extended || 0) + 1;
+        else console.error('[googleCalendar] extend failed', error.message);
+      }
+      continue; // a calendar row for this trip, if any, is no longer needed (removed below)
+    }
+
     const current = fromCalendar.find((e) => !matched.has(e.id) && !e.is_edited
       && (ids.includes(e.calendar_event_id) || ids.includes(String(e.calendar_event_id).replace(/@\d{4}-\d{2}-\d{2}$/, ''))));
 
@@ -441,6 +471,15 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   if (stale.length) {
     const { error } = await db.from('location_events').delete().in('id', stale.map((e) => e.id));
     if (!error) summary.removed = stale.length;
+  }
+
+  // Trips of yours the calendar extended, when that calendar trip is gone:
+  // back to your own end date (unless you changed it since).
+  for (const e of byHand.filter((r) => r.calendar_extension && !extended.has(r.id))) {
+    const ext = e.calendar_extension;
+    const update: Row = e.end_date === ext.to ? { end_date: ext.from, calendar_extension: null } : { calendar_extension: null };
+    const { error } = await db.from('location_events').update(update).eq('id', e.id);
+    if (!error && update.end_date) summary.unextended = (summary.unextended || 0) + 1;
   }
 
   return summary;

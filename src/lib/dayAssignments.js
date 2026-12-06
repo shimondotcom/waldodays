@@ -1,0 +1,62 @@
+// Which logged place each day belongs to, for the per-country day counts.
+//
+// Logged trips come first: when two overlap, the one that started later wins.
+// A day with no trip, after your first trip, is counted where you last were
+// (you were in Jerusalem on Friday and logged nothing for the weekend, so you
+// were most likely still there) and marked `assumed`. Days before your first
+// trip stay unaccounted. Counts stop at today, so a gap only ever fills up to
+// today; a trip later on stays where you put it.
+//
+// Dates are 'YYYY-MM-DD' strings throughout, worked out in UTC so that a day
+// never shifts with the browser's time zone.
+
+const DAY = 86400000;
+const toTime = (d) => Date.parse(`${d}T00:00:00Z`);
+const toDate = (t) => new Date(t).toISOString().slice(0, 10);
+
+export function addDays(date, n) {
+  return toDate(toTime(date) + n * DAY);
+}
+
+export function localToday(now = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/**
+ * @param {Array<{start_date: string, end_date?: string|null}>} locations
+ * @param {string} today 'YYYY-MM-DD'
+ * @returns {Map<string, {loc: object, assumed: boolean}>} every day from your first trip to today
+ */
+export function assignDays(locations, today) {
+  const logged = new Map();
+  const byNewest = (locations || [])
+    .filter((l) => l?.start_date && l.start_date <= today)
+    .sort((a, b) => b.start_date.localeCompare(a.start_date));
+
+  for (const loc of byNewest) {
+    const start = loc.start_date.slice(0, 10);
+    const rawEnd = loc.end_date ? loc.end_date.slice(0, 10) : today; // no end: still there
+    const end = rawEnd > today ? today : rawEnd;
+    for (let t = toTime(start); t <= toTime(end); t += DAY) {
+      const d = toDate(t);
+      if (!logged.has(d)) logged.set(d, loc);
+    }
+  }
+  if (!logged.size) return new Map();
+
+  const first = [...logged.keys()].sort()[0];
+  const days = new Map();
+  let last = null;
+  for (let t = toTime(first); t <= toTime(today); t += DAY) {
+    const d = toDate(t);
+    const loc = logged.get(d);
+    if (loc) {
+      last = loc;
+      days.set(d, { loc, assumed: false });
+    } else {
+      days.set(d, { loc: last, assumed: true });
+    }
+  }
+  return days;
+}
