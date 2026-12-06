@@ -65,8 +65,16 @@ Paste into Data Access → the justification box for `calendar.events.readonly`:
 ## 3. Demo video
 
 Upload to YouTube as **Unlisted**, 2–4 minutes, in English, and paste the link into Data Access.
-Use a test Google account with a few real-looking events: a flight ("Flight to Lisbon (TP 1234)"), a
-hotel stay with an address, and an all-day "Trip to Berlin".
+
+**Setup (5 minutes, once):**
+1. Use a Google account that has never signed in to Waldo (a fresh Gmail is easiest).
+2. In that account's Google Calendar: Settings → Import & export → Import → choose
+   [`demo-calendar.ics`](demo-calendar.ics) → Import. It adds a flight to Lisbon, a hotel stay there,
+   a flight and trip to Berlin with a lunch, and a flight home, all in January 2027. Waldo turns them into
+   Lisbon 11–15 Jan and Berlin 15–19 Jan (checked against the trip detection code).
+3. Use a clean browser window (Chrome guest profile) signed in to that account only, at 100% zoom.
+4. Record the window with the address bar visible: on a Mac press **Cmd+Shift+5** → "Record Selected
+   Portion". Loom works too. 1080p is plenty.
 
 Record the whole browser window with the **address bar visible** throughout.
 
@@ -88,6 +96,24 @@ Record the whole browser window with the **address bar visible** throughout.
    `myaccount.google.com/permissions`.
 
 Captions or voice-over both work; reviewers mostly check steps 2 and 3.
+
+**Voice-over** (read at a normal pace, about 3 minutes):
+
+1. "This is Waldo, at waldo.community. Waldo tells the people you choose which city you're in, using
+   your Google Calendar. Here's the privacy policy link."
+2. "I'll sign up with Google. This is Google's consent screen for the app Waldo. In the address bar
+   you can see our OAuth client ID. Waldo asks for my name and email, and read-only access to my
+   calendar events and calendar list. I'll allow it."
+3. "Waldo read my calendar and found my trips. Here's my journal: Lisbon from the 11th to the 15th of
+   January, and Berlin from the 15th to the 19th. In Google Calendar you can see where they came from:
+   the flight to Lisbon, the hotel stay, the flight to Berlin and the trip. Waldo keeps only the city
+   and the dates. Event titles, addresses and attendees, like this lunch, are read to work out the city
+   but never stored or shown to anyone."
+4. "In Settings, Share trips automatically means that on the day I arrive, the people I chose get an
+   email with the city and dates, never the event details."
+5. "Waldo only reads the calendar. Nothing was added or changed."
+6. "I can disconnect any time in Settings. That revokes Waldo's access, and Waldo no longer appears in
+   my Google Account permissions."
 
 ## 4. Submit
 
