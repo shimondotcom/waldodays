@@ -5,14 +5,14 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PLUS_PRICES, isPlus, openBillingPortal, startCheckout } from '@/lib/billing';
+import { BILLING_ENABLED, MAX_CONNECTIONS, PRICES, TRIAL_DAYS, isSubscribed, isTrialing, openBillingPortal, startCheckout } from '@/lib/billing';
 
 /** Plan & billing section of the Profile page. */
 export default function PlanCard({ user }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(null);
-  const plus = isPlus(user);
-  const prices = PLUS_PRICES;
+  const subscribed = isSubscribed(user);
+  const trialOffered = TRIAL_DAYS > 0 && !user?.stripe_subscription_id;
 
   // Back from Stripe Checkout: the webhook can take a few seconds to switch
   // the plan, so refresh the user until it shows up.
@@ -20,7 +20,7 @@ export default function PlanCard({ user }) {
     const params = new URLSearchParams(window.location.search);
     if (params.get('billing') !== 'success') return;
     window.history.replaceState(null, '', window.location.pathname);
-    toast.success('Welcome to Waldo Plus!');
+    toast.success('Welcome to Waldo!');
     let tries = 0;
     const timer = setInterval(() => {
       tries += 1;
@@ -39,33 +39,40 @@ export default function PlanCard({ user }) {
     }
   };
 
+  const periodEnd = user?.plan_current_period_end ? new Date(user.plan_current_period_end).toLocaleDateString() : null;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Plan &amp; billing</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {!BILLING_ENABLED && !plus ? (
+        {!BILLING_ENABLED && !subscribed ? (
           <div className="flex items-start gap-3">
             <span className="inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-full bg-brand/10"><Sparkles className="w-4 h-4 text-brand" /></span>
             <div>
               <p className="font-semibold text-ink">Beta</p>
               <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">
-                Everything is included free while Waldo is in beta, including the delivery report, nudges and
-                up to {MAX_CONNECTIONS} people. As a beta member you'll keep the calendar and embed on Free after the beta.
+                Everything is included at no charge while Waldo is in beta. After the beta Waldo
+                is ${PRICES.year} a year or ${PRICES.month} a month. We'll email you before billing starts
+                {TRIAL_DAYS > 0 ? `, and you'll get a ${TRIAL_DAYS}-day trial to decide` : ''}.
               </p>
               <Link to="/pricing" className="mt-2 inline-flex text-xs font-medium text-brand hover:underline">See pricing</Link>
             </div>
           </div>
-        ) : plus ? (
+        ) : subscribed ? (
           <>
             <div className="flex items-center gap-3">
               <span className="inline-flex w-9 h-9 items-center justify-center rounded-full bg-brand/10"><Sparkles className="w-4 h-4 text-brand" /></span>
               <div>
-                <p className="font-semibold text-ink">Waldo Plus{user.plan_interval ? `, billed ${user.plan_interval === 'year' ? 'yearly' : 'monthly'}` : ''}</p>
-                {user.plan_current_period_end && (
+                <p className="font-semibold text-ink">
+                  Waldo{isTrialing(user) ? ' · trial' : ''}{user.plan_interval ? `, billed ${user.plan_interval === 'year' ? 'yearly' : 'monthly'}` : ''}
+                </p>
+                {periodEnd && (
                   <p className="text-sm text-gray-500">
-                    {user.plan_cancel_at_period_end ? 'Ends' : 'Renews'} on {new Date(user.plan_current_period_end).toLocaleDateString()}
+                    {isTrialing(user)
+                      ? (user.plan_cancel_at_period_end ? `Trial ends on ${periodEnd}, no charge` : `Trial ends on ${periodEnd}, then your first payment`)
+                      : `${user.plan_cancel_at_period_end ? 'Ends' : 'Renews'} on ${periodEnd}`}
                     {user.plan_status === 'past_due' && <span className="text-amber-700"> · payment failed, please update your card</span>}
                   </p>
                 )}
@@ -78,25 +85,28 @@ export default function PlanCard({ user }) {
         ) : (
           <>
             <div>
-              <p className="font-semibold text-ink">Free{user?.founding_member ? ' · founding member' : ''}</p>
-              <p className="text-sm text-gray-500 mt-0.5">
-                Every update goes to everyone you add, up to {FREE_CONNECTION_LIMIT} people.
+              <p className="font-semibold text-ink">{user?.stripe_subscription_id ? 'Subscription ended' : 'No subscription'}</p>
+              <p className="text-sm text-gray-500 mt-0.5 leading-relaxed">
+                Your journal and day counts are still here and you can export them, but calendars don't sync and
+                no updates go out until you subscribe.
               </p>
             </div>
             <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-              <p className="text-sm font-medium text-ink">Waldo Plus: know exactly who got it</p>
+              <p className="text-sm font-medium text-ink">
+                {trialOffered ? `Try Waldo for ${TRIAL_DAYS} days` : 'Subscribe to Waldo'}
+              </p>
               <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                Up to {MAX_CONNECTIONS} people, delivered and seen for every update, and nudges for anyone who missed one
-                {user?.founding_member ? '.' : ', plus the days per country calendar.'}
+                Calendar sync, days per country and US state, arrival emails to up to {MAX_CONNECTIONS} people and the delivery report.
+                {trialOffered ? " You won't be charged if you cancel before the trial ends." : ''}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button onClick={() => run('year', () => startCheckout('year'))} disabled={!!busy} className="bg-brand hover:bg-brand-dark">
-                  {busy === 'year' ? <Loader2 className="w-4 h-4 animate-spin" /> : `$${prices.year} / year`}
+                  {busy === 'year' ? <Loader2 className="w-4 h-4 animate-spin" /> : `$${PRICES.year} / year`}
                 </Button>
                 <Button variant="outline" onClick={() => run('month', () => startCheckout('month'))} disabled={!!busy}>
-                  {busy === 'month' ? <Loader2 className="w-4 h-4 animate-spin" /> : `$${prices.month} / month`}
+                  {busy === 'month' ? <Loader2 className="w-4 h-4 animate-spin" /> : `$${PRICES.month} / month`}
                 </Button>
-                <Link to="/pricing" className="self-center text-xs font-medium text-gray-600 hover:text-ink ml-1">Compare plans</Link>
+                <Link to="/pricing" className="self-center text-xs font-medium text-gray-600 hover:text-ink ml-1">See pricing</Link>
               </div>
             </div>
             {user?.stripe_customer_id && (

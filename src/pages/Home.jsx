@@ -10,7 +10,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import NewsletterSignup from '@/components/proximity/NewsletterSignup';
 import { cn } from '@/lib/utils';
-import { BILLING_ENABLED, MAX_CONNECTIONS, PLUS_PRICES } from '../../supabase/functions/_shared/plans.js';
+import { BILLING_ENABLED, MAX_CONNECTIONS, PRICES, TRIAL_DAYS } from '../../supabase/functions/_shared/plans.js';
 
 const SIGN_UP = '/login?mode=signup';
 const SIGN_IN = '/login';
@@ -160,7 +160,7 @@ export default function Home() {
                   See how it works
                 </a>
               </div>
-              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? 'Free to start.' : 'Free while in beta.'} Takes about a minute, then you never think about it again.</p>
+              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? (TRIAL_DAYS > 0 ? `${TRIAL_DAYS}-day trial, then $${PRICES.year} a year.` : `$${PRICES.year} a year.`) : 'Free while in beta.'} Takes about a minute, then you never think about it again.</p>
             </div>
 
             <HeroVisual index={city} />
@@ -409,8 +409,8 @@ export default function Home() {
               ['What if it gets something wrong?', 'Edit or delete any stay in your journal. Anything you change or delete stays that way: Waldo will not overwrite it, and days you logged yourself are never touched.'],
               ['Can I see how many days I spent somewhere?', 'Yes. Your journal counts days by city, country and US state, for the last 183 days, the last 365 and each calendar year. It\'s a record, not tax or legal advice: check decisions that matter with an accountant or lawyer.'],
               ['What does it cost?', !BILLING_ENABLED
-                ? `Waldo is free while it's in beta, with everything included: calendar sync, sharing with up to ${MAX_CONNECTIONS} people, the delivery report, nudges and days per country. See the pricing page for what happens after the beta.`
-                : `Waldo is free to start. Waldo Plus ($${PLUS_PRICES.month} a month or $${PLUS_PRICES.year} a year) adds days per country and US state for visas and tax, up to ${MAX_CONNECTIONS} people, and the delivery report. See the pricing page for details.`],
+                ? `Waldo is free while it's in beta, with everything included. After the beta it's one plan: $${PRICES.year} a year or $${PRICES.month} a month, for calendar sync, days per country and US state, sharing with up to ${MAX_CONNECTIONS} people and the delivery report. There's no free plan, so no ads and no selling your data.`
+                : `One plan: $${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, after a ${TRIAL_DAYS}-day trial` : ''}. It includes everything: calendar sync, days per country and US state, sharing with up to ${MAX_CONNECTIONS} people and the delivery report. There's no free plan, so no ads and no selling your data.`],
               ['Can I get my data out?', 'Yes. Export your whole travel history as CSV from your journal, or delete your account and everything with it.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">
@@ -437,7 +437,7 @@ export default function Home() {
                 to={SIGN_UP}
                 className="inline-flex items-center gap-2 mt-9 h-12 px-8 rounded-full bg-white text-[#BF1A2E] font-semibold hover:bg-stone-100 transition-colors"
               >
-                Get started free <ArrowRight className="w-4 h-4" />
+                Get started <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>

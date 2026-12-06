@@ -4,7 +4,7 @@
 //   STRIPE_SECRET_KEY              sk_live_... / sk_test_...
 //   STRIPE_WEBHOOK_SECRET          whsec_... from the webhook endpoint
 //   STRIPE_PRICE_PLUS_MONTHLY      price_... ($6 / month)
-//   STRIPE_PRICE_PLUS_YEARLY       price_... ($48 / year)
+//   STRIPE_PRICE_PLUS_YEARLY       price_... ($49 / year)
 // Display prices live in _shared/plans.js; keep them in step.
 
 // deno-lint-ignore no-explicit-any

@@ -275,7 +275,7 @@ export default function Location() {
           {!canUse(user, 'residency_stats') ? (
             <PlusUpsell title="Every day, every country">
               See where you were on any date and how many days you've spent in each country and US state,
-              for visas and tax residency. Part of Waldo Plus.
+              for visas and tax residency. Your trips are still here: subscribe to see the counts again.
             </PlusUpsell>
           ) : (<>
 

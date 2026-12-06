@@ -43,7 +43,7 @@ export default function ProximityConfirm() {
       {status === 'success' && (
         <div className="mt-6 rounded-2xl bg-paper p-5 text-sm text-gray-700 leading-relaxed">
           <strong className="text-ink">Going somewhere?</strong> Waldo, the makers of Proximity, reads your Google Calendar and emails the people you choose on the day you land, so friends there know you're in town.{' '}
-          <Link to={`/login?mode=signup&utm_source=proximity&utm_medium=web&utm_campaign=confirm`} className="font-medium text-brand">Try it free →</Link>
+          <Link to={`/login?mode=signup&utm_source=proximity&utm_medium=web&utm_campaign=confirm`} className="font-medium text-brand">Try Waldo →</Link>
         </div>
       )}
     </AuthLayout>

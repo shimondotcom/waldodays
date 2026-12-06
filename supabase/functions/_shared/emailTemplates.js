@@ -17,7 +17,7 @@ const SIGN_UP_URL = 'https://waldo.community/login?mode=signup';
 
 // The "what is Waldo" pitch at the bottom of emails people receive from a Waldo user.
 const PITCH_HEADING = 'Let your people know where you are';
-const PITCH_TEXT = "Connect your Google Calendar and Waldo finds your trips. On the day you land, the people you choose get a short email from you, so friends who live there know you're in town. No posting, no feed. It's free, and they don't need an account.";
+const PITCH_TEXT = "Connect your Google Calendar and Waldo finds your trips. On the day you land, the people you choose get a short email from you, so friends who live there know you're in town. No posting, no feed, and your friends don't need an account.";
 
 export const DEFAULT_TEMPLATES = {
   location_update_email: {
@@ -325,7 +325,7 @@ ${meta ? `<p style="margin:0 0 6px;font-size:13px;line-height:1.5;color:#78716C;
       panel([
         `<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3;color:#1C1917;">Going somewhere? Your people will know.</p>`,
         `<p style="margin:0 0 14px;">Proximity is made by <strong>Waldo</strong>. Connect your Google Calendar and Waldo finds your trips. On the day you land, it emails the people you choose ("Maya is in Lisbon, Dec 10&ndash;14"), so friends who live there know you're in town. No posting, no feed, and you can see who got it.</p>`,
-        `<a href="${escapeHtml(signupUrl)}" target="_blank" style="font-weight:600;color:#E0243A;">Try Waldo, free &rarr;</a>`,
+        `<a href="${escapeHtml(signupUrl)}" target="_blank" style="font-weight:600;color:#E0243A;">Try Waldo &rarr;</a>`,
       ].join('')),
       small(`Read it on the web, and past issues, at <a href="${escapeHtml(guideUrl)}" style="color:inherit;">${escapeHtml(guideUrl.replace(/^https?:\/\//, ''))}</a>. Picks are researched and written by AI from local sources; check details with the venue before you go.`),
     ].filter(Boolean).join('\n'),

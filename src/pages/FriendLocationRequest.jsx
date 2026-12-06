@@ -160,7 +160,7 @@ export default function FriendLocationRequest() {
               rel="noopener noreferrer"
               className="inline-block w-full py-2.5 px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-dark transition-colors"
             >
-              Join Waldo — it's free to try
+              See what Waldo does
             </a>
             <p className="text-xs text-gray-300 mt-3">Powered by <a href="https://www.waldo.community" className="underline">Waldo</a></p>
           </div>
