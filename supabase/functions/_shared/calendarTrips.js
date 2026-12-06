@@ -1,18 +1,24 @@
-// Finds trips in Google Calendar events. No I/O here, so it can be tested with
-// plain node (scripts/test-calendar-trips.mjs); googleCalendar.ts fetches the
-// events, geocodes the places and saves the trips.
+// Finds where you were, day by day, from Google Calendar events. No I/O here,
+// so it can be tested with plain node (scripts/test-calendar-trips.mjs);
+// googleCalendar.ts fetches the events, geocodes the places and saves the trips.
 //
 // Step 1, findSignals(events): each event that says "I'll be somewhere" becomes
 // a signal with the place written in it:
-//   flight  "Flight to London (BA 286)" (Gmail), "TP 1234 SFO to LIS" (TripIt)
-//   stay    "Stay at Hotel X" / Airbnb / hotel check-in, place = its address
-//   trip    "Trip to Lisbon", "Vacation in Rome", or any all-day event of 2+
-//           days with a location ("Lisbon, Portugal, December 2026" from TripIt)
-// Everything else (meetings, dinners, calls) is ignored.
+//   flight   "Flight to London (BA 286)" (Gmail), "TP 1234 SFO to LIS" (TripIt)
+//   stay     "Stay at Hotel X" / Airbnb / hotel check-in, place = its address
+//   trip     "Trip to Lisbon", "Vacation in Rome", or any all-day event of 2+
+//            days with a location ("Lisbon, Portugal, December 2026" from TripIt)
+//   meeting  any other event you're going to that has a real address (not a
+//            Zoom link, a phone number or "Room 4"): a meeting in Haifa puts
+//            you in Haifa that day.
 //
 // Step 2, buildTrips(signals, places, home): with each place geocoded to a
-// city, signals in the same city with touching dates become one trip, trips at
-// home are dropped, and a flight's stay runs until your next flight.
+// city, every day goes to the strongest signal for it. Flights, hotels and
+// trips beat meetings; meetings beat "still there since my last flight"; on a
+// tie the later one wins (the evening meeting is where you sleep). Days in the
+// same city become one stay, across gaps of up to two empty days (a week at
+// home).
+// Days you logged yourself are never touched.
 
 const DAY = 86400000;
 
@@ -44,6 +50,23 @@ export function eventDays(event) {
 
 function declined(event) {
   return (event.attendees || []).some((a) => a.self && a.responseStatus === 'declined');
+}
+
+// Invited but never answered: no sign you're going.
+function unanswered(event) {
+  return (event.attendees || []).some((a) => a.self && a.responseStatus === 'needsAction');
+}
+
+const VIRTUAL = /(zoom|meet\.google|google meet|teams|webex|whereby|gotomeeting|bluejeans|chime\.aws|skype|hangout|slack|discord|facetime|whatsapp|https?:|www\.|\.com\b|\bonline\b|\bvirtual\b|\bphone\b|\bcall\b|\btbd\b|\btba\b|\bremote\b|\bdial\b)/i;
+const ROOM = /^(?:(?:conference|meeting|board|huddle|focus)\s*room|room|office|my office|our office|hq|home|my place|here|lobby|kitchen|reception|\d+(?:st|nd|rd|th)?\s+floor|floor)\b/i;
+
+/** Is this event location somewhere on a map (not a video link, a phone number or a room)? */
+export function physicalLocation(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (t.length < 3 || t.length > 300) return null;
+  if ((t.match(/\p{L}/gu) || []).length < 3) return null; // "+972 50 123 4567"
+  if (VIRTUAL.test(t) || ROOM.test(t)) return null;
+  return t;
 }
 
 function clean(text) {
@@ -111,14 +134,25 @@ export function findSignals(events) {
 
     const trip = tripDestination(title);
     if (trip) {
-      signals.push({ kind: 'trip', eventId: ev.id, place: location || trip, start: days.start, end: days.end });
+      signals.push({ kind: 'trip', eventId: ev.id, place: physicalLocation(location) || trip, start: days.start, end: days.end });
       continue;
     }
 
-    // Any all-day event of two days or more with a place in it.
-    if (ev.start?.date && location && daysBetween(days.start, days.end) >= 1) {
-      signals.push({ kind: 'trip', eventId: ev.id, place: location, start: days.start, end: days.end });
+    const where = physicalLocation(location);
+    if (!where) continue;
+
+    // Any event of three days or more with a place in it (two or more if
+    // all-day): a conference, a festival, a TripIt trip.
+    const span = daysBetween(days.start, days.end);
+    if ((ev.start?.date && span >= 1) || span >= 2) {
+      signals.push({ kind: 'trip', eventId: ev.id, place: where, start: days.start, end: days.end });
+      continue;
     }
+
+    // A meeting, dinner or one-day event at an address: you're there that day.
+    if (unanswered(ev)) continue;
+    const time = ev.start?.dateTime ? ev.start.dateTime.slice(11, 16) : '12:00';
+    signals.push({ kind: 'meeting', eventId: ev.id, place: where, start: days.start, end: days.start, time });
   }
   return signals;
 }
@@ -150,61 +184,184 @@ export function isHome(place, home) {
   return false;
 }
 
+// Flights, hotels and trips you put in the calendar beat a meeting's address;
+// a meeting beats "still there since my last flight".
+const PRIORITY = { flight: 3, stay: 3, trip: 3, meeting: 2 };
+// Whose place names the stay: a hotel's address beats a flight's city centre.
+const NAMES = { stay: 4, trip: 3, meeting: 2, flight: 1 };
+
+function homePlace(home) {
+  if (!home?.home_city || !home?.home_country_code) return null;
+  return {
+    city: home.home_city,
+    state: home.home_state || null,
+    state_code: null,
+    country: home.home_country || home.home_country_code,
+    country_code: String(home.home_country_code).toUpperCase(),
+    lat: home.home_lat ?? null,
+    lng: home.home_lng ?? null,
+  };
+}
+
+// What gets shared: only places you sleep. Why a stay was (or wasn't) shared:
+//   flight / hotel / trip       a flight there, a hotel there, or a trip event of 2+ days
+//   nights abroad               meetings abroad on more than one day (no commuting home)
+//   evening and next morning    in your own country: your last event of a day and
+//                               your first event of the next one are both there
+//   day visit                   none of the above: logged for your day counts, not shared
+//   home                        your home city: logged, never shared
+const SHARED = new Set(['flight', 'hotel', 'trip', 'nights abroad', 'evening and next morning']);
+const EVENING = '17:00';
+const MORNING = '11:00';
+
+function nightReason(run, sigs, domestic, dayEvents) {
+  if (sigs.some((s) => s.kind === 'stay')) return 'hotel';
+  if (sigs.some((s) => s.kind === 'flight')) return 'flight';
+  if (sigs.some((s) => s.kind === 'trip' && s.end > s.start)) return 'trip';
+  if (!domestic && run.last > run.first) return 'nights abroad';
+  for (let d = run.first; d < run.last; d = addDays(d, 1)) {
+    const tonight = dayEvents.get(d) || [];
+    const tomorrow = dayEvents.get(addDays(d, 1)) || [];
+    const last = tonight[tonight.length - 1];
+    const first = tomorrow[0];
+    if (last && first && last.key === run.key && first.key === run.key && last.time >= EVENING && first.time < MORNING) {
+      return 'evening and next morning';
+    }
+  }
+  return 'day visit';
+}
+
+/** The days a journal row covers, leaving its last day to the next stop (same-day hand-over). */
+function journalDays(row, today) {
+  const start = row.start_date;
+  if (!start) return [];
+  let last = row.end_date ? (row.end_date > start ? addDays(row.end_date, -1) : start) : (today && today > start ? today : start);
+  if (daysBetween(start, last) > 3 * 366) last = addDays(start, 3 * 366);
+  const out = [];
+  for (let d = start; d <= last; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
 /**
  * signals: from findSignals. places: Map(place text -> geocoded place
  * { city, state, state_code, country, country_code, lat, lng } or null).
- * home: the user row (home_city, home_country_code, home_lat, home_lng).
- * Returns trips { place, start, end, key, eventIds } sorted by start, without
- * overlaps (a later trip cuts the one before it short).
+ * home: the user row (home_city, home_state, home_country, home_country_code,
+ * home_lat, home_lng).
+ * blocked: journal rows ({ start_date, end_date }) whose days are already
+ * accounted for (trips you added or edited yourself); no trip touches them.
+ *
+ * Returns trips { place, start, end, key, eventIds, home, quiet, why } sorted
+ * by start, without overlaps (a trip ends on the day the next one starts).
+ * home: the stay is in your home city. why: see nightReason. quiet: not
+ * somewhere we know you slept, so it's logged for your day counts but nobody
+ * is emailed about it.
+ *
+ * @param {any[]} signals
+ * @param {Map<string, any>} places
+ * @param {any} home
+ * @param {{ maxFlightStayDays?: number, blocked?: any[], today?: string | null }} [options]
  */
-export function buildTrips(signals, places, home, { maxFlightStayDays = 60 } = {}) {
+export function buildTrips(signals, places, home, { maxFlightStayDays = 60, blocked = [], today = null } = {}) {
+  const homeGeo = homePlace(home);
   const located = signals
-    .map((s) => ({ ...s, geo: places.get(s.place) || null }))
+    .map((s) => {
+      const geo = places.get(s.place) || null;
+      // Everything around your home city counts as home (Ramat Gan is Tel Aviv).
+      return { ...s, geo: geo && homeGeo && isHome(geo, home) ? homeGeo : geo };
+    })
     .filter((s) => s.geo && s.geo.city && s.geo.country);
 
-  // A flight's stay lasts until your next flight (to anywhere).
-  const flights = located.filter((s) => s.kind === 'flight').sort((a, b) => a.start.localeCompare(b.start));
+  const off = new Set();
+  for (const row of blocked) for (const d of journalDays(row, today)) off.add(d);
+
+  // Each day goes to its strongest signal; on a tie, the later one.
+  const claims = new Map();
+  const claim = (day, prio, order, sig) => {
+    if (off.has(day)) return;
+    const cur = claims.get(day);
+    if (!cur || prio > cur.prio || (prio === cur.prio && order > cur.order)) claims.set(day, { prio, order, sig });
+  };
+  const orderOf = (s) => `${s.start}T${s.time || '00:00'}`;
+  for (const s of located) {
+    for (let d = s.start; d <= s.end; d = addDays(d, 1)) claim(d, PRIORITY[s.kind], orderOf(s), s);
+  }
+
+  // After a flight you stay put until your next flight (up to 60 days), unless
+  // a meeting or a booking somewhere else says you've moved on, or you logged
+  // those days yourself. Of two flights on one day (a connection), only the
+  // last one counts.
+  const flights = located.filter((s) => s.kind === 'flight').sort((a, b) => orderOf(a).localeCompare(orderOf(b)));
   for (let i = 0; i < flights.length; i++) {
-    const next = flights.slice(i + 1).find((f) => f.start > flights[i].start);
-    if (next && daysBetween(flights[i].start, next.start) <= maxFlightStayDays) flights[i].end = next.start;
-  }
-
-  // Stays at home are dropped; so is a flight home.
-  const away = located.filter((s) => !isHome(s.geo, home));
-
-  // Same city with touching or overlapping dates -> one trip.
-  away.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || String(a.eventId).localeCompare(String(b.eventId)));
-  const merged = [];
-  for (const s of away) {
-    const same = merged.find((t) => placeKey(t.place) === placeKey(s.geo) && s.start <= addDays(t.end, 1) && s.end >= addDays(t.start, -1));
-    if (same) {
-      if (s.start < same.start) same.start = s.start;
-      if (s.end > same.end) same.end = s.end;
-      same.eventIds.push(s.eventId);
-      // A hotel's or trip's exact address beats a flight's city centre.
-      if (same.kind === 'flight' && s.kind !== 'flight') { same.place = s.geo; same.kind = s.kind; }
-    } else {
-      merged.push({ place: s.geo, kind: s.kind, start: s.start, end: s.end, key: s.eventId, eventIds: [s.eventId] });
-    }
-  }
-
-  // No overlaps between different places: the later trip wins from its first day
-  // (arriving in Porto on the 14th ends Lisbon on the 14th).
-  merged.sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
-  const out = [];
-  for (const t of merged) {
-    const prev = out[out.length - 1];
-    if (prev && t.start < prev.end) {
-      if (t.start <= prev.start) {
-        // Same first day: keep the longer one.
-        if (daysBetween(t.start, t.end) > daysBetween(prev.start, prev.end)) out[out.length - 1] = t;
-        continue;
+    const f = flights[i];
+    if (flights[i + 1] && flights[i + 1].start === f.start) continue;
+    const next = flights.slice(i + 1).find((n) => n.start > f.start);
+    if (!next || daysBetween(f.start, next.start) > maxFlightStayDays) continue;
+    for (let d = addDays(f.start, 1); d < next.start; d = addDays(d, 1)) {
+      if (off.has(d)) break;
+      const cur = claims.get(d);
+      if (cur && cur.prio > 1) {
+        if (placeKey(cur.sig.geo) === placeKey(f.geo)) continue;
+        break;
       }
-      prev.end = t.start;
+      claim(d, 1, orderOf(f), f);
     }
-    out.push(t);
   }
-  return out.map(({ place, start, end, key, eventIds }) => ({ place, start, end, key, eventIds }));
+
+  // Consecutive days in one city -> one stay, bridging up to two empty days
+  // (a weekend away), or a week at home (no meetings doesn't mean you left).
+  const homeKey = homeGeo ? placeKey(homeGeo) : null;
+  const runs = [];
+  for (const day of [...claims.keys()].sort()) {
+    const { sig } = claims.get(day);
+    const k = placeKey(sig.geo);
+    const last = runs[runs.length - 1];
+    let joins = false;
+    if (last && last.key === k) {
+      const gap = daysBetween(last.last, day);
+      joins = gap <= (k === homeKey ? 8 : 3);
+      for (let d = addDays(last.last, 1); joins && d < day; d = addDays(d, 1)) if (off.has(d)) joins = false;
+    }
+    if (joins) {
+      last.last = day;
+      last.sigs.add(sig);
+    } else {
+      runs.push({ key: k, first: day, last: day, sigs: new Set([sig]) });
+    }
+  }
+
+  // Every timed event of each day, to tell an evening there and the next
+  // morning there (a night) from a visit.
+  const dayEvents = new Map();
+  for (const s of located) {
+    if (s.kind !== 'meeting') continue;
+    if (!dayEvents.has(s.start)) dayEvents.set(s.start, []);
+    dayEvents.get(s.start).push({ time: s.time || '12:00', key: placeKey(s.geo) });
+  }
+  for (const list of dayEvents.values()) list.sort((a, b) => a.time.localeCompare(b.time));
+
+  const usedKeys = new Set();
+  return runs.map((r, i) => {
+    const next = runs[i + 1];
+    const end = next && next.first === addDays(r.last, 1) ? next.first : r.last;
+    const sigs = [...r.sigs].sort((a, b) => orderOf(a).localeCompare(orderOf(b)) || String(a.eventId).localeCompare(String(b.eventId)));
+    const namer = sigs.reduce((best, s) => (NAMES[s.kind] > NAMES[best.kind] ? s : best), sigs[0]);
+    const atHome = !!homeGeo && namer.geo === homeGeo;
+    const domestic = !!homeGeo && homeGeo.country_code === String(namer.geo.country_code || '').toUpperCase();
+    const why = atHome ? 'home' : nightReason(r, sigs, domestic, dayEvents);
+    let key = String(sigs[0].eventId);
+    if (usedKeys.has(key)) key = `${key}@${r.first}`;
+    usedKeys.add(key);
+    return {
+      place: namer.geo,
+      start: r.first,
+      end,
+      key,
+      eventIds: [...new Set(sigs.map((s) => String(s.eventId)))],
+      home: atHome,
+      quiet: !SHARED.has(why),
+      why,
+    };
+  });
 }
 
 /** Do two date ranges overlap, allowing same-day hand-overs (as the journal does)? */

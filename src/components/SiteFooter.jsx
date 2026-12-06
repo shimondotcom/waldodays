@@ -10,7 +10,7 @@ export default function SiteFooter() {
         <div>
           <Link to="/" aria-label="Waldo home"><Logo className="h-7" /></Link>
           <p className="mt-4 text-sm text-gray-500 max-w-xs leading-relaxed">
-            Effortless day tracking for every country. Connect your Google Calendar and Waldo keeps the count.
+            Your calendar knows where you’ll be. Waldo lets your people know too.
           </p>
         </div>
         <div>

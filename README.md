@@ -62,16 +62,25 @@ Thursday-morning newsletter that funnels readers to Waldo sign-up.
 Google Calendar is required: new accounts are made with "Sign up with Google", which connects the calendar in the same step (`googleCalendarConnect` `signin_start`/`signin_finish`), and signed-in accounts without a calendar see a "Connect your calendar" step until they connect one. Waldo then adds your trips by itself. The trip emails
 that already exist then go out on arrival day (`checkDailyArrivals`), as for trips added by hand.
 
-- **Finding trips**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested by
-  `node scripts/test-calendar-trips.mjs`. It recognises flights ("Flight to London (BA 286)" from
+- **Finding where you were**: `supabase/functions/_shared/calendarTrips.js`, with no I/O, tested
+  by `node scripts/test-calendar-trips.mjs`. It recognises flights ("Flight to London (BA 286)" from
   Gmail, "TP 1234 SFO to LIS" from TripIt), hotel stays ("Stay at ..." with an address), "Trip to X"
-  titles and all-day events of 2+ days with a location. Same city with touching dates becomes one
-  trip; a flight's stay runs to your next flight; trips at your home base are dropped.
+  titles, multi-day events with a location, and meetings with a physical address (video links,
+  phone numbers and rooms are ignored, as are invites you never answered). Each day goes to its
+  strongest signal: flights, hotels and trips beat meetings, meetings beat "still there since my
+  last flight", and on a tie the later one wins (the evening meeting is where you sleep). Days in one
+  city join across up to 2 empty days (7 at home). Only places you sleep are emailed, and each
+  stay records why (`why`, counted in `last_summary`): `hotel`, `flight`, `trip` (a trip event of
+  2+ days), `nights abroad` (meetings abroad on 2+ days), or `evening and next morning` (in your own
+  country: your last event of a day, from 17:00, and your first of the next, before 11:00, are both
+  there). Anything else is a `day visit` or `home`: saved for your day counts, never emailed.
 - **Syncing**: `_shared/googleCalendar.ts` reads your own calendars plus subscribed ones named like
-  travel (a TripIt feed), a year back and a year ahead, geocodes places with Mapbox and saves trips
-  as `location_events` with `source = 'google_calendar'`. Trips you edited are left alone, trips you
-  deleted are remembered in `calendar_dismissals`, and trips you added by hand win over the calendar.
-  Past trips fill in the journal and day counts but are never emailed.
+  travel (a TripIt feed), a year back and a year ahead, geocodes places with Mapbox (biased towards
+  your home, cached in `geocode_cache` by SHA-256 of the query, at most 400 new lookups a sync) and
+  saves stays as `location_events` with `source = 'google_calendar'`. Days covered by trips you
+  added or edited yourself are never touched; the calendar fills around them. Trips you deleted are
+  remembered in `calendar_dismissals`. Past trips fill in the journal and day counts but are never
+  emailed. Each sync's counts are kept in `calendar_connections.last_summary`.
 - **Sharing**: each connection has `auto_share`. Off means found trips are added as private with
   `needs_review` and wait on the Journal page for Share or "Not this one".
 - **Functions**: `googleCalendarConnect` (OAuth start/finish; Google returns to `/google/callback`),
@@ -81,8 +90,9 @@ that already exist then go out on arrival day (`checkDailyArrivals`), as for tri
   1. Google Cloud console: create a project, enable the **Google Calendar API**, set up the OAuth
      consent screen (External; scopes `openid`, `email`, `calendar.events.readonly`,
      `calendar.calendarlist.readonly`) and create an OAuth client of type "Web application" with
-     the redirect URI `https://waldo.community/google/callback` (and
-     `http://localhost:5173/google/callback` for development).
+     the redirect URIs `https://www.waldo.community/google/callback` (the live site runs on www,
+     and `SITE_URL` points there), `https://waldo.community/google/callback` and
+     `http://localhost:5173/google/callback` for development. Google needs an exact match.
   2. Publish the consent screen to **In production**. In "Testing" Google expires refresh tokens
      after 7 days. Until Google verifies the app (calendar scopes are "sensitive"), people see an
      "unverified app" warning and at most 100 people can connect; verification needs the privacy
