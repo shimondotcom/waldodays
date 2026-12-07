@@ -19,7 +19,9 @@ export async function GET() {
   });
   const text = `# Waldo
 
-> Connect your Google Calendar, and Waldo tells your people where you are. It finds trips in your calendar (flights, hotel stays, multi-day events in another city), adds them to your travel journal, and on the day you arrive it emails the people you chose, so friends who live there know you're in town. No posting and no algorithm: it's email, and you can see who got it. Friends don't need an account. Your journal also counts days per country and US state, for visas and tax residency (city-level only, never GPS). Waldo also publishes Proximity, a free weekly guide to the best things to do in a city.
+> Waldo emails your week to everyone you know. Post a few photos and a line or two, and every person on your list gets it in their inbox, from your name, with no algorithm deciding who sees it. You can see that it reached them, and replies come straight to you. Friends don't need an account. If they use Waldo too, everyone's photo updates and trips show up in the Updates tab, newest first.
+>
+> Connect Google Calendar and Waldo also tells your people where you are: it finds trips in your calendar (flights, hotel stays, multi-day events in another city), adds them to your travel journal, and on the day you arrive it emails the people you chose, so friends who live there know you're in town. Your journal also counts days per country and US state, for visas and tax residency (city-level only, never GPS). Waldo also publishes Proximity, a free weekly guide to the best things to do in a city.
 
 ## Proximity city guides
 
@@ -31,7 +33,7 @@ ${guides.join('\n') || '- New guides are published every Wednesday.'}
 
 - [How Proximity works](${SITE}/proximity/about): sources, how every pick is checked, and who writes it (AI, following an editorial brief).
 - [All Proximity cities](${SITE}/proximity)
-- [Waldo](${SITE}/): connect your Google Calendar and Waldo tells your people where you are.
+- [Waldo](${SITE}/): share your week with everyone you know, by email, and tell your people when you land in their city.
 - [Pricing](${SITE}/pricing)
 - [Privacy Policy](${SITE}/privacy)
 `;

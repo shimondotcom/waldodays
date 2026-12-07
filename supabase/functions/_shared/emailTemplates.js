@@ -18,7 +18,7 @@ const SIGN_UP_URL = 'https://waldo.community/login?mode=signup';
 // The "what is Waldo" pitch at the bottom of photo updates, for recipients who
 // don't use Waldo yet.
 const PHOTO_PITCH_HEADING = 'Share your own week';
-const PHOTO_PITCH_TEXT = "Waldo sends a few photos and a line or two from you to everyone you know, straight to their inbox. No algorithm deciding who sees it, and nobody needs an app.";
+const PHOTO_PITCH_TEXT = "Waldo sends a few photos and a line or two from you to everyone you know, straight to their inbox, and keeps the updates people share with you in one place. No algorithm deciding who sees it, and nobody needs an app.";
 
 // The "what is Waldo" pitch at the bottom of trip emails people receive from a Waldo user.
 const PITCH_HEADING = 'Let your people know where you are';
@@ -250,7 +250,7 @@ const photoCount = (n) => `${n} photo${n === 1 ? '' : 's'}`;
  * @param {{userName: string, recipientName?: string, caption?: string, images?: string[], profileUrl?: string,
  *          kind?: 'update' | 'nudge', replyTo?: string, isWaldoUser?: boolean}} args
  */
-export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update', replyTo, isWaldoUser = false }) {
+export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update', replyTo, isWaldoUser = false, updatesUrl }) {
   const name = escapeHtml(userName);
   const firstName = escapeHtml(String(userName || '').trim().split(/\s+/)[0] || userName);
   const snippet = captionSnippet(caption);
@@ -277,6 +277,9 @@ export function photoUpdateEmail({ userName, recipientName, caption, images = []
         `Hit reply and it goes straight to ${firstName}.${profileUrl ? ` <a href="${escapeHtml(profileUrl)}" style="color:inherit;">See ${firstName}&rsquo;s profile</a>.` : ''}`,
         { muted: true, size: 14 },
       ),
+      isWaldoUser && updatesUrl
+        ? para(`It&rsquo;s also in your <a href="${escapeHtml(updatesUrl)}" style="color:inherit;">Updates on Waldo</a>, with everything else your people have shared.`, { muted: true, size: 14 })
+        : '',
       ...(isWaldoUser ? [] : [
         divider(),
         subheading(PHOTO_PITCH_HEADING),

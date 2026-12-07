@@ -245,6 +245,7 @@ export async function sendPhotoUpdate(
       kind,
       replyTo: owner.email,
       isWaldoUser: !!connection.connected_user_id || waldoUsers.has(String(connection.connected_user_email || '').toLowerCase()),
+      updatesUrl: `${SITE_URL}/Updates`,
     }),
   });
 }

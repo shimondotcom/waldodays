@@ -383,7 +383,7 @@ export default function Connections() {
             <span className="font-medium text-ink">Next: share your first update.</span>{' '}
             <span className="text-gray-600">A few photos and a line or two, to all {ownConnectionCount} {ownConnectionCount === 1 ? 'person' : 'people'} you&rsquo;ve added.</span>
           </span>
-          <span className="shrink-0 font-medium text-brand">Post &rarr;</span>
+          <span className="shrink-0 font-medium text-brand">New update &rarr;</span>
         </Link>
       )}
       <div className="flex justify-end items-center gap-2 mb-4 mt-6 flex-wrap">
