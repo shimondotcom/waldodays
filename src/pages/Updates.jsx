@@ -20,7 +20,7 @@ const FILTERS = [
   ['mine', 'From you'],
 ];
 
-// The Feed: photo updates and trips, yours and your connections', newest
+// Updates: photo updates and trips, yours and your connections', newest
 // first, with no ranking (see waldo_feed in supabase/migrations). New updates are written in the Composer, opened
 // from the + button (or /Updates?compose=1, used by emails and nudges).
 export default function Updates() {
@@ -78,8 +78,8 @@ export default function Updates() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl text-ink">Feed</h1>
-          <p className="mt-2 text-gray-600">Updates and trips from you and your people, newest first.</p>
+          <h1 className="font-display text-4xl text-ink">Updates</h1>
+          <p className="mt-2 text-gray-600">Photos and trips from you and your people, newest first.</p>
         </div>
         <Button
           onClick={() => setComposing(true)}
@@ -122,7 +122,7 @@ export default function Updates() {
       {feed.isLoading ? (
         <div className="py-10 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>
       ) : feed.isError ? (
-        <p className="text-sm text-gray-500">Couldn&rsquo;t load your feed. Pull down to try again.</p>
+        <p className="text-sm text-gray-500">Couldn&rsquo;t load your updates. Pull down to try again.</p>
       ) : shown.length === 0 ? (
         <EmptyFeed filter={filter} onCompose={() => setComposing(true)} />
       ) : (

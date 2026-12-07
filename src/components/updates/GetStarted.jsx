@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { isNativeApp } from '@/lib/native';
 import { syncPhoneContacts } from '@/lib/deviceContacts';
 
-// Shown on the Feed until someone sends their first update: add your people
+// Shown on Updates until someone sends their first update: add your people
 // (Google contacts or one at a time), then share a few photos. Adding goes
 // through inviteUser, the same path as the Connections page, so each person
 // gets the "added you on Waldo" email.

@@ -40,7 +40,7 @@ async function toEmailJpeg(file) {
 }
 
 // "New update": photos, a few lines and who gets it. Opened from the + on the
-// Feed. The draft is kept if the dialog is closed, and cleared once sent.
+// Updates page. The draft is kept if the dialog is closed, and cleared once sent.
 export default function Composer({ open, onOpenChange }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();

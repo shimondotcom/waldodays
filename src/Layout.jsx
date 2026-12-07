@@ -8,11 +8,11 @@ import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
 import { waldo } from '@/api/waldoClient';
 
-// Feed sits in the middle of the phone tab bar.
+// Updates sits in the middle of the phone tab bar.
 const navItems = [
   { name: 'Location', icon: MapPin, page: 'Location' },
   { name: 'Connections', icon: Users, page: 'Connections' },
-  { name: 'Feed', icon: Newspaper, page: 'Updates' },
+  { name: 'Updates', icon: Newspaper, page: 'Updates' },
   { name: 'Map', icon: Globe, page: 'map', path: '/map' },
   { name: 'Share', icon: Share2, page: 'Share' },
 ];
