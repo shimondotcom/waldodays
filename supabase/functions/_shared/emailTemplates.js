@@ -272,19 +272,19 @@ export function photoUpdateEmail({ userName, recipientName, caption, images = []
       recipientName ? para(`Hi ${escapeHtml(recipientName)},`) : '',
       body ? para(escapeHtml(body).replace(/\r?\n/g, '<br />')) : '',
       images.map((src, i) => photo(escapeHtml(src), escapeHtml(`Photo ${i + 1} of ${images.length} from ${userName}`))).join('\n'),
-      replyUrl ? button(escapeHtml(replyUrl), `Reply to ${firstName}`, { variant: 'dark' }) : '',
+      replyUrl ? button(escapeHtml(replyUrl), `Reply to ${firstName}`, { variant: 'dark', align: 'center' }) : '',
       para(
         `Hit reply and it goes straight to ${firstName}.${profileUrl ? ` <a href="${escapeHtml(profileUrl)}" style="color:inherit;">See ${firstName}&rsquo;s profile</a>.` : ''}`,
-        { muted: true, size: 14 },
+        { muted: true, size: 14, align: 'center' },
       ),
       isWaldoUser && updatesUrl
-        ? para(`It&rsquo;s also in your <a href="${escapeHtml(updatesUrl)}" style="color:inherit;">Updates on Waldo</a>, with everything else your people have shared.`, { muted: true, size: 14 })
+        ? para(`It&rsquo;s also in your <a href="${escapeHtml(updatesUrl)}" style="color:inherit;">Updates on Waldo</a>, with everything else your people have shared.`, { muted: true, size: 14, align: 'center' })
         : '',
       ...(isWaldoUser ? [] : [
         divider(),
         subheading(PHOTO_PITCH_HEADING),
         para(PHOTO_PITCH_TEXT, { muted: true, size: 14 }),
-        button(SIGN_UP_URL, 'Share your week, free'),
+        button(SIGN_UP_URL, 'Share your week, free', { align: 'center' }),
       ]),
     ].filter(Boolean).join('\n'),
   };

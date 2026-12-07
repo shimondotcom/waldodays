@@ -58,8 +58,8 @@ export const heading = (html) =>
 export const subheading = (html) =>
   `<h2 style="margin:28px 0 10px;font-family:${SANS};font-size:15px;line-height:1.4;font-weight:700;color:${COLORS.ink};">${html}</h2>`;
 
-export const para = (html, { muted = false, size = 16 } = {}) =>
-  `<p style="margin:0 0 16px;font-family:${SANS};font-size:${size}px;line-height:1.65;color:${muted ? COLORS.muted : COLORS.body};">${html}</p>`;
+export const para = (html, { muted = false, size = 16, align } = {}) =>
+  `<p style="margin:0 0 16px;font-family:${SANS};font-size:${size}px;line-height:1.65;color:${muted ? COLORS.muted : COLORS.body};${align ? `text-align:${align};` : ''}">${html}</p>`;
 
 export const small = (html) =>
   `<p style="margin:16px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${COLORS.muted};">${html}</p>`;
@@ -70,7 +70,7 @@ export const divider = () =>
 /** A pill button that also renders in Outlook (the link fills the cell). */
 export function button(href, label, { variant = 'primary', align = 'left' } = {}) {
   const bg = variant === 'dark' ? COLORS.ink : COLORS.brand;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" align="${align}" style="margin:8px 0 24px;"><tr>
+  return `<table role="presentation" cellpadding="0" cellspacing="0" align="${align}" style="margin:8px ${align === 'center' ? 'auto' : '0'} 24px;"><tr>
 <td style="border-radius:999px;background:${bg};">
 <a href="${href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:999px;">${label}</a>
 </td></tr></table><div style="clear:both;"></div>`;
