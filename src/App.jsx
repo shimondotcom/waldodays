@@ -5,10 +5,12 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import ThemeProvider from '@/lib/ThemeProvider'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes, Outlet, matchPath, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Outlet, Navigate, matchPath, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import PublicProfile from './pages/PublicProfile';
 import FriendsMap from './pages/FriendsMap';
+import Groups from './pages/Groups';
+import Group from './pages/Group';
 import FriendLocationRequest from './pages/FriendLocationRequest';
 import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
@@ -36,7 +38,15 @@ const LAYOUT_ROUTES = [
   ...Object.entries(Pages).map(([name, Page]) => [`/${name}`, name, Page]),
   ['/Share', 'Share', Share],
   ['/map', 'map', FriendsMap],
+  ['/Groups', 'Groups', Groups],
+  ['/g/:slug', 'Group', Group],
 ];
+
+// Group links from the previous version of Waldo: /group-invite?groupId=<id>.
+const OldGroupInvite = () => {
+  const id = new URLSearchParams(useLocation().search).get('groupId');
+  return <Navigate to={id ? `/g/${encodeURIComponent(id)}` : '/Groups'} replace />;
+};
 
 // Rendered once for all layout routes, so the Layout (sidebar, header, bottom
 // nav) stays mounted across navigation and only the page content swaps.
@@ -61,6 +71,7 @@ const AppRoutes = () => (
         <Route key={path} path={path} element={<Page />} />
       ))}
     </Route>
+    <Route path="/group-invite" element={<OldGroupInvite />} />
     <Route path="/u/:profileId" element={<PublicProfile />} />
     <Route path="/twitter/callback" element={<TwitterCallback />} />
     <Route path="/google/callback" element={<GoogleCallback />} />

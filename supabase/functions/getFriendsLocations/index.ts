@@ -18,6 +18,8 @@ serve(async (req) => {
                 const localName = `${c.first_name || ''} ${c.last_name || ''}`.trim();
                 return {
                     id: c.id,
+                    user_id: c.connected_user_id || null,
+                    relation: 'connection',
                     friend_name: localName || c.connected_user_name || c.connected_user_email,
                     friend_email: c.connected_user_email,
                     city: c.home_city,
@@ -52,6 +54,8 @@ serve(async (req) => {
                 if (active && active.coordinates?.lat && active.coordinates?.lng) {
                     walLocations.push({
                         id: `waldo_${userId}`,
+                        user_id: userId,
+                        relation: 'connection',
                         friend_name: sharer.full_name || sharer.email,
                         friend_email: sharer.email,
                         city: active.city,
