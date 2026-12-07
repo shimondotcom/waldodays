@@ -19,7 +19,7 @@ export async function GET() {
   });
   const text = `# Waldo
 
-> Connect your Google Calendar, and Waldo tells your people where you are. It finds trips in your calendar (flights, hotel stays, multi-day events in another city), adds them to your travel journal, and on the day you arrive it emails the people you chose, so friends who live there know you're in town. No posting and no feed: it's email, and you can see who got it. Friends don't need an account. Your journal also counts days per country and US state, for visas and tax residency (city-level only, never GPS). Waldo also publishes Proximity, a free weekly guide to the best things to do in a city.
+> Connect your Google Calendar, and Waldo tells your people where you are. It finds trips in your calendar (flights, hotel stays, multi-day events in another city), adds them to your travel journal, and on the day you arrive it emails the people you chose, so friends who live there know you're in town. No posting and no algorithm: it's email, and you can see who got it. Friends don't need an account. Your journal also counts days per country and US state, for visas and tax residency (city-level only, never GPS). Waldo also publishes Proximity, a free weekly guide to the best things to do in a city.
 
 ## Proximity city guides
 
