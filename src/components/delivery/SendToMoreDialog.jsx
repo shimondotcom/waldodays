@@ -40,7 +40,7 @@ export default function SendToMoreDialog({ post, open, onOpenChange }) {
     })).data,
     onSuccess: (res) => {
       toast.success(`Sending to ${res.recipients} more ${res.recipients === 1 ? 'person' : 'people'}`);
-      queryClient.invalidateQueries({ queryKey: ['myPosts'] });
+      queryClient.invalidateQueries({ queryKey: ['feed'] });
       queryClient.invalidateQueries({ queryKey: ['deliverySummaries'] });
       queryClient.invalidateQueries({ queryKey: ['deliveryReport'] });
       queryClient.invalidateQueries({ queryKey: ['updateNewRecipients'] });

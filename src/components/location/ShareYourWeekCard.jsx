@@ -21,7 +21,7 @@ export default function ShareYourWeekCard({ userId }) {
 
   return (
     <Link
-      to="/Updates"
+      to="/Updates?compose=1"
       className="group flex items-center gap-4 rounded-3xl border border-brand/30 bg-brand/[0.05] p-5 hover:bg-brand/[0.08] transition-colors"
     >
       <span className="inline-flex w-11 h-11 shrink-0 items-center justify-center rounded-full bg-brand text-white">
@@ -30,7 +30,7 @@ export default function ShareYourWeekCard({ userId }) {
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-ink">Share your week</span>
         <span className="block text-sm text-gray-600">
-          Post a few photos and a line or two. Everyone you pick gets them by email. No feed, no algorithm.
+          Post a few photos and a line or two. Everyone you pick gets them by email.
         </span>
       </span>
       <ArrowRight className="w-5 h-5 text-brand shrink-0 transition-transform group-hover:translate-x-0.5" />

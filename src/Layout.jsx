@@ -2,21 +2,22 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { useAuth } from '@/lib/AuthContext';
-import { MapPin, Share2, Users, Shield, Globe, ChevronLeft, Images } from 'lucide-react';
+import { MapPin, Share2, Users, Shield, Globe, ChevronLeft, Newspaper } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
 import { waldo } from '@/api/waldoClient';
 
+// Feed sits in the middle of the phone tab bar.
 const navItems = [
-  { name: 'Post', icon: Images, page: 'Updates' },
   { name: 'Location', icon: MapPin, page: 'Location' },
   { name: 'Connections', icon: Users, page: 'Connections' },
+  { name: 'Feed', icon: Newspaper, page: 'Updates' },
   { name: 'Map', icon: Globe, page: 'map', path: '/map' },
   { name: 'Share', icon: Share2, page: 'Share' },
 ];
 
-const ROOT_TABS = ['Updates', 'Location', 'Connections', 'map', 'Share'];
+const ROOT_TABS = navItems.map((item) => item.page);
 
 
 // Pages that work without signing in (unsubscribe links come from emails).

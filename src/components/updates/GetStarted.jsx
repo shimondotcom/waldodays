@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Check, Loader2, Mail, UserPlus } from 'lucide-react';
+import { Check, Loader2, Mail, Plus, UserPlus } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,11 +11,11 @@ import { cn } from '@/lib/utils';
 import { isNativeApp } from '@/lib/native';
 import { syncPhoneContacts } from '@/lib/deviceContacts';
 
-// Shown on Post until someone sends their first update: add your people
+// Shown on the Feed until someone sends their first update: add your people
 // (Google contacts or one at a time), then share a few photos. Adding goes
 // through inviteUser, the same path as the Connections page, so each person
 // gets the "added you on Waldo" email.
-export default function GetStarted({ peopleCount }) {
+export default function GetStarted({ peopleCount, onCompose }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
@@ -138,9 +138,14 @@ export default function GetStarted({ peopleCount }) {
             <p className={cn('font-medium', hasPeople ? 'text-ink' : 'text-gray-500')}>Share a few photos from your week</p>
             <p className="mt-1 text-sm text-gray-600">
               {hasPeople
-                ? 'Use the box below: a few photos and a line or two. Everyone you added gets it in their inbox.'
+                ? 'Tap + to add a few photos and a line or two. Everyone you added gets it in their inbox.'
                 : 'Once you’ve added someone, a few photos and a line or two is all it takes.'}
             </p>
+            {hasPeople && onCompose && (
+              <Button type="button" onClick={onCompose} className="mt-3 rounded-full bg-brand hover:bg-brand-dark">
+                <Plus className="w-4 h-4 mr-1.5" />New update
+              </Button>
+            )}
           </div>
         </li>
       </ol>

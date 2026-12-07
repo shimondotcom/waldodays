@@ -321,7 +321,7 @@ export function weeklyReminderEmail({ firstName, recipientCount, lastPost, siteU
       heading(`How was your week${hi}?`),
       para(`A few photos and a line or two is all it takes. Your ${people} get it straight in their inbox, with no feed and no algorithm in between.`),
       last ? para(last, { muted: true, size: 14 }) : '',
-      button(`${site}/Updates`, 'Share your week'),
+      button(`${site}/Updates?compose=1`, 'Share your week'),
       small('Waldo sends this on Sunday evenings when you haven&rsquo;t shared that week. You can turn it off in your settings or with the link below.'),
     ].filter(Boolean).join('\n'),
   };

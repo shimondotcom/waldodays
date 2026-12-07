@@ -376,7 +376,7 @@ export default function Connections() {
     <div className="max-w-4xl mx-auto">
       {!hasPosted && ownConnectionCount > 0 && (
         <Link
-          to="/Updates"
+          to="/Updates?compose=1"
           className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm hover:bg-brand/10 transition-colors"
         >
           <span>
