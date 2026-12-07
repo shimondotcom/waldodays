@@ -71,6 +71,8 @@ export function createClientFromRequest(req: Request) {
 
   return {
     auth: { me },
+    // A database function, called as the signed-in user (signed out: as anon).
+    rpc: (fn: string, args?: Record<string, unknown>) => userClient.rpc(fn, args),
     entities: createEntities(userClient),
     functions: { invoke: invokeFunction },
     integrations,
