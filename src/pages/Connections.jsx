@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
-import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw, Users } from "lucide-react";
+import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw, Users, ChevronDown } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
 import SetConnectionHomeBaseDialog from '../components/connections/SetConnectionHomeBaseDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -367,64 +368,66 @@ export default function Connections() {
     });
   };
 
+  const canRequestHomeBases = connections.some(c => c.email || c.connected_user_email);
+
   return (
     <div className="max-w-4xl mx-auto">
-      {/* Toolbar. Mobile: switch + Add on one row, the other actions in an
-          even row beneath. Wide screens: switch on the left, every action on the right. */}
-      <div className="mt-6 mb-4 flex flex-wrap items-center gap-x-3 gap-y-3">
-        <PeopleGroupsSwitch active="people" className="mt-0 order-1" />
-        <Button
-          onClick={() => setShowAddDialog(true)}
-          className="order-2 lg:order-3 ml-auto lg:ml-0 h-10 gap-1.5 rounded-full px-5 bg-brand hover:bg-brand-dark"
-        >
-          <Plus className="w-4 h-4" />
-          Add
-        </Button>
-        <div className="order-3 lg:order-2 w-full lg:w-auto lg:ml-auto flex flex-wrap gap-1.5 lg:gap-2">
-          {pendingCount > 0 && (
-            <Button
-              variant="outline"
-              className="basis-full lg:basis-auto h-10 gap-2 rounded-full text-blue-600 border-blue-200 hover:bg-blue-50"
-              disabled={sendPendingInvitesMutation.isPending}
-              onClick={() => sendPendingInvitesMutation.mutate()}
-            >
-              {sendPendingInvitesMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-              Send {pendingCount} pending invite{pendingCount === 1 ? '' : 's'}
-            </Button>
-          )}
-          {connections.filter(c => c.email || c.connected_user_email).length > 0 && (
-            <Button
-              variant="outline"
-              className="flex-1 lg:flex-none h-10 gap-1.5 rounded-full px-2.5 text-[13px] lg:gap-2 lg:px-4 lg:text-sm text-amber-700 border-amber-200 hover:bg-amber-50"
-              onClick={() => setShowRequestAllDialog(true)}
-              title="Request Home Bases"
-            >
-              <MapPin className="w-4 h-4 shrink-0" />
-              <span className="lg:hidden">Home bases</span>
-              <span className="hidden lg:inline">Request Home Bases</span>
-            </Button>
-          )}
+      {/* Toolbar. The switch on the left; on the right, Request Home Bases (it
+          emails everyone, so it stands apart) and Add, a menu of the ways to add
+          people. On phones, Request Home Bases gets its own row beneath. */}
+      <div className="mt-6 mb-4 flex flex-wrap items-center gap-x-2 gap-y-3">
+        <PeopleGroupsSwitch active="people" className="mt-0 mr-auto" />
+        {canRequestHomeBases && (
           <Button
-            onClick={() => setShowImportDialog(true)}
             variant="outline"
-            className="flex-1 lg:flex-none h-10 gap-1.5 rounded-full px-2.5 text-[13px] lg:gap-2 lg:px-4 lg:text-sm"
+            className="hidden sm:inline-flex h-10 gap-2 rounded-full px-4 text-amber-700 border-amber-200 hover:bg-amber-50"
+            onClick={() => setShowRequestAllDialog(true)}
           >
-            <Upload className="w-4 h-4 shrink-0" />
-            Import
+            <MapPin className="w-4 h-4" />
+            Request Home Bases
           </Button>
-          {importedContacts.length > 0 && (
-            <Button
-              onClick={() => { setJustImported(null); setShowPicker(true); }}
-              variant="outline"
-              className="flex-1 lg:flex-none h-10 gap-1.5 rounded-full px-2.5 text-[13px] lg:gap-2 lg:px-4 lg:text-sm"
-              title="Add from contacts"
-            >
-              <Users className="w-4 h-4 shrink-0" />
-              <span className="lg:hidden">Contacts</span>
-              <span className="hidden lg:inline">Add from contacts</span>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button className="h-10 gap-1.5 rounded-full pl-4 pr-3.5 bg-brand hover:bg-brand-dark">
+              <Plus className="w-4 h-4" />
+              Add
+              <ChevronDown className="w-4 h-4 opacity-80" />
             </Button>
-          )}
-        </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64 p-1.5">
+            <AddMenuItem icon={UserPlus} title="Add a person" hint="Type in a name and email" onSelect={() => setShowAddDialog(true)} />
+            <AddMenuItem icon={Upload} title="Import contacts" hint="From Google, your phone or a file" onSelect={() => setShowImportDialog(true)} />
+            {importedContacts.length > 0 && (
+              <AddMenuItem icon={Users} title="Add from contacts" hint={`Choose from ${importedContacts.length} imported`} onSelect={() => { setJustImported(null); setShowPicker(true); }} />
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {(canRequestHomeBases || pendingCount > 0) && (
+          <div className="w-full sm:w-auto sm:basis-full flex flex-col sm:flex-row sm:justify-end gap-2 empty:hidden">
+            {canRequestHomeBases && (
+              <Button
+                variant="outline"
+                className="sm:hidden h-10 w-full gap-2 rounded-full text-amber-700 border-amber-200 hover:bg-amber-50"
+                onClick={() => setShowRequestAllDialog(true)}
+              >
+                <MapPin className="w-4 h-4" />
+                Request Home Bases from everyone
+              </Button>
+            )}
+            {pendingCount > 0 && (
+              <Button
+                variant="outline"
+                className="h-10 w-full sm:w-auto gap-2 rounded-full text-blue-600 border-blue-200 hover:bg-blue-50"
+                disabled={sendPendingInvitesMutation.isPending}
+                onClick={() => sendPendingInvitesMutation.mutate()}
+              >
+                {sendPendingInvitesMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                Send {pendingCount} pending invite{pendingCount === 1 ? '' : 's'}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
       {user && connectionLimit(user) < MAX_CONNECTIONS && ownConnectionCount >= FREE_CONNECTION_LIMIT * 0.7 && (
         <Link to="/pricing" className="mb-4 block text-xs text-gray-500 hover:text-ink">
@@ -744,5 +747,18 @@ export default function Connections() {
 
 
     </div>
+  );
+}
+
+// One option in the Add menu: an icon, what it does, and a short hint.
+function AddMenuItem({ icon: Icon, title, hint, onSelect }) {
+  return (
+    <DropdownMenuItem onSelect={onSelect} className="items-start gap-3 rounded-lg px-2.5 py-2 cursor-pointer">
+      <Icon className="w-4 h-4 mt-0.5 shrink-0 text-gray-500" />
+      <span>
+        <span className="block text-sm font-medium text-ink">{title}</span>
+        <span className="block text-xs text-gray-500">{hint}</span>
+      </span>
+    </DropdownMenuItem>
   );
 }
