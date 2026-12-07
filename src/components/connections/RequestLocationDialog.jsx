@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { waldo } from '@/api/waldoClient';
 import { Send, Loader2, MapPin, Check } from 'lucide-react';
 import {
@@ -12,30 +12,41 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
+import { connectionPlace, untilLabel } from '../../../supabase/functions/_shared/whereAreYou.js';
 
+// "Where are you?": email people a one-time question. They answer with a city
+// and how long they're there; nothing is tracked. Used for one person (from
+// their menu) and for everyone at once (the Connections toolbar).
 export default function RequestLocationDialog({ open, onOpenChange, connections, onSuccess, preSelectedConnection, isBulkRequest = false }) {
   const [selectedConnectionIds, setSelectedConnectionIds] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
-  React.useEffect(() => {
-    if (open) {
-      if (isBulkRequest) {
-        // Pre-select only connections without a home base set
-        const allIds = connectionsWithoutHomeBase.map(c => c.id);
-        setSelectedConnectionIds(allIds);
-      } else if (preSelectedConnection) {
-        setSelectedConnectionIds([preSelectedConnection.id]);
-      } else {
-        setSelectedConnectionIds([]);
-      }
-    }
+  const emailableConnections = (connections || []).filter(c => c.email || c.connected_user_email);
+  // Worth asking: no answer that still holds, and no question already waiting.
+  const hasFreshAnswer = (c) => {
+    const place = connectionPlace(c.connection_obj || c);
+    return place && !place.is_home_base;
+  };
+  const isWaiting = (c) => (c.home_base_status || c.connection_obj?.home_base_status) === 'pending';
+  const worthAsking = emailableConnections.filter(c => !hasFreshAnswer(c) && !isWaiting(c));
+
+  useEffect(() => {
+    if (!open) return;
+    if (isBulkRequest) setSelectedConnectionIds(worthAsking.map(c => c.id));
+    else if (preSelectedConnection) setSelectedConnectionIds([preSelectedConnection.id]);
+    else setSelectedConnectionIds([]);
+    // Only when the dialog opens: the list itself refreshes in the background.
   }, [open, preSelectedConnection, isBulkRequest]);
 
-  const emailableConnections = (connections || []).filter(c => c.email || c.connected_user_email);
-  const connectionsWithoutHomeBase = emailableConnections.filter(c => 
-    c.home_base_status !== 'provided' && !c.connection_obj?.home_city && !c.home_city
-  );
+  // What we know about someone, under their name.
+  const statusLine = (c) => {
+    const place = connectionPlace(c.connection_obj || c);
+    if (isWaiting(c)) return 'Asked already, waiting for an answer';
+    if (place && !place.is_home_base) return `In ${place.city} ${untilLabel(place.until)}`;
+    if (place) return `Lives in ${place.city}`;
+    return c.email || c.connected_user_email;
+  };
 
   const toggleSelection = (connectionId) => {
     setSelectedConnectionIds(prev => 
@@ -46,7 +57,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
   };
 
   const selectAll = () => {
-    setSelectedConnectionIds(connectionsWithoutHomeBase.map(c => c.id));
+    setSelectedConnectionIds(emailableConnections.map(c => c.id));
   };
 
   const deselectAll = () => {
@@ -66,19 +77,27 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
       const email = conn.email || conn.connected_user_email;
       const name = conn.name || conn.connected_user_name || email;
 
-      await waldo.functions.invoke('requestFriendLocation', {
+      const res = await waldo.functions.invoke('requestFriendLocation', {
         connection_id: conn.id,
         friend_email: email,
         friend_name: name,
       });
+      if (res?.error || res?.data?.error) throw new Error(res?.data?.error || 'failed');
     });
 
-    await Promise.all(requests);
-    
+    const results = await Promise.allSettled(requests);
+    const failed = results.filter(r => r.status === 'rejected').length;
     setSending(false);
+    if (failed) {
+      setError(failed === results.length
+        ? "Couldn't send. Please try again."
+        : `Sent to ${results.length - failed}, but ${failed} couldn't be sent. Try those again.`);
+      onSuccess && onSuccess({ sent: results.length - failed, partial: true });
+      return;
+    }
     setSelectedConnectionIds([]);
     onOpenChange(false);
-    onSuccess && onSuccess();
+    onSuccess && onSuccess({ sent: results.length });
   };
 
   const handleClose = (open) => {
@@ -89,8 +108,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
     onOpenChange(open);
   };
 
-  const allSelected = selectedConnectionIds.length === connectionsWithoutHomeBase.length && connectionsWithoutHomeBase.length > 0;
-  const someSelected = selectedConnectionIds.length > 0 && selectedConnectionIds.length < connectionsWithoutHomeBase.length;
+  const allSelected = selectedConnectionIds.length === emailableConnections.length && emailableConnections.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -98,12 +116,12 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <MapPin className="w-5 h-5 text-brand" />
-            {isBulkRequest ? 'Request Home Bases' : 'Request Home Base'}
+            Where are you?
           </DialogTitle>
           <DialogDescription>
-            {isBulkRequest 
-              ? "Select connections to ask where they're based. They'll get a simple email and just tap their home city — no app needed."
-              : "Ask this friend where they're based. They'll get a simple email and just tap their home city — no app needed."
+            {isBulkRequest
+              ? "Ask your people where they are right now. Each gets one short email, picks their city and says how long they're there (a day, a week, or they live there). One answer, one time: no tracking, no app needed."
+              : "Ask where they are right now. They get one short email, pick their city and say how long they're there. One answer, one time: no tracking, no app needed."
             }
           </DialogDescription>
         </DialogHeader>
@@ -113,7 +131,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
             variant="outline" 
             size="sm" 
             onClick={selectAll}
-            disabled={allSelected || connectionsWithoutHomeBase.length === 0}
+            disabled={allSelected || emailableConnections.length === 0}
             className="text-xs h-8"
           >
             Select All
@@ -130,12 +148,11 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
         </div>
 
         <div className="space-y-2 max-h-64 overflow-y-auto py-1 pr-1">
-          {connectionsWithoutHomeBase.length === 0 ? (
-            <p className="text-sm text-gray-500 text-center py-6">All your connections already have a home base set!</p>
+          {emailableConnections.length === 0 ? (
+            <p className="text-sm text-gray-500 text-center py-6">Add someone with an email address to ask where they are.</p>
           ) : (
-            connectionsWithoutHomeBase.map((conn) => {
+            emailableConnections.map((conn) => {
               const name = conn.name || conn.connected_user_name || conn.email || conn.connected_user_email;
-              const email = conn.email || conn.connected_user_email;
               const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
               const isSelected = selectedConnectionIds.includes(conn.id);
               return (
@@ -159,7 +176,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-gray-900 text-sm truncate">{name}</div>
-                    <div className="text-xs text-gray-400 truncate">{email}</div>
+                    <div className="text-xs text-gray-400 truncate">{statusLine(conn)}</div>
                   </div>
                   {isSelected && (
                     <Check className="w-4 h-4 text-brand flex-shrink-0" />
@@ -174,7 +191,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
 
         <div className="flex justify-between items-center pt-2">
           <span className="text-sm text-gray-600">
-            {selectedConnectionIds.length} of {connectionsWithoutHomeBase.length} selected
+            {selectedConnectionIds.length} of {emailableConnections.length} selected
           </span>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => handleClose(false)}>Cancel</Button>
@@ -184,7 +201,7 @@ export default function RequestLocationDialog({ open, onOpenChange, connections,
               className="bg-brand hover:bg-brand-dark gap-2"
             >
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              Ask {selectedConnectionIds.length > 1 ? `(${selectedConnectionIds.length})` : ''} Friend{selectedConnectionIds.length !== 1 ? 's' : ''}
+              {selectedConnectionIds.length > 1 ? `Ask ${selectedConnectionIds.length} people` : 'Ask'}
             </Button>
           </div>
         </div>

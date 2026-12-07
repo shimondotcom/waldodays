@@ -121,6 +121,27 @@ export const DEFAULT_TEMPLATES = {
       small("Rather not share? Just ignore this email and nothing happens."),
     ].join('\n'),
   },
+  // "Where are you?": a one-time question, not tracking. Replaces
+  // home_base_request, which asked where someone lives.
+  where_are_you_request: {
+    subject: 'Where are you? {{requester_name}} is asking',
+    description: 'Sent when someone asks a friend "Where are you?": a one-time answer, not tracking.',
+    variables: ['requester_name', 'friend_first_name', 'submit_url'],
+    body: [
+      eyebrow('A question from {{requester_name}}'),
+      heading('Hi {{friend_first_name}}, where are you?'),
+      para("<strong>{{requester_name}}</strong> would love to know where in the world you are right now, so they know who's nearby and who to look up next time they're in town."),
+      para("Pick your city, say how long you're there (a day, a week, or you live there) and you're done. It takes about ten seconds."),
+      button('{{submit_url}}', "Tell them where I am"),
+      panel(checklist([
+        '<strong>One answer, one time.</strong> This isn\'t tracking, and nothing updates on its own',
+        '<strong>Your city only</strong>, nothing more precise',
+        '<strong>It ends when you say</strong>: a short stay drops off their map automatically',
+        '<strong>No account</strong> and nothing to install',
+      ])),
+      small("Rather not say? Just ignore this email and nothing happens."),
+    ].join('\n'),
+  },
 };
 
 // ---------------------------------------------------------------------------

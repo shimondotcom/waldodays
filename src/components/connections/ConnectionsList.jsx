@@ -1,6 +1,7 @@
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeft, ArrowLeftRight, MapPin, Home, Clock } from "lucide-react";
+import { untilLabel } from '../../../supabase/functions/_shared/whereAreYou.js';
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -143,7 +144,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                 }}
               >
                 <Mail className="w-4 h-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-700">Request Home Base</span>
+                <span className="text-sm font-medium text-gray-700">Ask &ldquo;Where are you?&rdquo;</span>
               </div>
             )}
             <div 
@@ -208,11 +209,12 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     }
                     <span className="truncate">
                       {connection.current_location.city}{connection.current_location.state ? `, ${connection.current_location.state}` : ''}, {connection.current_location.country}
+                      {connection.current_location.until && <span className="text-gray-400"> · {untilLabel(connection.current_location.until)}</span>}
                     </span>
                   </div>
                 ) : connection.home_base_status === 'pending' ? (
-                  <div className="text-xs text-amber-500 flex items-center gap-1 mt-0.5">
-                    <Clock className="w-3 h-3" /> Home base request pending
+                  <div className="text-xs text-amber-600 flex items-center gap-1 mt-0.5">
+                    <Clock className="w-3 h-3" /> Asked where they are
                   </div>
                 ) : (
                   <div className="text-xs md:text-sm text-gray-400 mt-0.5">No location yet</div>
@@ -290,7 +292,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                         className="min-h-[36px]"
                       >
                         <Mail className="w-4 h-4 mr-2" />
-                        Request Home Base
+                        Ask &ldquo;Where are you?&rdquo;
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem 

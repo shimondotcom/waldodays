@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { connectionPlace } from '../_shared/whereAreYou.js';
 
 serve(async (req) => {
     try {
@@ -36,10 +37,9 @@ serve(async (req) => {
                 const name = localName || freshUser?.full_name || conn.connected_user_name || email;
                 const avatar = freshUser?.avatar || freshUser?.image || conn.connected_user_avatar;
 
-                // Home base location from Connection
-                const homeBaseLocation = (conn.home_base_status === 'provided' && conn.home_city)
-                    ? { city: conn.home_city, state: conn.home_state, country: conn.home_country, lat: conn.home_lat, lng: conn.home_lng, is_home_base: true }
-                    : null;
+                // What they told you ("Where are you?" answer while it lasts,
+                // else where they live, or a home base you set yourself).
+                const told = connectionPlace(conn);
 
                 // Active LocationEvent for Waldo users, fallback to home base from User record
                 const eventLocation = conn.connected_user_id
@@ -52,7 +52,8 @@ serve(async (req) => {
                     })()
                     : null;
 
-                const currentLocation = eventLocation || homeBaseLocation;
+                // A fresh answer wins, then a trip they're sharing, then where they live.
+                const currentLocation = (told && !told.is_home_base ? told : null) || eventLocation || told;
                 const sharingWithMe = conn.connected_user_id ? sharersWithMe.has(conn.connected_user_id) : false;
 
                 if (!combinedMap.has(email)) {

@@ -219,6 +219,24 @@ people" variant).
 - **Deploy**: apply `20261206000013_weekly_reminder.sql`, then deploy `sendWeeklyReminders`,
   `unsubscribeReminder`, and `sendPhotoUpdate`/`nudgeUnread` (they share the changed photo email).
 
+## "Where are you?"
+
+Ask someone where they are, once. They get an email (`where_are_you_request`, editable in Admin → Email
+templates), pick their city on `/friend-location` (the browser can suggest it) and say how long they're
+there: just today, a few days, about a week, about a month, or "I live here". It replaces "Request Home
+Base", which only asked where people live.
+
+- **One answer, not tracking**: each email holds a one-time link (`connections.home_base_request_token`,
+  cleared when used). Nothing updates afterwards; to know again, ask again.
+- **Stored on the connection**: a stay goes in `here_*` with an end time (`here_until`); "I live here" goes in
+  `home_*` as before. `_shared/whereAreYou.js` decides what to show: a stay while it lasts, then where they
+  live if known, else nothing. On the map and the People list a stay comes first, then a trip the person
+  shares on Waldo, then where they live.
+- **Functions**: `requestFriendLocation` sends the email, `submitFriendLocation` saves the answer (older links
+  with no `stay` count as "I live here"), `getConnectionsWithStatus` and `getFriendsLocations` read it.
+- **Deploy**: apply `20261209000001_where_are_you.sql`, then deploy `requestFriendLocation`,
+  `submitFriendLocation`, `getConnectionsWithStatus` and `getFriendsLocations`.
+
 ## Bot protection and growth numbers
 
 Bots fill in sign-up forms with other people's addresses ("subscription bombing"), which makes Waldo

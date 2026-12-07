@@ -1,12 +1,18 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { waldo } from '@/api/waldoClient';
-import { MapPin, Loader2, CheckCircle, AlertTriangle, Navigation, Smartphone, Search } from 'lucide-react';
+import { MapPin, Loader2, CheckCircle, AlertTriangle, Navigation, Search, ArrowLeft, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { normalizePlaceCountry } from '../../supabase/functions/_shared/placeCountry.js';
+import { STAYS, untilLabel } from '../../supabase/functions/_shared/whereAreYou.js';
+
+// "Where are you?": the page behind the link in the email. Pick your city (or
+// let the browser suggest it), then say how long you're there. One answer,
+// once: nothing is tracked or updated afterwards.
+const placeName = (loc) => `${loc.city}${loc.state ? `, ${loc.state}` : ''}`;
 
 export default function FriendLocationRequest() {
-  const [step, setStep] = useState('loading'); // 'loading' | 'entry' | 'confirm' | 'submitting' | 'done' | 'error' | 'invalid'
+  const [step, setStep] = useState('loading'); // 'loading' | 'entry' | 'confirm' | 'stay' | 'submitting' | 'done' | 'error' | 'invalid'
   const [token, setToken] = useState('');
   const [requesterName, setRequesterName] = useState('');
   const [detectedLocation, setDetectedLocation] = useState(null);
@@ -16,6 +22,8 @@ export default function FriendLocationRequest() {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [submitError, setSubmitError] = useState('');
   const [gpsDetecting, setGpsDetecting] = useState(false);
+  const [place, setPlace] = useState(null); // the city they picked, before "how long"
+  const [answer, setAnswer] = useState(null); // { place, stay, until } once saved
   const hasRequestedGPS = useRef(false);
   const searchTimeout = useRef(null);
 
@@ -74,25 +82,33 @@ export default function FriendLocationRequest() {
     tryGPSInBackground();
   };
 
-  const handleSubmit = async (locationData) => {
+  // A city chosen (detected or searched): next, how long they're there.
+  const choosePlace = (loc) => {
+    setPlace(loc);
+    setStep('stay');
+  };
+
+  const handleSubmit = async (stay) => {
     setStep('submitting');
     setSubmitError('');
-    const res = await waldo.functions.invoke('submitFriendLocation', {
-      token,
-      city: locationData.city,
-      state: locationData.state || '',
-      country: locationData.country,
-      country_code: locationData.country_code || '',
-      lat: locationData.lat || null,
-      lng: locationData.lng || null,
-    });
-    const data = res.data;
-    if (data.error) {
-      setSubmitError(data.error);
-      setStep('error');
-    } else {
+    try {
+      const res = await waldo.functions.invoke('submitFriendLocation', {
+        token,
+        stay,
+        city: place.city,
+        state: place.state || '',
+        country: place.country,
+        country_code: place.country_code || '',
+        lat: place.lat ?? null,
+        lng: place.lng ?? null,
+      });
+      const data = res.data || {};
       setRequesterName(data.requester_name || requesterName || 'your friend');
+      setAnswer({ place, stay, until: data.until || null });
       setStep('done');
+    } catch (e) {
+      setSubmitError(e.message || 'Please try again.');
+      setStep('error');
     }
   };
 
@@ -120,41 +136,38 @@ export default function FriendLocationRequest() {
     return <Screen icon={<AlertTriangle className="w-12 h-12 text-amber-400" />} title="Invalid link" subtitle="This link is invalid or has already been used." />;
   }
 
-  if (step === 'loading') {
+  if (step === 'loading' || step === 'submitting') {
     return (
       <div className="min-h-screen bg-paper flex items-center justify-center p-4">
         <div className="text-center">
           <Loader2 className="w-10 h-10 text-brand animate-spin mx-auto mb-4" />
+          {step === 'submitting' && <p className="text-gray-600 font-medium">Sending your answer…</p>}
         </div>
       </div>
     );
   }
 
-  if (step === 'submitting') {
-    return (
-      <div className="min-h-screen bg-paper flex items-center justify-center p-4">
-        <div className="text-center">
-          <Loader2 className="w-10 h-10 text-brand animate-spin mx-auto mb-4" />
-          <p className="text-gray-600 font-medium">Saving your home base…</p>
-        </div>
-      </div>
-    );
-  }
+  const asker = requesterName || 'your friend';
 
-  if (step === 'done') {
+  if (step === 'done' && answer) {
+    const lives = answer.stay === 'home';
+    const until = untilLabel(answer.until);
     return (
-      <div className="min-h-screen bg-paper flex items-center justify-center p-4">
-        <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
+      <Card>
+        <div className="text-center">
           <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-9 h-9 text-green-500" />
           </div>
-          <h2 className="font-display text-4xl text-ink mb-3">Thanks! 🏡</h2>
+          <h2 className="font-display text-4xl text-ink mb-3">Thanks!</h2>
           <p className="text-gray-600 text-base leading-relaxed">
-            <strong>{requesterName}</strong> now knows where you're based. They'll be able to find you on the map!
+            <strong>{asker}</strong> now knows {lives ? 'you live in' : "you're in"} <strong>{answer.place.city}</strong>{!lives && until ? ` ${until}` : ''}.
           </p>
-          <p className="text-sm text-gray-400 mt-4">City-level only. No GPS, no tracking, ever.</p>
+          <p className="text-sm text-gray-500 mt-4 leading-relaxed">
+            That's it. This was a one-time answer: Waldo doesn't track you, and nothing updates on its own.
+            {!lives && ' Once your stay ends, it drops off their map.'}
+          </p>
           <div className="mt-6 pt-6 border-t border-gray-100">
-            <p className="text-sm text-gray-500 mb-3">Want to know where <em>your</em> friends are based too?</p>
+            <p className="text-sm text-gray-500 mb-3">Curious where <em>your</em> people are?</p>
             <a
               href="https://www.waldo.community"
               target="_blank"
@@ -163,150 +176,180 @@ export default function FriendLocationRequest() {
             >
               See what Waldo does
             </a>
-            <p className="text-xs text-gray-300 mt-3">Powered by <a href="https://www.waldo.community" className="underline">Waldo</a></p>
           </div>
         </div>
-      </div>
+      </Card>
     );
   }
 
   if (step === 'error') {
     return (
-      <div className="min-h-screen bg-paper flex items-center justify-center p-4">
-        <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full text-center">
+      <Card>
+        <div className="text-center">
           <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h2>
           <p className="text-gray-500 mb-4 text-sm">{submitError}</p>
-          <Button variant="outline" onClick={() => setStep('entry')}>Try again</Button>
+          <Button variant="outline" onClick={() => setStep(place ? 'stay' : 'entry')}>Try again</Button>
         </div>
-      </div>
+      </Card>
     );
   }
 
-  // GPS detected — confirm it's their actual home base (not a travel location)
+  // Step 2: how long they're there. Tapping an answer sends it.
+  if (step === 'stay' && place) {
+    return (
+      <Card>
+        <button
+          onClick={() => setStep(detectedLocation ? 'confirm' : 'entry')}
+          className="-mt-2 mb-4 text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1"
+        >
+          <ArrowLeft className="w-4 h-4" /> Change city
+        </button>
+        <div className="text-center mb-6">
+          <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-1 flex items-center justify-center gap-1">
+            <MapPin className="w-3.5 h-3.5" /> {placeName(place)}
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl leading-tight text-ink">How long are you there?</h1>
+          <p className="text-sm text-gray-500 mt-2">A short stay drops off {asker}&rsquo;s map by itself when it ends.</p>
+        </div>
+        <div className="space-y-2">
+          {STAYS.map((s) => (
+            <button
+              key={s.key}
+              onClick={() => handleSubmit(s.key)}
+              className={
+                s.key === 'home'
+                  ? 'w-full h-12 rounded-xl border border-gray-200 bg-surface text-ink font-medium hover:border-brand hover:text-brand flex items-center justify-center gap-2 transition-colors mt-3'
+                  : 'w-full h-12 rounded-xl border border-gray-200 bg-surface text-ink font-medium hover:border-brand hover:text-brand transition-colors'
+              }
+            >
+              {s.key === 'home' && <Home className="w-4 h-4" />}
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <OneTimeNote />
+      </Card>
+    );
+  }
+
+  // Step 1 (detected): the browser found a city; confirm it or pick another.
   if (step === 'confirm' && detectedLocation) {
     return (
-      <div className="min-h-screen bg-paper flex items-center justify-center p-4">
-        <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
-          <div className="text-center mb-7">
-            <Logo />
-            {requesterName && (
-              <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mt-5 mb-1">From {requesterName}</p>
-            )}
-            <h1 className="font-display text-4xl leading-tight text-ink mt-1">Where's your home base?</h1>
-            <p className="text-sm text-gray-400 mt-2">Help {requesterName || 'your friend'} know where you're based in the world.</p>
+      <Card>
+        <Intro asker={asker} from={requesterName} />
+        <div className="bg-gray-50 border border-gray-200 rounded-xl px-5 py-4 mb-5 flex items-center gap-3">
+          <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center flex-shrink-0">
+            <MapPin className="w-5 h-5 text-brand" />
           </div>
-
-          <div className="bg-gray-50 border border-gray-200 rounded-xl px-5 py-4 mb-3 flex items-center gap-3">
-            <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center flex-shrink-0">
-              <MapPin className="w-5 h-5 text-brand" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Detected location</p>
-              <p className="font-semibold text-gray-900 text-base">{detectedLocation.city}{detectedLocation.state ? `, ${detectedLocation.state}` : ''}</p>
-              <p className="text-sm text-gray-500">{detectedLocation.country}</p>
-            </div>
+          <div>
+            <p className="text-xs text-gray-400 mb-0.5">Looks like you&rsquo;re in</p>
+            <p className="font-semibold text-gray-900 text-base">{placeName(detectedLocation)}</p>
+            <p className="text-sm text-gray-500">{detectedLocation.country}</p>
           </div>
-
-          {/* Traveling notice */}
-          <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-5">
-            <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-700 leading-relaxed">
-              <strong>Traveling right now?</strong> This is your current location — not necessarily where you're based. Use the button below to enter your actual home city instead.
-            </p>
-          </div>
-
-          <Button
-            onClick={() => handleSubmit(detectedLocation)}
-            className="w-full bg-brand hover:bg-brand-dark h-12 text-base font-semibold"
-          >
-            <MapPin className="w-4 h-4 mr-2" /> Yes, this is my home base
-          </Button>
-
-          <button
-            onClick={() => setStep('entry')}
-            className="w-full mt-3 text-sm text-gray-500 hover:text-gray-700 flex items-center justify-center gap-1 font-medium"
-          >
-            I'm traveling — enter my home city instead
-          </button>
-
-          <p className="text-center text-xs text-gray-400 mt-4">
-            City-level only · No GPS tracking · You can update this anytime
-          </p>
         </div>
-      </div>
+        <Button
+          onClick={() => choosePlace(detectedLocation)}
+          className="w-full bg-brand hover:bg-brand-dark h-12 text-base font-semibold"
+        >
+          Yes, I&rsquo;m here
+        </Button>
+        <button
+          onClick={() => setStep('entry')}
+          className="w-full mt-3 text-sm text-gray-500 hover:text-gray-700 font-medium"
+        >
+          No, pick another city
+        </button>
+        <OneTimeNote />
+      </Card>
     );
   }
 
-  // Default: manual entry (also shown when GPS unavailable, denied, or user is traveling)
+  // Step 1: search for a city (also when location is unavailable or declined).
+  return (
+    <Card>
+      <Intro asker={asker} from={requesterName} />
+      <div className="relative mb-5">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Input
+            placeholder="Search for your city…"
+            value={searchQuery}
+            onChange={handleSearchChange}
+            className="h-11 pl-9 pr-4"
+            autoFocus
+            autoComplete="off"
+          />
+          {searchLoading && (
+            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 animate-spin" />
+          )}
+        </div>
+        {searchResults.length > 0 && (
+          <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-surface border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+            {searchResults.map((loc, i) => (
+              <button
+                key={i}
+                onClick={() => handleSelectLocation(loc)}
+                className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-0 transition-colors"
+              >
+                <p className="text-sm font-medium text-gray-900">{placeName(loc)}</p>
+                <p className="text-xs text-gray-400">{loc.country}</p>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Button
+        onClick={() => selectedLocation && choosePlace(selectedLocation)}
+        disabled={!selectedLocation}
+        className="w-full bg-brand hover:bg-brand-dark h-12 text-base font-semibold disabled:opacity-40"
+      >
+        Next
+      </Button>
+
+      <button
+        onClick={retryGPS}
+        disabled={gpsDetecting}
+        className="w-full mt-3 text-sm text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1 disabled:opacity-50"
+      >
+        {gpsDetecting
+          ? <><Loader2 className="w-3 h-3 animate-spin" /> Finding your city…</>
+          : <><Navigation className="w-3 h-3" /> Use my current location</>
+        }
+      </button>
+      <OneTimeNote />
+    </Card>
+  );
+}
+
+function Card({ children }) {
   return (
     <div className="min-h-screen bg-paper flex items-center justify-center p-4">
-      <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-8 max-w-sm w-full">
-        <div className="text-center mb-6">
-          <Logo />
-          {requesterName && (
-            <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mt-5 mb-1">From {requesterName}</p>
-          )}
-          <h1 className="font-display text-4xl leading-tight text-ink mt-1">Where's your home base?</h1>
-          <p className="text-sm text-gray-400 mt-2">Help {requesterName || 'your friend'} know where you're based in the world.</p>
-        </div>
-
-        <div className="relative mb-5">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <Input
-              placeholder="Search your home city…"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              className="h-11 pl-9 pr-4"
-              autoFocus
-              autoComplete="off"
-            />
-            {searchLoading && (
-              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 animate-spin" />
-            )}
-          </div>
-          {searchResults.length > 0 && (
-            <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-surface border border-gray-200 rounded-xl shadow-lg overflow-hidden">
-              {searchResults.map((loc, i) => (
-                <button
-                  key={i}
-                  onClick={() => handleSelectLocation(loc)}
-                  className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-0 transition-colors"
-                >
-                  <p className="text-sm font-medium text-gray-900">{loc.city}{loc.state ? `, ${loc.state}` : ''}</p>
-                  <p className="text-xs text-gray-400">{loc.country}</p>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <Button
-          onClick={() => selectedLocation && handleSubmit(selectedLocation)}
-          disabled={!selectedLocation}
-          className="w-full bg-brand hover:bg-brand-dark h-12 text-base font-semibold disabled:opacity-40"
-        >
-          <MapPin className="w-4 h-4 mr-2" /> This is my home base
-        </Button>
-
-        {/* GPS option — show if still detecting or detection failed */}
-        <button
-          onClick={retryGPS}
-          disabled={gpsDetecting}
-          className="w-full mt-3 text-sm text-gray-400 hover:text-gray-600 flex items-center justify-center gap-1 disabled:opacity-50"
-        >
-          {gpsDetecting
-            ? <><Loader2 className="w-3 h-3 animate-spin" /> Detecting your location…</>
-            : <><Navigation className="w-3 h-3" /> Detect my location automatically</>
-          }
-        </button>
-
-        <p className="text-center text-xs text-gray-400 mt-4">
-          City-level only · No GPS tracking · You can update this anytime
-        </p>
-      </div>
+      <div className="bg-surface rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 max-w-sm w-full">{children}</div>
     </div>
+  );
+}
+
+function Intro({ asker, from }) {
+  return (
+    <div className="text-center mb-6">
+      <Logo />
+      {from && (
+        <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mt-5 mb-1">From {from}</p>
+      )}
+      <h1 className="font-display text-4xl leading-tight text-ink mt-1">Where are you?</h1>
+      <p className="text-sm text-gray-500 mt-2">{asker} would love to know where in the world you are right now.</p>
+    </div>
+  );
+}
+
+// What makes this different from location sharing: one answer, once.
+function OneTimeNote() {
+  return (
+    <p className="text-center text-xs text-gray-400 mt-5 leading-relaxed">
+      One answer, one time. Not tracking: your city only, and nothing updates on its own.
+    </p>
   );
 }
 

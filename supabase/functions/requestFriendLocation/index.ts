@@ -39,27 +39,29 @@ serve(async (req) => {
         const requesterName = String(user.display_name || user.full_name || user.email);
         const friendFirstName = greetingName(friend_name || owned[0].first_name || owned[0].connected_user_name, friend_email) || 'there';
 
-        // Update the Connection with pending status and token
+        // "Where are you?": mark the request pending with a fresh one-time link.
+        // Any earlier answer stays on the connection until they reply again.
         await base44.asServiceRole.entities.Connection.update(connection_id, {
             home_base_status: 'pending',
-            home_base_request_token: token
+            home_base_request_token: token,
+            where_requested_at: new Date().toISOString(),
         });
 
         const submitUrl = `${SITE_URL}/friend-location?token=${token}&from=${encodeURIComponent(requesterName)}`;
 
-        const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'home_base_request', {
+        const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'where_are_you_request', {
             requester_name: requesterName,
             friend_first_name: friendFirstName,
             submit_url: submitUrl,
         });
 
         await sendEmail(friend_email, subject, html, `${requesterName} via Waldo`, {
-            campaign: 'home_base_request',
-            preheader: 'Share your home city in about ten seconds. No account needed.',
-            reason: `You're getting this because ${escapeHtml(requesterName)} asked for your home city on Waldo.`,
+            campaign: 'where_are_you_request',
+            preheader: 'One quick answer, one time. Not tracking, and no account needed.',
+            reason: `You're getting this because ${escapeHtml(requesterName)} asked where you are on Waldo.`,
         });
 
-        console.log(`Home base request sent to ${friend_email}, connection id: ${connection_id}`);
+        console.log(`Where are you? request sent to ${friend_email}, connection id: ${connection_id}`);
         return Response.json({ success: true, record_id: connection_id });
 
     } catch (error) {

@@ -368,23 +368,23 @@ export default function Connections() {
     });
   };
 
-  const canRequestHomeBases = connections.some(c => c.email || c.connected_user_email);
+  const canAskWhere = connections.some(c => c.email || c.connected_user_email);
 
   return (
     <div className="max-w-4xl mx-auto">
-      {/* Toolbar. The switch on the left; on the right, Request Home Bases (it
-          emails everyone, so it stands apart) and Add, a menu of the ways to add
-          people. On phones, Request Home Bases gets its own row beneath. */}
+      {/* Toolbar. The switch on the left; on the right, "Where are you?" (it
+          emails everyone a one-time question, so it stands apart) and Add, a menu
+          of the ways to add people. On phones, "Where are you?" gets its own row. */}
       <div className="mt-6 mb-4 flex flex-wrap items-center gap-x-2 gap-y-3">
         <PeopleGroupsSwitch active="people" className="mt-0 mr-auto" />
-        {canRequestHomeBases && (
+        {canAskWhere && (
           <Button
             variant="outline"
             className="hidden sm:inline-flex h-10 gap-2 rounded-full px-4 text-amber-700 border-amber-200 hover:bg-amber-50"
             onClick={() => setShowRequestAllDialog(true)}
           >
             <MapPin className="w-4 h-4" />
-            Request Home Bases
+            Ask &ldquo;Where are you?&rdquo;
           </Button>
         )}
         <DropdownMenu>
@@ -403,16 +403,16 @@ export default function Connections() {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        {(canRequestHomeBases || pendingCount > 0) && (
+        {(canAskWhere || pendingCount > 0) && (
           <div className="w-full sm:w-auto sm:basis-full flex flex-col sm:flex-row sm:justify-end gap-2 empty:hidden">
-            {canRequestHomeBases && (
+            {canAskWhere && (
               <Button
                 variant="outline"
                 className="sm:hidden h-10 w-full gap-2 rounded-full text-amber-700 border-amber-200 hover:bg-amber-50"
                 onClick={() => setShowRequestAllDialog(true)}
               >
                 <MapPin className="w-4 h-4" />
-                Request Home Bases from everyone
+                Ask everyone &ldquo;Where are you?&rdquo;
               </Button>
             )}
             {pendingCount > 0 && (
@@ -699,27 +699,31 @@ export default function Connections() {
         }}
       />
 
-      {/* Request Home Base (single contact) Dialog */}
+      {/* "Where are you?" for one person */}
       <RequestLocationDialog
         open={!!requestLocationConnection}
         onOpenChange={(open) => !open && setRequestLocationConnection(null)}
         connections={requestLocationConnection ? [requestLocationConnection] : []}
         preSelectedConnection={requestLocationConnection}
-        onSuccess={() => {
+        onSuccess={({ partial } = {}) => {
+          queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+          if (partial) return;
           setRequestLocationConnection(null);
-          toast.success('Home base request sent!');
+          toast.success('Asked! They\'ll get one short email.');
         }}
       />
 
-      {/* Request All Home Bases Dialog */}
+      {/* "Where are you?" for everyone */}
       <RequestLocationDialog
         open={showRequestAllDialog}
         onOpenChange={setShowRequestAllDialog}
         connections={connections}
         isBulkRequest={true}
-        onSuccess={() => {
+        onSuccess={({ sent, partial } = {}) => {
+          queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
+          if (partial) return;
           setShowRequestAllDialog(false);
-          toast.success('Home base requests sent!');
+          toast.success(`Asked ${sent === 1 ? '1 person' : `${sent} people`} where they are.`);
         }}
       />
 

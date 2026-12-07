@@ -36,7 +36,7 @@ const sample = {
 
 const emails = [];
 for (const [name, t] of Object.entries(DEFAULT_TEMPLATES)) {
-  emails.push({ name, subject: fillTemplate(t.subject, sample, { escape: false }), html: fillTemplate(t.body, sample), unsubscribe: name !== 'location_expiry_reminder' && name !== 'home_base_request' });
+  emails.push({ name, subject: fillTemplate(t.subject, sample, { escape: false }), html: fillTemplate(t.body, sample), unsubscribe: !['location_expiry_reminder', 'home_base_request', 'where_are_you_request'].includes(name) });
 }
 const items = [
   { name: 'Maya Cohen', city: 'Lisbon', country: 'Portugal', start_date: '2026-06-01', end_date: '2026-06-07' },
