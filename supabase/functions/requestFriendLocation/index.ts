@@ -57,7 +57,7 @@ serve(async (req) => {
 
         await sendEmail(friend_email, subject, html, `${requesterName} via Waldo`, {
             campaign: 'where_are_you_request',
-            preheader: 'One quick answer, one time. Not tracking, and no account needed.',
+            preheader: `${requesterName} might know people or good spots where you are. One quick answer, no tracking.`,
             reason: `You're getting this because ${escapeHtml(requesterName)} asked where you are on Waldo.`,
         });
 

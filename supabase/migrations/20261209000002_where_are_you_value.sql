@@ -1,0 +1,21 @@
+-- The "Where are you?" email now leads with what the friend gets from
+-- answering (introductions, local tips, a catch-up), not only what the asker
+-- wants. Generated from supabase/functions/_shared/emailTemplates.js.
+-- Only replaces the first version, so an admin's own edit is kept.
+update public.email_templates
+set subject = $tpl$Where are you? {{requester_name}} is asking$tpl$,
+    body = $tpl$<p style="margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#E0243A;">A question from {{requester_name}}</p>
+<h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;font-weight:400;color:#1C1917;">Hi {{friend_first_name}}, where are you?</h1>
+<p style="margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#44403C;"><strong>{{requester_name}}</strong> would love to know where in the world you are right now. Telling them helps you too:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;background:#F7F4EF;border-radius:16px;"><tr><td style="padding:20px 22px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#44403C;"><table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;"><tr><td valign="top" style="padding:3px 10px 3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;color:#E0243A;">&#10003;</td><td style="padding:3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#44403C;"><strong>Introductions.</strong> If {{requester_name}} knows people where you are, they can put you in touch</td></tr><tr><td valign="top" style="padding:3px 10px 3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;color:#E0243A;">&#10003;</td><td style="padding:3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#44403C;"><strong>Local tips.</strong> In a city they know, they can tell you where to eat, stay and go</td></tr><tr><td valign="top" style="padding:3px 10px 3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;color:#E0243A;">&#10003;</td><td style="padding:3px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#44403C;"><strong>A catch-up.</strong> Next time one of you is passing through, you&rsquo;ll know to say hi</td></tr></table></td></tr></table>
+<p style="margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#44403C;">Pick your city, say how long you're there (a day, a week, or you live there) and you're done. It takes about ten seconds.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:8px auto 24px;"><tr>
+<td style="border-radius:999px;background:#E0243A;">
+<a href="{{submit_url}}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:999px;">Tell them where I am</a>
+</td></tr></table><div style="clear:both;"></div>
+<p style="margin:16px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#78716C;">One answer, one time: your city only, no tracking and no account. A short stay drops off their map by itself when it ends. Rather not say? Just ignore this email and nothing happens.</p>$tpl$,
+    description = $tpl$Sent when someone asks a friend "Where are you?": a one-time answer, not tracking. Leads with what the friend gets from answering.$tpl$,
+    variables = $tpl$["requester_name","friend_first_name","submit_url"]$tpl$::jsonb,
+    updated_date = now()
+where name = 'where_are_you_request'
+  and body like '%It ends when you say%';

@@ -162,8 +162,11 @@ export default function FriendLocationRequest() {
           <p className="text-gray-600 text-base leading-relaxed">
             <strong>{asker}</strong> now knows {lives ? 'you live in' : "you're in"} <strong>{answer.place.city}</strong>{!lives && until ? ` ${until}` : ''}.
           </p>
+          <p className="text-gray-600 text-base leading-relaxed mt-3">
+            If they know people or good spots there, they can send them your way.
+          </p>
           <p className="text-sm text-gray-500 mt-4 leading-relaxed">
-            That's it. This was a one-time answer: Waldo doesn't track you, and nothing updates on its own.
+            This was a one-time answer: Waldo doesn't track you, and nothing updates on its own.
             {!lives && ' Once your stay ends, it drops off their map.'}
           </p>
           <div className="mt-6 pt-6 border-t border-gray-100">
@@ -339,7 +342,7 @@ function Intro({ asker, from }) {
         <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mt-5 mb-1">From {from}</p>
       )}
       <h1 className="font-display text-4xl leading-tight text-ink mt-1">Where are you?</h1>
-      <p className="text-sm text-gray-500 mt-2">{asker} would love to know where in the world you are right now.</p>
+      <p className="text-sm text-gray-500 mt-2">{asker} would love to know where in the world you are, so they can introduce you to people nearby, share tips for the city, or catch up when you&rsquo;re both around.</p>
     </div>
   );
 }
