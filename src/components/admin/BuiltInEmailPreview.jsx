@@ -22,6 +22,7 @@ const post = (extra) => photoUpdateEmail({
   images: SAMPLE_PHOTOS,
   profileUrl: `${SITE}/u/maya`,
   replyTo: 'maya@example.com',
+  updatesUrl: `${SITE}/Updates`,
   ...extra,
 });
 

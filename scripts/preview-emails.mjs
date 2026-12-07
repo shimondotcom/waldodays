@@ -74,7 +74,7 @@ emails.push({ name: 'photo_update', unsubscribe: true, ...photoUpdateEmail({
 }) });
 emails.push({ name: 'photo_update_to_waldo_user', unsubscribe: true, ...photoUpdateEmail({
   userName: 'Maya Cohen', recipientName: 'Sam', profileUrl: `${SITE}/u/maya`, caption: 'Quick one from the beach.',
-  images: [sample.image_url], replyTo: 'maya@example.com', isWaldoUser: true,
+  images: [sample.image_url], replyTo: 'maya@example.com', isWaldoUser: true, updatesUrl: 'https://waldo.community/Updates',
 }) });
 emails.push({ name: 'photo_update_nudge', unsubscribe: true, ...photoUpdateEmail({
   userName: 'Maya Cohen', recipientName: 'Sam', caption: '', images: [sample.image_url], kind: 'nudge',

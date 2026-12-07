@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Check, CheckCheck, Images, Lock, Mail, Menu, Plane, Reply, Users, X } from 'lucide-react';
+import { ArrowRight, Check, CheckCheck, Images, Lock, Mail, Menu, Newspaper, Plane, Reply, Users, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
@@ -189,7 +189,7 @@ export default function Home() {
             {[
               { who: 'Stories and feeds', what: 'Whoever the algorithm picks', when: 'Gone in 24 hours', us: false },
               { who: 'Group chats', what: 'Only the people in that chat', when: 'Buried by the next 300 messages', us: false },
-              { who: 'Waldo', what: 'Every person on your list', when: 'In their inbox, and kept in your journal', us: true },
+              { who: 'Waldo', what: 'Every person on your list', when: 'In their inbox, and kept in your Updates', us: true },
             ].map((c) => (
               <div key={c.who} className={cn('rounded-2xl border p-6', c.us ? 'border-brand/40 bg-brand/[0.05]' : 'border-gray-200 bg-surface')}>
                 <p className={cn('text-xs font-semibold uppercase tracking-wider', c.us ? 'text-brand' : 'text-gray-500')}>{c.who}</p>
@@ -227,7 +227,7 @@ export default function Home() {
           <div className="mt-14 grid md:grid-cols-3 gap-4">
             {[
               [Plane, 'Trips, shared for you', 'Connect Google Calendar and the people you choose hear when you land in a new city.'],
-              [BookOpen, 'A journal of your year', 'Every update is kept in order, week by week, so you build a record without trying.'],
+              [Newspaper, 'Everyone\'s updates, in one place', 'When your people use Waldo too, their photos and trips show up in Updates, newest first, next to everything you\'ve sent.'],
               [Lock, 'Private by design', 'No algorithm, no ads, no GPS. Export or delete everything any time.'],
             ].map(([Icon, title, body]) => (
               <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
@@ -245,7 +245,7 @@ export default function Home() {
           <Accordion type="single" collapsible className="mt-10">
             {[
               ['Will everyone really see my update?', 'Everyone you send it to gets it in their inbox. Nothing ranks or hides it, and if an address bounces, Waldo tells you.'],
-              ['Do my friends need the app?', 'No. They get an email, can reply to it, and can unsubscribe with one click.'],
+              ['Do my friends need the app?', 'No. They get an email, can reply to it, and can unsubscribe with one click. If they join Waldo too, your updates also show up in their Updates tab.'],
               ['Do I have to connect my calendar?', 'No, it\'s optional. Connect it if you want your people to hear when you land somewhere new. Waldo keeps only the city and dates, never your meetings.'],
               ['What does it cost?', !BILLING_ENABLED
                 ? `Free while in beta. After that, updates to up to ${FREE_CONNECTION_LIMIT} people stay free, and Waldo Plus is $${PRICES.year} a year.`
