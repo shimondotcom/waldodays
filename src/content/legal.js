@@ -7,7 +7,7 @@
 export const CONTACT_EMAIL = 'hello@waldodays.com';
 export const COMPANY =
   'The Waldo Community Company, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA';
-export const EFFECTIVE_DATE = 'December 6, 2026';
+export const EFFECTIVE_DATE = 'December 7, 2026';
 
 const contactSection = {
   id: 'contact',
@@ -134,14 +134,14 @@ export const privacy = {
       heading: 'Deleting your account, and how long we keep information',
       paragraphs: [
         'We keep your information while your account is active. You can delete your account at any time from your profile page in Waldo (Profile → Delete Account).',
-        `When you delete your account, we immediately delete your trips, your connections and any contacts you imported, and remove your display name, username and photo from your profile. We keep a minimal record (your email address and the name from sign-in) to prevent misuse, unless you ask us to remove it: email ${CONTACT_EMAIL} and we will delete everything within 30 days. Deleted data is removed from our backups within 30 days. Information about people you added as connections is deleted when you remove them or delete your account. Server logs kept by our providers are deleted on their standard schedules, normally within 30 days.`,
+        `When you delete your account, we immediately delete your trips, your connections and any contacts you imported, and remove your display name, username and photo from your profile. If you connected Google Calendar, we also revoke Waldo's access and delete your calendar tokens. We keep a minimal record (your email address and the name from sign-in) to prevent misuse, unless you ask us to remove it: email ${CONTACT_EMAIL} and we will delete everything within 30 days. Deleted data is removed from our backups within 30 days. Information about people you added as connections is deleted when you remove them or delete your account. Server logs kept by our providers are deleted on their standard schedules, normally within 30 days.`,
       ],
     },
     {
       id: 'your-rights',
       heading: 'Your choices and rights',
       paragraphs: [
-        "You can view and edit your profile and trips, change each trip's visibility, export your trips as a CSV file, remove connections and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
+        "You can view and edit your profile and trips, change each trip's visibility, export your trips as a CSV file, remove connections, disconnect Google Calendar and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
       ],
     },
     {
