@@ -369,11 +369,72 @@ export default function Connections() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <PeopleGroupsSwitch active="people" />
+      {/* Toolbar. Mobile: switch + Add on one row, the other actions in an
+          even row beneath. Wide screens: switch on the left, every action on the right. */}
+      <div className="mt-6 mb-4 flex flex-wrap items-center gap-x-3 gap-y-3">
+        <PeopleGroupsSwitch active="people" className="mt-0 order-1" />
+        <Button
+          onClick={() => setShowAddDialog(true)}
+          className="order-2 lg:order-3 ml-auto lg:ml-0 h-10 gap-1.5 rounded-full px-5 bg-brand hover:bg-brand-dark"
+        >
+          <Plus className="w-4 h-4" />
+          Add
+        </Button>
+        <div className="order-3 lg:order-2 w-full lg:w-auto lg:ml-auto flex flex-wrap gap-1.5 lg:gap-2">
+          {pendingCount > 0 && (
+            <Button
+              variant="outline"
+              className="basis-full lg:basis-auto h-10 gap-2 rounded-full text-blue-600 border-blue-200 hover:bg-blue-50"
+              disabled={sendPendingInvitesMutation.isPending}
+              onClick={() => sendPendingInvitesMutation.mutate()}
+            >
+              {sendPendingInvitesMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+              Send {pendingCount} pending invite{pendingCount === 1 ? '' : 's'}
+            </Button>
+          )}
+          {connections.filter(c => c.email || c.connected_user_email).length > 0 && (
+            <Button
+              variant="outline"
+              className="flex-1 lg:flex-none h-10 gap-1.5 rounded-full px-2.5 text-[13px] lg:gap-2 lg:px-4 lg:text-sm text-amber-700 border-amber-200 hover:bg-amber-50"
+              onClick={() => setShowRequestAllDialog(true)}
+              title="Request Home Bases"
+            >
+              <MapPin className="w-4 h-4 shrink-0" />
+              <span className="lg:hidden">Home bases</span>
+              <span className="hidden lg:inline">Request Home Bases</span>
+            </Button>
+          )}
+          <Button
+            onClick={() => setShowImportDialog(true)}
+            variant="outline"
+            className="flex-1 lg:flex-none h-10 gap-1.5 rounded-full px-2.5 text-[13px] lg:gap-2 lg:px-4 lg:text-sm"
+          >
+            <Upload className="w-4 h-4 shrink-0" />
+            Import
+          </Button>
+          {importedContacts.length > 0 && (
+            <Button
+              onClick={() => { setJustImported(null); setShowPicker(true); }}
+              variant="outline"
+              className="flex-1 lg:flex-none h-10 gap-1.5 rounded-full px-2.5 text-[13px] lg:gap-2 lg:px-4 lg:text-sm"
+              title="Add from contacts"
+            >
+              <Users className="w-4 h-4 shrink-0" />
+              <span className="lg:hidden">Contacts</span>
+              <span className="hidden lg:inline">Add from contacts</span>
+            </Button>
+          )}
+        </div>
+      </div>
+      {user && connectionLimit(user) < MAX_CONNECTIONS && ownConnectionCount >= FREE_CONNECTION_LIMIT * 0.7 && (
+        <Link to="/pricing" className="mb-4 block text-xs text-gray-500 hover:text-ink">
+          {Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT)} of {FREE_CONNECTION_LIMIT} people on Free · <span className="text-brand font-medium">Share with up to {MAX_CONNECTIONS} on Plus</span>
+        </Link>
+      )}
       {!hasPosted && ownConnectionCount > 0 && (
         <Link
           to="/Updates?compose=1"
-          className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm hover:bg-brand/10 transition-colors"
+          className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm hover:bg-brand/10 transition-colors"
         >
           <span>
             <span className="font-medium text-ink">Next: share your first update.</span>{' '}
@@ -382,64 +443,6 @@ export default function Connections() {
           <span className="shrink-0 font-medium text-brand">New update &rarr;</span>
         </Link>
       )}
-      <div className="flex justify-end items-center gap-2 mb-4 mt-6 flex-wrap">
-            {user && connectionLimit(user) < MAX_CONNECTIONS && ownConnectionCount >= FREE_CONNECTION_LIMIT * 0.7 && (
-              <Link to="/pricing" className="mr-auto text-xs text-gray-500 hover:text-ink">
-                {Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT)} of {FREE_CONNECTION_LIMIT} people on Free · <span className="text-brand font-medium">Share with up to {MAX_CONNECTIONS} on Plus</span>
-              </Link>
-            )}
-            {pendingCount > 0 && (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
-                    disabled={sendPendingInvitesMutation.isPending}
-                    onClick={() => sendPendingInvitesMutation.mutate()}
-                >
-                    {sendPendingInvitesMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-                    Send {pendingCount} pending invite{pendingCount === 1 ? '' : 's'}
-                </Button>
-            )}
-            {connections.filter(c => c.email || c.connected_user_email).length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 text-amber-700 border-amber-200 hover:bg-amber-50"
-              onClick={() => setShowRequestAllDialog(true)}
-            >
-              <MapPin className="w-4 h-4" />
-              Request Home Bases
-            </Button>
-            )}
-            <Button
-              onClick={() => setShowImportDialog(true)}
-              variant="outline"
-              size="sm"
-              className="gap-2"
-            >
-              <Upload className="w-4 h-4" />
-              Import
-            </Button>
-            {importedContacts.length > 0 && (
-              <Button
-                onClick={() => { setJustImported(null); setShowPicker(true); }}
-                variant="outline"
-                size="sm"
-                className="gap-2"
-              >
-                <Users className="w-4 h-4" />
-                Add from contacts
-              </Button>
-            )}
-            <Button
-              onClick={() => setShowAddDialog(true)}
-              size="sm"
-              className="gap-2 bg-brand hover:bg-brand-dark"
-            >
-              <Plus className="w-4 h-4" />
-              Add
-            </Button>
-          </div>
           {/* Suggestions */}
           {suggestions.length > 0 && (
               <div className="mb-8 animate-in fade-in slide-in-from-top-4 duration-500">

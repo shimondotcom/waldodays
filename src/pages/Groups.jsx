@@ -41,16 +41,19 @@ export default function Groups() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <PeopleGroupsSwitch active="groups" />
-
-      <div className="flex items-end justify-between gap-4 mt-6">
-        <div>
-          <h1 className="font-display text-4xl text-ink">Groups</h1>
-          <p className="mt-2 text-gray-600">Share updates with a class, a team or a community, without adding everyone one by one.</p>
-        </div>
-        <Button onClick={() => setCreating(true)} className="hidden sm:inline-flex bg-brand hover:bg-brand-dark rounded-full px-5 shrink-0">
-          <Plus className="w-4 h-4 mr-1.5" />Create a group
+      {/* Toolbar, matching Connections: switch on the left, the primary action on the right. */}
+      <div className="mt-6 flex items-center justify-between gap-3">
+        <PeopleGroupsSwitch active="groups" className="mt-0" />
+        <Button onClick={() => setCreating(true)} className="h-10 gap-1.5 rounded-full px-5 bg-brand hover:bg-brand-dark shrink-0">
+          <Plus className="w-4 h-4" />
+          <span className="lg:hidden">Create</span>
+          <span className="hidden lg:inline">Create a group</span>
         </Button>
+      </div>
+
+      <div className="mt-6">
+        <h1 className="font-display text-3xl sm:text-4xl text-ink">Groups</h1>
+        <p className="mt-2 text-gray-600">Share updates with a class, a team or a community, without adding everyone one by one.</p>
       </div>
 
       <section className="mt-8">
