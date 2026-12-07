@@ -11,7 +11,7 @@ import GetStarted from '@/components/updates/GetStarted';
 import Composer from '@/components/updates/Composer';
 import PostCard from '@/components/updates/PostCard';
 import GroupIcon from '@/components/groups/GroupIcon';
-import { groupsApi } from '@/lib/groups';
+import { myGroupsQuery } from '@/lib/groups';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
@@ -50,11 +50,7 @@ export default function Updates() {
   });
   const reachableCount = useMemo(() => connections.filter((c) => c.connected_user_email).length, [connections]);
 
-  const { data: myGroups = [] } = useQuery({
-    queryKey: ['myGroups', user?.id],
-    queryFn: groupsApi.mine,
-    enabled: !!user?.id,
-  });
+  const { data: myGroups = [] } = useQuery({ ...myGroupsQuery(user?.id), enabled: !!user?.id });
   const activeGroups = myGroups.filter((g) => g.my_status === 'active');
 
   const feed = useInfiniteQuery({

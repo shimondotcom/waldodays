@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe2, Link2, Loader2, Plus, Search, Users } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { categoryLabel, groupPath, groupsApi } from '@/lib/groups';
+import { categoryLabel, groupPath, groupsApi, groupSearchQuery, myGroupsQuery } from '@/lib/groups';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import GroupIcon from '@/components/groups/GroupIcon';
@@ -25,17 +25,8 @@ export default function Groups() {
     return () => clearTimeout(t);
   }, [query]);
 
-  const { data: mine = [], isLoading } = useQuery({
-    queryKey: ['myGroups', user?.id],
-    queryFn: groupsApi.mine,
-    enabled: !!user?.id,
-  });
-  const { data: found = [], isFetching: searching } = useQuery({
-    queryKey: ['groupSearch', debounced],
-    queryFn: () => groupsApi.search(debounced),
-    enabled: !!user?.id,
-    staleTime: 30_000,
-  });
+  const { data: mine = [], isLoading } = useQuery({ ...myGroupsQuery(user?.id), enabled: !!user?.id });
+  const { data: found = [], isFetching: searching } = useQuery({ ...groupSearchQuery(debounced), enabled: !!user?.id });
 
   const active = mine.filter((g) => g.my_status === 'active');
   const requested = mine.filter((g) => g.my_status === 'requested');
