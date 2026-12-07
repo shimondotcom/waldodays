@@ -197,6 +197,22 @@ ${footerLines.map((l) => `<p style="margin:0 0 8px;">${l}</p>`).join('\n')}
 </html>`;
 }
 
+// Named entities the templates use (&rsquo; and friends); numeric ones are decoded generally.
+const NAMED_ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
+  rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“',
+  ndash: '–', mdash: '—', hellip: '…', rarr: '→', larr: '←',
+  middot: '·', bull: '•', copy: '©', times: '×',
+};
+
+function decodeEntity(match, name) {
+  if (name[0] === '#') {
+    const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+  }
+  return NAMED_ENTITIES[name.toLowerCase()] ?? match;
+}
+
 /** Rough plain-text version of an email, sent alongside the HTML. */
 export function htmlToText(html) {
   return String(html)
@@ -209,9 +225,8 @@ export function htmlToText(html) {
     .replace(/<(br|\/p|\/h1|\/h2|\/tr|\/li)[^>]*>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
-    .replace(/&#10003;/g, '✓')
     .replace(/&#847;|&zwnj;/g, '')
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, decodeEntity)
     .replace(/[ \t]+/g, ' ')
     .replace(/ *\n */g, '\n')
     .replace(/\n{3,}/g, '\n\n')
