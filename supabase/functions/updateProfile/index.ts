@@ -23,6 +23,10 @@ serve(async (req) => {
             const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id });
             await Promise.all([...outgoing, ...incoming].map(c => base44.asServiceRole.entities.Connection.delete(c.id)));
 
+            // Leave every group (groups they ran get a new admin, or go if empty)
+            const { error: groupsError } = await getServiceClient().rpc('waldo_groups_forget_user', { p_user_id: user.id });
+            if (groupsError) throw new Error(groupsError.message);
+
             // Delete contacts saved from Google Contacts
             const { error: contactsError } = await getServiceClient().from('saved_contacts').delete().eq('user_id', user.id);
             if (contactsError) throw new Error(contactsError.message);

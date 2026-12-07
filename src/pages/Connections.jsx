@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ConnectionsList from '../components/connections/ConnectionsList';
+import PeopleGroupsSwitch from '../components/groups/PeopleGroupsSwitch';
 import PullToRefresh from '../components/ui/PullToRefresh';
 
 import ContactImport from '../components/connections/ContactImport';
@@ -374,6 +375,7 @@ export default function Connections() {
 
   return (
     <div className="max-w-4xl mx-auto">
+      <PeopleGroupsSwitch active="people" />
       {!hasPosted && ownConnectionCount > 0 && (
         <Link
           to="/Updates?compose=1"

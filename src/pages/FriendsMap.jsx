@@ -4,6 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/lib/ThemeProvider';
 import { MapPin, Loader2, Clock, Users } from 'lucide-react';
 import { differenceInDays } from 'date-fns';
+import { Link } from 'react-router-dom';
+import { groupsApi } from '@/lib/groups';
+import GroupIcon, { GroupChip } from '@/components/groups/GroupIcon';
+import { cn } from '@/lib/utils';
+
+// Ring colours on the map: people you're connected with, and people you
+// share a group with (who chose to show their city to the group).
+const RING = { connection: '#16A34A', group: '#06B6D4', you: '#10B981' };
 
 function daysUntilExpiry(expiresAt) {
   if (!expiresAt) return null;
@@ -49,6 +57,7 @@ export default function FriendsMap() {
   const [mapboxToken, setMapboxToken] = useState(null);
   const [mapReady, setMapReady] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
+  const [filter, setFilter] = useState('all'); // all / connections / groups / group:<id>
   const { isDark } = useTheme();
   const isDarkRef = useRef(isDark);
 
@@ -73,6 +82,57 @@ export default function FriendsMap() {
     enabled: !!user,
     refetchInterval: 5 * 60 * 1000,
   });
+
+  const { data: groupLocations = [] } = useQuery({
+    queryKey: ['groupLocations'],
+    queryFn: groupsApi.locations,
+    enabled: !!user,
+    refetchInterval: 5 * 60 * 1000,
+  });
+
+  const { data: myGroups = [] } = useQuery({
+    queryKey: ['myGroups', user?.id],
+    queryFn: groupsApi.mine,
+    enabled: !!user,
+  });
+  const activeGroups = myGroups.filter((g) => g.my_status === 'active');
+
+  // Connections first; group members who aren't also connections are added
+  // as "group" people. Everyone carries the groups you share with them.
+  const people = React.useMemo(() => {
+    const groupsByUser = new Map(groupLocations.map((g) => [g.user_id, g.groups || []]));
+    const connections = (locations || []).map((l) => ({
+      ...l,
+      relation: 'connection',
+      groups: (l.user_id && groupsByUser.get(l.user_id)) || [],
+    }));
+    const connected = new Set(connections.map((l) => l.user_id).filter(Boolean));
+    const fromGroups = groupLocations
+      .filter((g) => !connected.has(g.user_id))
+      .map((g) => ({
+        id: `group_${g.user_id}`,
+        user_id: g.user_id,
+        relation: 'group',
+        friend_name: g.name,
+        avatar: g.avatar,
+        city: g.city,
+        state: g.state,
+        country: g.country,
+        lat: g.lat,
+        lng: g.lng,
+        is_home_base: g.is_home,
+        groups: g.groups || [],
+      }));
+    return [...connections, ...fromGroups];
+  }, [locations, groupLocations]);
+
+  const shown = React.useMemo(() => people.filter((p) => {
+    if (filter === 'all') return true;
+    if (filter === 'connections') return p.relation === 'connection';
+    if (filter === 'groups') return p.groups.length > 0;
+    const id = filter.slice(6);
+    return p.groups.some((g) => g.id === id);
+  }), [people, filter]);
 
   // Get user's own location
   const { data: userLocations } = useQuery({
@@ -143,10 +203,10 @@ export default function FriendsMap() {
         id: 'user-self',
       });
     }
-    const mappable = (locations || []).filter(l => l.lat && l.lng);
+    const mappable = shown.filter(l => l.lat && l.lng);
     all.push(...mappable);
     allLocationsRef.current = all;
-  }, [locations, userLocations]);
+  }, [shown, userLocations]);
 
   // Cluster locations based on current zoom level
   const clusterLocations = (allLocs, zoom) => {
@@ -242,6 +302,7 @@ export default function FriendsMap() {
         const isFading = !isUser && opacity < 0.7;
         const size = isUser ? 50 : 42;
         const markerBg = isUser ? '#10B981' : (isFading ? '#9ca3af' : '#E0243A');
+        const ring = isUser ? '#ffffff' : RING[loc.relation] || '#ffffff';
 
         const wrapper = document.createElement('div');
         wrapper.style.cssText = `position:relative;width:${size}px;height:${size}px;cursor:pointer;opacity:${opacity};`;
@@ -255,8 +316,8 @@ export default function FriendsMap() {
           background:${markerBg};color:white;
           font-weight:700;font-size:${isUser ? '14px' : '13px'};
           display:flex;align-items:center;justify-content:center;
-          border:3px solid white;
-          box-shadow:0 4px 14px rgba(0,0,0,0.2);
+          border:3px solid ${ring};
+          box-shadow:0 0 0 2px white, 0 4px 14px rgba(0,0,0,0.2);
           position:relative;z-index:1;
           transition:transform 0.15s ease;
           ${isFading ? 'filter:grayscale(50%);' : ''}
@@ -311,7 +372,7 @@ export default function FriendsMap() {
       );
       mapRef.current.fitBounds(bounds, { padding: 100, duration: 1200, maxZoom: 8 });
     }
-  }, [mapReady, locations, userLocations]);
+  }, [mapReady, shown, userLocations]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-10">
@@ -322,13 +383,52 @@ export default function FriendsMap() {
           <p className="text-sm text-gray-400 mt-0.5">
             {isLoading
               ? 'Loading...'
-              : locations && locations.length > 0
-                ? `${locations.length} friend${locations.length !== 1 ? 's' : ''} sharing their city`
-                : 'No friend locations yet'}
+              : people.length > 0
+                ? `${people.length} ${people.length !== 1 ? 'people' : 'person'} sharing their city`
+                : 'No locations yet'}
           </p>
         </div>
 
       </div>
+
+      {/* Filter: everyone, your connections, your groups, or one group */}
+      {(activeGroups.length > 0 || groupLocations.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+            {[['all', 'All'], ['connections', 'Connections'], ['groups', 'Groups']].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setFilter(value)}
+                className={cn(
+                  'px-3.5 py-1.5 rounded-full text-sm border whitespace-nowrap transition-colors',
+                  filter === value ? 'bg-ink text-paper border-ink' : 'border-gray-300 text-gray-700 hover:bg-surface',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+            {activeGroups.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setFilter(`group:${g.id}`)}
+                className={cn(
+                  'pl-1.5 pr-3.5 py-1 rounded-full text-sm border whitespace-nowrap transition-colors inline-flex items-center gap-1.5',
+                  filter === `group:${g.id}` ? 'bg-ink text-paper border-ink' : 'border-gray-300 text-gray-700 hover:bg-surface',
+                )}
+              >
+                <GroupIcon group={g} className="w-5 h-5 text-[10px]" rounded="rounded-full" />
+                {g.name}
+              </button>
+            ))}
+          </div>
+          <div className="ml-auto flex items-center gap-4 text-xs text-gray-600">
+            <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-full border-[3px]" style={{ borderColor: RING.connection }} />Connection</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-full border-[3px]" style={{ borderColor: RING.group }} />Shared group</span>
+          </div>
+        </div>
+      )}
 
       {/* Map */}
       <div className="rounded-2xl overflow-hidden shadow-md border border-gray-100 relative" style={{ height: '460px' }}>
@@ -340,12 +440,16 @@ export default function FriendsMap() {
           </div>
         )}
 
-        {mapboxToken && !isLoading && locations.length === 0 && mapReady && (
+        {mapboxToken && !isLoading && shown.length === 0 && mapReady && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div className="bg-surface/90 backdrop-blur-sm rounded-2xl px-6 py-5 shadow-lg text-center max-w-xs mx-4">
               <Users className="w-8 h-8 text-gray-300 mx-auto mb-2" />
               <p className="text-sm font-medium text-gray-700">No locations yet</p>
-              <p className="text-xs text-gray-400 mt-1">Request locations from friends on the <strong>Connections</strong> tab</p>
+              <p className="text-xs text-gray-400 mt-1">
+                {filter === 'all' || filter === 'connections'
+                  ? <>Request locations from friends on the <strong>Connections</strong> tab</>
+                  : 'Nobody in this group is showing their city yet'}
+              </p>
             </div>
           </div>
         )}
@@ -360,8 +464,8 @@ export default function FriendsMap() {
               >×</button>
               <div className="flex items-center gap-3">
                 <div
-                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-surface shadow"
-                  style={{ background: avatarColor(selectedLocation.friend_name || selectedLocation.friend_email) }}
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-[3px] shadow"
+                  style={{ background: avatarColor(selectedLocation.friend_name || selectedLocation.friend_email), borderColor: RING[selectedLocation.relation] || 'white' }}
                 >
                   {getInitials(selectedLocation.friend_name || selectedLocation.friend_email)}
                 </div>
@@ -375,6 +479,13 @@ export default function FriendsMap() {
                   </p>
                 </div>
               </div>
+              {selectedLocation.groups?.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {selectedLocation.groups.map((g) => (
+                    <Link key={g.id} to={`/g/${g.slug}`} className="max-w-full hover:opacity-80"><GroupChip group={g} /></Link>
+                  ))}
+                </div>
+              )}
               {!selectedLocation.is_user && (() => {
                 const d = daysUntilExpiry(selectedLocation.expires_at);
                 if (d === null) return null;
@@ -403,9 +514,9 @@ export default function FriendsMap() {
             </div>
           ))}
         </div>
-      ) : locations && locations.length > 0 ? (
+      ) : shown.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {locations.map((loc) => {
+          {shown.map((loc) => {
             const name = loc.friend_name || loc.friend_email || '?';
             const color = avatarColor(name);
             const daysLeft = daysUntilExpiry(loc.expires_at);
@@ -429,8 +540,8 @@ export default function FriendsMap() {
                 }`}
               >
                 <div
-                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-2 border-surface shadow-sm"
-                  style={{ background: isFading ? '#9ca3af' : color, filter: isFading ? 'grayscale(50%)' : 'none' }}
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 border-[3px] shadow-sm"
+                  style={{ background: isFading ? '#9ca3af' : color, filter: isFading ? 'grayscale(50%)' : 'none', borderColor: RING[loc.relation] || 'white' }}
                 >
                   {getInitials(name)}
                 </div>
@@ -440,6 +551,11 @@ export default function FriendsMap() {
                     <MapPin className="w-3 h-3 flex-shrink-0 text-brand" />
                     {loc.city}{loc.state ? `, ${loc.state}` : ''}{loc.country ? `, ${loc.country}` : ''}
                   </p>
+                  {loc.relation === 'group' && loc.groups.length > 0 && (
+                    <p className="text-xs text-cyan-700 mt-0.5 truncate">
+                      {loc.groups.map((g) => g.name).join(', ')}
+                    </p>
+                  )}
                 </div>
                 {daysLeft !== null && (
                   <div className={`text-xs flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded-lg flex-shrink-0 ${

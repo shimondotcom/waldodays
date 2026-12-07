@@ -21,7 +21,12 @@ const ROOT_TABS = navItems.map((item) => item.page);
 
 
 // Pages that work without signing in (unsubscribe links come from emails).
-const PUBLIC_PAGES = ['Home', 'Unsubscribe'];
+// A group's page is public too, but signed-in members get the app around it.
+const PUBLIC_PAGES = ['Home', 'Unsubscribe', 'Group'];
+const PUBLIC_WITH_APP = ['Group'];
+
+// Pages under a tab that isn't their own name.
+const TAB_FOR_PAGE = { Groups: 'Connections', Group: 'Connections' };
 
 export default function Layout({ children, currentPageName }) {
   const { user, isAuthenticated, isLoadingAuth, checkAppState } = useAuth();
@@ -30,6 +35,7 @@ export default function Layout({ children, currentPageName }) {
   const isRootTab = ROOT_TABS.includes(currentPageName);
   const canGoBack = !isRootTab && window.history.length > 1;
   const isPublicPage = PUBLIC_PAGES.includes(currentPageName);
+  const bare = isPublicPage && !(PUBLIC_WITH_APP.includes(currentPageName) && isAuthenticated);
   const isFirstRender = useRef(true);
 
   const handleTabClick = (tabPageName) => {
@@ -76,9 +82,9 @@ export default function Layout({ children, currentPageName }) {
     if (isAuthenticated) checkAppState();
   }, [location.pathname]);
 
-  const isActivePage = (pageName) => currentPageName === pageName;
+  const isActivePage = (pageName) => currentPageName === pageName || TAB_FOR_PAGE[currentPageName] === pageName;
 
-  if (isPublicPage) {
+  if (bare) {
     return <>{children}</>;
   }
 
