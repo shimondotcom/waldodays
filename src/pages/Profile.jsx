@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import HomeBaseSection from '@/components/location/HomeBaseSection';
 import PlanCard from '@/components/billing/PlanCard';
 import GoogleCalendarCard from '@/components/location/GoogleCalendarCard';
+import { squareAvatar } from '@/lib/avatarImage';
 
 const THEME_OPTIONS = [
   { value: 'system', label: 'System', icon: Monitor },
@@ -107,7 +108,7 @@ export default function Profile() {
 
     setIsUploading(true);
     try {
-      const { file_url } = await waldo.integrations.Core.UploadFile({ file });
+      const { file_url } = await waldo.integrations.Core.UploadFile({ file: await squareAvatar(file) });
       await waldo.functions.invoke('updateProfile', { avatar: file_url });
       await queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       toast.success('Profile picture updated');
