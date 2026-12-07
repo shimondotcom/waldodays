@@ -7,6 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
 import { waldo } from '@/api/waldoClient';
+import { useQueryClient } from '@tanstack/react-query';
+import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 
 // Updates sits in the middle of the phone tab bar.
 const navItems = [
@@ -63,6 +65,15 @@ export default function Layout({ children, currentPageName }) {
       waldo.auth.updateMe({ timezone: zone }).catch(() => {});
     }
   }, [isAuthenticated, user?.id, user?.timezone]);
+
+  // Load the People list in the background once signed in, so the
+  // Connections tab opens with data (and its edge function is already warm).
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return;
+    const id = setTimeout(() => queryClient.prefetchQuery(connectionsWithStatusQuery), 1500);
+    return () => clearTimeout(id);
+  }, [isAuthenticated, user?.id, queryClient]);
 
   // Send signed-out visitors home from private pages.
   useEffect(() => {

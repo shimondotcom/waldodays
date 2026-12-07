@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw, Users } from "lucide-react";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
 import SetConnectionHomeBaseDialog from '../components/connections/SetConnectionHomeBaseDialog';
@@ -81,15 +82,8 @@ export default function Connections() {
     queryFn: () => waldo.auth.me(),
   });
 
-  // Use the new function to get connections with status
-  const { data: connectionsData, isLoading } = useQuery({
-    queryKey: ['connectionsWithStatus'],
-    queryFn: async () => {
-        const response = await waldo.functions.invoke('getConnectionsWithStatus');
-        return response.data.connections || [];
-    },
-    enabled: !!user,
-  });
+  // Not gated on `user`: waiting for it first made the list load in series.
+  const { data: connectionsData, isLoading } = useQuery(connectionsWithStatusQuery);
 
   const connections = connectionsData || [];
 
@@ -495,7 +489,10 @@ export default function Connections() {
           <PullToRefresh 
             enabled={!isLoading && connections.length > 0}
             onRefresh={async () => {
-              await queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus', 'pendingCount'] });
+              await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] }),
+                queryClient.invalidateQueries({ queryKey: ['pendingCount'] }),
+              ]);
             }}
           >
             {unreachableCount > 0 && (
