@@ -68,9 +68,9 @@ export const divider = () =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 0 28px;"><div style="height:1px;line-height:1px;font-size:1px;background:${COLORS.line};">&nbsp;</div></td></tr></table>`;
 
 /** A pill button that also renders in Outlook (the link fills the cell). */
-// variant: 'primary' (red), 'dark' (black) or 'outline' (white with a grey
-// border, for a quieter second choice such as opting out).
-export function button(href, label, { variant = 'primary', align = 'left' } = {}) {
+// variant: 'primary' (red), 'dark' (black) or 'outline' (white with a dark
+// border, for a quieter second choice such as opting out). Centred by default.
+export function button(href, label, { variant = 'primary', align = 'center' } = {}) {
   const outline = variant === 'outline';
   const bg = outline ? COLORS.surface : variant === 'dark' ? COLORS.ink : COLORS.brand;
   const color = outline ? COLORS.ink : '#ffffff';
