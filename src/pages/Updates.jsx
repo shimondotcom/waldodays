@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { format, formatDistanceToNowStrict, isThisYear, parseISO } from 'date-fns';
-import { Loader2, Plus, UserPlus } from 'lucide-react';
+import { format, formatDistanceToNowStrict, isSameMonth, isSameYear, isThisYear, parseISO } from 'date-fns';
+import { Loader2, MapPin, Plus, UserPlus } from 'lucide-react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { useAuth } from '@/lib/AuthContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -20,15 +20,15 @@ const FILTERS = [
   ['mine', 'From you'],
 ];
 
-// The Feed: updates you sent and updates your connections sent you, newest
-// first, with no ranking. New updates are written in the Composer, opened
+// The Feed: photo updates and trips, yours and your connections', newest
+// first, with no ranking (see waldo_feed in supabase/migrations). New updates are written in the Composer, opened
 // from the + button (or /Updates?compose=1, used by emails and nudges).
 export default function Updates() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [composing, setComposing] = useState(false);
   const [filter, setFilter] = useState('all');
-  const [reportPost, setReportPost] = useState(null);
+  const [report, setReport] = useState(null); // { post } or { trip }
   const [morePost, setMorePost] = useState(null);
 
   useEffect(() => {
@@ -60,8 +60,9 @@ export default function Updates() {
     refetchInterval: (query) => (query.state.data?.pages?.[0]?.some((p) => p.is_mine && p.status === 'sending') ? 4000 : false),
   });
   const posts = useMemo(() => feed.data?.pages.flat() ?? [], [feed.data]);
-  const sending = posts.some((p) => p.is_mine && p.status === 'sending');
+  const sending = posts.some((p) => p.kind === 'post' && p.is_mine && p.status === 'sending');
   const hasMine = posts.some((p) => p.is_mine);
+  const hasPosted = posts.some((p) => p.kind === 'post' && p.is_mine);
 
   const { data: delivery } = useQuery({
     queryKey: ['deliverySummaries'],
@@ -78,7 +79,7 @@ export default function Updates() {
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl text-ink">Feed</h1>
-          <p className="mt-2 text-gray-600">Updates from you and your people, newest first.</p>
+          <p className="mt-2 text-gray-600">Updates and trips from you and your people, newest first.</p>
         </div>
         <Button
           onClick={() => setComposing(true)}
@@ -98,7 +99,7 @@ export default function Updates() {
         </div>
       )}
 
-      {!feed.isLoading && !hasMine && <GetStarted peopleCount={reachableCount} onCompose={() => setComposing(true)} />}
+      {!feed.isLoading && !hasPosted && <GetStarted peopleCount={reachableCount} onCompose={() => setComposing(true)} />}
 
       {posts.length > 0 && (
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1">
@@ -127,13 +128,13 @@ export default function Updates() {
       ) : (
         <ul className="space-y-4">
           {shown.map((post) => (
-            <li key={post.id}>
+            <li key={`${post.kind}-${post.id}`}>
               <PostCard
                 post={post}
                 user={user}
                 summary={delivery?.summaries?.[post.id]}
                 insights={!!delivery?.insights}
-                onReport={() => setReportPost(post)}
+                onReport={() => setReport(post.kind === 'trip' ? { trip: post } : { post })}
                 onSendMore={() => setMorePost(post)}
               />
             </li>
@@ -161,7 +162,7 @@ export default function Updates() {
       </button>
 
       <Composer open={composing} onOpenChange={setComposing} />
-      <DeliveryReportDialog post={reportPost} open={!!reportPost} onOpenChange={(open) => !open && setReportPost(null)} />
+      <DeliveryReportDialog post={report?.post} trip={report?.trip} open={!!report} onOpenChange={(open) => !open && setReport(null)} />
       <SendToMoreDialog post={morePost} open={!!morePost} onOpenChange={(open) => !open && setMorePost(null)} />
     </div>
   );
@@ -171,6 +172,39 @@ function when(iso) {
   const date = parseISO(iso);
   if (Date.now() - date.getTime() < 7 * 24 * 3600e3) return `${formatDistanceToNowStrict(date)} ago`;
   return format(date, isThisYear(date) ? 'MMM d' : 'MMM d, yyyy');
+}
+
+// "Mar 3 – 10", "Mar 28 – Apr 2", "Dec 28, 2026 – Jan 4, 2027"
+function tripDates(startIso, endIso) {
+  const start = parseISO(startIso);
+  const end = endIso ? parseISO(endIso) : start;
+  const sameYear = isSameYear(start, end);
+  const withYear = !sameYear || !isThisYear(start);
+  if (startIso === (endIso || startIso)) return format(start, withYear ? 'MMM d, yyyy' : 'MMM d');
+  if (sameYear && isSameMonth(start, end)) return `${format(start, 'MMM d')} – ${format(end, withYear ? 'd, yyyy' : 'd')}`;
+  return `${format(start, withYear && !sameYear ? 'MMM d, yyyy' : 'MMM d')} – ${format(end, withYear ? 'MMM d, yyyy' : 'MMM d')}`;
+}
+
+function tripStatus(startIso, endIso) {
+  const today = format(new Date(), 'yyyy-MM-dd');
+  if (startIso > today) return ['Upcoming', 'bg-sky-50 text-sky-700'];
+  if ((endIso || startIso) >= today) return ['There now', 'bg-emerald-50 text-emerald-700'];
+  return null;
+}
+
+function TripPlace({ post }) {
+  const place = [post.city, post.country].filter(Boolean).join(', ');
+  const status = tripStatus(post.start_date, post.end_date);
+  return (
+    <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl bg-paper px-4 py-3">
+      <MapPin className="w-5 h-5 text-brand mt-0.5 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-ink leading-snug">{place}</p>
+        <p className="text-sm text-gray-600">{tripDates(post.start_date, post.end_date)}</p>
+      </div>
+      {status && <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium', status[1])}>{status[0]}</span>}
+    </div>
+  );
 }
 
 function PostCard({ post, user, summary, insights, onReport, onSendMore }) {
@@ -189,8 +223,9 @@ function PostCard({ post, user, summary, insights, onReport, onSendMore }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink truncate">{name}</p>
           <p className="text-xs text-gray-500">
+            {post.kind === 'trip' ? (post.is_mine ? 'Your trip · ' : 'Shared a trip · ') : ''}
             {when(post.created_date)}
-            {post.is_mine && (post.audience ? ` · to ${post.recipient_count} ${post.recipient_count === 1 ? 'person' : 'people'}` : ' · to everyone')}
+            {post.kind === 'post' && post.is_mine && (post.audience ? ` · to ${post.recipient_count} ${post.recipient_count === 1 ? 'person' : 'people'}` : ' · to everyone')}
           </p>
         </div>
         {post.is_mine && (post.status === 'sending' && !summary?.total ? (
@@ -199,6 +234,8 @@ function PostCard({ post, user, summary, insights, onReport, onSendMore }) {
           <DeliveryBadge summary={summary} insights={insights} onClick={onReport} className="shrink-0" />
         ))}
       </header>
+
+      {post.kind === 'trip' && <TripPlace post={post} />}
 
       {post.caption && <p className="px-4 mt-3 text-[15px] leading-relaxed text-ink whitespace-pre-line">{post.caption}</p>}
 
@@ -218,7 +255,7 @@ function PostCard({ post, user, summary, insights, onReport, onSendMore }) {
       )}
 
       <footer className="px-4 pt-3 pb-4">
-        {post.is_mine && post.status !== 'sending' && (
+        {post.kind === 'post' && post.is_mine && post.status !== 'sending' && (
           <button
             type="button"
             onClick={onSendMore}
@@ -236,14 +273,14 @@ function EmptyFeed({ filter, onCompose }) {
   if (filter === 'received') {
     return (
       <p className="py-6 text-sm text-gray-500">
-        When people you&rsquo;re connected with share an update with you, it shows up here.
+        When people you&rsquo;re connected with share a trip or an update with you, it shows up here.
       </p>
     );
   }
   return (
     <div className="rounded-3xl border border-dashed border-gray-300 p-8 text-center">
       <p className="text-ink font-medium">Nothing here yet</p>
-      <p className="mt-1 text-sm text-gray-600">Your updates, and the ones your people send you, will show up here.</p>
+      <p className="mt-1 text-sm text-gray-600">Your updates and trips, and the ones your people share with you, will show up here.</p>
       <Button onClick={onCompose} className="mt-4 bg-brand hover:bg-brand-dark rounded-full px-5">
         <Plus className="w-4 h-4 mr-1.5" />New update
       </Button>
