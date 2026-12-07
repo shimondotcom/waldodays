@@ -18,11 +18,11 @@ const SIGN_UP_URL = 'https://waldo.community/login?mode=signup';
 // The "what is Waldo" pitch at the bottom of photo updates, for recipients who
 // don't use Waldo yet.
 const PHOTO_PITCH_HEADING = 'Share your own week';
-const PHOTO_PITCH_TEXT = "Waldo sends a few photos and a line or two from you to everyone you know, straight to their inbox. No feed and no algorithm deciding who sees it, and nobody needs an app.";
+const PHOTO_PITCH_TEXT = "Waldo sends a few photos and a line or two from you to everyone you know, straight to their inbox. No algorithm deciding who sees it, and nobody needs an app.";
 
 // The "what is Waldo" pitch at the bottom of trip emails people receive from a Waldo user.
 const PITCH_HEADING = 'Let your people know where you are';
-const PITCH_TEXT = "Connect your Google Calendar and Waldo finds your trips. On the day you land, the people you choose get a short email from you, so friends who live there know you're in town. No posting, no feed, and your friends don't need an account.";
+const PITCH_TEXT = "Connect your Google Calendar and Waldo finds your trips. On the day you land, the people you choose get a short email from you, so friends who live there know you're in town. No posting, no algorithm, and your friends don't need an account.";
 
 export const DEFAULT_TEMPLATES = {
   location_update_email: {
@@ -86,7 +86,7 @@ export const DEFAULT_TEMPLATES = {
       para("Every so often you'll get an email from {{inviter_name}} with a few photos from their week. When they travel, you'll also get a short note on the day they land. Reply to any of them and it goes straight to {{inviter_name}}."),
       panel(checklist([
         'No app to download and no account needed',
-        'Straight to your inbox, with no feed or algorithm',
+        'Straight to your inbox, with no algorithm in between',
         'Unsubscribe with one click, any time',
       ])),
       button('{{app_url}}', 'What is Waldo?', { variant: 'dark' }),
@@ -319,9 +319,9 @@ export function weeklyReminderEmail({ firstName, recipientCount, lastPost, siteU
     html: [
       eyebrow('Your week'),
       heading(`How was your week${hi}?`),
-      para(`A few photos and a line or two is all it takes. Your ${people} get it straight in their inbox, with no feed and no algorithm in between.`),
+      para(`A few photos and a line or two is all it takes. Your ${people} get it straight in their inbox, with no algorithm in between.`),
       last ? para(last, { muted: true, size: 14 }) : '',
-      button(`${site}/Updates`, 'Share your week'),
+      button(`${site}/Updates?compose=1`, 'Share your week'),
       small('Waldo sends this on Sunday evenings when you haven&rsquo;t shared that week. You can turn it off in your settings or with the link below.'),
     ].filter(Boolean).join('\n'),
   };
@@ -395,7 +395,7 @@ ${meta ? `<p style="margin:0 0 6px;font-size:13px;line-height:1.5;color:#78716C;
       divider(),
       panel([
         `<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3;color:#1C1917;">Going somewhere? Your people will know.</p>`,
-        `<p style="margin:0 0 14px;">Proximity is made by <strong>Waldo</strong>. Connect your Google Calendar and Waldo finds your trips. On the day you land, it emails the people you choose ("Maya is in Lisbon, Dec 10&ndash;14"), so friends who live there know you're in town. No posting, no feed, and you can see who got it.</p>`,
+        `<p style="margin:0 0 14px;">Proximity is made by <strong>Waldo</strong>. Connect your Google Calendar and Waldo finds your trips. On the day you land, it emails the people you choose ("Maya is in Lisbon, Dec 10&ndash;14"), so friends who live there know you're in town. No posting, no algorithm, and you can see who got it.</p>`,
         `<a href="${escapeHtml(signupUrl)}" target="_blank" style="font-weight:600;color:#E0243A;">Try Waldo &rarr;</a>`,
       ].join('')),
       small(`Read it on the web, and past issues, at <a href="${escapeHtml(guideUrl)}" style="color:inherit;">${escapeHtml(guideUrl.replace(/^https?:\/\//, ''))}</a>. Picks are researched and written by AI from local sources; check details with the venue before you go.`),

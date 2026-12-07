@@ -62,7 +62,7 @@ export function waldoPitchHtml(city) {
   return `<section class="rounded-3xl bg-ink text-paper p-8 sm:p-10 relative overflow-hidden">
 <p class="text-xs font-semibold uppercase tracking-[0.18em] text-paper/60">From the makers of Proximity</p>
 <h2 class="font-display text-4xl sm:text-5xl leading-[1.05] mt-3">Going somewhere? <em>Your people will know.</em></h2>
-<p class="mt-4 text-paper/75 leading-relaxed max-w-xl"><strong class="text-paper">Waldo</strong> reads your Google Calendar and finds your trips. On the day you land, it emails the people you choose ("Maya is in Lisbon, Dec 10–14"), so friends who live there know you're in town. No posting, no feed, and you can see who got it. Your friends don't need an app or an account.</p>
+<p class="mt-4 text-paper/75 leading-relaxed max-w-xl"><strong class="text-paper">Waldo</strong> reads your Google Calendar and finds your trips. On the day you land, it emails the people you choose ("Maya is in Lisbon, Dec 10–14"), so friends who live there know you're in town. No posting, no algorithm, and you can see who got it. Your friends don't need an app or an account.</p>
 <a href="${esc(waldoSignupUrl('', city.slug, 'web'))}" class="mt-7 inline-flex items-center justify-center h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium transition-colors">Try Waldo</a>
 </section>`;
 }

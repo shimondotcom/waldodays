@@ -126,7 +126,7 @@ export default function Home() {
                   <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60 animate-ping-slow" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
                 </span>
-                No feed. No algorithm.
+                No algorithm. No ads.
               </span>
               <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.25rem] mt-6 text-ink">
                 Share your week.<br />
@@ -134,7 +134,7 @@ export default function Home() {
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
                 Post a few photos. Waldo emails them to everyone on your list.
-                No feed, and no app for them to install.
+                No algorithm, and no app for them to install.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <Link
@@ -179,8 +179,8 @@ export default function Home() {
         <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
           <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr] gap-12 md:gap-16 items-center">
             <SectionHeading eyebrow="Why Waldo" title={<>1,200 followers. <em>200 saw your story.</em></>}>
-              Feeds decide who sees what you post, and most of the people you&rsquo;d want to tell never
-              do. Waldo isn&rsquo;t a feed. It&rsquo;s a list: the people you add, each getting your
+              Algorithms decide who sees what you post, and most of the people you&rsquo;d want to tell never
+              do. Waldo doesn&rsquo;t rank anything. It&rsquo;s a list: the people you add, each getting your
               update in their inbox, the way blogs and newsletters used to work.
             </SectionHeading>
             <ReachMock />
@@ -228,7 +228,7 @@ export default function Home() {
             {[
               [Plane, 'Trips, shared for you', 'Connect Google Calendar and the people you choose hear when you land in a new city.'],
               [BookOpen, 'A journal of your year', 'Every update is kept in order, week by week, so you build a record without trying.'],
-              [Lock, 'Private by design', 'No feed, no ads, no GPS. Export or delete everything any time.'],
+              [Lock, 'Private by design', 'No algorithm, no ads, no GPS. Export or delete everything any time.'],
             ].map(([Icon, title, body]) => (
               <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
                 <Icon className="w-5 h-5 text-brand" />
@@ -383,7 +383,7 @@ function ReachMock() {
           </p>
         </div>
       ))}
-      <p className="text-xs text-gray-500 border-t border-gray-100 pt-4">The feed decides who sees a story. On Waldo, the list does.</p>
+      <p className="text-xs text-gray-500 border-t border-gray-100 pt-4">An algorithm decides who sees a story. On Waldo, the list does.</p>
     </div>
   );
 }
