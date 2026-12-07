@@ -59,3 +59,17 @@ export const groupsApi = {
   locations: () => rpc('waldo_group_locations'),
   notify: async (action, groupId, extra = {}) => (await waldo.functions.invoke('groupNotify', { action, groupId, ...extra })).data,
 };
+
+// Shared React Query options, so every page reads the same cache and Layout
+// can load them in the background after sign-in (the Groups tab then opens
+// with data). Joining, leaving or creating a group invalidates ['myGroups'].
+export const myGroupsQuery = (userId) => ({
+  queryKey: ['myGroups', userId],
+  queryFn: groupsApi.mine,
+  staleTime: 60_000,
+});
+export const groupSearchQuery = (query = '') => ({
+  queryKey: ['groupSearch', query],
+  queryFn: () => groupsApi.search(query),
+  staleTime: 60_000,
+});

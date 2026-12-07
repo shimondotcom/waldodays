@@ -9,6 +9,7 @@ import Logo from '@/components/Logo';
 import { waldo } from '@/api/waldoClient';
 import { useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
+import { groupSearchQuery, myGroupsQuery } from '@/lib/groups';
 
 // Updates sits in the middle of the phone tab bar.
 const navItems = [
@@ -66,12 +67,16 @@ export default function Layout({ children, currentPageName }) {
     }
   }, [isAuthenticated, user?.id, user?.timezone]);
 
-  // Load the People list in the background once signed in, so the
-  // Connections tab opens with data (and its edge function is already warm).
+  // Load the Connections tab in the background once signed in, so People and
+  // Groups open with data (and the People edge function is already warm).
   const queryClient = useQueryClient();
   useEffect(() => {
     if (!isAuthenticated || !user?.id) return;
-    const id = setTimeout(() => queryClient.prefetchQuery(connectionsWithStatusQuery), 1500);
+    const id = setTimeout(() => {
+      queryClient.prefetchQuery(connectionsWithStatusQuery);
+      queryClient.prefetchQuery(myGroupsQuery(user.id));
+      queryClient.prefetchQuery(groupSearchQuery());
+    }, 1500);
     return () => clearTimeout(id);
   }, [isAuthenticated, user?.id, queryClient]);
 

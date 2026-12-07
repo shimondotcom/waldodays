@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { groupsApi } from '@/lib/groups';
+import { myGroupsQuery } from '@/lib/groups';
 import GroupIcon from '@/components/groups/GroupIcon';
 
 const MAX_PHOTOS = 10;
@@ -56,11 +56,7 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
   const [picked, setPicked] = useState(() => new Set());
   const [pickedGroups, setPickedGroups] = useState(() => new Set());
 
-  const { data: myGroups = [] } = useQuery({
-    queryKey: ['myGroups', user?.id],
-    queryFn: groupsApi.mine,
-    enabled: !!user?.id && open,
-  });
+  const { data: myGroups = [] } = useQuery({ ...myGroupsQuery(user?.id), enabled: !!user?.id && open });
   const groups = useMemo(() => myGroups.filter((g) => g.my_status === 'active'), [myGroups]);
 
   // Opening from a group: post there, and don't email your people unless asked.

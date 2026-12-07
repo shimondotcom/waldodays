@@ -5,7 +5,7 @@ import { useTheme } from '@/lib/ThemeProvider';
 import { MapPin, Loader2, Clock, Users } from 'lucide-react';
 import { differenceInDays } from 'date-fns';
 import { Link } from 'react-router-dom';
-import { groupsApi } from '@/lib/groups';
+import { groupsApi, myGroupsQuery } from '@/lib/groups';
 import GroupIcon, { GroupChip } from '@/components/groups/GroupIcon';
 import { cn } from '@/lib/utils';
 
@@ -90,11 +90,7 @@ export default function FriendsMap() {
     refetchInterval: 5 * 60 * 1000,
   });
 
-  const { data: myGroups = [] } = useQuery({
-    queryKey: ['myGroups', user?.id],
-    queryFn: groupsApi.mine,
-    enabled: !!user,
-  });
+  const { data: myGroups = [] } = useQuery({ ...myGroupsQuery(user?.id), enabled: !!user });
   const activeGroups = myGroups.filter((g) => g.my_status === 'active');
 
   // Connections first; group members who aren't also connections are added
