@@ -6,9 +6,9 @@ import {
   Check, Copy, Globe2, Link2, Loader2, LogOut, Mail, MapPin, MoreHorizontal, Pencil, Plus, RefreshCw,
   Settings, Share2, ShieldCheck, Trash2, UserCheck, Users, X,
 } from 'lucide-react';
-import { supabase } from '@/api/waldoClient';
 import { useAuth } from '@/lib/AuthContext';
 import { categoryLabel, groupUrl, groupsApi, inviteUrl } from '@/lib/groups';
+import { feedQuery } from '@/lib/updatesQuery';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -26,8 +26,6 @@ import PostCard from '@/components/updates/PostCard';
 import Composer from '@/components/updates/Composer';
 import Logo from '@/components/Logo';
 import { cn } from '@/lib/utils';
-
-const PAGE_SIZE = 20;
 
 // A group's page, /g/<slug>. Anyone with the link sees its name, icon,
 // description and size, and can join or ask to join (signing up first if
@@ -393,16 +391,7 @@ function JoinDialog({ group, invite, open, onOpenChange, onJoined }) {
 
 function GroupFeed({ group, user, isAdmin, onCompose }) {
   const queryClient = useQueryClient();
-  const feed = useInfiniteQuery({
-    queryKey: ['feed', user?.id, group.id],
-    queryFn: async ({ pageParam }) => {
-      const { data, error } = await supabase.rpc('waldo_feed', { p_before: pageParam, p_limit: PAGE_SIZE, p_group_id: group.id });
-      if (error) throw error;
-      return data || [];
-    },
-    initialPageParam: null,
-    getNextPageParam: (last) => (last.length === PAGE_SIZE ? last[last.length - 1].created_date : undefined),
-  });
+  const feed = useInfiniteQuery(feedQuery(user?.id, group.id));
   const posts = useMemo(() => feed.data?.pages.flat() ?? [], [feed.data]);
 
   const removePost = useMutation({

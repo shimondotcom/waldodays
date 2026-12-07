@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Loader2, Plus } from 'lucide-react';
-import { supabase, waldo } from '@/api/waldoClient';
+import { waldo } from '@/api/waldoClient';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { DeliveryReportDialog } from '@/components/delivery/DeliveryReport';
@@ -12,9 +12,9 @@ import Composer from '@/components/updates/Composer';
 import PostCard from '@/components/updates/PostCard';
 import GroupIcon from '@/components/groups/GroupIcon';
 import { myGroupsQuery } from '@/lib/groups';
+import { deliverySummariesQuery, feedQuery } from '@/lib/updatesQuery';
 import { cn } from '@/lib/utils';
 
-const PAGE_SIZE = 20;
 const FILTERS = [
   ['all', 'All'],
   ['received', 'From your people'],
@@ -54,14 +54,7 @@ export default function Updates() {
   const activeGroups = myGroups.filter((g) => g.my_status === 'active');
 
   const feed = useInfiniteQuery({
-    queryKey: ['feed', user?.id, groupId],
-    queryFn: async ({ pageParam }) => {
-      const { data, error } = await supabase.rpc('waldo_feed', { p_before: pageParam, p_limit: PAGE_SIZE, p_group_id: groupId });
-      if (error) throw error;
-      return data || [];
-    },
-    initialPageParam: null,
-    getNextPageParam: (last) => (last.length === PAGE_SIZE ? last[last.length - 1].created_date : undefined),
+    ...feedQuery(user?.id, groupId),
     enabled: !!user?.id,
     refetchInterval: (query) => (query.state.data?.pages?.[0]?.some((p) => p.is_mine && p.status === 'sending') ? 4000 : false),
   });
@@ -71,10 +64,8 @@ export default function Updates() {
   const hasPosted = posts.some((p) => p.kind === 'post' && p.is_mine);
 
   const { data: delivery } = useQuery({
-    queryKey: ['deliverySummaries'],
-    queryFn: async () => (await waldo.functions.invoke('getDeliveryReport', {})).data,
+    ...deliverySummariesQuery,
     enabled: !!user?.id && hasMine,
-    staleTime: 15_000,
     refetchInterval: sending ? 4000 : false,
   });
 
