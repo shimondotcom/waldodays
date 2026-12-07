@@ -1,40 +1,52 @@
-import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 
+// Someone who gets a Waldo user's emails stops getting them, from the link in
+// those emails (/Unsubscribe?token=...). No sign-in: the token is the proof.
+//   { token, preview: true }  who the link is for, without changing anything
+//                             (the page shows "Stop getting updates from X?")
+//   { token }                 opt out: the connection is deleted and the address
+//                             is remembered in connection_opt_outs, so that person
+//                             can't add them again (inviteUser checks it).
 serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
-        
-        // No auth required to unsubscribe, as we use a token
-        // But we still need a client. 'createClientFromRequest' handles it?
-        // If no user is logged in, base44.auth.me() returns null.
-        // We need Service Role to delete the connection based on token?
-        // Yes, because the user clicking the link is likely not logged in.
+        const { token, preview } = await req.json();
 
-        const { token } = await req.json();
-
-        if (!token) {
-            return Response.json({ error: 'Token is required' }, { status: 400 });
+        if (!token || typeof token !== 'string') {
+            return Response.json({ error: 'This link is missing its unsubscribe code. Try the link from the email again.' }, { status: 400 });
         }
 
-        // Find connection by unsubscribe_token
-        // We need to use service role as the "unsubscriber" is anonymous
         const connections = await base44.asServiceRole.entities.Connection.filter({ unsubscribe_token: token });
-
-        if (!connections || connections.length === 0) {
-            return Response.json({ error: 'Invalid token or subscription not found.' }, { status: 404 });
+        const connection = connections?.[0];
+        if (!connection) {
+            // Already used, or the person removed them: either way no more emails.
+            return Response.json({ success: true, alreadyDone: true });
         }
 
-        const connection = connections[0];
+        let ownerName = '';
+        try {
+            const owners = await base44.asServiceRole.entities.User.filter({ id: connection.user_id });
+            const owner = owners?.[0];
+            ownerName = owner?.display_name || owner?.full_name || '';
+        } catch (e) {
+            console.error('Could not look up connection owner:', e);
+        }
 
-        // Delete the connection
+        if (preview) {
+            return Response.json({ success: true, ownerName });
+        }
+
+        const email = String(connection.connected_user_email || '').trim().toLowerCase();
+        if (email) {
+            const { error } = await getServiceClient()
+                .from('connection_opt_outs')
+                .upsert({ user_id: connection.user_id, email }, { onConflict: 'user_id,email', ignoreDuplicates: true });
+            if (error) console.error('Could not record opt-out:', error);
+        }
+
         await base44.asServiceRole.entities.Connection.delete(connection.id);
 
-        return Response.json({ 
-            success: true, 
-            message: "You have been successfully unsubscribed.",
-            userName: connection.connected_user_name || connection.connected_user_email
-        });
-
+        return Response.json({ success: true, ownerName });
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
     }

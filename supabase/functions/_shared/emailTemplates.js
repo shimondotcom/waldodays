@@ -24,6 +24,15 @@ const PHOTO_PITCH_TEXT = "Waldo sends a few photos and a line or two from you to
 const PITCH_HEADING = 'Let your people know where you are';
 const PITCH_TEXT = "Connect your Google Calendar and Waldo finds your trips. On the day you land, the people you choose get a short email from you, so friends who live there know you're in town. No posting, no algorithm, and your friends don't need an account.";
 
+// The end of the invite email: a plain way to say "no thanks". Kept as its own
+// block so the migration that adds it to the stored template uses the same HTML.
+export const INVITE_OPT_OUT = [
+  divider(),
+  subheading('Not for you?'),
+  para("That's completely fine. If you'd rather not get updates from {{inviter_name}}, click below and you're off their list. They won't be able to add you again.", { muted: true, size: 14 }),
+  button('{{unsubscribe_url}}', 'No thanks, opt me out', { variant: 'outline' }),
+].join('\n');
+
 export const DEFAULT_TEMPLATES = {
   location_update_email: {
     subject: '{{user_name}} is now in {{city}} ✈️',
@@ -78,7 +87,7 @@ export const DEFAULT_TEMPLATES = {
   invite_email: {
     subject: '{{inviter_name}} added you on Waldo',
     description: "Sent when someone adds a connection by email: explains Waldo and what they'll receive.",
-    variables: ['inviter_name', 'recipient_name', 'email', 'app_url'],
+    variables: ['inviter_name', 'recipient_name', 'email', 'app_url', 'unsubscribe_url'],
     body: [
       eyebrow("You've been added"),
       heading('{{inviter_name}} wants to keep you in the loop'),
@@ -90,6 +99,7 @@ export const DEFAULT_TEMPLATES = {
         'Unsubscribe with one click, any time',
       ])),
       button('{{app_url}}', 'What is Waldo?', { variant: 'dark' }),
+      INVITE_OPT_OUT,
     ].join('\n'),
   },
 
