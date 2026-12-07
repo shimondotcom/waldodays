@@ -58,8 +58,8 @@ export const heading = (html) =>
 export const subheading = (html) =>
   `<h2 style="margin:28px 0 10px;font-family:${SANS};font-size:15px;line-height:1.4;font-weight:700;color:${COLORS.ink};">${html}</h2>`;
 
-export const para = (html, { muted = false, size = 16 } = {}) =>
-  `<p style="margin:0 0 16px;font-family:${SANS};font-size:${size}px;line-height:1.65;color:${muted ? COLORS.muted : COLORS.body};">${html}</p>`;
+export const para = (html, { muted = false, size = 16, align } = {}) =>
+  `<p style="margin:0 0 16px;font-family:${SANS};font-size:${size}px;line-height:1.65;color:${muted ? COLORS.muted : COLORS.body};${align ? `text-align:${align};` : ''}">${html}</p>`;
 
 export const small = (html) =>
   `<p style="margin:16px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${COLORS.muted};">${html}</p>`;
