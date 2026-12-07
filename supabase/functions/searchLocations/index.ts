@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { normalizePlaceCountry } from '../_shared/placeCountry.js';
 
 export function parseMapboxFeature(feature) {
     const result = {
@@ -45,7 +46,7 @@ export function parseMapboxFeature(feature) {
         result.city = ""; // It's a state, not a city
     }
 
-    return result;
+    return normalizePlaceCountry(result);
 }
 
 serve(async (req) => {

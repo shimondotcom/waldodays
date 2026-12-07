@@ -7,6 +7,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { SITE_URL } from './email.js';
 import { addDays, buildTrips, findSignals, isHome } from './calendarTrips.js';
+import { normalizePlaceCountry } from './placeCountry.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -216,7 +217,7 @@ export async function geocodeCity(text: string, airport = false, near: [number, 
   if (!country) return null;
   const regionCode = (region?.properties?.short_code || region?.short_code || '') as string;
   const countryCode = (country.properties?.short_code || country.short_code || '') as string;
-  return {
+  return withCountryFix({
     city,
     state: region?.text || null,
     state_code: regionCode ? regionCode.replace(/^[A-Z]{2}-/i, '').toUpperCase() : null,
@@ -226,7 +227,13 @@ export async function geocodeCity(text: string, airport = false, near: [number, 
     lat: round(feature.center[1]),
     lng: round(feature.center[0]),
     relevance: typeof feature.relevance === 'number' ? feature.relevance : 1,
-  };
+  });
+}
+
+/** West Bank places count as Israel (see placeCountry.js); state codes stay without the country prefix. */
+function withCountryFix(place: Place): Place {
+  const out = normalizePlaceCountry(place);
+  return out.state_code ? { ...out, state_code: out.state_code.replace(/^[A-Z]{2}-/i, '') } : out;
 }
 
 async function sha256(text: string): Promise<string> {
@@ -266,7 +273,7 @@ async function locate(db: SupabaseClient, signals: Row[], user: Row) {
   const todo: { id: string; text: string; airport: boolean; hash: string }[] = [];
   for (const [id, q] of queries) {
     const hit = cached.get(q.hash);
-    if (hit && (hit.place || Date.now() - Date.parse(hit.created_date) < RETRY_MISSES_MS)) found.set(id, hit.place || null);
+    if (hit && (hit.place || Date.now() - Date.parse(hit.created_date) < RETRY_MISSES_MS)) found.set(id, hit.place ? withCountryFix(hit.place) : null);
     else todo.push({ id, ...q });
   }
 

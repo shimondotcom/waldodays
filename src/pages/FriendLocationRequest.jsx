@@ -3,6 +3,7 @@ import { waldo } from '@/api/waldoClient';
 import { MapPin, Loader2, CheckCircle, AlertTriangle, Navigation, Smartphone, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { normalizePlaceCountry } from '../../supabase/functions/_shared/placeCountry.js';
 
 export default function FriendLocationRequest() {
   const [step, setStep] = useState('loading'); // 'loading' | 'entry' | 'confirm' | 'submitting' | 'done' | 'error' | 'invalid'
@@ -37,13 +38,13 @@ export default function FriendLocationRequest() {
     );
     const data = await res.json();
     const addr = data.address || {};
-    return {
+    return normalizePlaceCountry({
       city: addr.city || addr.town || addr.village || addr.county || '',
       state: addr.state || '',
       country: addr.country || '',
       country_code: (addr.country_code || '').toUpperCase(),
       lat, lng,
-    };
+    });
   };
 
   // Silently try GPS in background — if it succeeds, surface the detected location as an option

@@ -1,6 +1,7 @@
 import { getServiceClient, serve } from '../_shared/compat.ts';
 import { clientIp, isEmail, readParams } from '../_shared/proximityDb.js';
 import { slugify } from '../_shared/proximityShared.js';
+import { normalizePlaceCountry } from '../_shared/placeCountry.js';
 
 // Public: "Don't see your city?" Proximity covers a fixed list of cities, so
 // this never creates one. If the query matches a city we cover it returns
@@ -21,7 +22,13 @@ async function geocode(query) {
         if (!res.ok) return null;
         const feature = (await res.json()).features?.[0];
         if (!feature?.text) return null;
-        const country = (feature.context || []).find((c) => c.id.startsWith('country'))?.text;
+        const ctx = feature.context || [];
+        const region = ctx.find((c) => c.id.startsWith('region'));
+        const countryCtx = ctx.find((c) => c.id.startsWith('country'));
+        const country = normalizePlaceCountry({
+            country: countryCtx?.text, country_code: countryCtx?.short_code,
+            state: region?.text, state_code: region?.short_code,
+        })?.country;
         return { name: feature.text, label: country ? `${feature.text}, ${country}` : feature.text };
     } catch {
         return null;
