@@ -68,11 +68,16 @@ export const divider = () =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 0 28px;"><div style="height:1px;line-height:1px;font-size:1px;background:${COLORS.line};">&nbsp;</div></td></tr></table>`;
 
 /** A pill button that also renders in Outlook (the link fills the cell). */
+// variant: 'primary' (red), 'dark' (black) or 'outline' (white with a grey
+// border, for a quieter second choice such as opting out).
 export function button(href, label, { variant = 'primary', align = 'left' } = {}) {
-  const bg = variant === 'dark' ? COLORS.ink : COLORS.brand;
+  const outline = variant === 'outline';
+  const bg = outline ? COLORS.surface : variant === 'dark' ? COLORS.ink : COLORS.brand;
+  const color = outline ? COLORS.ink : '#ffffff';
+  const border = outline ? `border:1.5px solid ${COLORS.ink};` : '';
   return `<table role="presentation" cellpadding="0" cellspacing="0" align="${align}" style="margin:8px ${align === 'center' ? 'auto' : '0'} 24px;"><tr>
-<td style="border-radius:999px;background:${bg};">
-<a href="${href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:999px;">${label}</a>
+<td style="border-radius:999px;background:${bg};${border}">
+<a href="${href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:15px;font-weight:600;line-height:1;color:${color};text-decoration:none;border-radius:999px;">${label}</a>
 </td></tr></table><div style="clear:both;"></div>`;
 }
 

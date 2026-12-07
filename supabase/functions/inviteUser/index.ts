@@ -1,4 +1,4 @@
-import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
 import { greetingName } from '../_shared/emailTemplates.js';
 
@@ -19,6 +19,24 @@ serve(async (req) => {
 
         if (!email && !mobilePhone) {
              return Response.json({ error: 'Email or Phone is required' }, { status: 400 });
+        }
+
+        // They opted out of this person's updates from an earlier invite
+        // (unsubscribeConnection): don't add or email them again.
+        if (email) {
+            const { data: optOut, error: optOutError } = await getServiceClient()
+                .from('connection_opt_outs')
+                .select('email')
+                .eq('user_id', user.id)
+                .eq('email', email.toLowerCase())
+                .maybeSingle();
+            if (optOutError) console.error('Could not check opt-outs:', optOutError);
+            if (optOut) {
+                return Response.json({
+                    error: `${email} asked not to get your updates, so Waldo won't add them again.`,
+                    optedOut: true,
+                }, { status: 409 });
+            }
         }
 
         // 1. Check if the user already exists in the system
