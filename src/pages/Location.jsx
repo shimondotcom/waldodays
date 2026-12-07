@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { waldo } from '@/api/waldoClient';
+import { deliverySummariesQuery } from '@/lib/updatesQuery';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPageUrl } from '../utils';
 import LocationPostForm from '../components/location/LocationPostForm';
@@ -82,12 +83,7 @@ export default function Location() {
   });
 
   // Who got each trip update (badges in the table; details in DeliveryReportDialog).
-  const { data: delivery } = useQuery({
-    queryKey: ['deliverySummaries'],
-    queryFn: async () => (await waldo.functions.invoke('getDeliveryReport', {})).data,
-    enabled: isAuthChecked,
-    staleTime: 60_000,
-  });
+  const { data: delivery } = useQuery({ ...deliverySummariesQuery, enabled: isAuthChecked, staleTime: 60_000 });
 
   // Real-time subscription: keep data fresh when changes come from other tabs or automations
   useEffect(() => {
