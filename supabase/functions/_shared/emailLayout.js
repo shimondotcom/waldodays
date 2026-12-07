@@ -70,7 +70,7 @@ export const divider = () =>
 /** A pill button that also renders in Outlook (the link fills the cell). */
 export function button(href, label, { variant = 'primary', align = 'left' } = {}) {
   const bg = variant === 'dark' ? COLORS.ink : COLORS.brand;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" align="${align}" style="margin:8px 0 24px;"><tr>
+  return `<table role="presentation" cellpadding="0" cellspacing="0" align="${align}" style="margin:8px ${align === 'center' ? 'auto' : '0'} 24px;"><tr>
 <td style="border-radius:999px;background:${bg};">
 <a href="${href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:999px;">${label}</a>
 </td></tr></table><div style="clear:both;"></div>`;
