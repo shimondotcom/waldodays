@@ -11,6 +11,7 @@ import { DeliveryBadge, DeliveryReportDialog } from '@/components/delivery/Deliv
 import SendToMoreDialog from '@/components/delivery/SendToMoreDialog';
 import GetStarted from '@/components/updates/GetStarted';
 import Composer from '@/components/updates/Composer';
+import PhotoGrid from '@/components/updates/PhotoGrid';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
@@ -239,20 +240,7 @@ function PostCard({ post, user, summary, insights, onReport, onSendMore }) {
 
       {post.caption && <p className="px-4 mt-3 text-[15px] leading-relaxed text-ink whitespace-pre-line">{post.caption}</p>}
 
-      {images.length === 1 && (
-        <a href={images[0]} target="_blank" rel="noreferrer" className="block mt-3">
-          <img src={images[0]} alt="" loading="lazy" className="w-full max-h-[32rem] object-cover bg-gray-100" />
-        </a>
-      )}
-      {images.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto snap-x snap-mandatory px-4">
-          {images.map((src) => (
-            <a key={src} href={src} target="_blank" rel="noreferrer" className="snap-start shrink-0">
-              <img src={src} alt="" loading="lazy" className="h-64 w-auto max-w-[80vw] sm:max-w-sm rounded-2xl object-cover bg-gray-100" />
-            </a>
-          ))}
-        </div>
-      )}
+      <PhotoGrid images={images} />
 
       <footer className="px-4 pt-3 pb-4">
         {post.kind === 'post' && post.is_mine && post.status !== 'sending' && (
