@@ -2,26 +2,38 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Check, Loader2, Mail, Plus, UserPlus } from 'lucide-react';
+import { CalendarDays, Check, Loader2, Mail, Plus, UserPlus } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 import { cn } from '@/lib/utils';
 import { isNativeApp } from '@/lib/native';
-import { syncPhoneContacts } from '@/lib/deviceContacts';
+import { connectGoogleCalendar, pickContacts } from '@/lib/googleConnect';
 
-// Shown on Updates until someone sends their first update: add your people
-// (Google contacts or one at a time), then share a few photos. Adding goes
-// through inviteUser, the same path as the Connections page, so each person
-// gets the "added you on Waldo" email.
-export default function GetStarted({ peopleCount, onCompose }) {
+const WORDS = ['', 'One', 'Two', 'Three'];
+
+// Shown on Updates until someone sends their first update: connect Google
+// Calendar (if they didn't tick it at sign-up; shown done if they did), add
+// your people (Google contacts or one at a time), then share a few photos.
+// Adding goes through inviteUser, the same path as the Connections page, so
+// each person gets the "added you on Waldo" email. The first-run tour
+// (Updates.jsx) points at the data-tour steps here.
+//
+// calendar: googleCalendar 'status' ({ connected, available }) or undefined.
+export default function GetStarted({ peopleCount, calendar, onCompose, onTour }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [calendarLoading, setCalendarLoading] = useState(false);
+  const [calendarNote, setCalendarNote] = useState('');
   const hasPeople = peopleCount > 0;
+  const showCalendar = !!calendar && (calendar.connected || calendar.available);
+  const calendarDone = !!calendar?.connected && calendar.status !== 'revoked';
+  const stepCount = showCalendar ? 3 : 2;
+  const n = (step) => (showCalendar ? step + 1 : step);
 
   const add = useMutation({
     mutationFn: async () => {
@@ -51,43 +63,79 @@ export default function GetStarted({ peopleCount, onCompose }) {
   });
 
   // Google sends people back to Connections, which opens the contact picker.
-  // In the iOS/Android app the phone's own contacts are synced instead, and
-  // Connections opens the picker the same way.
+  // In the iOS/Android app the phone's own contacts are synced instead.
   const importGoogle = async () => {
     setGoogleLoading(true);
-    if (isNativeApp()) {
-      try {
-        const result = await syncPhoneContacts({ ask: true });
-        if (result.denied) {
-          toast.error('Waldo needs access to your contacts.', { description: "Turn on Contacts for Waldo in your phone's Settings." });
-          return;
-        }
-        sessionStorage.setItem('waldo_contacts_imported', String(result.imported));
-        window.location.href = '/Connections';
-      } catch (err) {
-        toast.error(err.message || "Couldn't read your contacts. Please try again.");
-      } finally {
+    try {
+      const result = await pickContacts();
+      if (result?.denied) {
+        toast.error('Waldo needs access to your contacts.', { description: "Turn on Contacts for Waldo in your phone's Settings." });
         setGoogleLoading(false);
       }
-      return;
-    }
-    try {
-      const { data } = await waldo.functions.invoke('googleContacts', { action: 'start' });
-      window.location.href = data.auth_url;
     } catch (err) {
       setGoogleLoading(false);
       toast.error(err.message || "Couldn't reach Google. Please try again.");
     }
   };
 
+  // Google sends people back here (to Updates) once the calendar is connected.
+  const connectCalendar = async () => {
+    setCalendarLoading(true);
+    try {
+      const result = await connectGoogleCalendar({ returnTo: '/Updates' });
+      if (result?.message) {
+        setCalendarNote(result.message);
+        setCalendarLoading(false);
+      }
+    } catch (err) {
+      setCalendarLoading(false);
+      toast.error(err.message || "Couldn't reach Google. Please try again.");
+    }
+  };
+
   return (
     <div className="rounded-3xl border border-brand/30 bg-brand/5 p-5 sm:p-6">
-      <p className="text-xs font-semibold uppercase tracking-wider text-brand">Get started</p>
-      <h2 className="mt-1 font-display text-2xl text-ink">Two steps to your first update</h2>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand">Get started</p>
+          <h2 className="mt-1 font-display text-2xl text-ink">{WORDS[stepCount]} steps to your first update</h2>
+        </div>
+        {onTour && (
+          <button type="button" onClick={onTour} className="shrink-0 mt-1 text-xs text-gray-500 underline underline-offset-2 hover:text-ink">
+            Show me around
+          </button>
+        )}
+      </div>
 
       <ol className="mt-5 space-y-5">
-        <li className="flex gap-3">
-          <StepMark n={1} done={hasPeople} />
+        {showCalendar && (
+          <li className="flex gap-3" data-tour="calendar">
+            <StepMark n={1} done={calendarDone} />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-ink">Connect your Google Calendar</p>
+              {calendarDone ? (
+                <p className="mt-1 text-sm text-gray-600">
+                  Connected. Waldo adds trips it finds to your <Link to="/Location" className="underline underline-offset-2 hover:text-ink">journal</Link> and
+                  tells your people the day you arrive.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm text-gray-600">
+                    Waldo spots your trips (flights, hotels, time blocked out) and tells your people the day you land. Only the city and dates are shared.
+                  </p>
+                  <Button type="button" variant="outline" className="mt-3 rounded-full bg-surface" disabled={calendarLoading} onClick={connectCalendar}>
+                    {calendarLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CalendarDays className="w-4 h-4 mr-2" />}
+                    {calendar.connected ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}
+                  </Button>
+                  {calendarNote && <p className="mt-2 text-xs text-gray-500">{calendarNote}</p>}
+                </>
+              )}
+            </div>
+          </li>
+        )}
+
+        <li className="flex gap-3" data-tour="people">
+          <StepMark n={n(1)} done={hasPeople} />
           <div className="min-w-0 flex-1">
             <p className="font-medium text-ink">Add the people you want to keep up with</p>
             {hasPeople ? (
@@ -132,8 +180,8 @@ export default function GetStarted({ peopleCount, onCompose }) {
           </div>
         </li>
 
-        <li className="flex gap-3">
-          <StepMark n={2} done={false} />
+        <li className="flex gap-3" data-tour="first-update">
+          <StepMark n={n(2)} done={false} />
           <div className="min-w-0 flex-1">
             <p className={cn('font-medium', hasPeople ? 'text-ink' : 'text-gray-500')}>Share a few photos from your week</p>
             <p className="mt-1 text-sm text-gray-600">

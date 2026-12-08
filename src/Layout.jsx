@@ -203,6 +203,7 @@ export default function Layout({ children, currentPageName }) {
                 key={item.name}
                 to={item.path || createPageUrl(item.page)}
                 onClick={() => handleTabClick(item.page)}
+                data-tour={`nav-${item.page}`}
                 aria-current={active ? 'page' : undefined}
                 className="relative flex flex-col items-center justify-center gap-1 flex-1"
               >
@@ -222,6 +223,7 @@ function SidebarLink({ item, active }) {
   return (
     <Link
       to={item.path || createPageUrl(item.page)}
+      data-tour={`nav-${item.page}`}
       aria-current={active ? 'page' : undefined}
       className={cn(
         "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",

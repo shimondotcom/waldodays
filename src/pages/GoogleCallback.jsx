@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { describeSync } from '@/components/location/GoogleCalendarCard';
+import { CALENDAR_NEXT_KEY } from '@/lib/googleConnect';
 
 // Google sends people back here (see googleCalendarConnect):
 //  - signing up / in with Google: the server finds or creates the account,
@@ -18,7 +19,16 @@ function nextAfterSignIn(isNew) {
   const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
   return isNew && next === '/Location' ? '/Updates' : next;
 }
+
+// Where to go after connecting a calendar: back where it was started
+// (Updates' Get started card, or the journal). Same-site only.
+function nextAfterCalendar() {
+  const raw = sessionStorage.getItem(CALENDAR_NEXT_KEY);
+  sessionStorage.removeItem(CALENDAR_NEXT_KEY);
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
+}
 export default function GoogleCallback() {
+  const [calendarNext] = useState(nextAfterCalendar);
   const [status, setStatus] = useState('loading');
   const [message, setMessage] = useState('');
   const [isSignIn, setIsSignIn] = useState(false);
@@ -86,7 +96,7 @@ export default function GoogleCallback() {
       .then(({ data }) => {
         setStatus('success');
         setMessage(describe(data));
-        setTimeout(() => window.location.replace('/Location'), 3500);
+        setTimeout(() => window.location.replace(calendarNext), 3500);
       })
       .catch((err) => {
         setStatus('error');
@@ -113,7 +123,7 @@ export default function GoogleCallback() {
             </p>
             {message && <p className="text-sm text-gray-500">{message}</p>}
             {!isSignIn && <p className="text-xs text-gray-400">You can change how trips are shared any time in Settings.</p>}
-            <p className="text-xs text-gray-400">{isSignIn ? 'Taking you in…' : 'Taking you to your journal…'}</p>
+            <p className="text-xs text-gray-400">{isSignIn ? 'Taking you in…' : calendarNext === '/Location' ? 'Taking you to your journal…' : 'Taking you back…'}</p>
           </>
         )}
         {status === 'error' && (
@@ -121,7 +131,7 @@ export default function GoogleCallback() {
             <XCircle className="w-8 h-8 text-red-500 mx-auto" />
             <p className="font-semibold text-gray-900">{isContacts ? "Couldn't import contacts" : isSignIn ? "Couldn't sign you in" : 'Calendar not connected'}</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <Link to={isContacts ? '/Connections' : isSignIn ? '/login?mode=signup' : '/Location'} className="inline-block text-sm text-brand hover:underline">Try again</Link>
+            <Link to={isContacts ? '/Connections' : isSignIn ? '/login?mode=signup' : calendarNext} className="inline-block text-sm text-brand hover:underline">Try again</Link>
           </>
         )}
       </div>

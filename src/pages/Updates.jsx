@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { DeliveryReportDialog } from '@/components/delivery/DeliveryReport';
 import SendToMoreDialog from '@/components/delivery/SendToMoreDialog';
 import GetStarted from '@/components/updates/GetStarted';
+import SpotlightTour from '@/components/onboarding/SpotlightTour';
+import { connectGoogleCalendar, pickContacts } from '@/lib/googleConnect';
 import Composer from '@/components/updates/Composer';
 import PostCard from '@/components/updates/PostCard';
 import GroupIcon from '@/components/groups/GroupIcon';
@@ -25,8 +27,13 @@ const FILTERS = [
 // posted in your groups, newest first, with no ranking (see waldo_feed in
 // supabase/migrations). A group chip shows only that group's updates. New updates are written in the Composer, opened
 // from the + button (or /Updates?compose=1, used by emails and nudges).
+//
+// New accounts land here, so the first-run tour runs here too (once, then
+// users.has_seen_tutorial is set; "Show me around" on Get started replays it).
 export default function Updates() {
   const { user } = useAuth();
+  const [touring, setTouring] = useState(false);
+  const [tourDismissed, setTourDismissed] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const [composing, setComposing] = useState(false);
   const [filter, setFilter] = useState('all'); // all / received / mine / group:<id>
@@ -69,6 +76,79 @@ export default function Updates() {
     refetchInterval: sending ? 4000 : false,
   });
 
+  // Same query and cache as GoogleCalendarCard.
+  const calendar = useQuery({
+    queryKey: ['googleCalendar'],
+    queryFn: async () => (await waldo.functions.invoke('googleCalendar', { action: 'status' })).data,
+    enabled: !!user?.id,
+    staleTime: 30_000,
+  });
+
+  // Start the tour once the page has what it points at.
+  const ready = !!user && !feed.isLoading && !calendar.isLoading;
+  useEffect(() => {
+    if (ready && !user.has_seen_tutorial && !tourDismissed && !composing) setTouring(true);
+  }, [ready, user?.has_seen_tutorial, tourDismissed, composing]);
+
+  const endTour = () => {
+    setTouring(false);
+    setTourDismissed(true);
+    if (!user?.has_seen_tutorial) waldo.auth.updateMe({ has_seen_tutorial: true }).catch(() => {});
+  };
+
+  const calendarConnected = !!calendar.data?.connected && calendar.data.status !== 'revoked';
+  const tourSteps = [
+    {
+      title: 'Welcome to Waldo',
+      body: 'Waldo keeps the people you care about up to date: where you’re headed and a few photos from your week. Setting up takes a minute. Here’s how.',
+    },
+    {
+      target: '[data-tour="calendar"]',
+      title: calendarConnected ? 'Your calendar is connected' : 'Connect your calendar',
+      body: calendarConnected
+        ? 'Waldo finds trips in your Google Calendar and tells your people the day you arrive. Only the city and dates are shared, never event names.'
+        : 'Waldo finds trips in your Google Calendar and tells your people the day you arrive. Only the city and dates are shared, never event names..',
+      action: calendarConnected
+        ? undefined
+        : {
+          label: 'Connect calendar',
+          run: async () => {
+            await waldo.auth.updateMe({ has_seen_tutorial: true }).catch(() => {});
+            const result = await connectGoogleCalendar({ returnTo: '/Updates' });
+            if (result?.message) throw new Error(result.message);
+          },
+        },
+    },
+    {
+      target: '[data-tour="people"]',
+      title: 'Add your people',
+      body: 'Pick friends and family from your contacts, or add them by email. They don’t need an account, and can unsubscribe in one click.',
+      action: reachableCount > 0 ? undefined : {
+        label: 'Pick contacts',
+        run: async () => {
+          await waldo.auth.updateMe({ has_seen_tutorial: true }).catch(() => {});
+          const result = await pickContacts();
+          if (result?.denied) throw new Error("Turn on Contacts for Waldo in your phone's Settings, then try again.");
+        },
+      },
+    },
+    {
+      target: '[data-tour="new-update"]',
+      title: 'Share an update',
+      body: 'Tap here to send a few photos and a line or two. Everyone you’ve added gets it in their inbox.',
+    },
+    {
+      target: '[data-tour="nav-Location"]',
+      title: 'Your journal',
+      body: 'Every trip lives here, from your calendar or added by hand, along with how many days you’ve spent in each place.',
+    },
+    {
+      target: '[data-tour="nav-Connections"]',
+      title: 'Your people',
+      body: 'See everyone you’ve added, organise them into groups, and ask where they are.',
+    },
+  ];
+
   const shown = posts.filter((p) => filter === 'all' || groupId || (filter === 'mine' ? p.is_mine : !p.is_mine));
 
   return (
@@ -80,6 +160,7 @@ export default function Updates() {
         </div>
         <Button
           onClick={() => setComposing(true)}
+          data-tour="new-update"
           className="hidden md:inline-flex bg-brand hover:bg-brand-dark rounded-full px-5 shrink-0"
         >
           <Plus className="w-4 h-4 mr-1.5" />New update
@@ -96,7 +177,16 @@ export default function Updates() {
         </div>
       )}
 
-      {!feed.isLoading && !hasPosted && <GetStarted peopleCount={reachableCount} onCompose={() => setComposing(true)} />}
+      {!feed.isLoading && !hasPosted && (
+        <GetStarted
+          peopleCount={reachableCount}
+          calendar={calendar.data}
+          onCompose={() => setComposing(true)}
+          onTour={() => setTouring(true)}
+        />
+      )}
+
+      {touring && <SpotlightTour steps={tourSteps} onClose={endTour} />}
 
       {(posts.length > 0 || groupId) && (
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
@@ -166,6 +256,7 @@ export default function Updates() {
         type="button"
         onClick={() => setComposing(true)}
         aria-label="New update"
+        data-tour="new-update"
         className="md:hidden fixed right-5 z-40 w-14 h-14 rounded-full bg-brand text-white shadow-lg shadow-brand/30 flex items-center justify-center active:scale-95 transition-transform"
         style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
       >

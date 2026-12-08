@@ -8,7 +8,6 @@ import LocationSearchInput from '../components/location/LocationSearchInput';
 import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
-import TutorialModal from '../components/onboarding/TutorialModal';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
 import GoogleCalendarCard from '../components/location/GoogleCalendarCard';
@@ -49,7 +48,6 @@ export default function Location() {
   const [user, setUser] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [overlapError, setOverlapError] = useState(null);
-  const [showTutorial, setShowTutorial] = useState(false);
   const [deliveryTrip, setDeliveryTrip] = useState(null);
   const queryClient = useQueryClient();
 
@@ -63,9 +61,6 @@ export default function Location() {
       const userData = await waldo.auth.me();
       setUser(userData);
       setIsAuthChecked(true);
-      if (!userData.has_seen_tutorial) {
-        setShowTutorial(true);
-      }
     };
     checkAuth();
   }, []);
@@ -207,14 +202,8 @@ export default function Location() {
 
 
 
-  const handleCloseTutorial = async () => {
-    setShowTutorial(false);
-    await waldo.auth.updateMe({ has_seen_tutorial: true });
-  };
-
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {showTutorial && <TutorialModal onClose={handleCloseTutorial} />}
       {/* Tabs */}
       <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} user={user} />
 
