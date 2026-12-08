@@ -95,8 +95,15 @@ function buildPayload(to, subject, html, fromName, { wrap = true, preheader, uns
     return payload;
 }
 
-async function postToResend(path, body) {
-    const apiKey = Deno.env.get('RESEND_API_KEY');
+// A Waldo Pro member's own domain is sent with RESEND_DOMAINS_API_KEY (full access):
+// the everyday RESEND_API_KEY may only send from Waldo's own domain.
+function isCustomFrom(payload) {
+    const m = /<([^>]+)>\s*$/.exec(String(payload?.from || ''));
+    return !!m && m[1].toLowerCase() !== String(FROM_ADDRESS).toLowerCase();
+}
+
+async function postToResend(path, body, { customDomain = false } = {}) {
+    const apiKey = (customDomain && Deno.env.get('RESEND_DOMAINS_API_KEY')) || Deno.env.get('RESEND_API_KEY');
     if (!apiKey) {
         throw new Error('RESEND_API_KEY is not set');
     }
@@ -111,10 +118,19 @@ async function postToResend(path, body) {
 
     if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Failed to send email via Resend: ${errorText}`);
+        const err = new Error(`Failed to send email via Resend: ${errorText}`);
+        err.status = response.status;
+        throw err;
     }
 
     return await response.json();
+}
+
+// Resend refused the member's own domain (key or domain problem): the email
+// still goes out, from Waldo's address as "<name> via Waldo".
+function waldoFallback(fromName, options) {
+    const name = String(fromName || 'Waldo');
+    return [/via Waldo$/i.test(name) || name === 'Waldo' ? name : `${name} via Waldo`, { ...options, fromAddress: undefined }];
 }
 
 /**
@@ -138,7 +154,16 @@ async function postToResend(path, body) {
  * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string, campaign?: string, fromAddress?: string, brand?: {name: string, url: string}, linkBase?: string}} [options]
  */
 export async function sendEmail(to, subject, html, fromName = 'Waldo', options = {}) {
-    return await postToResend('/emails', buildPayload(to, subject, html, fromName, options));
+    const payload = buildPayload(to, subject, html, fromName, options);
+    if (!isCustomFrom(payload)) return await postToResend('/emails', payload);
+    try {
+        return await postToResend('/emails', payload, { customDomain: true });
+    } catch (err) {
+        if (err?.status !== 401 && err?.status !== 403 && err?.status !== 422) throw err;
+        console.error('[email] own-domain send refused, sending from Waldo instead:', err.message);
+        const [name, opts] = waldoFallback(fromName, options);
+        return await postToResend('/emails', buildPayload(to, subject, html, name, opts));
+    }
 }
 
 /**
@@ -147,5 +172,6 @@ export async function sendEmail(to, subject, html, fromName = 'Waldo', options =
  */
 export async function sendEmailBatch(messages) {
     if (messages.length > 100) throw new Error('Resend batches hold at most 100 emails');
-    return await postToResend('/emails/batch', messages.map((m) => buildPayload(m.to, m.subject, m.html, m.fromName, m.options)));
+    const payloads = messages.map((m) => buildPayload(m.to, m.subject, m.html, m.fromName, m.options));
+    return await postToResend('/emails/batch', payloads, { customDomain: payloads.some(isCustomFrom) });
 }
