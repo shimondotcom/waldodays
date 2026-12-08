@@ -108,7 +108,7 @@ const overnight = buildTrips(findSignals([
 ]), il, tlvHome);
 assert.deepEqual(overnight.map((t) => [t.place.city, t.start, t.end, t.quiet, t.key]), [
   ['Haifa', '2027-02-01', '2027-02-02', false, 'h-hotel'], // a hotel makes it news
-  ['Tel Aviv-Yafo', '2027-02-02', '2027-02-02', true, 'h-c'],
+  ['Tel Aviv-Yafo', '2027-02-02', '2027-02-03', true, 'h-c'], // the evening at home: slept there
 ]);
 
 // Meetings alone abroad: one day is a visit (quiet), two days means you slept there.
@@ -207,5 +207,67 @@ const ahead = buildTrips(findSignals([{ id: 'tr2', summary: 'Trip to Lisbon', lo
 assert.deepEqual(ahead.map((t) => [t.place.city, t.start, t.end]), [['Tel Aviv-Yafo', '2026-12-06', '2026-12-07'], ['Lisbon', '2026-12-20', '2026-12-23']]);
 // Without today (older callers), nothing changes.
 assert.deepEqual(buildTrips([], new Map(), tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')] }), []);
+
+// Something in the same city a few days on: you stay until then.
+const yafo = 'Ben Azzai 1, Yafo (by the Greek market), 1st floor upstairs';
+const unsure = new Map([...il,
+  [yafo, { ...geo('Tel Aviv', 'IL', 32.05, 34.79), weak: true }], // geocoder wasn't sure (0.46)
+  ['Avenida da Liberdade, Lisbon', geo('Lisbon', 'PT', 38.72, -9.14)],
+  ['Rua Garrett, Lisboa, Portugal', { ...geo('Lisbon', 'PT', 38.71, -9.14), country: 'Portugal', weak: true }],
+]);
+// Your stay, a meeting on the 9th, and an unsure address on the 10th at 7:15pm:
+// the stay runs through that night, to the 11th.
+const hanukkah = buildTrips(findSignals([
+  at('dz', 'Rothschild 22, Tel Aviv', '2026-12-09T16:00:00+02:00'),
+  at('yf', yafo, '2026-12-10T19:15:00+02:00'),
+]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-03')], today: '2026-12-08' });
+assert.deepEqual(hanukkah.map((t) => [t.place.city, t.start, t.end, t.eventIds.join()]), [['Tel Aviv-Yafo', '2026-12-03', '2026-12-11', 'dz,yf']]);
+// An unsure address alone never puts you somewhere new.
+assert.deepEqual(buildTrips(findSignals([at('yf', yafo, '2026-12-10T19:15:00+02:00')]), unsure, tlvHome), []);
+// A meeting at home two days after your stay ends: home runs on to it, no gap.
+const nextAtHome = buildTrips(findSignals([at('m9', 'Rothschild 22, Tel Aviv', '2026-12-09T10:00:00+02:00')]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
+assert.deepEqual(nextAtHome.map((t) => [t.start, t.end, t.key]), [['2026-12-06', '2026-12-09', 'm9']]);
+// Only an unsure address ahead: still carried on, and quiet.
+const onlyUnsure = buildTrips(findSignals([at('yf', yafo, '2026-12-09T19:15:00+02:00')]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
+assert.deepEqual(onlyUnsure.map((t) => [t.start, t.end, t.key, t.quiet, t.why]), [['2026-12-06', '2026-12-10', 'yf', true, 'home']]);
+// Too far ahead (more than 8 days at home): home runs to today only.
+const farOff = buildTrips(findSignals([at('yf', yafo, '2026-12-20T19:15:00+02:00')]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
+assert.deepEqual(farOff.map((t) => [t.start, t.end, t.assumedHome]), [['2026-12-06', '2026-12-07', true]]);
+// A day in Haifa in between: the Tel Aviv stay doesn't jump over it.
+const haifaFirst = buildTrips(findSignals([
+  at('hf', 'Matam, Haifa', '2026-12-08T20:00:00+02:00'),
+  at('yf', yafo, '2026-12-09T19:15:00+02:00'),
+]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')] });
+assert.deepEqual(haifaFirst.map((t) => [t.place.city, t.start, t.end]), [['Haifa', '2026-12-08', '2026-12-08']]);
+// Days you logged yourself in between: not bridged.
+const loggedBetween = buildTrips(findSignals([at('yf', yafo, '2026-12-12T19:15:00+02:00')]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06'), lisRow('2026-12-07', '2026-12-10')] });
+assert.deepEqual(loggedBetween, []);
+// Abroad: up to 3 days. Your Lisbon stay, a meeting there two days on: one stay.
+const lisbonOn = buildTrips(findSignals([at('lx', 'Avenida da Liberdade, Lisbon', '2026-12-07T10:00:00+00:00')]), unsure, tlvHome, { blocked: [lisRow('2026-12-01', '2026-12-05')] });
+assert.deepEqual(lisbonOn.map((t) => [t.place.city, t.start, t.end]), [['Lisbon', '2026-12-05', '2026-12-07']]);
+// ...an unsure address abroad works too, but not a week later.
+const lisbonUnsure = buildTrips(findSignals([at('rg', 'Rua Garrett, Lisboa, Portugal', '2026-12-07T10:00:00+00:00')]), unsure, tlvHome, { blocked: [lisRow('2026-12-01', '2026-12-05')] });
+assert.deepEqual(lisbonUnsure.map((t) => [t.start, t.end, t.quiet, t.why]), [['2026-12-05', '2026-12-07', true, 'carried on']]);
+assert.deepEqual(buildTrips(findSignals([at('rg', 'Rua Garrett, Lisboa, Portugal', '2026-12-12T10:00:00+00:00')]), unsure, tlvHome, { blocked: [lisRow('2026-12-01', '2026-12-05')] }), []);
+
+// Evenings: a stay whose last day ends with an evening there ends the next day.
+const endOf = (evs, opts) => buildTrips(findSignals(evs), il, tlvHome, opts).map((t) => [t.place.city, t.start, t.end]);
+// At home, a morning meeting: that day. An evening one: the next day.
+assert.deepEqual(endOf([at('am', 'Rothschild 22, Tel Aviv', '2027-09-01T10:00:00+03:00')]), [['Tel Aviv-Yafo', '2027-09-01', '2027-09-01']]);
+assert.deepEqual(endOf([at('pm', 'Rothschild 22, Tel Aviv', '2027-09-01T19:00:00+03:00')]), [['Tel Aviv-Yafo', '2027-09-01', '2027-09-02']]);
+// Dinner in Haifa: a day visit in your own country, you drive home.
+assert.deepEqual(endOf([at('hd', 'Matam, Haifa', '2027-09-01T19:00:00+03:00')]), [['Haifa', '2027-09-01', '2027-09-01']]);
+// Abroad, an evening meeting: you slept there.
+assert.deepEqual(endOf([at('ld', 'Avenida da Liberdade, Lisbon', '2027-09-01T20:00:00+01:00')]), [['Lisbon', '2027-09-01', '2027-09-02']]);
+// Morning on the last day, even after an evening the day before: that day.
+assert.deepEqual(endOf([
+  at('e1', 'Avenida da Liberdade, Lisbon', '2027-09-01T20:00:00+01:00'),
+  at('e2', 'Avenida da Liberdade, Lisbon', '2027-09-02T09:00:00+01:00'),
+]), [['Lisbon', '2027-09-01', '2027-09-02']]);
+// An evening somewhere else on the last day: that place's stay ends the next day, not this one.
+assert.deepEqual(endOf([
+  at('w1', 'Rothschild 22, Tel Aviv', '2027-09-01T10:00:00+03:00'),
+  at('w2', 'Avenida da Liberdade, Lisbon', '2027-09-03T20:00:00+01:00'),
+]), [['Tel Aviv-Yafo', '2027-09-01', '2027-09-01'], ['Lisbon', '2027-09-03', '2027-09-04']]);
 
 console.log('calendar trip detection: all checks passed');
