@@ -12,6 +12,10 @@ import { renderLayout } from '../../../supabase/functions/_shared/emailLayout.js
 import { photoUpdateEmail } from '../../../supabase/functions/_shared/emailTemplates.js';
 import { normalizeStyle } from '../../../supabase/functions/_shared/brandStyle.js';
 
+// NOT SHOWN YET (parked until more members ask for it): Waldo sets each member's
+// look by hand for now (custom_domains.brand_style). To switch it on, render
+// <EmailLookEditor status={status} onSaved={setStatus} /> in CustomDomainCard.
+//
 // Waldo Pro: how emails from your own domain look. "Match my site" reads your
 // website (customDomain 'match'); everything can be adjusted and is previewed
 // with the same code that renders the real email.
