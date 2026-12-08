@@ -5,7 +5,6 @@ import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw, Users, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import RequestLocationDialog from '../components/connections/RequestLocationDialog';
-import SetConnectionHomeBaseDialog from '../components/connections/SetConnectionHomeBaseDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -66,7 +65,6 @@ export default function Connections() {
   // Edit state
   const [editingConnection, setEditingConnection] = useState(null);
   const [requestLocationConnection, setRequestLocationConnection] = useState(null);
-  const [setHomeBaseConnection, setSetHomeBaseConnection] = useState(null);
   const [showRequestAllDialog, setShowRequestAllDialog] = useState(false);
   const [editForm, setEditForm] = useState({
     first_name: '',
@@ -522,7 +520,6 @@ export default function Connections() {
               onEdit={handleEdit}
               onInvite={null}
               onRequestLocation={(conn) => setRequestLocationConnection(conn)}
-              onSetHomeBase={(conn) => setSetHomeBaseConnection(conn)}
               showStatus={true}
             />
           </PullToRefresh>
@@ -686,18 +683,6 @@ export default function Connections() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Set Home Base Manually */}
-      <SetConnectionHomeBaseDialog
-        key={setHomeBaseConnection?.id}
-        open={!!setHomeBaseConnection}
-        onOpenChange={(open) => !open && setSetHomeBaseConnection(null)}
-        connection={setHomeBaseConnection}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
-          toast.success('Home base saved!');
-        }}
-      />
 
       {/* "Where are you?" for one person */}
       <RequestLocationDialog

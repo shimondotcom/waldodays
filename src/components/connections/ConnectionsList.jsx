@@ -21,7 +21,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from '@/hooks/use-mobile';
 
-export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, onRequestLocation, onSetHomeBase, showStatus = true }) {
+export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, onRequestLocation, showStatus = true }) {
   const isMobile = useIsMobile();
 
   // Calculate distance between two coordinates
@@ -111,32 +111,12 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
         };
 
         // Action menu content (reused for both DropdownMenu and Drawer)
+        // Action menu content (phone sheet); same order as the desktop menu.
+        const canAsk = !!(connection.email || connection.connected_user_email);
         const ActionMenuContent = ({ closeMenu }) => (
           <>
-            <div 
-              className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
-              onClick={() => {
-                closeMenu?.();
-                onEdit && onEdit(connection);
-              }}
-            >
-              <Pencil className="w-4 h-4 text-gray-600" />
-              <span className="text-sm font-medium text-gray-700">Edit Connection</span>
-            </div>
-            {!String(connection.id).startsWith('incoming_') && (
-              <div 
-                className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
-                onClick={() => {
-                  closeMenu?.();
-                  onSetHomeBase && onSetHomeBase(connection);
-                }}
-              >
-                <Home className="w-4 h-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-700">Set Home Base</span>
-              </div>
-            )}
-            {(connection.email || connection.connected_user_email) && (
-              <div 
+            {canAsk && (
+              <div
                 className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
                 onClick={() => {
                   closeMenu?.();
@@ -147,7 +127,17 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                 <span className="text-sm font-medium text-gray-700">Ask &ldquo;Where are you?&rdquo;</span>
               </div>
             )}
-            <div 
+            <div
+              className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
+              onClick={() => {
+                closeMenu?.();
+                onEdit && onEdit(connection);
+              }}
+            >
+              <Pencil className="w-4 h-4 text-gray-600" />
+              <span className="text-sm font-medium text-gray-700">Edit Connection</span>
+            </div>
+            <div
               className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-red-50 min-h-[44px]"
               onClick={() => {
                 closeMenu?.();
@@ -270,23 +260,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem 
-                      onClick={() => onEdit && onEdit(connection)}
-                      className="min-h-[36px]"
-                    >
-                      <Pencil className="w-4 h-4 mr-2" />
-                      Edit Connection
-                    </DropdownMenuItem>
-                    {!String(connection.id).startsWith('incoming_') && (
-                      <DropdownMenuItem
-                        onClick={() => onSetHomeBase && onSetHomeBase(connection)}
-                        className="min-h-[36px]"
-                      >
-                        <Home className="w-4 h-4 mr-2" />
-                        Set Home Base
-                      </DropdownMenuItem>
-                    )}
-                    {(connection.email || connection.connected_user_email) && (
+                    {canAsk && (
                       <DropdownMenuItem
                         onClick={() => onRequestLocation && onRequestLocation(connection)}
                         className="min-h-[36px]"
@@ -295,6 +269,13 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                         Ask &ldquo;Where are you?&rdquo;
                       </DropdownMenuItem>
                     )}
+                    <DropdownMenuItem
+                      onClick={() => onEdit && onEdit(connection)}
+                      className="min-h-[36px]"
+                    >
+                      <Pencil className="w-4 h-4 mr-2" />
+                      Edit Connection
+                    </DropdownMenuItem>
                     <DropdownMenuItem 
                       className="text-red-600 focus:text-red-600 focus:bg-red-50 min-h-[36px]"
                       onClick={() => onDelete && onDelete(connection.id)}
