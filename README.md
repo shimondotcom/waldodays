@@ -169,7 +169,7 @@ their first update, the Location page shows a "Share your week" card (`ShareYour
   `getDeliveryReport` and `nudgeUnread` take `{ postId }`.
 - **Deploy**: apply the migration, then deploy `sendPhotoUpdate`, `getDeliveryReport`, `nudgeUnread`,
   `checkDailyArrivals` and `sendLocationNotifications` (the last four share the changed `updates.ts`).
-- **Deleting** (`20261212000001_delete_updates.sql`): the Delete button on your own update calls
+- **Deleting** (`20261212000002_delete_updates.sql`): the Delete button on your own update calls
   `waldo_delete_post`, which sets `posts.deleted_at` and drops its group links. Deleted updates are
   hidden everywhere (`posts_select`, `waldo_feed`, `getDeliveryReport`, `nudgeUnread`,
   `addPhotoUpdateRecipients`, `sendWeeklyReminders`) but still count toward `sendPhotoUpdate`'s daily
