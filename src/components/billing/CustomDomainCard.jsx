@@ -16,6 +16,7 @@ import { BILLING_ENABLED, PRO_PRICES } from '@/lib/billing';
 import { cn } from '@/lib/utils';
 import { apexFromRecords, detectDnsProvider, setupInstructions } from '@/lib/dnsProvider';
 import { SITE_URL } from '@/lib/native';
+import EmailLookEditor from './EmailLookEditor';
 
 // Waldo Pro: your own domain (supabase/functions/customDomain). One hostname,
 // e.g. updates.mayacohen.com, sends your emails and opens their links.
@@ -362,6 +363,8 @@ export default function CustomDomainCard() {
                 {status.web_status === 'verified' && status.allowed ? `https://${status.domain}` : 'waldo.community, until your domain is live'}
               </p>
             </div>
+
+            {status.allowed && <EmailLookEditor status={status} onSaved={setStatus} />}
 
             {!status.live && (
               <div className="space-y-3">

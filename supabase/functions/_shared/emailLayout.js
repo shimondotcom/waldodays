@@ -21,6 +21,8 @@ export const COLORS = {
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 const SERIF = "Georgia,'Times New Roman',serif";
 
+import { resolveStyle } from './brandStyle.js';
+
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /** Escapes text for use in HTML content or a quoted attribute. */
@@ -147,31 +149,113 @@ export const personTable = (rows) =>
  * @param {string} [opts.preheader]       Inbox preview text (plain text).
  * @param {string} [opts.unsubscribeUrl]  Adds an unsubscribe link to the footer.
  * @param {string} [opts.reason]          "You're getting this because..." (trusted HTML).
- * @param {{name: string, url: string}} [opts.brand]  Waldo Pro: sent from the person's own
- *   domain. Their name heads the email instead of Waldo's logo, and the footer says
- *   "Powered by Waldo".
+ * @param {{name: string, url: string, style?: object}} [opts.brand]  Waldo Pro: sent from the
+ *   person's own domain. The email takes their look (brandStyle.js), their name or logo
+ *   heads it, and the footer is theirs apart from a small "Powered by Waldo" badge.
  */
-export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscribeUrl, reason, brand } = {}) {
+export function renderLayout(html, opts = {}) {
+  return opts.brand ? renderBrandedLayout(html, opts) : renderWaldoLayout(html, opts);
+}
+
+function renderWaldoLayout(html, { siteUrl, logoUrl, preheader = '', unsubscribeUrl, reason } = {}) {
   const site = String(siteUrl || 'https://waldo.community').replace(/\/$/, '');
   const logo = logoUrl || `${site}/waldo-logo.png`;
   const year = new Date().getFullYear();
   const footerLink = `color:${COLORS.muted};text-decoration:underline;`;
-  const brandHost = brand?.url ? String(brand.url).replace(/^https?:\/\//, '').replace(/\/.*$/, '') : '';
   const footerLines = [
     reason,
     unsubscribeUrl ? `<a href="${escapeHtml(unsubscribeUrl)}" style="${footerLink}">Unsubscribe</a> from these emails.` : '',
-    brand
-      ? `<a href="${site}/" style="display:inline-block;padding:6px 12px;border:1px solid ${COLORS.line};border-radius:999px;background:${COLORS.surface};color:${COLORS.body};text-decoration:none;font-weight:600;">Powered by <span style="color:${COLORS.brand};">Waldo</span></a>`
-      : '',
-    brand
-      ? `${brandHost ? `<a href="${escapeHtml(brand.url)}" style="${footerLink}">${escapeHtml(brandHost)}</a> &nbsp;·&nbsp; ` : ''}<a href="${site}/" style="${footerLink}">waldo.community</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`
-      : `<a href="${site}/" style="${footerLink}">waldo.community</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`,
+    `<a href="${site}/" style="${footerLink}">waldo.community</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`,
     `© ${year} The Waldo Community Company<br />401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103`,
   ].filter(Boolean);
-  const header = brand
-    ? `<a href="${escapeHtml(brand.url)}" target="_blank" style="font-family:${SERIF};font-size:22px;line-height:28px;color:${COLORS.ink};text-decoration:none;">${escapeHtml(brand.name)}</a>`
-    : `<a href="${site}/" target="_blank"><img src="${logo}" alt="Waldo" height="28" style="display:block;height:28px;width:auto;border:0;" /></a>`;
+  const header = `<a href="${site}/" target="_blank"><img src="${logo}" alt="Waldo" height="28" style="display:block;height:28px;width:auto;border:0;" /></a>`;
+  return documentShell({
+    title: 'Waldo',
+    preheader,
+    paper: COLORS.paper,
+    linkColor: COLORS.brand,
+    header,
+    card: `<tr><td class="w-card" style="background:${COLORS.surface};border:1px solid ${COLORS.line};border-radius:20px;padding:40px 40px 28px;">
+${html}
+</td></tr>`,
+    footer: `<tr><td style="padding:24px 4px 0;font-family:${SANS};font-size:12px;line-height:1.7;color:${COLORS.faint};">
+${footerLines.map((l) => `<p style="margin:0 0 8px;">${l}</p>`).join('\n')}
+</td></tr>`,
+  });
+}
 
+/** Swaps Waldo's colours and fonts in body HTML for the member's. */
+function applyTheme(html, t) {
+  const swaps = [
+    [COLORS.paper, t.paper], [COLORS.surface, t.surface], [COLORS.ink, t.ink], [COLORS.body, t.body],
+    [COLORS.muted, t.muted], [COLORS.faint, t.faint], [COLORS.line, t.line], [COLORS.brand, t.brand],
+  ];
+  let out = String(html);
+  // Text on an accent-coloured button: white unless the accent is light.
+  // (A placeholder, so the colour swaps below can't touch it.)
+  out = out.replace(new RegExp(`(background:${COLORS.brand};[^"]*">\\s*<a [^>]*?color:)#ffffff`, 'gi'), '$1%%ON_BRAND%%');
+  out = out.split(SANS).join(t.sans).split(SERIF).join(t.serif);
+  for (const [from, to] of swaps) out = out.replace(new RegExp(from, 'gi'), to);
+  return out.split('%%ON_BRAND%%').join(t.onBrand);
+}
+
+function renderBrandedLayout(html, { siteUrl, preheader = '', unsubscribeUrl, reason, brand } = {}) {
+  const waldo = String(siteUrl || 'https://waldo.community').replace(/\/$/, '');
+  const t = resolveStyle(brand.style, COLORS);
+  const home = t.siteUrl || brand.url;
+  const homeHost = String(home || '').replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+  const name = escapeHtml(t.siteName || brand.name);
+  const header = t.logoUrl
+    ? `<a href="${escapeHtml(home)}" target="_blank" style="text-decoration:none;"><img src="${escapeHtml(t.logoUrl)}" alt="${name}" height="36" style="display:inline-block;height:36px;width:auto;max-width:240px;border:0;" /></a>`
+    : `<a href="${escapeHtml(home)}" target="_blank" style="font-family:${t.serif};font-size:22px;line-height:28px;color:${t.ink};text-decoration:none;">${name}</a>`;
+  const footerLink = `color:${t.muted};text-decoration:underline;`;
+  const footerLines = [
+    reason ? applyTheme(reason, t) : '',
+    [
+      homeHost ? `<a href="${escapeHtml(home)}" style="${footerLink}">${escapeHtml(homeHost)}</a>` : '',
+      unsubscribeUrl ? `<a href="${escapeHtml(unsubscribeUrl)}" style="${footerLink}">Unsubscribe</a>` : '',
+    ].filter(Boolean).join(' &nbsp;·&nbsp; '),
+  ].filter(Boolean);
+  // Waldo's one mark on the email: a small, quiet badge, centred.
+  const badgeBg = mixForBadge(t.paper);
+  const badge = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:16px auto 0;"><tr>
+<td align="center" style="border-radius:999px;border:1px solid ${t.line};background:${badgeBg};">
+<a href="${waldo}/" target="_blank" style="display:inline-block;padding:5px 12px;font-family:${SANS};font-size:11px;font-weight:600;line-height:1.2;color:${t.muted};text-decoration:none;">Powered by Waldo</a>
+</td></tr></table>`;
+  const body = applyTheme(html, t);
+  const card = t.card
+    ? `<tr><td class="w-card" style="background:${t.surface};border:1px solid ${t.line};border-radius:20px;padding:40px 40px 28px;">
+${body}
+</td></tr>`
+    : `<tr><td class="w-card" style="padding:8px 4px 8px;">
+${body}
+</td></tr>`;
+  return documentShell({
+    title: name,
+    preheader,
+    paper: t.paper,
+    linkColor: t.brand,
+    fontCss: t.fontCss,
+    header,
+    headerAlign: t.logoUrl ? 'center' : 'left',
+    card,
+    footer: `<tr><td align="center" style="padding:28px 4px 0;font-family:${t.sans};font-size:12px;line-height:1.7;color:${t.faint};text-align:center;">
+${footerLines.map((l) => `<p style="margin:0 0 6px;">${l}</p>`).join('\n')}
+${badge}
+</td></tr>`,
+  });
+}
+
+// The badge sits on the page colour: a touch lighter or darker than it.
+function mixForBadge(paper) {
+  const n = parseInt(paper.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+  const shift = (c) => Math.max(0, Math.min(255, Math.round(dark ? c + (255 - c) * 0.06 : c * 0.985 + 255 * 0.015)));
+  return `#${[r, g, b].map((c) => shift(c).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function documentShell({ title, preheader, paper, linkColor, fontCss = '', header, headerAlign = 'left', card, footer }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -179,29 +263,25 @@ export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscri
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="color-scheme" content="light" />
 <meta name="supported-color-schemes" content="light" />
-<title>${brand ? escapeHtml(brand.name) : 'Waldo'}</title>
-<style>
+<title>${title}</title>
+${fontCss ? `<link href="${escapeHtml(fontCss)}" rel="stylesheet" type="text/css" />\n` : ''}<style>
   @media (max-width: 600px) {
     .w-card { padding: 28px 22px !important; border-radius: 16px !important; }
     .w-outer { padding: 20px 12px 32px !important; }
   }
-  a { color: ${COLORS.brand}; }
+  a { color: ${linkColor}; }
 </style>
 </head>
-<body style="margin:0;padding:0;background:${COLORS.paper};-webkit-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background:${paper};-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(preheader)}${'&#847;&zwnj;&nbsp;'.repeat(preheader ? 40 : 0)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.paper};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${paper};">
 <tr><td align="center" class="w-outer" style="padding:32px 16px 48px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-<tr><td style="padding:0 4px 20px;">
+<tr><td align="${headerAlign}" style="padding:0 4px 20px;text-align:${headerAlign};">
 ${header}
 </td></tr>
-<tr><td class="w-card" style="background:${COLORS.surface};border:1px solid ${COLORS.line};border-radius:20px;padding:40px 40px 28px;">
-${html}
-</td></tr>
-<tr><td style="padding:24px 4px 0;font-family:${SANS};font-size:12px;line-height:1.7;color:${COLORS.faint};">
-${footerLines.map((l) => `<p style="margin:0 0 8px;">${l}</p>`).join('\n')}
-</td></tr>
+${card}
+${footer}
 </table>
 </td></tr>
 </table>

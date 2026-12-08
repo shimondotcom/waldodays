@@ -8,7 +8,7 @@
 // the email still goes out.
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
-import { formatDateRange, formatDuration, greetingName, photoUpdateEmail } from './emailTemplates.js';
+import { formatDateRange, formatDuration, greetingName, photoUpdateEmail, stripWaldoPitch } from './emailTemplates.js';
 import { connectionLimit } from './plans.js';
 import { isSendingPaused } from './sendingHealth.ts';
 import { type Sender, senderFor, senderOptions } from './customDomains.ts';
@@ -212,7 +212,7 @@ export async function sendTripUpdate(
     useDigest: true,
     delayMs: opts.delayMs,
     sender,
-    reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
+    reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you${sender.brand ? '' : ' on Waldo'}.`,
     render: async (recipientName, unsubscribeUrl) => {
       const rendered = await renderStoredTemplate(entities, 'location_update_email', {
         recipient_name: recipientName || 'there',
@@ -227,7 +227,7 @@ export async function sendTripUpdate(
       });
       return {
         subject: kind === 'nudge' ? `In case you missed it: ${rendered.subject}` : rendered.subject,
-        html: rendered.html,
+        html: sender.brand ? stripWaldoPitch(rendered.html).replace(/ on Waldo\./g, '.') : rendered.html,
         preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
       };
     },
@@ -263,7 +263,7 @@ export async function sendPhotoUpdate(
     useDigest: false,
     delayMs: opts.delayMs,
     sender,
-    reason: `You're getting this because ${escapeHtml(userName)} shares updates with you on Waldo.`,
+    reason: `You're getting this because ${escapeHtml(userName)} shares updates with you${sender.brand ? '' : ' on Waldo'}.`,
     render: (recipientName, _unsubscribeUrl, connection) => photoUpdateEmail({
       userName,
       recipientName,
@@ -274,6 +274,7 @@ export async function sendPhotoUpdate(
       replyTo: owner.email,
       isWaldoUser: !!connection.connected_user_id || waldoUsers.has(String(connection.connected_user_email || '').toLowerCase()),
       updatesUrl: `${SITE_URL}/Updates`,
+      branded: !!sender.brand,
     }),
   });
 }
