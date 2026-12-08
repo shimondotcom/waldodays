@@ -57,7 +57,7 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
     },
     onError: (err) => {
       if (isPlanLimitError(err)) planLimitToast();
-      else if (isMaxConnectionsError(err)) maxConnectionsToast();
+      else if (isMaxConnectionsError(err)) maxConnectionsToast(err);
       else toast.error(err.message || "Couldn't add them");
     },
   });

@@ -1,13 +1,14 @@
 // Starts a Stripe Checkout for Waldo Plus or Pro (with a trial the first time).
-// Body: { interval: 'month' | 'year', tier?: 'plus' | 'pro' }.
+// Body: { interval: 'month' | 'year', tier?: 'plus' | 'pro', emails?: number }.
+// emails: the Pro volume step (PRO_VOLUMES in _shared/plans.js).
 // Returns { url } to redirect to. The plan is switched on by stripeWebhook.
 //
-// Someone already on Plus who picks Pro is moved over in place (Stripe
-// prorates the difference); the returned url is then their profile.
+// Someone already subscribed who moves up to Pro or changes their Pro volume is
+// switched in place (Stripe prorates the difference); the url is then their profile.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { SITE_URL } from '../_shared/email.js';
 import { ensureCustomer, priceFor, stripe } from '../_shared/stripe.ts';
-import { BILLING_ENABLED, TRIAL_DAYS } from '../_shared/plans.js';
+import { BILLING_ENABLED, PRO_VOLUMES, TRIAL_DAYS } from '../_shared/plans.js';
 
 serve(async (req) => {
   try {
@@ -19,23 +20,31 @@ serve(async (req) => {
       return Response.json({ error: 'Waldo is free while in beta. Paid plans launch after the beta.' }, { status: 403 });
     }
 
-    const { interval, tier = 'plus' } = await req.json().catch(() => ({}));
+    const { interval, tier = 'plus', emails } = await req.json().catch(() => ({}));
     if (interval !== 'month' && interval !== 'year') {
       return Response.json({ error: 'interval must be month or year' }, { status: 400 });
     }
     if (tier !== 'plus' && tier !== 'pro') {
       return Response.json({ error: 'tier must be plus or pro' }, { status: 400 });
     }
-    if (user.plan === tier || (user.plan === 'pro' && tier === 'plus')) {
+    const volume = tier === 'pro' ? PRO_VOLUMES.find((v) => v.emails === Number(emails ?? PRO_VOLUMES[0].emails)) : null;
+    if (tier === 'pro' && !volume) {
+      return Response.json({ error: `emails must be one of ${PRO_VOLUMES.map((v) => v.emails).join(', ')}` }, { status: 400 });
+    }
+    if (tier === 'plus' && user.plan !== 'free') {
       return Response.json({ error: `You're already on ${user.plan === 'pro' ? 'Pro' : 'Plus'}. Manage it from your profile.` }, { status: 400 });
     }
 
-    const price = priceFor(user, interval, tier);
+    const price = await priceFor(user, interval, tier, volume?.emails);
 
-    // Plus -> Pro: swap the price on the existing subscription.
-    if (user.plan === 'plus' && tier === 'pro' && user.stripe_subscription_id) {
+    // Already subscribed (Plus -> Pro, or a different Pro volume): swap the
+    // price on the existing subscription.
+    if (user.plan !== 'free' && user.stripe_subscription_id) {
       const subscription = await stripe('GET', `/subscriptions/${user.stripe_subscription_id}`);
       const item = subscription.items?.data?.[0];
+      if (item?.price?.id === price) {
+        return Response.json({ error: "That's already your plan. Manage it from your profile." }, { status: 400 });
+      }
       if (item) {
         await stripe('POST', `/subscriptions/${subscription.id}`, {
           items: { 0: { id: item.id, price } },

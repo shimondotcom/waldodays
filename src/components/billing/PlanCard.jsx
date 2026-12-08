@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PRICES, PRO_PRICES, TRIAL_DAYS, isPro, isSubscribed, isTrialing,
-  openBillingPortal, planName, startCheckout,
+  openBillingPortal, planName, proVolume, startCheckout,
 } from '@/lib/billing';
 
 /** Plan & billing section of the Profile page. */
@@ -69,7 +69,7 @@ export default function PlanCard({ user }) {
               <span className="inline-flex w-9 h-9 items-center justify-center rounded-full bg-brand/10"><Sparkles className="w-4 h-4 text-brand" /></span>
               <div>
                 <p className="font-semibold text-ink">
-                  Waldo {planName(user)}{isTrialing(user) ? ' · trial' : ''}{user.plan_interval ? `, billed ${user.plan_interval === 'year' ? 'yearly' : 'monthly'}` : ''}
+                  Waldo {planName(user)}{proVolume(user) ? ` · ${proVolume(user).emails.toLocaleString('en-US')} emails a month` : ''}{isTrialing(user) ? ' · trial' : ''}{user.plan_interval ? `, billed ${user.plan_interval === 'year' ? 'yearly' : 'monthly'}` : ''}
                 </p>
                 {periodEnd && (
                   <p className="text-sm text-gray-500">

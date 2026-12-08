@@ -9,7 +9,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import {
   BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, PRO_FEATURES,
-  PRO_PRICES, TRIAL_DAYS, isPro, isSubscribed, isTrialing, openBillingPortal, planName, pricesFor, startCheckout,
+  PRO_VOLUMES, TRIAL_DAYS, isPro, isSubscribed, isTrialing, openBillingPortal, planName, pricesFor, proVolume, startCheckout,
 } from '@/lib/billing';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +22,7 @@ export default function Pricing() {
   const { isAuthenticated } = useAuth();
   const [interval, setBillingInterval] = useState('year');
   const [busy, setBusy] = useState(null);
+  const [volumeIndex, setVolumeIndex] = useState(0);
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -37,6 +38,12 @@ export default function Pricing() {
   const yearlySaving = Math.round((1 - PRICES.year / (PRICES.month * 12)) * 100);
   const onPlus = isSubscribed(user);
   const onPro = isPro(user);
+  const volume = PRO_VOLUMES[volumeIndex];
+  const currentVolume = proVolume(user);
+  // Start the slider on the member's own volume.
+  useEffect(() => {
+    if (currentVolume) setVolumeIndex(Math.max(0, PRO_VOLUMES.indexOf(currentVolume)));
+  }, [currentVolume?.emails]);
   // One trial per account: not for anyone who has subscribed before.
   const trialOffered = TRIAL_DAYS > 0 && !user?.stripe_subscription_id;
   const startLabel = (tier) => (trialOffered ? `Start your ${TRIAL_DAYS}-day trial` : `Upgrade to ${tier === 'pro' ? 'Pro' : 'Plus'}`);
@@ -44,7 +51,7 @@ export default function Pricing() {
   const upgrade = async (tier) => {
     setBusy(tier);
     try {
-      await startCheckout(interval, tier);
+      await startCheckout(interval, tier, tier === 'pro' ? volume.emails : undefined);
     } catch {
       setBusy(null);
     }
@@ -61,11 +68,13 @@ export default function Pricing() {
     if (!isAuthenticated) {
       return <Link to={SIGN_UP_THEN_PRICING} className={ctaClass(brand)}>{startLabel(tier)} <ArrowRight className="w-4 h-4" /></Link>;
     }
-    const current = tier === 'pro' ? onPro : onPlus && !onPro;
+    const current = tier === 'pro' ? onPro && currentVolume?.emails === volume.emails : onPlus && !onPro;
     if (current || (tier === 'plus' && onPro)) {
       return <button onClick={() => openBillingPortal()} className={ctaClass('outline')}>Manage billing</button>;
     }
-    const label = tier === 'pro' && onPlus ? 'Upgrade to Pro' : startLabel(tier);
+    const label = tier === 'pro' && onPro
+      ? `Switch to ${volume.emails.toLocaleString('en-US')} a month`
+      : tier === 'pro' && onPlus ? 'Upgrade to Pro' : startLabel(tier);
     return (
       <button onClick={() => upgrade(tier)} disabled={!!busy} className={ctaClass(brand)}>
         {busy === tier ? <Loader2 className="w-4 h-4 animate-spin" /> : <>{label} <ArrowRight className="w-4 h-4" /></>}
@@ -81,14 +90,14 @@ export default function Pricing() {
   };
 
   const finePrint = (tier) => {
-    const prices = pricesFor(tier);
-    const current = tier === 'pro' ? onPro : onPlus && !onPro;
+    const prices = tier === 'pro' ? volume : pricesFor(tier);
+    const current = tier === 'pro' ? onPro && currentVolume?.emails === volume.emails : onPlus && !onPro;
     if (current && user?.plan_current_period_end) {
       const end = new Date(user.plan_current_period_end).toLocaleDateString();
       return `You're on ${planName(user)}. ${isTrialing(user) ? 'Your trial ends' : user.plan_cancel_at_period_end ? 'Ends' : 'Renews'} ${end}.`;
     }
     if (!BILLING_ENABLED) return 'Everything is included free during the beta.';
-    if (tier === 'pro' && onPlus) return 'Switches your Plus subscription over; you only pay the difference.';
+    if (tier === 'pro' && onPlus) return `Switches your ${planName(user)} subscription over; you only pay the difference.`;
     if (trialOffered) return `Free for ${TRIAL_DAYS} days, then ${interval === 'year' ? `${money(prices.year)} a year` : `${money(prices.month)} a month`}. Cancel before then and you won't be charged.`;
     return 'Cancel any time.';
   };
@@ -194,13 +203,38 @@ export default function Pricing() {
             <p className="font-semibold">Pro</p>
             <p className="mt-1 text-sm text-stone-400">Your name, your domain.</p>
             <p className="mt-6 font-display text-6xl leading-none">
-              {interval === 'year' ? money(PRO_PRICES.year) : money(PRO_PRICES.month)}
+              {interval === 'year' ? money(volume.year) : money(volume.month)}
               <span className="font-sans text-base text-stone-400"> / {interval === 'year' ? 'year' : 'month'}</span>
             </p>
             <p className="mt-2 text-sm text-stone-400">
-              {interval === 'year' ? `That's ${money(PRO_PRICES.year / 12)} a month, billed yearly` : 'Billed monthly'}
+              {interval === 'year' ? `That's ${money(volume.year / 12)} a month, billed yearly` : 'Billed monthly'}
               {!BILLING_ENABLED ? ', after the beta' : ''}
             </p>
+            <div className="mt-6">
+              <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor="pro-volume" className="text-sm font-medium">
+                  {volume.emails.toLocaleString('en-US')} emails a month
+                </label>
+                <span className="text-xs text-stone-400">up to {volume.people.toLocaleString('en-US')} people</span>
+              </div>
+              <input
+                id="pro-volume"
+                type="range"
+                min={0}
+                max={PRO_VOLUMES.length - 1}
+                step={1}
+                value={volumeIndex}
+                onChange={(e) => setVolumeIndex(Number(e.target.value))}
+                aria-valuetext={`${volume.emails.toLocaleString('en-US')} emails a month, ${money(interval === 'year' ? volume.year : volume.month)} a ${interval}`}
+                className="mt-3 w-full accent-[#ff6b78] cursor-pointer"
+              />
+              <div className="mt-1 flex justify-between text-[10px] text-stone-500">
+                {PRO_VOLUMES.map((v) => <span key={v.emails}>{v.emails >= 1000 ? `${v.emails / 1000}k` : v.emails}</span>)}
+              </div>
+              <p className="mt-2 text-xs text-stone-500">
+                A weekly update to {(Math.round(volume.emails / 4.3 / 50) * 50).toLocaleString('en-US')} people is about {volume.emails.toLocaleString('en-US')} emails a month.
+              </p>
+            </div>
             <div className="mt-6 rounded-2xl border border-stone-800 bg-stone-900 p-4 text-sm">
               <p className="text-stone-400 text-xs">From</p>
               <p className="font-medium">Maya &lt;hello@updates.mayacohen.com&gt;</p>
@@ -260,6 +294,7 @@ export default function Pricing() {
               ['What do I get for free?', `Photo updates from your name to up to ${FREE_CONNECTION_LIMIT} people, as often as you like, plus calendar sync that finds your trips and an arrival email to the same people whenever you land somewhere new. No time limit.`],
               ['What does Plus add?', `Days counted per country and US state for any period (the last 183 or 365 days, or a calendar year), for visas and tax residency. Plus sharing with up to ${MAX_CONNECTIONS} people, the delivery report, nudges and the embed.`],
               ['What does Pro add?', `Everything in Plus, sent from your own domain. Your updates, invites and "Where are you?" requests come from an address like hello@updates.yourname.com, in your name alone, and their links open on updates.yourname.com, which shows your Waldo page. Every email still says "Powered by Waldo" at the bottom.`],
+              ['How many emails do I need on Pro?', `Count the people you send to and how often. A weekly update to 500 people is about 2,150 emails a month, so the ${PRO_VOLUMES[0].emails.toLocaleString('en-US')} step covers it. Updates, nudges and resends all count; invites don't. You can see this month's count in your profile and move the slider up or down any time, and Stripe only charges the difference. If you run out, the rest wait until you move up or the month resets, and you can send them with "Send to more people".`],
               ['How do I set up my domain?', 'You need a domain you own, like yourname.com. In your profile, enter a subdomain such as updates.yourname.com and we give you a few DNS records to copy into wherever you bought the domain. We check them for you and email you when it\'s live, usually within the hour. Your normal email and website on yourname.com keep working.'],
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `Plus is free for ${TRIAL_DAYS} days. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['Do my friends have to pay?', 'Never. Friends get your emails for free, with or without a Waldo account.'],

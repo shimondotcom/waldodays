@@ -286,9 +286,27 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
   people, the delivery report and nudges, and the embed. It starts with a 14-day trial (card up front,
   charged when it ends unless cancelled, one per account). In the database a Plus user has
   `users.plan = 'plus'`.
-- **Waldo Pro**, $144/year or $15/month: everything in Plus, plus your own domain (see
-  [Your own domain](#your-own-domain-waldo-pro)). `users.plan = 'pro'`. A Plus subscriber who upgrades is
-  switched in place on the same subscription (prorated) by `createCheckoutSession`.
+- **Waldo Pro**: everything in Plus, plus your own domain (see
+  [Your own domain](#your-own-domain-waldo-pro)). `users.plan = 'pro'`. Sold in sending volumes, picked with
+  a slider on the pricing page (`PRO_VOLUMES` in `plans.js`; stored as `users.pro_monthly_emails`):
+
+  | Emails / month | People ceiling | Monthly | Yearly |
+  | ---: | ---: | ---: | ---: |
+  | 2,500 | 500 | $15 | $144 |
+  | 10,000 | 2,500 | $49 | $470 |
+  | 25,000 | 6,000 | $99 | $950 |
+  | 50,000 | 12,000 | $199 | $1,910 |
+  | 100,000 | 25,000 | $349 | $3,350 |
+
+  Cost basis: Resend is $0.35–0.90 per 1,000 emails (the $0.90 overage on entry plans is the worst
+  case), plus photo egress when emails are opened, so we budget $1 per 1,000. That's 70–85% gross margin
+  at the worst case and about 90% at Resend's volume rates. Update emails (updates, nudges, resends) are
+  counted per calendar month from `deliveries` (`_shared/emailQuota.ts`); past the quota the rest are
+  recorded as skipped and can be sent later with "Send to more people". Free and Plus have no monthly
+  cap: their people limits bound them. Nothing is capped while billing is off. Moving to Pro or between
+  volumes switches the existing subscription in place (prorated) in `createCheckoutSession`.
+  The whole Resend account has one monthly allowance (50,000 today), so move Resend up a plan before Pro
+  members' volumes add up to it.
 
 The 50-person limit is enforced when adding people (trigger in `20261210000001_free_limit_50.sql`) and when
 sending: on Free, updates go to the first 50 people added (`_shared/updates.ts`), so an ended
@@ -307,21 +325,22 @@ Email beta members before flipping it: from then on, day counts and lists over 5
 
 Setup in Stripe:
 1. Create a "Waldo Plus" product with two recurring prices: $6/month and $49/year, and a "Waldo Pro"
-   product with $15/month and $144/year. (No trial on the prices themselves: checkout adds it.)
+   product with one monthly and one yearly price per volume in the table above, each with the lookup key
+   `waldo_pro_<emails>_<month|year>` (e.g. `waldo_pro_10000_month`). (No trial on the prices
+   themselves: checkout adds it.)
 2. Settings → Billing → Customer portal: turn it on (cancel, switch plan, update card).
 3. Developers → Webhooks: add `https://<project-ref>.supabase.co/functions/v1/stripeWebhook` with
    `checkout.session.completed` and `customer.subscription.created/updated/deleted`.
 4. Set the secrets:
    ```bash
    supabase secrets set STRIPE_SECRET_KEY=sk_... STRIPE_WEBHOOK_SECRET=whsec_... \
-     STRIPE_PRICE_PLUS_MONTHLY=price_... STRIPE_PRICE_PLUS_YEARLY=price_... \
-     STRIPE_PRICE_PRO_MONTHLY=price_... STRIPE_PRICE_PRO_YEARLY=price_...
+     STRIPE_PRICE_PLUS_MONTHLY=price_... STRIPE_PRICE_PLUS_YEARLY=price_...
    ```
 5. Deploy `createCheckoutSession`, `createBillingPortalSession` and `stripeWebhook`.
 
 `users.plan` is written only by `stripeWebhook` (users can't update it). To give someone Plus by
 hand: `update users set plan = 'plus' where email = '...';` (or `'pro'`). `stripeWebhook` tells Plus
-from Pro by the subscription's price (`tierOfSubscription()` in `_shared/stripe.ts`).
+from Pro, and the Pro volume, by the price's lookup key (`tierOfSubscription()` in `_shared/stripe.ts`).
 
 ## Your own domain (Waldo Pro)
 
@@ -350,8 +369,10 @@ for 14 days and live ones daily, and emails the owner once when a domain is full
 someone claimed but never verified is released to another account after 3 days.
 
 - **Data**: `custom_domains` (`20261211000001_custom_domains.sql`), service role only; also adds
-  `'pro'` to `users.plan` and lets Pro past the Free people limit.
-- **Functions**: `customDomain` (`status` / `connect` / `check` / `from` / `remove`) and
+  `'pro'` to `users.plan`, `users.pro_monthly_emails`, and the people ceiling per Pro volume
+  (`waldo_pro_people_limit()`).
+- **Functions**: `customDomain` (`status` / `connect` / `check` / `from` / `remove`; every answer
+  includes this month's email `usage`, shown on the card) and
   `checkCustomDomains` (internal).
 - **Setup**:
   1. Make a Vercel access token that can manage the `waldo` project's domains, then

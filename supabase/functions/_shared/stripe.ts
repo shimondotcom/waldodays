@@ -5,8 +5,10 @@
 //   STRIPE_WEBHOOK_SECRET          whsec_... from the webhook endpoint
 //   STRIPE_PRICE_PLUS_MONTHLY      price_... ($6 / month)
 //   STRIPE_PRICE_PLUS_YEARLY       price_... ($49 / year)
-//   STRIPE_PRICE_PRO_MONTHLY       price_... ($15 / month)
-//   STRIPE_PRICE_PRO_YEARLY        price_... ($144 / year)
+// Waldo Pro has one price per volume step and interval, found by its lookup
+// key: waldo_pro_<emails>_<month|year>, e.g. waldo_pro_10000_month (PRO_VOLUMES
+// in _shared/plans.js). STRIPE_PRICE_PRO_MONTHLY / _YEARLY, if set, stand in
+// for the smallest step.
 // Display prices live in _shared/plans.js; keep them in step.
 
 // deno-lint-ignore no-explicit-any
@@ -46,19 +48,41 @@ export async function stripe(method: 'GET' | 'POST', path: string, params: Recor
 
 export type Tier = 'plus' | 'pro';
 
-/** The Stripe price to charge for the tier and interval (the same for everyone). */
-export function priceFor(_user: Json, interval: 'month' | 'year', tier: Tier = 'plus'): string {
-  const name = `STRIPE_PRICE_${tier === 'pro' ? 'PRO' : 'PLUS'}_${interval === 'year' ? 'YEARLY' : 'MONTHLY'}`;
+export const proLookupKey = (emails: number, interval: 'month' | 'year') => `waldo_pro_${emails}_${interval}`;
+
+/**
+ * The Stripe price to charge (the same for everyone). For Pro, `emails` is the
+ * volume step (PRO_VOLUMES[].emails).
+ */
+export async function priceFor(_user: Json, interval: 'month' | 'year', tier: Tier = 'plus', emails = 2500): Promise<string> {
+  if (tier === 'pro') {
+    const key = proLookupKey(emails, interval);
+    const found = await stripe('GET', '/prices', { 'lookup_keys[]': key, active: 'true', limit: 1 }).catch(() => null);
+    const id = found?.data?.[0]?.id;
+    if (id) return id;
+    const fallback = emails === 2500 ? Deno.env.get(`STRIPE_PRICE_PRO_${interval === 'year' ? 'YEARLY' : 'MONTHLY'}`) : null;
+    if (fallback) return fallback;
+    throw new Error(`Billing is not set up yet (no active Stripe price with lookup key ${key}).`);
+  }
+  const name = `STRIPE_PRICE_PLUS_${interval === 'year' ? 'YEARLY' : 'MONTHLY'}`;
   const price = Deno.env.get(name);
   if (!price) throw new Error(`Billing is not set up yet (${name} is missing).`);
   return price;
 }
 
-/** Which plan a subscription is for: 'pro' when any of its prices is a Pro price, else 'plus'. */
-export function tierOfSubscription(subscription: Json): Tier {
-  const pro = new Set([Deno.env.get('STRIPE_PRICE_PRO_MONTHLY'), Deno.env.get('STRIPE_PRICE_PRO_YEARLY')].filter(Boolean));
-  const items = subscription?.items?.data ?? [];
-  return items.some((item: Json) => pro.has(item?.price?.id)) ? 'pro' : 'plus';
+/**
+ * Which plan a subscription is for, and for Pro its volume (emails a month):
+ * from the price's lookup key (waldo_pro_<emails>_<interval>), else the
+ * STRIPE_PRICE_PRO_* fallbacks (the smallest step), else Plus.
+ */
+export function tierOfSubscription(subscription: Json): { plan: Tier; emails: number | null } {
+  const fallback = new Set([Deno.env.get('STRIPE_PRICE_PRO_MONTHLY'), Deno.env.get('STRIPE_PRICE_PRO_YEARLY')].filter(Boolean));
+  for (const item of subscription?.items?.data ?? []) {
+    const match = String(item?.price?.lookup_key || '').match(/^waldo_pro_(\d+)_/);
+    if (match) return { plan: 'pro', emails: Number(match[1]) };
+    if (fallback.has(item?.price?.id)) return { plan: 'pro', emails: 2500 };
+  }
+  return { plan: 'plus', emails: null };
 }
 
 function timingSafeEqual(a: string, b: string): boolean {

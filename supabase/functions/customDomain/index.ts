@@ -6,8 +6,10 @@
 //   'check'                          -> re-checks the records now
 //   'from'     { fromLocal }          -> changes the From address (hello@...)
 //   'remove'                         -> disconnects it; emails go back to "<name> via Waldo"
+// Every answer also carries `usage`: { quota, sent, remaining, resets_at } for this month's emails.
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
 import { canUse } from '../_shared/plans.js';
+import { emailUsage } from '../_shared/emailQuota.ts';
 import { checkDomain, DomainError, getDomainRow, publicStatus, removeDomain, setFromLocal, setupDomain } from '../_shared/customDomains.ts';
 
 const UPGRADE = 'Your own domain is part of Waldo Pro.';
@@ -21,30 +23,32 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = body.action || 'status';
     const row = await getDomainRow(user.id);
+    // deno-lint-ignore no-explicit-any
+    const reply = async (r: any) => Response.json({ ...publicStatus(r, user), usage: await emailUsage(user) });
 
     switch (action) {
       case 'status':
-        return Response.json(publicStatus(row, user));
+        return reply(row);
 
       case 'connect': {
         if (!canUse(user, 'custom_domain')) return Response.json({ error: UPGRADE, upgrade: true }, { status: 402 });
         const saved = await setupDomain(user, body.domain, body.fromLocal);
-        return Response.json(publicStatus(saved, user));
+        return reply(saved);
       }
 
       case 'check': {
         if (!row) return Response.json({ error: 'No domain connected' }, { status: 404 });
-        return Response.json(publicStatus(await checkDomain(row), user));
+        return reply(await checkDomain(row));
       }
 
       case 'from': {
         if (!row) return Response.json({ error: 'No domain connected' }, { status: 404 });
-        return Response.json(publicStatus(await setFromLocal(row, body.fromLocal), user));
+        return reply(await setFromLocal(row, body.fromLocal));
       }
 
       case 'remove': {
         if (row) await removeDomain(row);
-        return Response.json(publicStatus(null, user));
+        return reply(null);
       }
 
       default:

@@ -96,6 +96,37 @@ function RecordRow({ record }) {
   );
 }
 
+/** This month's update emails against the Pro volume (supabase/functions/_shared/emailQuota.ts). */
+function UsageMeter({ usage }) {
+  const { sent = 0, quota } = usage;
+  const pct = quota ? Math.min(100, Math.round((sent / quota) * 100)) : 0;
+  const resets = usage.resets_at ? new Date(usage.resets_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : null;
+  return (
+    <div className="rounded-2xl border border-gray-200 p-4 space-y-2">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="font-medium text-ink">
+          {sent.toLocaleString()}{quota ? ` of ${quota.toLocaleString()}` : ''} emails this month
+        </span>
+        <Link to="/pricing" className="text-xs font-medium text-brand hover:underline shrink-0">{quota ? 'Change volume' : 'See Pro volumes'}</Link>
+      </div>
+      {quota ? (
+        <>
+          <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+            <div className={cn('h-full rounded-full', pct >= 90 ? 'bg-red-500' : pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500')} style={{ width: `${pct}%` }} />
+          </div>
+          <p className="text-xs text-gray-500">
+            {pct >= 100
+              ? `You've used this month's emails. New updates wait until you move up a volume${resets ? ` or it resets on ${resets}` : ''}.`
+              : `Resets on ${resets}.`}
+          </p>
+        </>
+      ) : (
+        <p className="text-xs text-gray-500">No monthly limit during the beta.</p>
+      )}
+    </div>
+  );
+}
+
 export default function CustomDomainCard() {
   const queryClient = useQueryClient();
   const [domainInput, setDomainInput] = useState('');
@@ -242,6 +273,8 @@ export default function CustomDomainCard() {
                 {check.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Check now</>}
               </Button>
             </div>
+
+            {status.usage && <UsageMeter usage={status.usage} />}
 
             {!status.allowed && (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 leading-relaxed">

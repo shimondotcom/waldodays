@@ -5,7 +5,8 @@ import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS } from '../../supabase/functions
 
 export {
   BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, PRO_FEATURES,
-  PRO_PRICES, TRIAL_DAYS, canUse, connectionLimit, isPro, isSubscribed, isTrialing, planName, pricesFor,
+  PRO_PRICES, PRO_VOLUMES, TRIAL_DAYS, canUse, connectionLimit, isPro, isSubscribed, isTrialing, monthlyEmailQuota,
+  peopleCeiling, planName, pricesFor, proVolume, proVolumeFor,
 } from '../../supabase/functions/_shared/plans.js';
 
 /**
@@ -13,9 +14,9 @@ export {
  * subscriber moving to Pro is switched in place (prorated) and comes straight
  * back to their profile.
  */
-export async function startCheckout(interval = 'year', tier = 'plus') {
+export async function startCheckout(interval = 'year', tier = 'plus', emails) {
   try {
-    const { data } = await waldo.functions.invoke('createCheckoutSession', { interval, tier });
+    const { data } = await waldo.functions.invoke('createCheckoutSession', { interval, tier, ...(emails ? { emails } : {}) });
     window.location.href = data.url;
   } catch (err) {
     toast.error(err.message || "Couldn't start checkout");
@@ -43,12 +44,14 @@ export function isPlanLimitError(err) {
 /** True for the database error raised at the hard ceiling (any plan). */
 export function isMaxConnectionsError(err) {
   const msg = err?.response?.data?.error || err?.message || '';
-  return msg.includes(`share with up to ${MAX_CONNECTIONS} people`);
+  return /share with up to [\d,]+ people/.test(msg);
 }
 
-/** Toast for the hard ceiling. */
-export function maxConnectionsToast() {
-  toast.error(`You can share with up to ${MAX_CONNECTIONS} people.`, {
+/** Toast for the hard ceiling (500, or more on a big Pro volume). */
+export function maxConnectionsToast(err) {
+  const msg = err?.response?.data?.error || err?.message || '';
+  const n = msg.match(/share with up to ([\d,]+) people/)?.[1] || MAX_CONNECTIONS;
+  toast.error(`You can share with up to ${n} people.`, {
     description: 'Remove someone to add someone new.',
   });
 }

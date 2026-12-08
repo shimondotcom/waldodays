@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from 'react-router-dom';
-import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, connectionLimit, isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
+import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, connectionLimit, peopleCeiling, isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 
 
 export default function Connections() {
@@ -173,7 +173,7 @@ export default function Connections() {
     },
     onError: (error) => {
         if (isPlanLimitError(error)) planLimitToast();
-        else if (isMaxConnectionsError(error)) maxConnectionsToast();
+        else if (isMaxConnectionsError(error)) maxConnectionsToast(error);
         else toast.error(error.message || "Failed to invite user");
     }
   });
@@ -232,15 +232,16 @@ export default function Connections() {
       if (newContacts.length === 0) return { sent: 0, emailFailed: 0, failed: 0, total: 0 };
 
       // Import as many as fit under the hard ceiling (every plan)...
-      const hardRoom = Math.max(0, MAX_CONNECTIONS - ownConnectionCount);
+      const ceiling = peopleCeiling(u);
+      const hardRoom = Math.max(0, ceiling - ownConnectionCount);
       if (newContacts.length > hardRoom) {
-        if (hardRoom === 0) throw new Error(`You can share with up to ${MAX_CONNECTIONS} people.`);
-        toast.info(`Added the first ${hardRoom}. You can share with up to ${MAX_CONNECTIONS} people.`);
+        if (hardRoom === 0) throw new Error(`You can share with up to ${ceiling} people.`);
+        toast.info(`Added the first ${hardRoom}. You can share with up to ${ceiling.toLocaleString()} people.`);
         newContacts = newContacts.slice(0, hardRoom);
       }
       // ...and, once billing is on, under the Free plan's limit.
       const limit = connectionLimit(u);
-      if (limit < MAX_CONNECTIONS) {
+      if (limit < ceiling) {
         const room = Math.max(0, limit - ownConnectionCount);
         if (newContacts.length > room) {
           if (room === 0) throw Object.assign(new Error('Free plan includes up to'), { planLimit: true });
@@ -261,7 +262,7 @@ export default function Connections() {
       queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
       queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       if (isPlanLimitError(error)) planLimitToast();
-      else if (isMaxConnectionsError(error)) maxConnectionsToast();
+      else if (isMaxConnectionsError(error)) maxConnectionsToast(error);
       else toast.error(error.message || "Failed to import contacts");
     }
   });
@@ -297,7 +298,7 @@ export default function Connections() {
       queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
       queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       if (isPlanLimitError(error)) planLimitToast();
-      else if (isMaxConnectionsError(error)) maxConnectionsToast();
+      else if (isMaxConnectionsError(error)) maxConnectionsToast(error);
       else toast.error(error.message || "Failed to send invites");
     }
   });

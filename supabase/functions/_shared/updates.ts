@@ -12,6 +12,7 @@ import { formatDateRange, formatDuration, greetingName, photoUpdateEmail } from 
 import { connectionLimit } from './plans.js';
 import { isSendingPaused } from './sendingHealth.ts';
 import { type Sender, senderFor, senderOptions } from './customDomains.ts';
+import { emailUsage, QUOTA_MESSAGE } from './emailQuota.ts';
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
@@ -95,6 +96,9 @@ async function deliver(
   let paused = await isSendingPaused(owner.id).catch(() => false);
   let index = 0;
 
+  // Waldo Pro volume: emails left this month (null = no monthly cap).
+  let remaining = (await emailUsage(owner)).remaining;
+
   for (const connection of connections) {
     const recipientEmail = connection.connected_user_email;
     if (!recipientEmail) continue;
@@ -112,6 +116,12 @@ async function deliver(
 
     if (paused) {
       await record({ ...base, status: 'skipped', error: 'Not sent: sending is paused on your account.' });
+      summary.skipped++;
+      continue;
+    }
+
+    if (remaining !== null && remaining <= 0) {
+      await record({ ...base, status: 'skipped', error: QUOTA_MESSAGE });
       summary.skipped++;
       continue;
     }
@@ -159,6 +169,7 @@ async function deliver(
       });
       await patch(deliveryId, { status: 'sent', provider_id: result?.id ?? null, sent_at: new Date().toISOString() });
       summary.sent++;
+      if (remaining !== null) remaining--;
     } catch (e) {
       const message = (e as Error).message || 'Send failed';
       console.error(`[updates] failed to send to ${recipientEmail}:`, message);

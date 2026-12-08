@@ -36,9 +36,11 @@ async function syncSubscription(subscription: Json) {
 
   const item = subscription.items?.data?.[0];
   const periodEnd = subscription.current_period_end ?? item?.current_period_end;
-  const plan = active ? tierOfSubscription(subscription) : 'free';
+  const tier = tierOfSubscription(subscription);
+  const plan = active ? tier.plan : 'free';
   const { error } = await db.from('users').update({
     plan,
+    pro_monthly_emails: plan === 'pro' ? tier.emails : null,
     plan_status: subscription.status,
     plan_interval: item?.price?.recurring?.interval ?? null,
     plan_current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,

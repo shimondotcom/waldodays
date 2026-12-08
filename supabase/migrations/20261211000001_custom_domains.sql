@@ -62,25 +62,47 @@ $$;
 revoke all on function public.waldo_custom_domain_site(text) from public;
 grant execute on function public.waldo_custom_domain_site(text) to anon, authenticated, service_role;
 
--- The people limit: Pro counts as paid, like Plus. Same rule as
--- 20261210000001_free_limit_50.sql otherwise.
+-- Pro is sold in sending volumes (PRO_VOLUMES in functions/_shared/plans.js).
+-- stripeWebhook stores the volume; users can't change it (no column grant).
+alter table public.users add column if not exists pro_monthly_emails integer;
+
+-- People a Pro volume step can share with. Keep in step with PRO_VOLUMES.
+create or replace function public.waldo_pro_people_limit(monthly_emails integer) returns integer
+language sql immutable as $$
+  select case
+    when coalesce(monthly_emails, 0) > 50000 then 25000
+    when monthly_emails > 25000 then 12000
+    when monthly_emails > 10000 then 6000
+    when monthly_emails > 2500 then 2500
+    else 500
+  end
+$$;
+
+-- The people limit. Same rule as 20261210000001_free_limit_50.sql (Free: 50
+-- once billing is on; everyone: 500), except that Pro counts as paid and its
+-- ceiling grows with its volume.
 create or replace function public.waldo_enforce_connection_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
   owner_plan text;
+  owner_emails integer;
+  ceiling integer := 500;
   existing integer;
 begin
   if auth.uid() is null then
     return new;
   end if;
+  select plan, pro_monthly_emails into owner_plan, owner_emails from public.users where id = new.user_id;
+  if public.waldo_billing_enabled() and owner_plan = 'pro' then
+    ceiling := greatest(500, public.waldo_pro_people_limit(owner_emails));
+  end if;
   select count(*) into existing from public.connections where user_id = new.user_id;
-  if existing >= 500 then
-    raise exception 'You can share with up to 500 people.' using errcode = 'P0001';
+  if existing >= ceiling then
+    raise exception 'You can share with up to % people.', ceiling using errcode = 'P0001';
   end if;
   if not public.waldo_billing_enabled() then
     return new;
   end if;
-  select plan into owner_plan from public.users where id = new.user_id;
   if coalesce(owner_plan, 'free') in ('plus', 'pro') then
     return new;
   end if;
