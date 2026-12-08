@@ -28,9 +28,9 @@ export const BILLING_ENABLED = false;
 export const TRIAL_DAYS = 14;
 
 // People a Free account can share with. Enforced by the database trigger in
-// 20261206000012_free_limit_150.sql when adding people, and when sending (only the
+// 20261210000001_free_limit_50.sql when adding people, and when sending (only the
 // first FREE_CONNECTION_LIMIT people added get updates); keep the number in step.
-export const FREE_CONNECTION_LIMIT = 150;
+export const FREE_CONNECTION_LIMIT = 50;
 
 // Hard ceiling on people per account, on every plan and whether or not billing
 // is on. Updates go to people who didn't sign up themselves, so this guards
