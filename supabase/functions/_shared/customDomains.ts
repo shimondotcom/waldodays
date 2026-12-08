@@ -10,7 +10,8 @@
 // The person adds every record once, from one list (customDomain 'status').
 // checkCustomDomains re-checks pending domains every 10 minutes.
 //
-// Secrets: RESEND_API_KEY (already set), VERCEL_TOKEN, VERCEL_PROJECT_ID,
+// Secrets: RESEND_DOMAINS_API_KEY (a full-access Resend key: managing domains
+// needs more than the sending-only RESEND_API_KEY; falls back to it), VERCEL_TOKEN, VERCEL_PROJECT_ID,
 // optional VERCEL_TEAM_ID and RESEND_DOMAIN_REGION (default us-east-1).
 import { getServiceClient } from './compat.ts';
 import { SITE_URL } from './email.js';
@@ -71,8 +72,8 @@ export function normalizeFromLocal(input: unknown): string {
 // ---------------------------------------------------------------------------
 
 async function resend(method: string, path: string, body?: Row): Promise<Row> {
-  const key = Deno.env.get('RESEND_API_KEY');
-  if (!key) throw new DomainError('Custom domains are not set up yet (RESEND_API_KEY is missing).', 503);
+  const key = Deno.env.get('RESEND_DOMAINS_API_KEY') || Deno.env.get('RESEND_API_KEY');
+  if (!key) throw new DomainError('Custom domains are not set up yet (RESEND_DOMAINS_API_KEY is missing).', 503);
   const res = await fetch(`https://api.resend.com${path}`, {
     method,
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
@@ -82,8 +83,14 @@ async function resend(method: string, path: string, body?: Row): Promise<Row> {
   let json: Row = {};
   try { json = text ? JSON.parse(text) : {}; } catch { json = { message: text }; }
   if (!res.ok) {
-    const err = new DomainError(json?.message || `Resend ${method} ${path} failed (${res.status})`, res.status);
-    throw err;
+    const message = String(json?.message || `Resend ${method} ${path} failed (${res.status})`);
+    if (res.status === 401 || res.status === 403 || /restricted/i.test(message)) {
+      // A key problem on our side, not the member's: never surface it as a 401
+      // (the app would read that as "signed out").
+      console.error('[customDomains] Resend key cannot manage domains:', message);
+      throw new DomainError("Custom domains aren't fully set up on Waldo's side yet. We've been notified; try again shortly.", 503);
+    }
+    throw new DomainError(message, res.status);
   }
   return json;
 }

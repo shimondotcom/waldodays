@@ -377,8 +377,8 @@ someone claimed but never verified is released to another account after 3 days.
 - **Setup**:
   1. Make a Vercel access token that can manage the `waldo` project's domains, then
      `supabase secrets set VERCEL_TOKEN=... VERCEL_PROJECT_ID=prj_22m1AcMPlaEN3vlH1EVIEshiLeif VERCEL_TEAM_ID=team_Gi7xjYuoLaePyGTiW8BX8z92`.
-     Optional: `RESEND_DOMAIN_REGION` (default `us-east-1`). `RESEND_API_KEY` is reused and needs full
-     access (domains), not a sending-only key.
+     Also set `RESEND_DOMAINS_API_KEY` to a **full-access** Resend key (managing domains needs it; the
+     sending-only `RESEND_API_KEY` keeps sending mail). Optional: `RESEND_DOMAIN_REGION` (default `us-east-1`).
   2. Apply the migration, then deploy `customDomain`, `checkCustomDomains`, `createCheckoutSession`,
      `stripeWebhook`, `inviteUser`, `requestFriendLocation`, `sendPhotoUpdate`, `addPhotoUpdateRecipients`,
      `nudgeUnread`, `checkDailyArrivals` and `sendLocationNotifications` (the last five share `_shared/updates.ts`).
