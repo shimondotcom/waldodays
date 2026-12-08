@@ -97,7 +97,7 @@ export default function Connections() {
   const { data: hasPosted = true } = useQuery({
     queryKey: ['hasPosted', user?.id],
     queryFn: async () => {
-      const { count, error } = await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('created_by_id', user.id);
+      const { count, error } = await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('created_by_id', user.id).is('deleted_at', null);
       if (error) throw error;
       return (count ?? 0) > 0;
     },

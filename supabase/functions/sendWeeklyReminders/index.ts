@@ -72,6 +72,7 @@ serve(async (req) => {
         const { count: recentPosts, error: postsError } = await db.from('posts')
           .select('id', { count: 'exact', head: true })
           .eq('created_by_id', user.id)
+          .is('deleted_at', null)
           .gte('created_date', new Date(now.getTime() - POSTED_WITHIN_DAYS * DAY_MS).toISOString());
         if (postsError) throw postsError;
         if ((recentPosts ?? 0) > 0) continue;
@@ -92,7 +93,7 @@ serve(async (req) => {
       }
 
       const { data: lastPosts } = await db.from('posts')
-        .select('id, recipient_count').eq('created_by_id', user.id)
+        .select('id, recipient_count').eq('created_by_id', user.id).is('deleted_at', null)
         .order('created_date', { ascending: false }).limit(1);
       const lastPost = lastPosts?.[0] || null;
       let seen = 0;

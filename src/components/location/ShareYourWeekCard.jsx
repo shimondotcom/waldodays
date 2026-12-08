@@ -9,7 +9,7 @@ export default function ShareYourWeekCard({ userId }) {
   const { data: hasPosted, isLoading } = useQuery({
     queryKey: ['hasPosted', userId],
     queryFn: async () => {
-      const { count, error } = await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('created_by_id', userId);
+      const { count, error } = await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('created_by_id', userId).is('deleted_at', null);
       if (error) throw error;
       return count > 0;
     },

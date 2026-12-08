@@ -77,6 +77,8 @@ serve(async (req) => {
 
     const db = getServiceClient();
 
+    // Deleted updates count too (posts.deleted_at), so deleting and re-sending
+    // doesn't get around the limit.
     const since = new Date(Date.now() - 24 * 3600e3).toISOString();
     const { count, error: countError } = await db
       .from('posts').select('id', { count: 'exact', head: true })

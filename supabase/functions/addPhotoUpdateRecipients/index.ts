@@ -39,7 +39,7 @@ serve(async (req) => {
 
     const db = getServiceClient();
     const { data: post } = await db.from('posts').select('*').eq('id', postId).maybeSingle();
-    if (!post || post.created_by_id !== user.id) return Response.json({ error: 'Not found' }, { status: 404 });
+    if (!post || post.created_by_id !== user.id || post.deleted_at) return Response.json({ error: 'Not found' }, { status: 404 });
     if (action === 'send' && user.sending_paused_at) return Response.json({ error: PAUSED_MESSAGE }, { status: 403 });
 
     const [{ data: connections, error: connError }, { data: rows, error: delError }] = await Promise.all([

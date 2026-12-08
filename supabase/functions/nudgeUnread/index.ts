@@ -33,7 +33,7 @@ serve(async (req) => {
       ? ['posts', 'post_id', postId]
       : ['location_events', 'location_event_id', locationEventId];
     const { data: item } = await db.from(table).select('*').eq('id', id).maybeSingle();
-    if (!item || item.created_by_id !== user.id) return Response.json({ error: 'Not found' }, { status: 404 });
+    if (!item || item.created_by_id !== user.id || item.deleted_at) return Response.json({ error: 'Not found' }, { status: 404 });
     if (!postId && item.visibility === 'private') return Response.json({ error: 'This trip is private.' }, { status: 400 });
 
     const { data: rows, error } = await db.from('deliveries').select('*').eq(column, id);

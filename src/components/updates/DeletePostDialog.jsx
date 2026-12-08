@@ -8,9 +8,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 
-// Deletes one of your own photo updates (posts_delete lets the owner do it).
-// It leaves Updates, your groups and your people's feeds; its group links go
-// with it (post_groups cascades). Emails that already arrived can't be pulled
+// Deletes one of your own photo updates (waldo_delete_post, which marks it
+// deleted rather than removing the row, so it still counts toward the daily
+// limit). It leaves Updates, your groups and your people's feeds. Emails that already arrived can't be pulled
 // back, so the dialog says so when any did.
 export default function DeletePostDialog({ post, summary, open, onOpenChange }) {
   const queryClient = useQueryClient();
@@ -18,7 +18,7 @@ export default function DeletePostDialog({ post, summary, open, onOpenChange }) 
 
   const remove = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from('posts').delete().eq('id', post.id);
+      const { error } = await supabase.rpc('waldo_delete_post', { p_post_id: post.id });
       if (error) throw error;
     },
     onSuccess: () => {

@@ -34,8 +34,14 @@ serve(async (req) => {
         .order('created_date', { ascending: false })
         .limit(5000);
       if (error) throw error;
+      // Leave out updates the user deleted.
+      const { data: deletedPosts, error: deletedError } = await db
+        .from('posts').select('id').eq('created_by_id', user.id).not('deleted_at', 'is', null);
+      if (deletedError) throw deletedError;
+      const deleted = new Set((deletedPosts || []).map((p: { id: string }) => p.id));
       const byEvent = new Map<string, typeof rows>();
       for (const row of rows) {
+        if (row.post_id && deleted.has(row.post_id)) continue;
         const key = row.location_event_id || row.post_id;
         if (!byEvent.has(key)) byEvent.set(key, []);
         byEvent.get(key)!.push(row);
@@ -54,8 +60,8 @@ serve(async (req) => {
     const [table, column, id] = postId
       ? ['posts', 'post_id', postId]
       : ['location_events', 'location_event_id', locationEventId];
-    const { data: item } = await db.from(table).select('id, created_by_id').eq('id', id).maybeSingle();
-    if (!item || item.created_by_id !== user.id) return Response.json({ error: 'Not found' }, { status: 404 });
+    const { data: item } = await db.from(table).select('*').eq('id', id).maybeSingle();
+    if (!item || item.created_by_id !== user.id || item.deleted_at) return Response.json({ error: 'Not found' }, { status: 404 });
 
     const { data: rows, error } = await db.from('deliveries').select('*').eq(column, id);
     if (error) throw error;
