@@ -5,7 +5,10 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PRICES, TRIAL_DAYS, isSubscribed, isTrialing, openBillingPortal, startCheckout } from '@/lib/billing';
+import {
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PRICES, PRO_PRICES, TRIAL_DAYS, isPro, isSubscribed, isTrialing,
+  openBillingPortal, planName, startCheckout,
+} from '@/lib/billing';
 
 /** Plan & billing section of the Profile page. */
 export default function PlanCard({ user }) {
@@ -20,7 +23,7 @@ export default function PlanCard({ user }) {
     const params = new URLSearchParams(window.location.search);
     if (params.get('billing') !== 'success') return;
     window.history.replaceState(null, '', window.location.pathname);
-    toast.success('Welcome to Waldo Plus!');
+    toast.success(params.get('tier') === 'pro' ? 'Welcome to Waldo Pro! Connect your domain below.' : 'Welcome to Waldo Plus!');
     let tries = 0;
     const timer = setInterval(() => {
       tries += 1;
@@ -53,7 +56,7 @@ export default function PlanCard({ user }) {
             <div>
               <p className="font-semibold text-ink">Beta</p>
               <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">
-                Everything, Plus included, is free while Waldo is in beta. After the beta, Free stays free for
+                Everything, Plus and Pro included, is free while Waldo is in beta. After the beta, Free stays free for
                 up to {FREE_CONNECTION_LIMIT} people, and Plus is ${PRICES.year} a year or ${PRICES.month} a month
                 {TRIAL_DAYS > 0 ? `, with a ${TRIAL_DAYS}-day trial` : ''}. We'll email you before anything changes.
               </p>
@@ -66,7 +69,7 @@ export default function PlanCard({ user }) {
               <span className="inline-flex w-9 h-9 items-center justify-center rounded-full bg-brand/10"><Sparkles className="w-4 h-4 text-brand" /></span>
               <div>
                 <p className="font-semibold text-ink">
-                  Waldo Plus{isTrialing(user) ? ' · trial' : ''}{user.plan_interval ? `, billed ${user.plan_interval === 'year' ? 'yearly' : 'monthly'}` : ''}
+                  Waldo {planName(user)}{isTrialing(user) ? ' · trial' : ''}{user.plan_interval ? `, billed ${user.plan_interval === 'year' ? 'yearly' : 'monthly'}` : ''}
                 </p>
                 {periodEnd && (
                   <p className="text-sm text-gray-500">
@@ -78,6 +81,21 @@ export default function PlanCard({ user }) {
                 )}
               </div>
             </div>
+            {!isPro(user) && BILLING_ENABLED && (
+              <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
+                <p className="text-sm font-medium text-ink">Send from your own domain with Pro</p>
+                <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                  Updates from you@updates.yourname.com, with links on your domain. ${PRO_PRICES.year} a year or ${PRO_PRICES.month} a month; you only pay the difference.
+                </p>
+                <Button
+                  className="mt-3 bg-ink hover:bg-ink/85 text-paper"
+                  onClick={() => run('pro', () => startCheckout(user.plan_interval === 'month' ? 'month' : 'year', 'pro'))}
+                  disabled={!!busy}
+                >
+                  {busy === 'pro' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Upgrade to Pro'}
+                </Button>
+              </div>
+            )}
             <Button variant="outline" onClick={() => run('portal', openBillingPortal)} disabled={!!busy}>
               {busy === 'portal' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Manage billing'}
             </Button>

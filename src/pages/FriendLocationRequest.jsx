@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { normalizePlaceCountry } from '../../supabase/functions/_shared/placeCountry.js';
 import { STAYS, untilLabel } from '../../supabase/functions/_shared/whereAreYou.js';
+import { onCustomDomain } from '@/lib/customDomain';
 
 // "Where are you?": the page behind the link in the email. Pick your city (or
 // let the browser suggest it), then say how long you're there. One answer,
@@ -337,7 +338,8 @@ function Card({ children }) {
 function Intro({ asker, from }) {
   return (
     <div className="text-center mb-6">
-      <Logo />
+      {/* On the asker's own domain, the page is theirs ("Powered by Waldo" sits at the bottom). */}
+      {!onCustomDomain() && <Logo />}
       {from && (
         <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mt-5 mb-1">From {from}</p>
       )}

@@ -14,6 +14,10 @@
 //
 // Priced well under the dedicated day counters (Bounded Premium is $69/year)
 // while also doing the arrival emails.
+//
+// Waldo Pro (users.plan = 'pro') is everything in Plus plus your own domain:
+// updates come from you@updates.yourdomain.com and their links open on that
+// domain, with "Powered by Waldo" at the bottom (_shared/customDomains.ts).
 
 // The billing switch. While false (the beta), nobody is charged, everyone has
 // every feature and checkout is closed. To launch: set this to true AND turn on
@@ -43,9 +47,30 @@ export const PRICES = {
   year: 49, // USD per year
 };
 
-/** True when the user has an active subscription (including a trial). */
+// Waldo Pro. Stripe prices: STRIPE_PRICE_PRO_MONTHLY / STRIPE_PRICE_PRO_YEARLY.
+export const PRO_PRICES = {
+  month: 15,
+  year: 144,
+};
+
+/** Display prices for a tier ('plus' or 'pro'). */
+export function pricesFor(tier) {
+  return tier === 'pro' ? PRO_PRICES : PRICES;
+}
+
+/** True when the user has an active subscription (Plus or Pro, including a trial). */
 export function isSubscribed(user) {
-  return user?.plan === 'plus';
+  return user?.plan === 'plus' || user?.plan === 'pro';
+}
+
+/** True when the user is on Waldo Pro. */
+export function isPro(user) {
+  return user?.plan === 'pro';
+}
+
+/** The user's plan name for display: 'Free', 'Plus' or 'Pro'. */
+export function planName(user) {
+  return isPro(user) ? 'Pro' : isSubscribed(user) ? 'Plus' : 'Free';
 }
 
 /** True when the user's trial is running. */
@@ -65,8 +90,15 @@ const PAID = new Set([
   'embed',
 ]);
 
+/** Pro-only features. */
+const PRO = new Set([
+  'custom_domain', // send from and link to your own domain
+]);
+
 export function canUse(user, feature) {
-  return !BILLING_ENABLED || isSubscribed(user) || !PAID.has(feature);
+  if (!BILLING_ENABLED) return true;
+  if (PRO.has(feature)) return isPro(user);
+  return isSubscribed(user) || !PAID.has(feature);
 }
 
 export const FREE_FEATURES = [
@@ -88,18 +120,28 @@ export const PAID_FEATURES = [
   'Embed your current city on your site',
 ];
 
+export const PRO_FEATURES = [
+  'Everything in Plus',
+  'Your own domain, like updates.yourname.com',
+  'Updates come from you@updates.yourname.com, not Waldo',
+  'Links open on your domain: your page, your replies',
+  'Guided DNS setup, checked for you',
+];
+
 export const PLAN_FEATURES = [
-  // [label, free, plus]  (true / false / text)
-  ['Photo updates, from your name', true, true],
-  ['Google Calendar sync: trips found for you', true, true],
-  ['Arrival emails, from your name', true, true],
-  ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`],
-  ['Replies go straight to you', true, true],
-  ['Bounce and spam alerts', true, true],
-  ['Friends-in-town alerts and home bases', true, true],
-  ['Export your data any time', true, true],
-  ['Days per country and US state (visas, tax)', false, true],
-  ['Delivery report: delivered and seen, per person', false, true],
-  ['Nudge friends who missed an update', false, true],
-  ['Embed your current city on your site', false, true],
+  // [label, free, plus, pro]  (true / false / text)
+  ['Photo updates, from your name', true, true, true],
+  ['Google Calendar sync: trips found for you', true, true, true],
+  ['Arrival emails, from your name', true, true, true],
+  ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`, `Up to ${MAX_CONNECTIONS}`],
+  ['Replies go straight to you', true, true, true],
+  ['Bounce and spam alerts', true, true, true],
+  ['Friends-in-town alerts and home bases', true, true, true],
+  ['Export your data any time', true, true, true],
+  ['Days per country and US state (visas, tax)', false, true, true],
+  ['Delivery report: delivered and seen, per person', false, true, true],
+  ['Nudge friends who missed an update', false, true, true],
+  ['Embed your current city on your site', false, true, true],
+  ['Emails from your own domain', false, false, true],
+  ['Links open on your own domain', false, false, true],
 ];

@@ -27,6 +27,11 @@ import ProximityCity from './pages/proximity/ProximityCity';
 import ProximityConfirm from './pages/proximity/ProximityConfirm';
 import ProximityUnsubscribe from './pages/proximity/ProximityUnsubscribe';
 import ProximityAbout from './pages/proximity/ProximityAbout';
+import CustomDomainSite from '@/components/CustomDomainSite';
+import { onCustomDomain } from '@/lib/customDomain';
+
+// Opened on a Waldo Pro member's own domain (updates.mayacohen.com)? Decided once per page load.
+const CUSTOM_DOMAIN = onCustomDomain();
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -118,7 +123,7 @@ function App() {
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
           <Router>
-            <AuthenticatedApp />
+            {CUSTOM_DOMAIN ? <CustomDomainSite /> : <AuthenticatedApp />}
           </Router>
           <Toaster />
           <SonnerToaster position="top-center" />

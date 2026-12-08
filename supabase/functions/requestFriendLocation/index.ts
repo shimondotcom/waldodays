@@ -1,6 +1,7 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
+import { escapeHtml, renderStoredTemplate, sendEmail } from '../_shared/email.js';
 import { greetingName } from '../_shared/emailTemplates.js';
+import { senderFor, senderOptions } from '../_shared/customDomains.ts';
 
 function generateToken() {
     const array = new Uint8Array(24);
@@ -47,7 +48,9 @@ serve(async (req) => {
             where_requested_at: new Date().toISOString(),
         });
 
-        const submitUrl = `${SITE_URL}/friend-location?token=${token}&from=${encodeURIComponent(requesterName)}`;
+        // Waldo Pro: sent from the requester's own domain, and answered on it.
+        const sender = await senderFor(user);
+        const submitUrl = `${sender.siteUrl}/friend-location?token=${token}&from=${encodeURIComponent(requesterName)}`;
 
         const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'where_are_you_request', {
             requester_name: requesterName,
@@ -55,7 +58,8 @@ serve(async (req) => {
             submit_url: submitUrl,
         });
 
-        await sendEmail(friend_email, subject, html, `${requesterName} via Waldo`, {
+        await sendEmail(friend_email, subject, html, sender.fromName, {
+            ...senderOptions(sender),
             campaign: 'where_are_you_request',
             preheader: `${requesterName} might know people or good spots where you are. One quick answer, no tracking.`,
             reason: `You're getting this because ${escapeHtml(requesterName)} asked where you are on Waldo.`,

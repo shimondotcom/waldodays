@@ -8,9 +8,14 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO, differenceInDays, isWithinInterval, isAfter, addDays, subDays } from 'date-fns';
 import Logo from '@/components/Logo';
+import { onCustomDomain, waldoHref } from '@/lib/customDomain';
 
-export default function PublicProfile() {
-    const { profileId } = useParams();
+// profileId prop: set on someone's own domain (src/components/CustomDomainSite.jsx),
+// where their page is at / instead of /u/<name>.
+export default function PublicProfile({ profileId: fixedProfileId } = {}) {
+    const params = useParams();
+    const profileId = fixedProfileId || params.profileId;
+    const ownDomain = onCustomDomain();
 
     const [events, setEvents] = useState([]);
     const [ownerName, setOwnerName] = useState('');
@@ -91,9 +96,13 @@ export default function PublicProfile() {
             {/* Header */}
             <header className="border-b border-gray-200 px-4 sm:px-6">
                 <div className="max-w-2xl mx-auto h-16 flex items-center justify-between">
-                    <a href="/" aria-label="Waldo home"><Logo className="h-8" /></a>
-                    <a href="/login?mode=signup" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">
-                        Start your own
+                    {ownDomain ? (
+                        <a href="/" className="font-display text-2xl text-ink truncate">{ownerName}</a>
+                    ) : (
+                        <a href="/" aria-label="Waldo home"><Logo className="h-8" /></a>
+                    )}
+                    <a href={waldoHref('/login?mode=signup')} className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors shrink-0">
+                        {ownDomain ? 'Start your own on Waldo' : 'Start your own'}
                     </a>
                 </div>
             </header>

@@ -5,12 +5,12 @@
 // with checkout.session.completed and customer.subscription.created /
 // .updated / .deleted. Put its signing secret in STRIPE_WEBHOOK_SECRET.
 import { getServiceClient, serve } from '../_shared/compat.ts';
-import { stripe, verifyStripeSignature } from '../_shared/stripe.ts';
+import { stripe, tierOfSubscription, verifyStripeSignature } from '../_shared/stripe.ts';
 
 // deno-lint-ignore no-explicit-any
 type Json = any;
 
-// past_due keeps Plus while Stripe retries the card.
+// past_due keeps the plan while Stripe retries the card.
 const PLUS_STATUSES = new Set(['active', 'trialing', 'past_due']);
 
 async function findUser(db: Json, subscription: Json) {
@@ -36,8 +36,9 @@ async function syncSubscription(subscription: Json) {
 
   const item = subscription.items?.data?.[0];
   const periodEnd = subscription.current_period_end ?? item?.current_period_end;
+  const plan = active ? tierOfSubscription(subscription) : 'free';
   const { error } = await db.from('users').update({
-    plan: active ? 'plus' : 'free',
+    plan,
     plan_status: subscription.status,
     plan_interval: item?.price?.recurring?.interval ?? null,
     plan_current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
@@ -46,7 +47,7 @@ async function syncSubscription(subscription: Json) {
     stripe_subscription_id: subscription.id,
   }).eq('id', user.id);
   if (error) throw new Error(error.message);
-  console.log(`[stripeWebhook] ${user.id} -> ${active ? 'plus' : 'free'} (${subscription.status})`);
+  console.log(`[stripeWebhook] ${user.id} -> ${plan} (${subscription.status})`);
 }
 
 serve(async (req) => {

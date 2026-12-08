@@ -7,7 +7,7 @@ import { fillTemplate, renderLayout } from '../supabase/functions/_shared/emailL
 import {
   DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, confirmFollowEmail, newFollowerEmail, proximityEmail,
   proximityConfirmEmail, proximityIssueEmail, photoUpdateEmail, weeklyReminderEmail,
-  groupInviteEmail, groupRequestEmail, groupApprovedEmail,
+  groupInviteEmail, groupRequestEmail, groupApprovedEmail, customDomainLiveEmail,
 } from '../supabase/functions/_shared/emailTemplates.js';
 import { formatPeriod, groupItems, waldoSignupUrl } from '../supabase/functions/_shared/proximityShared.js';
 
@@ -99,13 +99,24 @@ emails.push({ name: 'group_request', ...groupRequestEmail({
 emails.push({ name: 'group_approved', ...groupApprovedEmail({
   groupName: 'MHHS Class of 2003', groupIcon: sample.image_url, groupUrl: `${SITE}/g/mhhs-class-of-2003`,
 }) });
+// Waldo Pro: the same photo update, sent from the person's own domain.
+const PRO_SITE = 'https://updates.mayacohen.com';
+emails.push({ name: 'photo_update_own_domain', unsubscribe: true, brand: { name: 'Maya Cohen', url: `${PRO_SITE}/` }, unsubscribeUrl: `${PRO_SITE}/Unsubscribe?token=example`, ...photoUpdateEmail({
+  userName: 'Maya Cohen', recipientName: 'Sam', profileUrl: `${PRO_SITE}/`,
+  caption: 'What a week. Finally made it to the beach on Tuesday.',
+  images: [sample.image_url], replyTo: 'maya@example.com',
+}) });
+emails.push({ name: 'custom_domain_live', ...customDomainLiveEmail({
+  firstName: 'Maya', domain: 'updates.mayacohen.com', fromAddress: 'hello@updates.mayacohen.com', siteUrl: SITE,
+}) });
 emails.push({ name: 'new_follower', ...newFollowerEmail({ subscriberEmail: 'sam@example.com', siteUrl: SITE }) });
 
 for (const e of emails) {
   const html = renderLayout(e.html, {
     siteUrl: SITE,
     preheader: e.preheader,
-    unsubscribeUrl: e.unsubscribe ? sample.unsubscribe_url : undefined,
+    unsubscribeUrl: e.unsubscribe ? (e.unsubscribeUrl || sample.unsubscribe_url) : undefined,
+    brand: e.brand,
     reason: "You're getting this because Maya Cohen shares their travels with you on Waldo.",
   });
   writeFileSync(`${dir}${e.name}.html`, html);

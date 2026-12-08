@@ -508,3 +508,28 @@ export function groupApprovedEmail({ groupName, groupIcon, groupUrl }) {
     ].join('\n'),
   };
 }
+
+/**
+ * Waldo Pro: "your domain is live", sent once to the owner when both the
+ * email and web records check out (functions/checkCustomDomains).
+ */
+export function customDomainLiveEmail({ firstName, domain, fromAddress, siteUrl }) {
+  const site = String(siteUrl || 'https://waldo.community').replace(/\/$/, '');
+  const host = escapeHtml(domain);
+  return {
+    subject: `${domain} is live`,
+    preheader: `Your updates now come from ${fromAddress}.`,
+    html: [
+      eyebrow('Your own domain'),
+      heading(`${host} is live`),
+      para(`${firstName ? `Nice one, ${escapeHtml(firstName)}. ` : ''}From now on your updates, invites and &ldquo;Where are you?&rdquo; requests come from <strong>${escapeHtml(fromAddress)}</strong>, in your name, and their links open on <a href="https://${host}/" style="color:inherit;">${host}</a>.`),
+      panel(checklist([
+        'Replies still go straight to your own inbox.',
+        `<a href="https://${host}/" style="color:inherit;">${host}</a> shows your Waldo page.`,
+        'Every email says &ldquo;Powered by Waldo&rdquo; at the bottom.',
+      ])),
+      button(`${site}/Updates`, 'Share an update'),
+      small(`Change the address or disconnect the domain any time from your <a href="${site}/Profile" style="color:inherit;">profile</a>.`),
+    ].join('\n'),
+  };
+}

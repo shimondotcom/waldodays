@@ -8,8 +8,8 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, TRIAL_DAYS,
-  isSubscribed, isTrialing, openBillingPortal, startCheckout,
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, PRO_FEATURES,
+  PRO_PRICES, TRIAL_DAYS, isPro, isSubscribed, isTrialing, openBillingPortal, planName, pricesFor, startCheckout,
 } from '@/lib/billing';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +21,7 @@ const money = (n) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
 export default function Pricing() {
   const { isAuthenticated } = useAuth();
   const [interval, setBillingInterval] = useState('year');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(null);
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -36,34 +36,39 @@ export default function Pricing() {
 
   const yearlySaving = Math.round((1 - PRICES.year / (PRICES.month * 12)) * 100);
   const onPlus = isSubscribed(user);
+  const onPro = isPro(user);
   // One trial per account: not for anyone who has subscribed before.
   const trialOffered = TRIAL_DAYS > 0 && !user?.stripe_subscription_id;
-  const startLabel = trialOffered ? `Start your ${TRIAL_DAYS}-day trial` : 'Upgrade to Plus';
+  const startLabel = (tier) => (trialOffered ? `Start your ${TRIAL_DAYS}-day trial` : `Upgrade to ${tier === 'pro' ? 'Pro' : 'Plus'}`);
 
-  const upgrade = async () => {
-    setBusy(true);
+  const upgrade = async (tier) => {
+    setBusy(tier);
     try {
-      await startCheckout(interval);
+      await startCheckout(interval, tier);
     } catch {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
-  const plusCta = () => {
+  // CTA for a paid tier ('plus' or 'pro').
+  const paidCta = (tier) => {
+    const brand = tier === 'pro' ? 'dark' : 'brand';
     if (!BILLING_ENABLED) {
       return isAuthenticated
         ? <span className={ctaClass('muted')}>Included free during the beta</span>
-        : <Link to={SIGN_UP} className={ctaClass('brand')}>Join the beta <ArrowRight className="w-4 h-4" /></Link>;
+        : <Link to={SIGN_UP} className={ctaClass(brand)}>Join the beta <ArrowRight className="w-4 h-4" /></Link>;
     }
     if (!isAuthenticated) {
-      return <Link to={SIGN_UP_THEN_PRICING} className={ctaClass('brand')}>{startLabel} <ArrowRight className="w-4 h-4" /></Link>;
+      return <Link to={SIGN_UP_THEN_PRICING} className={ctaClass(brand)}>{startLabel(tier)} <ArrowRight className="w-4 h-4" /></Link>;
     }
-    if (onPlus) {
+    const current = tier === 'pro' ? onPro : onPlus && !onPro;
+    if (current || (tier === 'plus' && onPro)) {
       return <button onClick={() => openBillingPortal()} className={ctaClass('outline')}>Manage billing</button>;
     }
+    const label = tier === 'pro' && onPlus ? 'Upgrade to Pro' : startLabel(tier);
     return (
-      <button onClick={upgrade} disabled={busy} className={ctaClass('brand')}>
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <>{startLabel} <ArrowRight className="w-4 h-4" /></>}
+      <button onClick={() => upgrade(tier)} disabled={!!busy} className={ctaClass(brand)}>
+        {busy === tier ? <Loader2 className="w-4 h-4 animate-spin" /> : <>{label} <ArrowRight className="w-4 h-4" /></>}
       </button>
     );
   };
@@ -75,13 +80,16 @@ export default function Pricing() {
     return <Link to="/Location" className={ctaClass('outline')}>Back to your journal</Link>;
   };
 
-  const plusFinePrint = () => {
-    if (onPlus && user?.plan_current_period_end) {
+  const finePrint = (tier) => {
+    const prices = pricesFor(tier);
+    const current = tier === 'pro' ? onPro : onPlus && !onPro;
+    if (current && user?.plan_current_period_end) {
       const end = new Date(user.plan_current_period_end).toLocaleDateString();
-      return `You're on Plus. ${isTrialing(user) ? 'Your trial ends' : user.plan_cancel_at_period_end ? 'Ends' : 'Renews'} ${end}.`;
+      return `You're on ${planName(user)}. ${isTrialing(user) ? 'Your trial ends' : user.plan_cancel_at_period_end ? 'Ends' : 'Renews'} ${end}.`;
     }
     if (!BILLING_ENABLED) return 'Everything is included free during the beta.';
-    if (trialOffered) return `Free for ${TRIAL_DAYS} days, then ${interval === 'year' ? `${money(PRICES.year)} a year` : `${money(PRICES.month)} a month`}. Cancel before then and you won't be charged.`;
+    if (tier === 'pro' && onPlus) return 'Switches your Plus subscription over; you only pay the difference.';
+    if (trialOffered) return `Free for ${TRIAL_DAYS} days, then ${interval === 'year' ? `${money(prices.year)} a year` : `${money(prices.month)} a month`}. Cancel before then and you won't be charged.`;
     return 'Cancel any time.';
   };
 
@@ -117,13 +125,13 @@ export default function Pricing() {
           <p className="mt-6 text-lg text-gray-600 leading-relaxed">
             Share your week with up to {FREE_CONNECTION_LIMIT} people, free, and let your calendar tell them
             when you land. Plus is for bigger lists and for counting every day per country and US state for
-            visas and tax, for {money(PRICES.year)} a year.
+            visas and tax, for {money(PRICES.year)} a year. Pro sends it all from your own domain.
           </p>
           {!BILLING_ENABLED && (
             <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
               <p className="font-semibold text-ink">Waldo is free while in beta.</p>
               <p className="mt-1 text-sm text-gray-600 leading-relaxed">
-                Everything below, Plus included, is free for everyone right now. The prices start when Plus launches,
+                Everything below, Plus and Pro included, is free for everyone right now. The prices start when Plus launches,
                 and we'll email you before then.
               </p>
             </div>
@@ -149,7 +157,7 @@ export default function Pricing() {
         </section>
 
         {/* Plans */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-2 gap-5">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
           <div className="rounded-3xl border border-gray-200 bg-surface p-7 flex flex-col">
             <p className="font-semibold text-ink">Free</p>
             <p className="mt-1 text-sm text-gray-500">Keep your people in the loop.</p>
@@ -178,8 +186,33 @@ export default function Pricing() {
             <ul className="mt-7 space-y-3 text-sm text-gray-700 flex-1">
               {PAID_FEATURES.map((f) => <li key={f} className="flex gap-2.5"><Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />{f}</li>)}
             </ul>
-            <div className="mt-8">{plusCta()}</div>
-            <p className="mt-3 text-xs text-gray-500 text-center">{plusFinePrint()}</p>
+            <div className="mt-8">{paidCta('plus')}</div>
+            <p className="mt-3 text-xs text-gray-500 text-center">{finePrint('plus')}</p>
+          </div>
+
+          <div className="rounded-3xl border border-gray-200 bg-stone-950 text-stone-100 p-7 flex flex-col md:col-span-2 lg:col-span-1">
+            <p className="font-semibold">Pro</p>
+            <p className="mt-1 text-sm text-stone-400">Your name, your domain.</p>
+            <p className="mt-6 font-display text-6xl leading-none">
+              {interval === 'year' ? money(PRO_PRICES.year) : money(PRO_PRICES.month)}
+              <span className="font-sans text-base text-stone-400"> / {interval === 'year' ? 'year' : 'month'}</span>
+            </p>
+            <p className="mt-2 text-sm text-stone-400">
+              {interval === 'year' ? `That's ${money(PRO_PRICES.year / 12)} a month, billed yearly` : 'Billed monthly'}
+              {!BILLING_ENABLED ? ', after the beta' : ''}
+            </p>
+            <div className="mt-6 rounded-2xl border border-stone-800 bg-stone-900 p-4 text-sm">
+              <p className="text-stone-400 text-xs">From</p>
+              <p className="font-medium">Maya &lt;hello@updates.mayacohen.com&gt;</p>
+              <p className="mt-2 text-stone-400 text-xs">Links open on</p>
+              <p className="font-medium">updates.mayacohen.com</p>
+              <p className="mt-3 text-xs text-stone-500">Powered by <span className="text-[#ff6b78]">Waldo</span></p>
+            </div>
+            <ul className="mt-6 space-y-3 text-sm text-stone-300 flex-1">
+              {PRO_FEATURES.map((f) => <li key={f} className="flex gap-2.5"><Check className="w-4 h-4 text-[#ff6b78] shrink-0 mt-0.5" />{f}</li>)}
+            </ul>
+            <div className="mt-8">{paidCta('pro')}</div>
+            <p className="mt-3 text-xs text-stone-500 text-center">{finePrint('pro')}</p>
           </div>
         </section>
 
@@ -201,16 +234,18 @@ export default function Pricing() {
         <section className="max-w-4xl mx-auto px-4 sm:px-6 py-20">
           <h2 className="font-display text-4xl md:text-5xl text-center">Compare plans</h2>
           <div className="mt-10 rounded-3xl border border-gray-200 bg-surface overflow-hidden">
-            <div className="grid grid-cols-[1fr_5rem_5rem] sm:grid-cols-[1fr_8rem_8rem] text-xs font-semibold uppercase tracking-wider text-gray-500 border-b border-gray-200">
+            <div className="grid grid-cols-[1fr_4rem_4rem_4rem] sm:grid-cols-[1fr_7rem_7rem_7rem] text-xs font-semibold uppercase tracking-wider text-gray-500 border-b border-gray-200">
               <div className="px-4 sm:px-6 py-4">Feature</div>
               <div className="py-4 text-center">Free</div>
               <div className="py-4 text-center text-brand">Plus</div>
+              <div className="py-4 text-center text-ink">Pro</div>
             </div>
-            {PLAN_FEATURES.map(([label, free, plus]) => (
-              <div key={label} className="grid grid-cols-[1fr_5rem_5rem] sm:grid-cols-[1fr_8rem_8rem] items-center text-sm border-b border-gray-100 last:border-0">
+            {PLAN_FEATURES.map(([label, free, plus, pro]) => (
+              <div key={label} className="grid grid-cols-[1fr_4rem_4rem_4rem] sm:grid-cols-[1fr_7rem_7rem_7rem] items-center text-sm border-b border-gray-100 last:border-0">
                 <div className="px-4 sm:px-6 py-3.5 text-gray-700">{label}</div>
                 <Cell value={free} />
                 <Cell value={plus} />
+                <Cell value={pro} />
               </div>
             ))}
           </div>
@@ -224,6 +259,8 @@ export default function Pricing() {
               ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Everything on this page, Plus included, is free while Waldo is in beta. After the beta, Free stays free for up to ${FREE_CONNECTION_LIMIT} people, and we'll email you before anything changes.`]] : []),
               ['What do I get for free?', `Photo updates from your name to up to ${FREE_CONNECTION_LIMIT} people, as often as you like, plus calendar sync that finds your trips and an arrival email to the same people whenever you land somewhere new. No time limit.`],
               ['What does Plus add?', `Days counted per country and US state for any period (the last 183 or 365 days, or a calendar year), for visas and tax residency. Plus sharing with up to ${MAX_CONNECTIONS} people, the delivery report, nudges and the embed.`],
+              ['What does Pro add?', `Everything in Plus, sent from your own domain. Your updates, invites and "Where are you?" requests come from an address like hello@updates.yourname.com, in your name alone, and their links open on updates.yourname.com, which shows your Waldo page. Every email still says "Powered by Waldo" at the bottom.`],
+              ['How do I set up my domain?', 'You need a domain you own, like yourname.com. In your profile, enter a subdomain such as updates.yourname.com and we give you a few DNS records to copy into wherever you bought the domain. We check them for you and email you when it\'s live, usually within the hour. Your normal email and website on yourname.com keep working.'],
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `Plus is free for ${TRIAL_DAYS} days. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['Do my friends have to pay?', 'Never. Friends get your emails for free, with or without a Waldo account.'],
               [`What if I have more than ${FREE_CONNECTION_LIMIT} people on Free?`, `Your updates go to the first ${FREE_CONNECTION_LIMIT} people you added, and you can't add more until you upgrade or remove someone.`],
@@ -259,6 +296,7 @@ function ctaClass(variant) {
   return cn(
     'w-full inline-flex items-center justify-center gap-2 h-12 rounded-full font-medium transition-colors',
     variant === 'brand' && 'bg-brand hover:bg-brand-dark text-white',
+    variant === 'dark' && 'bg-paper text-ink hover:bg-white',
     variant === 'outline' && 'border border-gray-300 text-gray-800 hover:bg-gray-50',
     variant === 'muted' && 'bg-gray-100 text-gray-500 cursor-default',
   );

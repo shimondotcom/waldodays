@@ -5,6 +5,8 @@
 //   STRIPE_WEBHOOK_SECRET          whsec_... from the webhook endpoint
 //   STRIPE_PRICE_PLUS_MONTHLY      price_... ($6 / month)
 //   STRIPE_PRICE_PLUS_YEARLY       price_... ($49 / year)
+//   STRIPE_PRICE_PRO_MONTHLY       price_... ($15 / month)
+//   STRIPE_PRICE_PRO_YEARLY        price_... ($144 / year)
 // Display prices live in _shared/plans.js; keep them in step.
 
 // deno-lint-ignore no-explicit-any
@@ -42,12 +44,21 @@ export async function stripe(method: 'GET' | 'POST', path: string, params: Recor
   return json;
 }
 
-/** The Stripe price to charge for the interval (the same for everyone). */
-export function priceFor(_user: Json, interval: 'month' | 'year'): string {
-  const name = `STRIPE_PRICE_PLUS_${interval === 'year' ? 'YEARLY' : 'MONTHLY'}`;
+export type Tier = 'plus' | 'pro';
+
+/** The Stripe price to charge for the tier and interval (the same for everyone). */
+export function priceFor(_user: Json, interval: 'month' | 'year', tier: Tier = 'plus'): string {
+  const name = `STRIPE_PRICE_${tier === 'pro' ? 'PRO' : 'PLUS'}_${interval === 'year' ? 'YEARLY' : 'MONTHLY'}`;
   const price = Deno.env.get(name);
   if (!price) throw new Error(`Billing is not set up yet (${name} is missing).`);
   return price;
+}
+
+/** Which plan a subscription is for: 'pro' when any of its prices is a Pro price, else 'plus'. */
+export function tierOfSubscription(subscription: Json): Tier {
+  const pro = new Set([Deno.env.get('STRIPE_PRICE_PRO_MONTHLY'), Deno.env.get('STRIPE_PRICE_PRO_YEARLY')].filter(Boolean));
+  const items = subscription?.items?.data ?? [];
+  return items.some((item: Json) => pro.has(item?.price?.id)) ? 'pro' : 'plus';
 }
 
 function timingSafeEqual(a: string, b: string): boolean {

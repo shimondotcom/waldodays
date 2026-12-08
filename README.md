@@ -286,6 +286,9 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
   people, the delivery report and nudges, and the embed. It starts with a 14-day trial (card up front,
   charged when it ends unless cancelled, one per account). In the database a Plus user has
   `users.plan = 'plus'`.
+- **Waldo Pro**, $144/year or $15/month: everything in Plus, plus your own domain (see
+  [Your own domain](#your-own-domain-waldo-pro)). `users.plan = 'pro'`. A Plus subscriber who upgrades is
+  switched in place on the same subscription (prorated) by `createCheckoutSession`.
 
 The 50-person limit is enforced when adding people (trigger in `20261210000001_free_limit_50.sql`) and when
 sending: on Free, updates go to the first 50 people added (`_shared/updates.ts`), so an ended
@@ -303,17 +306,61 @@ create or replace function public.waldo_billing_enabled() returns boolean langua
 Email beta members before flipping it: from then on, day counts and lists over 50 people need Plus.
 
 Setup in Stripe:
-1. Create a "Waldo Plus" product with two recurring prices: $6/month and $49/year. (No trial on the
-   price itself: checkout adds it.)
+1. Create a "Waldo Plus" product with two recurring prices: $6/month and $49/year, and a "Waldo Pro"
+   product with $15/month and $144/year. (No trial on the prices themselves: checkout adds it.)
 2. Settings → Billing → Customer portal: turn it on (cancel, switch plan, update card).
 3. Developers → Webhooks: add `https://<project-ref>.supabase.co/functions/v1/stripeWebhook` with
    `checkout.session.completed` and `customer.subscription.created/updated/deleted`.
 4. Set the secrets:
    ```bash
    supabase secrets set STRIPE_SECRET_KEY=sk_... STRIPE_WEBHOOK_SECRET=whsec_... \
-     STRIPE_PRICE_PLUS_MONTHLY=price_... STRIPE_PRICE_PLUS_YEARLY=price_...
+     STRIPE_PRICE_PLUS_MONTHLY=price_... STRIPE_PRICE_PLUS_YEARLY=price_... \
+     STRIPE_PRICE_PRO_MONTHLY=price_... STRIPE_PRICE_PRO_YEARLY=price_...
    ```
 5. Deploy `createCheckoutSession`, `createBillingPortalSession` and `stripeWebhook`.
 
 `users.plan` is written only by `stripeWebhook` (users can't update it). To give someone Plus by
-hand: `update users set plan = 'plus' where email = '...';`.
+hand: `update users set plan = 'plus' where email = '...';` (or `'pro'`). `stripeWebhook` tells Plus
+from Pro by the subscription's price (`tierOfSubscription()` in `_shared/stripe.ts`).
+
+## Your own domain (Waldo Pro)
+
+A Pro member connects one hostname they own, e.g. `updates.mayacohen.com`, from Profile → **Your own
+domain** (`src/components/billing/CustomDomainCard.jsx`). It does two jobs:
+
+- **Email**: trip and photo updates, nudges, invites and "Where are you?" requests go out from
+  `hello@updates.mayacohen.com` (the part before the @ is theirs to pick), From "Maya Cohen" rather than
+  "Maya Cohen via Waldo". The email is headed with their name instead of Waldo's logo, and the footer
+  carries a **Powered by Waldo** badge linking to waldo.community. Replies still go to their own address.
+  `senderFor(owner)` in `_shared/customDomains.ts` decides this per send and falls back to Waldo's
+  address whenever the domain isn't verified or the person is no longer on Pro. Digests, reminders,
+  group emails and Waldo's own emails are unchanged.
+- **Web**: the domain is added to the Vercel project, so it serves the same app. On a host that isn't
+  Waldo's (`src/lib/customDomain.js`), the app becomes that person's small site
+  (`src/components/CustomDomainSite.jsx`): their public page at `/`, plus the pages their emails link
+  to (`/friend-location`, `/Unsubscribe`, `/follow/confirm`, `/u/...`), with a "Powered by Waldo"
+  badge. Every other path goes to the same path on waldo.community. The host is looked up with
+  `waldo_custom_domain_site(host)`, which only answers for live domains of Pro members.
+
+Only subdomains are accepted, so the person's main website and email on the apex keep working. Resend's
+records sit under the subdomain (`send.updates`, `resend._domainkey.updates`) and Vercel's is a CNAME on
+it, so all of them can live together. The card lists every record with copy buttons and re-checks
+while it's open; `checkCustomDomains` (cron, every 10 minutes) re-checks domains still being set up
+for 14 days and live ones daily, and emails the owner once when a domain is fully live. A domain
+someone claimed but never verified is released to another account after 3 days.
+
+- **Data**: `custom_domains` (`20261211000001_custom_domains.sql`), service role only; also adds
+  `'pro'` to `users.plan` and lets Pro past the Free people limit.
+- **Functions**: `customDomain` (`status` / `connect` / `check` / `from` / `remove`) and
+  `checkCustomDomains` (internal).
+- **Setup**:
+  1. Make a Vercel access token that can manage the `waldo` project's domains, then
+     `supabase secrets set VERCEL_TOKEN=... VERCEL_PROJECT_ID=prj_22m1AcMPlaEN3vlH1EVIEshiLeif VERCEL_TEAM_ID=team_Gi7xjYuoLaePyGTiW8BX8z92`.
+     Optional: `RESEND_DOMAIN_REGION` (default `us-east-1`). `RESEND_API_KEY` is reused and needs full
+     access (domains), not a sending-only key.
+  2. Apply the migration, then deploy `customDomain`, `checkCustomDomains`, `createCheckoutSession`,
+     `stripeWebhook`, `inviteUser`, `requestFriendLocation`, `sendPhotoUpdate`, `addPhotoUpdateRecipients`,
+     `nudgeUnread`, `checkDailyArrivals` and `sendLocationNotifications` (the last five share `_shared/updates.ts`).
+  3. Plan limits: each member's domain is one domain in Resend and one on the Vercel project, so
+     check both plans' domain limits as Pro grows.
+  Until `VERCEL_TOKEN` and `VERCEL_PROJECT_ID` are set, the card says custom domains aren't switched on yet.

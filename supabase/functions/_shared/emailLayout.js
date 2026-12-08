@@ -147,18 +147,30 @@ export const personTable = (rows) =>
  * @param {string} [opts.preheader]       Inbox preview text (plain text).
  * @param {string} [opts.unsubscribeUrl]  Adds an unsubscribe link to the footer.
  * @param {string} [opts.reason]          "You're getting this because..." (trusted HTML).
+ * @param {{name: string, url: string}} [opts.brand]  Waldo Pro: sent from the person's own
+ *   domain. Their name heads the email instead of Waldo's logo, and the footer says
+ *   "Powered by Waldo".
  */
-export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscribeUrl, reason } = {}) {
+export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscribeUrl, reason, brand } = {}) {
   const site = String(siteUrl || 'https://waldo.community').replace(/\/$/, '');
   const logo = logoUrl || `${site}/waldo-logo.png`;
   const year = new Date().getFullYear();
   const footerLink = `color:${COLORS.muted};text-decoration:underline;`;
+  const brandHost = brand?.url ? String(brand.url).replace(/^https?:\/\//, '').replace(/\/.*$/, '') : '';
   const footerLines = [
     reason,
     unsubscribeUrl ? `<a href="${escapeHtml(unsubscribeUrl)}" style="${footerLink}">Unsubscribe</a> from these emails.` : '',
-    `<a href="${site}/" style="${footerLink}">waldo.community</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`,
+    brand
+      ? `<a href="${site}/" style="display:inline-block;padding:6px 12px;border:1px solid ${COLORS.line};border-radius:999px;background:${COLORS.surface};color:${COLORS.body};text-decoration:none;font-weight:600;">Powered by <span style="color:${COLORS.brand};">Waldo</span></a>`
+      : '',
+    brand
+      ? `${brandHost ? `<a href="${escapeHtml(brand.url)}" style="${footerLink}">${escapeHtml(brandHost)}</a> &nbsp;·&nbsp; ` : ''}<a href="${site}/" style="${footerLink}">waldo.community</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`
+      : `<a href="${site}/" style="${footerLink}">waldo.community</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`,
     `© ${year} The Waldo Community Company<br />401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103`,
   ].filter(Boolean);
+  const header = brand
+    ? `<a href="${escapeHtml(brand.url)}" target="_blank" style="font-family:${SERIF};font-size:22px;line-height:28px;color:${COLORS.ink};text-decoration:none;">${escapeHtml(brand.name)}</a>`
+    : `<a href="${site}/" target="_blank"><img src="${logo}" alt="Waldo" height="28" style="display:block;height:28px;width:auto;border:0;" /></a>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -167,7 +179,7 @@ export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscri
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="color-scheme" content="light" />
 <meta name="supported-color-schemes" content="light" />
-<title>Waldo</title>
+<title>${brand ? escapeHtml(brand.name) : 'Waldo'}</title>
 <style>
   @media (max-width: 600px) {
     .w-card { padding: 28px 22px !important; border-radius: 16px !important; }
@@ -182,7 +194,7 @@ export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscri
 <tr><td align="center" class="w-outer" style="padding:32px 16px 48px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td style="padding:0 4px 20px;">
-<a href="${site}/" target="_blank"><img src="${logo}" alt="Waldo" height="28" style="display:block;height:28px;width:auto;border:0;" /></a>
+${header}
 </td></tr>
 <tr><td class="w-card" style="background:${COLORS.surface};border:1px solid ${COLORS.line};border-radius:20px;padding:40px 40px 28px;">
 ${html}

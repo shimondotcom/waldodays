@@ -56,15 +56,15 @@ export async function renderStoredTemplate(entities, name, vars) {
  * link to this site, so Vercel Web Analytics can show which emails bring
  * people in. Leaves unsubscribe links and links that already carry utm_ alone.
  */
-export function tagLinks(html, campaign) {
+export function tagLinks(html, campaign, extraHosts = []) {
     if (!campaign) return html;
-    const site = new URL(SITE_URL);
-    const bare = site.hostname.replace(/^www\./, '');
+    const bare = (host) => String(host).replace(/^www\./, '');
+    const hosts = new Set([bare(new URL(SITE_URL).hostname), ...extraHosts.map(bare)]);
     return String(html).replace(/href="([^"]+)"/g, (match, raw) => {
         const href = raw.replace(/&amp;/g, '&');
         let url;
         try { url = new URL(href); } catch { return match; }
-        if (url.hostname.replace(/^www\./, '') !== bare) return match;
+        if (!hosts.has(bare(url.hostname))) return match;
         if (/unsubscribe/i.test(url.pathname) || [...url.searchParams.keys()].some((k) => k.startsWith('utm_'))) return match;
         url.searchParams.set('utm_source', 'email');
         url.searchParams.set('utm_medium', 'email');
@@ -73,10 +73,14 @@ export function tagLinks(html, campaign) {
     });
 }
 
-function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, reason, replyTo, campaign } = {}) {
-    const fullHtml = tagLinks(wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason }) : html, campaign);
+function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, reason, replyTo, campaign, fromAddress, brand, linkBase } = {}) {
+    const extraHosts = [];
+    try { if (linkBase) extraHosts.push(new URL(linkBase).hostname); } catch { /* ignore */ }
+    const fullHtml = tagLinks(wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason, brand }) : html, campaign, extraHosts);
+    // fromAddress: a Waldo Pro sender's own verified domain (_shared/customDomains.ts).
+    const address = /^[^\s@<>"]+@[^\s@<>"]+$/.test(String(fromAddress || '')) ? fromAddress : FROM_ADDRESS;
     const payload = {
-        from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${FROM_ADDRESS}>`,
+        from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${address}>`,
         to: [to],
         subject: String(subject).replace(/[\r\n]+/g, ' '),
         html: fullHtml,
@@ -123,11 +127,15 @@ async function postToResend(path, body) {
  *  - reason: a line in the footer saying why the recipient got this.
  *  - replyTo: reply-to address.
  *  - campaign: tags links to this site with utm_campaign=<campaign> (see tagLinks).
+ *  - fromAddress: send from this address instead of Waldo's (a verified custom domain).
+ *  - brand: { name, url }: the sender's own header and a "Powered by Waldo" footer.
+ *  - linkBase: the sender's own site (custom domain); its links are tagged too.
+ * Use senderFor() / senderOptions() from customDomains.ts to fill the last three.
  * @param {string} to
  * @param {string} subject
  * @param {string} html
  * @param {string} [fromName]
- * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string, campaign?: string}} [options]
+ * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string, campaign?: string, fromAddress?: string, brand?: {name: string, url: string}, linkBase?: string}} [options]
  */
 export async function sendEmail(to, subject, html, fromName = 'Waldo', options = {}) {
     return await postToResend('/emails', buildPayload(to, subject, html, fromName, options));

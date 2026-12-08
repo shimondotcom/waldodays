@@ -4,14 +4,18 @@ import { toast } from 'sonner';
 import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS } from '../../supabase/functions/_shared/plans.js';
 
 export {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, TRIAL_DAYS,
-  canUse, connectionLimit, isSubscribed, isTrialing,
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, PRO_FEATURES,
+  PRO_PRICES, TRIAL_DAYS, canUse, connectionLimit, isPro, isSubscribed, isTrialing, planName, pricesFor,
 } from '../../supabase/functions/_shared/plans.js';
 
-/** Sends the signed-in user to Stripe Checkout for Waldo Plus. */
-export async function startCheckout(interval = 'year') {
+/**
+ * Sends the signed-in user to Stripe Checkout for Waldo Plus or Pro. A Plus
+ * subscriber moving to Pro is switched in place (prorated) and comes straight
+ * back to their profile.
+ */
+export async function startCheckout(interval = 'year', tier = 'plus') {
   try {
-    const { data } = await waldo.functions.invoke('createCheckoutSession', { interval });
+    const { data } = await waldo.functions.invoke('createCheckoutSession', { interval, tier });
     window.location.href = data.url;
   } catch (err) {
     toast.error(err.message || "Couldn't start checkout");

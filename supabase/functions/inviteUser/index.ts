@@ -1,6 +1,7 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
 import { greetingName } from '../_shared/emailTemplates.js';
+import { senderFor, senderOptions } from '../_shared/customDomains.ts';
 
 serve(async (req) => {
     try {
@@ -111,7 +112,9 @@ serve(async (req) => {
                 try {
                     // Only links back to this site: the Origin header is caller-controlled.
                     const origin = SITE_URL;
-                    const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
+                    // Waldo Pro: from the inviter's own domain, links on it.
+                    const sender = await senderFor(user);
+                    const unsubscribeUrl = `${sender.siteUrl}/Unsubscribe?token=${unsubscribeToken}`;
                     const inviterName = user.display_name || user.full_name || user.email;
 
                     const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'invite_email', {
@@ -123,7 +126,8 @@ serve(async (req) => {
                     });
 
                     console.log(`Sending invite email to ${email} from ${inviterName}`);
-                    await sendEmail(email, subject, html, `${inviterName} via Waldo`, {
+                    await sendEmail(email, subject, html, sender.fromName, {
+                        ...senderOptions(sender),
                         campaign: 'invite',
                         replyTo: user.email,
                         preheader: `You'll get photos from ${inviterName}'s week, straight to your inbox.`,
