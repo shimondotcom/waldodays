@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Globe, Loader2, Mail, RefreshCw } from 'lucide-react';
+import { Check, ClipboardCopy, Copy, ExternalLink, Globe, Loader2, Mail, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { waldo } from '@/api/waldoClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { BILLING_ENABLED, PRO_PRICES } from '@/lib/billing';
 import { cn } from '@/lib/utils';
+import { apexFromRecords, detectDnsProvider, setupInstructions } from '@/lib/dnsProvider';
+import { SITE_URL } from '@/lib/native';
 
 // Waldo Pro: your own domain (supabase/functions/customDomain). One hostname,
 // e.g. updates.mayacohen.com, sends your emails and opens their links.
@@ -58,6 +60,61 @@ function CopyValue({ value, className }) {
       <span className="flex-1 break-all">{value}</span>
       {copied ? <Check className="w-3.5 h-3.5 shrink-0 text-emerald-600 mt-px" /> : <Copy className="w-3.5 h-3.5 shrink-0 text-gray-400 group-hover:text-gray-700 mt-px" />}
     </button>
+  );
+}
+
+/** Where to add the records, a link to that provider's DNS page, and copyable instructions. */
+function DnsHelp({ status }) {
+  const apex = apexFromRecords(status.records, status.domain);
+  const [provider, setProvider] = useState(undefined);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    detectDnsProvider(apex).then((p) => { if (!cancelled) setProvider(p); });
+    return () => { cancelled = true; };
+  }, [apex]);
+
+  const copy = async () => {
+    const text = setupInstructions({ domain: status.domain, apex, records: status.records, provider, profileUrl: `${SITE_URL}/Profile` });
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+      toast.success('Copied. Paste it to whoever manages your domain, or to an AI assistant in your browser.');
+    } catch {
+      toast.error("Couldn't copy. Select the records below instead.");
+    }
+  };
+
+  return (
+    <div className="rounded-2xl bg-gray-50 p-4 space-y-3">
+      <p className="text-sm text-gray-700 leading-relaxed">
+        {provider?.name
+          ? <>The DNS for <strong>{apex}</strong> is managed at <strong>{provider.name}</strong>. Add the records there.</>
+          : provider === undefined
+            ? <>Finding where the DNS for <strong>{apex}</strong> is managed…</>
+            : <>Add the records where the DNS for <strong>{apex}</strong> is managed, usually where you bought the domain.</>}
+      </p>
+      {provider?.tips && <p className="text-xs text-gray-500 leading-relaxed">{provider.tips}</p>}
+      <div className="flex flex-wrap gap-2">
+        {provider?.url && (
+          <a href={provider.url} target="_blank" rel="noopener noreferrer">
+            <Button size="sm" className="bg-ink hover:bg-ink/85 text-paper">
+              Open {provider.name} DNS <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
+            </Button>
+          </a>
+        )}
+        <Button size="sm" variant="outline" onClick={copy}>
+          {copied ? <Check className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> : <ClipboardCopy className="w-3.5 h-3.5 mr-1.5" />}
+          Copy setup instructions
+        </Button>
+      </div>
+      <p className="text-xs text-gray-500 leading-relaxed">
+        Not sure how? Paste the instructions to whoever looks after your domain, or to an AI assistant that can use your
+        browser (like Claude in Chrome) while you&rsquo;re signed in to {provider?.name || 'your DNS provider'}.
+      </p>
+    </div>
   );
 }
 
@@ -317,6 +374,7 @@ export default function CustomDomainCard() {
                     we keep checking and email you when it&rsquo;s live.
                   </p>
                 </div>
+                <DnsHelp status={status} />
                 <div className="space-y-2.5">
                   {(status.records || []).map((r, i) => <RecordRow key={`${r.purpose}-${r.type}-${r.host}-${i}`} record={r} />)}
                 </div>
