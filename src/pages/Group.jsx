@@ -23,6 +23,7 @@ import {
 import GroupIcon from '@/components/groups/GroupIcon';
 import GroupFormDialog from '@/components/groups/GroupFormDialog';
 import PostCard from '@/components/updates/PostCard';
+import DeletePostDialog from '@/components/updates/DeletePostDialog';
 import Composer from '@/components/updates/Composer';
 import Logo from '@/components/Logo';
 import { cn } from '@/lib/utils';
@@ -393,6 +394,7 @@ function GroupFeed({ group, user, isAdmin, onCompose }) {
   const queryClient = useQueryClient();
   const feed = useInfiniteQuery(feedQuery(user?.id, group.id));
   const posts = useMemo(() => feed.data?.pages.flat() ?? [], [feed.data]);
+  const [deletingPost, setDeletingPost] = useState(null);
 
   const removePost = useMutation({
     mutationFn: (postId) => groupsApi.removePost(group.id, postId),
@@ -424,6 +426,7 @@ function GroupFeed({ group, user, isAdmin, onCompose }) {
               user={user}
               groupsLabel="Also in"
               onRemoveFromGroup={isAdmin || post.is_mine ? () => removePost.mutate(post.id) : undefined}
+              onDelete={() => setDeletingPost(post)}
             />
           </li>
         ))}
@@ -435,6 +438,7 @@ function GroupFeed({ group, user, isAdmin, onCompose }) {
           </Button>
         </div>
       )}
+      <DeletePostDialog post={deletingPost} open={!!deletingPost} onOpenChange={(open) => !open && setDeletingPost(null)} />
     </>
   );
 }

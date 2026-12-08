@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { format, formatDistanceToNowStrict, isSameMonth, isSameYear, isThisYear, parseISO } from 'date-fns';
-import { Loader2, MapPin, UserPlus, X } from 'lucide-react';
+import { Loader2, MapPin, Trash2, UserPlus, X } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DeliveryBadge } from '@/components/delivery/DeliveryReport';
 import PhotoGrid from '@/components/updates/PhotoGrid';
@@ -49,7 +49,7 @@ function TripPlace({ post }) {
   );
 }
 
-export default function PostCard({ post, user, summary, insights, onReport, onSendMore, onRemoveFromGroup, groupsLabel }) {
+export default function PostCard({ post, user, summary, insights, onReport, onSendMore, onRemoveFromGroup, onDelete, groupsLabel }) {
   const images = Array.isArray(post.images) ? post.images : [];
   const name = post.is_mine ? 'You' : post.sender_name || 'Someone';
   const avatar = post.is_mine ? user?.avatar : post.sender_avatar;
@@ -113,6 +113,15 @@ export default function PostCard({ post, user, summary, insights, onReport, onSe
             className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-red-600"
           >
             <X className="w-3.5 h-3.5" />Remove from group
+          </button>
+        )}
+        {onDelete && post.kind === 'post' && post.is_mine && post.status !== 'sending' && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className={cn('inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-red-600', !onRemoveFromGroup && 'ml-auto')}
+          >
+            <Trash2 className="w-3.5 h-3.5" />Delete
           </button>
         )}
       </footer>

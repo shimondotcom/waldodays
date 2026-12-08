@@ -12,6 +12,7 @@ import SpotlightTour from '@/components/onboarding/SpotlightTour';
 import { connectGoogleCalendar, pickContacts } from '@/lib/googleConnect';
 import Composer from '@/components/updates/Composer';
 import PostCard from '@/components/updates/PostCard';
+import DeletePostDialog from '@/components/updates/DeletePostDialog';
 import GroupIcon from '@/components/groups/GroupIcon';
 import { myGroupsQuery } from '@/lib/groups';
 import { deliverySummariesQuery, feedQuery } from '@/lib/updatesQuery';
@@ -40,6 +41,7 @@ export default function Updates() {
   const groupId = filter.startsWith('group:') ? filter.slice(6) : null;
   const [report, setReport] = useState(null); // { post } or { trip }
   const [morePost, setMorePost] = useState(null);
+  const [deletingPost, setDeletingPost] = useState(null);
 
   useEffect(() => {
     if (searchParams.get('compose')) {
@@ -237,6 +239,7 @@ export default function Updates() {
                 insights={!!delivery?.insights}
                 onReport={() => setReport(post.kind === 'trip' ? { trip: post } : { post })}
                 onSendMore={() => setMorePost(post)}
+                onDelete={() => setDeletingPost(post)}
               />
             </li>
           ))}
@@ -266,6 +269,12 @@ export default function Updates() {
       <Composer open={composing} onOpenChange={setComposing} groupId={groupId} />
       <DeliveryReportDialog post={report?.post} trip={report?.trip} open={!!report} onOpenChange={(open) => !open && setReport(null)} />
       <SendToMoreDialog post={morePost} open={!!morePost} onOpenChange={(open) => !open && setMorePost(null)} />
+      <DeletePostDialog
+        post={deletingPost}
+        summary={deletingPost ? delivery?.summaries?.[deletingPost.id] : null}
+        open={!!deletingPost}
+        onOpenChange={(open) => !open && setDeletingPost(null)}
+      />
     </div>
   );
 }
