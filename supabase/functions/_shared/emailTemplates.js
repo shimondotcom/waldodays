@@ -15,6 +15,23 @@ import {
 
 const SIGN_UP_URL = 'https://waldo.community/login?mode=signup';
 
+/**
+ * Removes the "try Waldo" pitch (divider, heading, text and sign-up button) from
+ * a rendered email, for emails sent from a member's own domain. Works on stored,
+ * admin-edited templates too: it cuts from the last divider before the sign-up
+ * link to the end of that button.
+ */
+export function stripWaldoPitch(html) {
+  const out = String(html);
+  const signUp = out.search(/href="https:\/\/(www\.)?waldo\.community\/login\?mode=signup/);
+  if (signUp < 0) return out;
+  const divider = out.lastIndexOf('<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 0 28px;">', signUp);
+  const endMarker = '<div style="clear:both;"></div>';
+  const end = out.indexOf(endMarker, signUp);
+  if (divider < 0 || end < 0) return out;
+  return out.slice(0, divider) + out.slice(end + endMarker.length);
+}
+
 // The "what is Waldo" pitch at the bottom of photo updates, for recipients who
 // don't use Waldo yet.
 const PHOTO_PITCH_HEADING = 'Share your own week';
@@ -276,11 +293,13 @@ const photoCount = (n) => `${n} photo${n === 1 ? '' : 's'}`;
  * A photo update (photos and a caption), sent from the poster's name
  * with replies going to them. `images` are URLs checked by sendPhotoUpdate.
  * `replyTo` (the poster's email, already the Reply-To) adds a "Reply" button;
- * `isWaldoUser` drops the "try Waldo" pitch for people who already use it.
+ * `isWaldoUser` drops the "try Waldo" pitch for people who already use it;
+ * `branded` (sent from the poster's own domain) drops every mention of Waldo:
+ * the only one left is the small "Powered by Waldo" badge in the footer.
  * @param {{userName: string, recipientName?: string, caption?: string, images?: string[], profileUrl?: string,
  *          kind?: 'update' | 'nudge', replyTo?: string, isWaldoUser?: boolean}} args
  */
-export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update', replyTo, isWaldoUser = false, updatesUrl }) {
+export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update', replyTo, isWaldoUser = false, updatesUrl, branded = false }) {
   const name = escapeHtml(userName);
   const firstName = escapeHtml(String(userName || '').trim().split(/\s+/)[0] || userName);
   const snippet = captionSnippet(caption);
@@ -307,10 +326,10 @@ export function photoUpdateEmail({ userName, recipientName, caption, images = []
         `Hit reply and it goes straight to ${firstName}.${profileUrl ? ` <a href="${escapeHtml(profileUrl)}" style="color:inherit;">See ${firstName}&rsquo;s profile</a>.` : ''}`,
         { muted: true, size: 14, align: 'center' },
       ),
-      isWaldoUser && updatesUrl
+      isWaldoUser && updatesUrl && !branded
         ? para(`It&rsquo;s also in your <a href="${escapeHtml(updatesUrl)}" style="color:inherit;">Updates on Waldo</a>, with everything else your people have shared.`, { muted: true, size: 14, align: 'center' })
         : '',
-      ...(isWaldoUser ? [] : [
+      ...(isWaldoUser || branded ? [] : [
         divider(),
         subheading(PHOTO_PITCH_HEADING),
         para(PHOTO_PITCH_TEXT, { muted: true, size: 14 }),

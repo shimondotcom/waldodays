@@ -16,6 +16,8 @@
 import { getServiceClient } from './compat.ts';
 import { SITE_URL } from './email.js';
 import { canUse } from './plans.js';
+import { normalizeStyle } from './brandStyle.js';
+import { styleFromSite } from './siteStyle.ts';
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
@@ -423,6 +425,27 @@ export async function setFromLocal(row: Row, rawFromLocal: unknown): Promise<Row
   return data;
 }
 
+/** Saves the look of emails sent from this domain (brandStyle.js); `null` resets it to Waldo's. */
+export async function setStyle(row: Row, style: unknown): Promise<Row> {
+  const brand_style = style ? normalizeStyle(style) : {};
+  const { data, error } = await db().from('custom_domains')
+    .update({ brand_style, updated_date: new Date().toISOString() }).eq('id', row.id).select('*').single();
+  if (error) throw new Error(error.message);
+  senderCache.delete(row.user_id);
+  return data;
+}
+
+/** "Match my site": reads the member's own website and saves the style it suggests. */
+export async function matchSiteStyle(row: Row, siteUrl?: unknown): Promise<Row> {
+  let style: Row;
+  try {
+    style = await styleFromSite(row.domain, typeof siteUrl === 'string' && siteUrl ? siteUrl : row.brand_style?.site_url);
+  } catch (e) {
+    throw new DomainError((e as Error).message, 422);
+  }
+  return setStyle(row, style);
+}
+
 /** What the browser sees: the row plus the records to add, in one list. */
 export function publicStatus(row: Row | null, user: Row): Row {
   const allowed = canUse(user, 'custom_domain');
@@ -441,6 +464,7 @@ export function publicStatus(row: Row | null, user: Row): Row {
     live: email && web,
     active: allowed && (email || web),
     records,
+    brand_style: row.brand_style ?? {},
     last_checked_at: row.last_checked_at,
     last_error: row.last_error,
     created_date: row.created_date,
@@ -458,8 +482,8 @@ export type Sender = {
   fromAddress?: string;
   /** Where links in the email point: https://updates.mayacohen.com or SITE_URL. */
   siteUrl: string;
-  /** Set when the email goes out on the person's own domain: replaces Waldo's header with theirs. */
-  brand?: { name: string; url: string };
+  /** Set when the email goes out on the person's own domain: their header, look and footer. */
+  brand?: { name: string; url: string; style?: Row };
 };
 
 const senderCache = new Map<string, { at: number; row: Row | null }>();
@@ -492,7 +516,11 @@ export async function senderFor(owner: Row): Promise<Sender> {
     fromName: name,
     fromAddress: `${row.from_local}@${row.domain}`,
     siteUrl,
-    brand: { name, url: siteUrl === SITE_URL ? (owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : SITE_URL) : `${siteUrl}/` },
+    brand: {
+      name,
+      url: siteUrl === SITE_URL ? (owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : SITE_URL) : `${siteUrl}/`,
+      style: row.brand_style ?? {},
+    },
   };
 }
 
