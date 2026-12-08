@@ -297,12 +297,14 @@ async function locate(db: SupabaseClient, signals: Row[], user: Row) {
     if (error) console.error('[googleCalendar] geocode cache save failed', error.message);
   }
 
-  // buildTrips looks places up by text; a meeting needs a clear match.
-  const places = new Map<string, Place | null>();
+  // buildTrips looks places up by text; a meeting needs a clear match to put
+  // you somewhere. A vague one is kept, marked weak: it can only say you
+  // stayed in the city you were already in (see carryOn in calendarTrips.js).
+  const places = new Map<string, (Place & { weak?: boolean }) | null>();
   for (const s of signals) {
     const p = found.get(`${s.airport ? 'airport' : 'place'}|${s.place}`) || null;
     const ok = p && (s.kind !== 'meeting' || (p.relevance ?? 1) >= MEETING_MIN_RELEVANCE);
-    if (s.kind === 'meeting') places.set(`meeting|${s.place}`, ok ? p : null);
+    if (s.kind === 'meeting') places.set(`meeting|${s.place}`, ok ? p : p ? { ...p, weak: true } : null);
     else if (!places.has(s.place) || ok) places.set(s.place, ok ? p : places.get(s.place) || null);
   }
   return { places, pending: todo.length - batch.length };
@@ -360,7 +362,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   // for them without affecting a trip to the same place.
   const signals = findSignals(events).map((sig: Row) => (sig.kind === 'meeting' ? { ...sig, place: `meeting|${sig.place}`, text: sig.place } : sig));
   const { places, pending } = await locate(db, signals.map((sig: Row) => ({ ...sig, place: sig.text ?? sig.place })), user);
-  const placed = signals.filter((sig: Row) => places.get(sig.place));
+  const placed = signals.filter((sig: Row) => places.get(sig.place) && !places.get(sig.place)?.weak);
 
   const { data: mine } = await db.from('location_events').select('*').eq('created_by_id', user.id);
   const existing = (mine || []) as Row[];
@@ -445,7 +447,10 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
         .some(([k, v]) => JSON.stringify(current[k] ?? null) !== JSON.stringify(v ?? null));
       if (!changed) continue;
       const update: Row = { ...fields, calendar_event_id: trip.key };
-      if (current.end_date !== trip.end) { update.reminder_sent = false; update.reminder_pre_sent = false; update.reminder_followup_sent = false; }
+      // A new end ahead of you gets its reminders again; an end that only
+      // moved in the past (an evening now ending the next day) doesn't, so
+      // nobody is asked twice about a stay that's over.
+      if (current.end_date !== trip.end && trip.end >= today) { update.reminder_sent = false; update.reminder_pre_sent = false; update.reminder_followup_sent = false; }
       const { error } = await db.from('location_events').update(update).eq('id', current.id);
       if (!error) summary.updated++;
       else console.error('[googleCalendar] update failed', error.message);

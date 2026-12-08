@@ -19,7 +19,9 @@
 // trips beat meetings; meetings beat "still there since my last flight"; on a
 // tie the later one wins (the evening meeting is where you sleep). Days in the
 // same city become one stay, across gaps of up to two empty days (a week at
-// home).
+// home). A stay whose last day ends with an evening there ends the next day
+// (you slept there), unless it was a day visit at home. Something in the city you're already in a few days on (even a
+// meeting too vague to place you on its own) means you stayed until then.
 // Days you logged yourself are never touched.
 
 const DAY = 86400000;
@@ -307,13 +309,23 @@ function journalDays(row, today) {
  */
 export function buildTrips(signals, places, home, { maxFlightStayDays = 60, blocked = [], today = null } = {}) {
   const homeGeo = homePlace(home);
+  // Everything around your home city counts as home (Ramat Gan is Tel Aviv).
+  const atHomeOr = (geo) => (geo && homeGeo && isHome(geo, home) ? homeGeo : geo);
+  // Meetings whose place is too vague to put you somewhere new can still say
+  // you stayed where you already were: an exact address the geocoder wasn't
+  // sure of, or a bare name near home (lookups lean towards home, so "Sarona
+  // Market" is Tel Aviv; abroad a bare name could be any town).
+  const weak = [];
   const located = signals
     .map((s) => {
       const geo = places.get(s.place) || null;
       // A meeting only places you if its location is an exact address.
-      if (s.kind === 'meeting' && !exactAddress(String(s.text ?? s.place), geo)) return null;
-      // Everything around your home city counts as home (Ramat Gan is Tel Aviv).
-      return { ...s, geo: geo && homeGeo && isHome(geo, home) ? homeGeo : geo };
+      const exact = s.kind === 'meeting' && exactAddress(String(s.text ?? s.place), geo);
+      if (s.kind === 'meeting' && (geo?.weak || !exact)) {
+        if (geo?.city && geo.country && (exact || (homeGeo && isHome(geo, home)))) weak.push({ ...s, geo: atHomeOr(geo) });
+        return null;
+      }
+      return { ...s, geo: atHomeOr(geo) };
     })
     .filter((s) => s && s.geo && s.geo.city && s.geo.country);
 
@@ -410,12 +422,17 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
   const usedKeys = new Set();
   const trips = runs.map((r, i) => {
     const next = runs[i + 1];
-    const end = next && next.first === addDays(r.last, 1) ? next.first : r.last;
     const sigs = [...r.sigs].sort((a, b) => orderOf(a).localeCompare(orderOf(b)) || String(a.eventId).localeCompare(String(b.eventId)));
     const namer = sigs.reduce((best, s) => (NAMES[s.kind] > NAMES[best.kind] ? s : best), sigs[0]);
     const atHome = !!homeGeo && namer.geo === homeGeo;
     const domestic = !!homeGeo && homeGeo.country_code === String(namer.geo.country_code || '').toUpperCase();
     const why = atHome ? 'home' : nightReason(r, sigs, domestic, dayEvents);
+    // An evening there on your last day: you sleep there and leave the next
+    // day. Not after a day visit in your own country (you drive home).
+    const lastEvents = dayEvents.get(r.last) || [];
+    const lastEvent = lastEvents[lastEvents.length - 1];
+    const evening = !!lastEvent && lastEvent.key === r.key && lastEvent.time >= EVENING && !(domestic && why === 'day visit');
+    const end = (next && next.first === addDays(r.last, 1)) || evening ? addDays(r.last, 1) : r.last;
     let key = String(sigs[0].eventId);
     if (usedKeys.has(key)) key = `${key}@${r.first}`;
     usedKeys.add(key);
@@ -430,7 +447,66 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
       why,
     };
   });
-  return assumeHome(trips, blocked, home, homeGeo, today);
+  return assumeHome(carryOn(trips, weak, blocked, off, homeGeo), blocked, home, homeGeo, today);
+}
+
+/**
+ * Something on your calendar in the city you're already in, a few days on,
+ * means you stay there until then: a stay you logged runs on to the next
+ * calendar stay in the same city, and a vague meeting there (one that can't
+ * put you somewhere new) stretches your stay up to its day. Bridges up to 8
+ * days at home, 3 away, and never across days you logged or a stay elsewhere.
+ * Stays made only from a vague meeting are quiet (never emailed).
+ */
+function carryOn(trips, weak, blocked, off, homeGeo) {
+  const homeKey = homeGeo ? placeKey(homeGeo) : null;
+  const rows = blocked
+    .filter((r) => r.start_date && r.end_date && r.city)
+    .map((r) => ({ row: true, start: r.start_date, end: r.end_date, key: placeKey(r) }));
+  const out = trips.map((t) => ({ ...t }));
+  // The last stay before `day` (yours or the calendar's), if nothing else comes
+  // between it and `day`, it's in the same city, and the gap is short.
+  const before = (day, k, skip) => {
+    const prev = [...rows, ...out.map((t) => ({ trip: t, start: t.start, end: t.end, key: placeKey(t.place) }))]
+      .filter((a) => a.trip !== skip && a.start < day && a.end <= day)
+      .reduce((best, a) => (!best || a.end > best.end ? a : best), null);
+    if (!prev || prev.key !== k) return null;
+    if (out.some((t) => t !== skip && t.start > prev.end && t.start <= day)) return null;
+    if (daysBetween(prev.end, day) > (k === homeKey ? 8 : 3)) return null;
+    for (let d = addDays(prev.end, 1); d < day; d = addDays(d, 1)) if (off.has(d)) return null;
+    return prev;
+  };
+
+  // A calendar stay that picks up after one you logged starts where yours ends
+  // (the sync then extends yours with it).
+  for (const t of out) {
+    const prev = before(t.start, placeKey(t.place), t);
+    if (prev?.row) t.start = prev.end;
+  }
+
+  for (const s of [...weak].sort((a, b) => `${a.start}${a.time || ''}`.localeCompare(`${b.start}${b.time || ''}`))) {
+    const day = s.start;
+    // Taken by a stay, other than one handing over on this day.
+    if (off.has(day) || out.some((t) => t.start <= day && day <= t.end && !(t.end === day && t.start < day))) continue;
+    const prev = before(day, placeKey(s.geo), null);
+    if (!prev) continue;
+    // An evening there: you leave the next day.
+    const end = (s.time || '') >= EVENING ? addDays(day, 1) : day;
+    if (end <= prev.end) continue;
+    if (prev.trip) {
+      prev.trip.end = end;
+      if (!prev.trip.eventIds.includes(String(s.eventId))) prev.trip.eventIds.push(String(s.eventId));
+      continue;
+    }
+    const atHome = !!homeKey && placeKey(s.geo) === homeKey;
+    let key = String(s.eventId);
+    if (out.some((t) => t.key === key)) key = `${key}@${prev.end}`;
+    out.push({
+      place: s.geo, start: prev.end, end, key, eventIds: [String(s.eventId)],
+      home: atHome, quiet: true, why: atHome ? 'home' : 'carried on',
+    });
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /**
