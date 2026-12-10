@@ -329,20 +329,39 @@ create or replace function public.waldo_billing_enabled() returns boolean langua
 
 Email beta members before flipping it: from then on, day counts and lists over 50 people need Plus.
 
-Setup in Stripe:
-1. Create a "Waldo Plus" product with two recurring prices: $6/month and $49/year, and a "Waldo Pro"
-   product with one monthly and one yearly price per volume in the table above, each with the lookup key
-   `waldo_pro_<emails>_<month|year>` (e.g. `waldo_pro_10000_month`). (No trial on the prices
-   themselves: checkout adds it.)
-2. Settings → Billing → Customer portal: turn it on (cancel, switch plan, update card).
-3. Developers → Webhooks: add `https://<project-ref>.supabase.co/functions/v1/stripeWebhook` with
-   `checkout.session.completed` and `customer.subscription.created/updated/deleted`.
-4. Set the secrets:
+Setup in Stripe (do it in test mode first, then again with live keys):
+1. Create the products and prices, and the webhook endpoint:
    ```bash
-   supabase secrets set STRIPE_SECRET_KEY=sk_... STRIPE_WEBHOOK_SECRET=whsec_... \
-     STRIPE_PRICE_PLUS_MONTHLY=price_... STRIPE_PRICE_PLUS_YEARLY=price_...
+   STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup.mjs \
+     --webhook https://<project-ref>.supabase.co/functions/v1/stripeWebhook
    ```
-5. Deploy `createCheckoutSession`, `createBillingPortalSession` and `stripeWebhook`.
+   This makes "Waldo Plus" (lookup keys `waldo_plus_month` / `waldo_plus_year`) and "Waldo Pro" (one
+   monthly and one yearly price per volume, `waldo_pro_<emails>_<month|year>`) from the prices in
+   `plans.js`, and a webhook for `checkout.session.completed` and
+   `customer.subscription.created/updated/deleted`. It prints the webhook's signing secret once. Run it
+   again after changing a price: it moves the lookup key to a new price. Live keys need `--live`. No trial
+   on the prices themselves: checkout adds it. (`STRIPE_PRICE_PLUS_MONTHLY` / `_YEARLY` still work as
+   overrides if you'd rather set price IDs by hand.)
+2. Settings → Billing → Customer portal: turn it on (cancel, switch plan, update card). Test mode and
+   live mode each need it saved once.
+3. Set the secrets (never commit them):
+   ```bash
+   supabase secrets set STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
+4. Deploy `createCheckoutSession`, `createBillingPortalSession` and `stripeWebhook`.
+
+**Testing before launch.** While billing is off, checkout stays closed to everyone except admins
+(`users.role = 'admin'`), and only when `STRIPE_SECRET_KEY` is a test key. An admin sees "Test Plus
+checkout" and "Test Pro checkout" under Profile → Plan & billing. Pay with `4242 4242 4242 4242` (any
+future date, any CVC); back on the profile the plan should show "Waldo Plus · trial" within a few seconds,
+and `select plan, plan_status, stripe_subscription_id from users where role = 'admin';` should show
+`plus` / `trialing`. Then check "Manage billing" (portal) and cancel there: the webhook turns the plan
+back to `free` when the subscription ends (Stripe's test clocks fast-forward that). `node
+scripts/test-stripe.mjs` checks the signature check, price lookup and customer handling offline.
+
+**Going live.** Run `stripe-setup.mjs --live` with the live key (and live webhook), set the live secrets,
+then turn billing on as above. Test-mode customer and subscription IDs stored on admin accounts are
+replaced automatically on the next checkout (a test-mode subscription doesn't use up the live trial).
 
 `users.plan` is written only by `stripeWebhook` (users can't update it). To give someone Plus by
 hand: `update users set plan = 'plus' where email = '...';` (or `'pro'`). `stripeWebhook` tells Plus

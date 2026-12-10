@@ -3,7 +3,9 @@
 // Setup (Stripe dashboard -> Developers -> Webhooks): endpoint
 //   https://<project-ref>.supabase.co/functions/v1/stripeWebhook
 // with checkout.session.completed and customer.subscription.created /
-// .updated / .deleted. Put its signing secret in STRIPE_WEBHOOK_SECRET.
+// .updated / .deleted (`node scripts/stripe-setup.mjs --webhook <url>` adds it).
+// Put its signing secret in STRIPE_WEBHOOK_SECRET. Test mode and live mode
+// each have their own endpoint and secret.
 import { getServiceClient, serve } from '../_shared/compat.ts';
 import { stripe, tierOfSubscription, verifyStripeSignature } from '../_shared/stripe.ts';
 
@@ -80,9 +82,13 @@ serve(async (req) => {
       }
       case 'customer.subscription.created':
       case 'customer.subscription.updated':
-      case 'customer.subscription.deleted':
-        await syncSubscription(event.data.object);
+      case 'customer.subscription.deleted': {
+        // Stripe doesn't promise to deliver events in order, so write the
+        // subscription as it is now rather than as this event saw it.
+        const subscription = await stripe('GET', `/subscriptions/${event.data.object.id}`).catch(() => event.data.object);
+        await syncSubscription(subscription);
         break;
+      }
       default:
         break;
     }

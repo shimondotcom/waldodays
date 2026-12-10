@@ -3,12 +3,13 @@
 // Function secrets (supabase secrets set ...):
 //   STRIPE_SECRET_KEY              sk_live_... / sk_test_...
 //   STRIPE_WEBHOOK_SECRET          whsec_... from the webhook endpoint
-//   STRIPE_PRICE_PLUS_MONTHLY      price_... ($6 / month)
-//   STRIPE_PRICE_PLUS_YEARLY       price_... ($49 / year)
-// Waldo Pro has one price per volume step and interval, found by its lookup
-// key: waldo_pro_<emails>_<month|year>, e.g. waldo_pro_10000_month (PRO_VOLUMES
-// in _shared/plans.js). STRIPE_PRICE_PRO_MONTHLY / _YEARLY, if set, stand in
-// for the smallest step.
+// Prices are found by lookup key, so no price IDs need to be configured:
+//   Waldo Plus: waldo_plus_<month|year>
+//   Waldo Pro:  waldo_pro_<emails>_<month|year>, e.g. waldo_pro_10000_month
+//               (one per volume step, PRO_VOLUMES in _shared/plans.js)
+// `node scripts/stripe-setup.mjs` creates them all. Optional overrides:
+// STRIPE_PRICE_PLUS_MONTHLY / _YEARLY (price_... for Plus) and
+// STRIPE_PRICE_PRO_MONTHLY / _YEARLY (the smallest Pro step).
 // Display prices live in _shared/plans.js; keep them in step.
 
 // deno-lint-ignore no-explicit-any
@@ -46,8 +47,14 @@ export async function stripe(method: 'GET' | 'POST', path: string, params: Recor
   return json;
 }
 
+/** True when the configured key is a test-mode key (no real money moves). */
+export function isTestMode(): boolean {
+  return /^(sk|rk)_test_/.test(Deno.env.get('STRIPE_SECRET_KEY') || '');
+}
+
 export type Tier = 'plus' | 'pro';
 
+export const plusLookupKey = (interval: 'month' | 'year') => `waldo_plus_${interval}`;
 export const proLookupKey = (emails: number, interval: 'month' | 'year') => `waldo_pro_${emails}_${interval}`;
 
 /**
@@ -66,8 +73,12 @@ export async function priceFor(_user: Json, interval: 'month' | 'year', tier: Ti
   }
   const name = `STRIPE_PRICE_PLUS_${interval === 'year' ? 'YEARLY' : 'MONTHLY'}`;
   const price = Deno.env.get(name);
-  if (!price) throw new Error(`Billing is not set up yet (${name} is missing).`);
-  return price;
+  if (price) return price;
+  const key = plusLookupKey(interval);
+  const found = await stripe('GET', '/prices', { 'lookup_keys[]': key, active: 'true', limit: 1 }).catch(() => null);
+  const id = found?.data?.[0]?.id;
+  if (id) return id;
+  throw new Error(`Billing is not set up yet (no active Stripe price with lookup key ${key}, and ${name} is not set).`);
 }
 
 /**
@@ -106,9 +117,24 @@ export async function verifyStripeSignature(header: string | null, body: string,
   return signatures.some((sig) => timingSafeEqual(sig, expected));
 }
 
-/** Creates the user's Stripe customer the first time they check out. */
+/** True for Stripe's "No such customer / subscription" errors (e.g. a test-mode ID seen with a live key). */
+export function isMissing(error: unknown): boolean {
+  return /^No such /.test((error as Error)?.message || '');
+}
+
+/**
+ * The user's Stripe customer, created the first time they check out. A stored
+ * customer that this key can't see (a test-mode customer after switching to
+ * live keys, or one deleted in Stripe) is replaced.
+ */
 export async function ensureCustomer(db: Json, user: Json): Promise<string> {
-  if (user.stripe_customer_id) return user.stripe_customer_id;
+  if (user.stripe_customer_id) {
+    const existing = await stripe('GET', `/customers/${user.stripe_customer_id}`).catch((error) => {
+      if (isMissing(error)) return null;
+      throw error;
+    });
+    if (existing && !existing.deleted) return existing.id;
+  }
   const customer = await stripe('POST', '/customers', {
     email: user.email,
     name: user.display_name || user.full_name || undefined,

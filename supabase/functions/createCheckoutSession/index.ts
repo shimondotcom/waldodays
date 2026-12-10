@@ -5,9 +5,13 @@
 //
 // Someone already subscribed who moves up to Pro or changes their Pro volume is
 // switched in place (Stripe prorates the difference); the url is then their profile.
+//
+// While billing is off (the beta), checkout is closed, except for admins when
+// STRIPE_SECRET_KEY is a test-mode key: that lets you run a whole test-mode
+// checkout -> webhook -> users.plan round trip before launch.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { SITE_URL } from '../_shared/email.js';
-import { ensureCustomer, priceFor, stripe } from '../_shared/stripe.ts';
+import { ensureCustomer, isMissing, isTestMode, priceFor, stripe } from '../_shared/stripe.ts';
 import { BILLING_ENABLED, PRO_VOLUMES, TRIAL_DAYS } from '../_shared/plans.js';
 
 serve(async (req) => {
@@ -16,7 +20,7 @@ serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    if (!BILLING_ENABLED) {
+    if (!BILLING_ENABLED && !(user.role === 'admin' && isTestMode())) {
       return Response.json({ error: 'Waldo is free while in beta. Paid plans launch after the beta.' }, { status: 403 });
     }
 
@@ -40,8 +44,12 @@ serve(async (req) => {
     // Already subscribed (Plus -> Pro, or a different Pro volume): swap the
     // price on the existing subscription.
     if (user.plan !== 'free' && user.stripe_subscription_id) {
-      const subscription = await stripe('GET', `/subscriptions/${user.stripe_subscription_id}`);
-      const item = subscription.items?.data?.[0];
+      // A subscription this key can't see (test mode vs live) is treated as none.
+      const subscription = await stripe('GET', `/subscriptions/${user.stripe_subscription_id}`).catch((error) => {
+        if (isMissing(error)) return null;
+        throw error;
+      });
+      const item = subscription?.status === 'canceled' ? null : subscription?.items?.data?.[0];
       if (item?.price?.id === price) {
         return Response.json({ error: "That's already your plan. Manage it from your profile." }, { status: 400 });
       }
@@ -57,16 +65,19 @@ serve(async (req) => {
     }
 
     const customer = await ensureCustomer(getServiceClient(), user);
+    // One trial per account: only for a customer who has never subscribed.
+    // (Asked of Stripe, so a test-mode subscription doesn't use up the live trial.)
+    const previous = await stripe('GET', '/subscriptions', { customer, status: 'all', limit: 1 });
+    const trial = TRIAL_DAYS > 0 && !previous?.data?.length;
     const session = await stripe('POST', '/checkout/sessions', {
       mode: 'subscription',
       customer,
       client_reference_id: user.id,
       line_items: { 0: { price, quantity: 1 } },
       allow_promotion_codes: true,
-      // One trial per account: not for anyone who has subscribed before.
       subscription_data: {
         metadata: { waldo_user_id: user.id },
-        trial_period_days: TRIAL_DAYS > 0 && !user.stripe_subscription_id ? TRIAL_DAYS : undefined,
+        trial_period_days: trial ? TRIAL_DAYS : undefined,
       },
       payment_method_collection: 'always', // card up front, charged when the trial ends
       metadata: { waldo_user_id: user.id },

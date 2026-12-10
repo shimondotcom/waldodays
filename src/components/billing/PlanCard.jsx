@@ -61,6 +61,21 @@ export default function PlanCard({ user }) {
                 {TRIAL_DAYS > 0 ? `, with a ${TRIAL_DAYS}-day trial` : ''}. We'll email you before anything changes.
               </p>
               <Link to="/pricing" className="mt-2 inline-flex text-xs font-medium text-brand hover:underline">See pricing</Link>
+              {user?.role === 'admin' && (
+                // Admins only: a Stripe test-mode checkout while billing is off.
+                // createCheckoutSession refuses it unless the Stripe key is a test key.
+                <div className="mt-3 rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3">
+                  <p className="text-xs text-amber-800">Admin: try checkout with Stripe test mode (card 4242 4242 4242 4242).</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => run('test-plus', () => startCheckout('month'))} disabled={!!busy}>
+                      {busy === 'test-plus' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Test Plus checkout'}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => run('test-pro', () => startCheckout('month', 'pro'))} disabled={!!busy}>
+                      {busy === 'test-pro' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Test Pro checkout'}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         ) : subscribed ? (
