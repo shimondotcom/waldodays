@@ -2,7 +2,8 @@
 // /google/callback (src/pages/GoogleCallback.jsx) after each 'start'.
 //
 // Connecting a calendar to the signed-in account:
-//   { action: 'start', auto_share }   -> { auth_url } to send the user to Google
+//   { action: 'start', auto_share, login_hint? } -> { auth_url } to send the user to Google
+//      (another Google account adds a calendar; the same one refreshes it)
 //   { action: 'finish', code, state } -> saves the connection and runs the first sync
 //   'finish' runs while signed in, so the calendar is always linked to whoever
 //   is signed in, never to something in the URL.
@@ -17,7 +18,7 @@
 //   access (asked for now, or granted before), the calendar is connected too;
 //   if not, any existing connection is left as it is.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
-import { authorizationUrl, CALENDAR_SIGN_IN_SCOPES, exchangeCode, revokeToken, SIGN_IN_SCOPES, syncConnection } from '../_shared/googleCalendar.ts';
+import { authorizationUrl, CALENDAR_SIGN_IN_SCOPES, exchangeCode, revokeToken, SIGN_IN_SCOPES, syncUser } from '../_shared/googleCalendar.ts';
 
 const STATE_TTL_MS = 30 * 60 * 1000;
 const SIGN_IN_MARK = '.s';
@@ -50,10 +51,15 @@ serve(async (req) => {
       return saved;
     };
 
-    // autoShare null keeps an existing connection's setting (sharing on for a new one).
+    // One row per Google account: connecting another account adds one,
+    // connecting the same account again refreshes it. autoShare null keeps the
+    // person's setting (sharing on for their first account); a choice made
+    // here applies to all their accounts.
     // deno-lint-ignore no-explicit-any
     const saveConnection = async (user: any, tokens: any, autoShare: boolean | null) => {
-      const { data: existing } = await db.from('calendar_connections').select('*').eq('user_id', user.id).maybeSingle();
+      const { data: mine } = await db.from('calendar_connections').select('*').eq('user_id', user.id).order('created_date');
+      const existing = (mine || []).find((c) => c.google_email === tokens.google_email);
+      const share = autoShare ?? existing?.auto_share ?? mine?.[0]?.auto_share ?? true;
       const row = {
         user_id: user.id,
         user_email: user.email,
@@ -61,17 +67,21 @@ serve(async (req) => {
         refresh_token: tokens.refresh_token || existing?.refresh_token || null,
         access_token: tokens.access_token,
         access_token_expires_at: tokens.access_token_expires_at,
-        auto_share: autoShare ?? existing?.auto_share ?? true,
+        auto_share: share,
         status: 'active',
         last_error: null,
       };
       const { data: conn, error } = await db.from('calendar_connections')
-        .upsert(row, { onConflict: 'user_id' }).select('*').single();
+        .upsert(row, { onConflict: 'user_id,google_email' }).select('*').single();
       if (error) throw new Error(error.message);
+      if (conn.event_prefix == null) await db.from('calendar_connections').update({ event_prefix: `${conn.id}/` }).eq('id', conn.id);
+      if ((mine || []).some((c) => c.auto_share !== share)) {
+        await db.from('calendar_connections').update({ auto_share: share }).eq('user_id', user.id);
+      }
       let summary = null;
       let syncError = null;
       try {
-        summary = await syncConnection(db, conn);
+        summary = await syncUser(db, user.id);
       } catch (err) {
         syncError = (err as Error).message;
       }
@@ -165,7 +175,9 @@ serve(async (req) => {
     if (body.action === 'start') {
       // The sharing choice rides along in the state so 'finish' can apply it.
       const state = await newState(user.id, `.${body.auto_share === false ? 'r' : 'a'}`);
-      return Response.json({ auth_url: authorizationUrl(state) });
+      // login_hint: reconnecting one account preselects it in Google's chooser.
+      const hint = typeof body.login_hint === 'string' && body.login_hint.includes('@') ? body.login_hint : undefined;
+      return Response.json({ auth_url: authorizationUrl(state, undefined, false, hint) });
     }
 
     if (body.action === 'finish') {

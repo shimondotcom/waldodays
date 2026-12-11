@@ -1,6 +1,6 @@
 // Checks trip detection from calendar events: node scripts/test-calendar-trips.mjs
 import assert from 'node:assert/strict';
-import { findSignals, buildTrips, learnHints, flightDestination, tripDestination, eventDays, physicalLocation, exactAddress } from '../supabase/functions/_shared/calendarTrips.js';
+import { findSignals, buildTrips, learnHints, accountOf, prefixOf, flightDestination, tripDestination, eventDays, physicalLocation, exactAddress } from '../supabase/functions/_shared/calendarTrips.js';
 
 assert.equal(flightDestination('Flight to London (BA 286)'), 'London');
 assert.equal(flightDestination('✈ Flight to Paris'), 'Paris');
@@ -316,5 +316,22 @@ const elsewhere = buildTrips([], new Map(), tlvHome, { blocked: past, today: '20
 assert.deepEqual(elsewhere, []);
 // ...nor without a stay to carry on.
 assert.deepEqual(buildTrips([], new Map(), tlvHome, { hints }), []);
+
+// Several Google accounts: which one a trip key came from.
+const first = { id: 'c1', event_prefix: '' }; // connected before there could be several
+const work = { id: 'c2', event_prefix: 'c2/' };
+const fresh = { id: 'c3' }; // prefix not saved yet
+assert.equal(prefixOf(fresh), 'c3/');
+const accts = [first, work, fresh];
+assert.equal(accountOf('primary:814r8atcdjb348oo3tf67louuc', accts), first);
+assert.equal(accountOf('primary:abc@2026-12-07', accts), first);
+assert.equal(accountOf('team@group.calendar.google.com:abc', accts), first);
+assert.equal(accountOf('c2/primary:abc', accts), work);
+assert.equal(accountOf('c3/primary:abc@2026-12-07', accts), fresh);
+assert.equal(accountOf('home', accts), 'everyone');
+assert.equal(accountOf('home@2026-12-06', accts), 'everyone');
+// An account that was disconnected: its trips have no account.
+assert.equal(accountOf('c9/primary:abc', accts), null);
+assert.equal(accountOf('primary:abc', [work, fresh]), null);
 
 console.log('calendar trip detection: all checks passed');

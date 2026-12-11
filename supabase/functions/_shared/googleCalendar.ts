@@ -6,7 +6,7 @@
 // Optional: GOOGLE_CALENDAR_REDIRECT_URL (default <SITE_URL>/google/callback).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { SITE_URL } from './email.js';
-import { addDays, buildTrips, findSignals, isHome, learnHints } from './calendarTrips.js';
+import { accountOf, addDays, buildTrips, findSignals, isHome, learnHints, prefixOf } from './calendarTrips.js';
 import { normalizePlaceCountry } from './placeCountry.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -162,7 +162,7 @@ async function calendarsToRead(token: string): Promise<string[]> {
   }
 }
 
-async function listEvents(token: string, calendarId: string, timeMin: string, timeMax: string): Promise<Row[]> {
+async function listEvents(token: string, calendarId: string, timeMin: string, timeMax: string, prefix = ''): Promise<Row[]> {
   const out: Row[] = [];
   let pageToken: string | undefined;
   do {
@@ -179,8 +179,8 @@ async function listEvents(token: string, calendarId: string, timeMin: string, ti
     for (const item of data.items || []) {
       out.push({
         ...item,
-        id: `${calendarId}:${item.id}`,
-        ...(item.recurringEventId ? { recurringEventId: `${calendarId}:${item.recurringEventId}` } : {}),
+        id: `${prefix}${calendarId}:${item.id}`,
+        ...(item.recurringEventId ? { recurringEventId: `${prefix}${calendarId}:${item.recurringEventId}` } : {}),
       });
     }
     pageToken = data.nextPageToken;
@@ -328,41 +328,70 @@ export type SyncSummary = {
   why?: Record<string, number>;
 };
 
-/**
- * Reads the calendar of one connection and brings the user's calendar trips in
- * line with it. Trips you edited are left alone; trips you deleted stay
- * deleted; trips you added by hand win over the calendar.
- */
-export async function syncConnection(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
-  try {
-    const summary = await syncInner(db, conn);
-    await db.from('calendar_connections')
-      .update({ last_synced_at: new Date().toISOString(), last_error: null, status: 'active', last_summary: summary })
-      .eq('id', conn.id);
-    return summary;
-  } catch (err) {
-    const message = (err as Error).message;
-    await db.from('calendar_connections')
-      .update({ last_error: message, status: err instanceof GoogleAuthError ? 'revoked' : 'error' })
-      .eq('id', conn.id);
-    throw err;
-  }
+/** Syncs the person this connection belongs to (all their accounts). */
+export function syncConnection(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
+  return syncUser(db, conn.user_id);
 }
 
-async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
-  const { data: user } = await db.from('users').select('*').eq('id', conn.user_id).maybeSingle();
+/**
+ * Reads every Google account a person connected and brings their calendar
+ * trips in line with all of them together (a trip can be a flight in one
+ * calendar and the hotel in another). Trips you edited are left alone; trips
+ * you deleted stay deleted; trips you added by hand win over the calendar.
+ * An account that can't be read keeps its trips as they are, and the others
+ * sync on without it. Throws only when no account could be read.
+ */
+export async function syncUser(db: SupabaseClient, userId: string): Promise<SyncSummary> {
+  const { data: user } = await db.from('users').select('*').eq('id', userId).maybeSingle();
   if (!user || user.deleted || user.disabled) throw new Error('User not found');
+  const { data: rows } = await db.from('calendar_connections').select('*').eq('user_id', userId).order('created_date');
+  const conns = (rows || []) as Row[];
+  if (!conns.length) throw new Error('Google Calendar isn\'t connected.');
 
-  const token = await accessTokenFor(db, conn);
   const today = new Date().toISOString().slice(0, 10);
   const timeMin = `${addDays(today, -PAST_DAYS)}T00:00:00Z`;
   const timeMax = `${addDays(today, FUTURE_DAYS)}T00:00:00Z`;
-
   const events: Row[] = [];
-  const calendarIds = await calendarsToRead(token);
-  for (const calendarId of calendarIds) {
-    events.push(...await listEvents(token, calendarId, timeMin, timeMax));
+  const read: Row[] = [];
+  let calendars = 0;
+  let lastError: Error | null = null;
+  for (const conn of conns.filter((c) => c.status !== 'revoked')) {
+    try {
+      const token = await accessTokenFor(db, conn);
+      const mine: Row[] = [];
+      const calendarIds = await calendarsToRead(token);
+      for (const calendarId of calendarIds) mine.push(...await listEvents(token, calendarId, timeMin, timeMax, prefixOf(conn)));
+      events.push(...mine);
+      calendars += calendarIds.length;
+      read.push(conn);
+    } catch (err) {
+      lastError = err as Error;
+      await db.from('calendar_connections')
+        .update({ last_error: lastError.message, status: err instanceof GoogleAuthError ? 'revoked' : 'error' })
+        .eq('id', conn.id);
+    }
   }
+  if (!read.length) throw lastError || new GoogleAuthError('Google Calendar needs to be connected again.');
+
+  const summary = await syncInner(db, user, conns, read, events, calendars, today);
+  await db.from('calendar_connections')
+    .update({ last_synced_at: new Date().toISOString(), last_error: null, status: 'active', last_summary: summary })
+    .in('id', read.map((c) => c.id));
+  return summary;
+}
+
+async function syncInner(
+  db: SupabaseClient, user: Row, conns: Row[], read: Row[], events: Row[], calendars: number, today: string,
+): Promise<SyncSummary> {
+  // One sharing choice per person (set for all their accounts together).
+  const autoShare = conns[0].auto_share !== false;
+  // A calendar trip whose account wasn't read this time (or was disconnected)
+  // stays as it is: nothing here says it was cancelled.
+  const readIds = new Set(read.map((c) => c.id));
+  const unread = (e: Row) => {
+    const owner = accountOf(String(e.calendar_event_id), conns);
+    return owner !== 'everyone' && (!owner || !readIds.has(owner.id));
+  };
 
   // Meetings are looked up under their own key so a vague match is dropped
   // for them without affecting a trip to the same place.
@@ -372,13 +401,14 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
 
   const { data: mine } = await db.from('location_events').select('*').eq('created_by_id', user.id);
   const existing = (mine || []) as Row[];
-  const fromCalendar = existing.filter((e) => e.source === 'google_calendar' && e.calendar_event_id);
+  const fromCalendar = existing.filter((e) => e.source === 'google_calendar' && e.calendar_event_id && !unread(e));
+  const kept = existing.filter((e) => e.source === 'google_calendar' && e.calendar_event_id && unread(e));
   const byHand = existing.filter((e) => e.source !== 'google_calendar');
   // Days you logged or edited yourself are yours: the calendar fills around them.
   // A trip of yours the calendar extended counts only up to your own end date,
   // so the calendar trip that extended it is found again (and can be undone).
   const ownEnd = (e: Row) => e.calendar_extension?.from ?? e.end_date;
-  const blocked = [...byHand.map((e) => ({ ...e, end_date: ownEnd(e) })), ...fromCalendar.filter((e) => e.is_edited)];
+  const blocked = [...byHand.map((e) => ({ ...e, end_date: ownEnd(e) })), ...fromCalendar.filter((e) => e.is_edited), ...kept];
   // Your past teaches where your vague events happen (a weekly run, "Avramis").
   const hints = learnHints(events, existing, today);
   const trips = buildTrips(signals, places, user, { blocked, today, hints });
@@ -387,7 +417,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
 
   const summary: SyncSummary = {
     added: 0, updated: 0, removed: 0, toReview: 0, found: trips.length,
-    calendars: calendarIds.length,
+    calendars,
     events: events.length,
     signals: signals.length,
     unplaced: signals.length - placed.length,
@@ -471,12 +501,12 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
     const upcoming = trip.end >= today;
     // Quiet stays (home, a day of meetings elsewhere in your country) count
     // your days but are never emailed and never wait for review.
-    const review = !conn.auto_share && upcoming && !trip.quiet;
+    const review = !autoShare && upcoming && !trip.quiet;
     const { error } = await db.from('location_events').insert({
       ...fields,
       source: 'google_calendar',
       calendar_event_id: trip.key,
-      visibility: conn.auto_share ? 'public' : 'private',
+      visibility: autoShare ? 'public' : 'private',
       needs_review: review,
       // Arrival emails go out only on the first day (see checkDailyArrivals);
       // trips that started before yesterday are history, not news.

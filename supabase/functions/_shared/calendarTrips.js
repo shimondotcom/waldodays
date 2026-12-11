@@ -617,6 +617,24 @@ function assumeHome(trips, blocked, home, homeGeo, today) {
   return [...trips, stay].sort((a, b) => a.start.localeCompare(b.start));
 }
 
+/** Where a Google account's trip keys start: '' for one connected before there could be several. */
+export function prefixOf(conn) {
+  return conn.event_prefix ?? `${conn.id}/`;
+}
+
+/**
+ * Which connected account a calendar trip key came from. Keys are
+ * '<prefix><calendar id>:<event id>' (see prefixOf). 'everyone' for a stay
+ * made from all of them (an assumed stay at home); null when its account
+ * isn't connected any more.
+ */
+export function accountOf(key, conns) {
+  const k = String(key || '');
+  if (/^home(@|$)/.test(k)) return 'everyone';
+  if (/^[^:]*\//.test(k)) return conns.find((c) => prefixOf(c) && k.startsWith(prefixOf(c))) || null;
+  return conns.find((c) => prefixOf(c) === '') || null;
+}
+
 /** Do two date ranges overlap, allowing same-day hand-overs (as the journal does)? */
 export function overlaps(a, b) {
   const aEnd = a.end_date || '2099-12-31';

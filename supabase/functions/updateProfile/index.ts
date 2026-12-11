@@ -31,10 +31,10 @@ serve(async (req) => {
             const { error: contactsError } = await getServiceClient().from('saved_contacts').delete().eq('user_id', user.id);
             if (contactsError) throw new Error(contactsError.message);
 
-            // Revoke and delete any Google Calendar connection so syncing stops
+            // Revoke and delete every Google Calendar connection so syncing stops
             const db = getServiceClient();
-            const { data: cal } = await db.from('calendar_connections').select('id, refresh_token, access_token').eq('user_id', user.id).maybeSingle();
-            if (cal) {
+            const { data: cals } = await db.from('calendar_connections').select('id, refresh_token, access_token').eq('user_id', user.id);
+            for (const cal of cals || []) {
                 await revokeToken(cal.refresh_token || cal.access_token);
                 const { error: calError } = await db.from('calendar_connections').delete().eq('id', cal.id);
                 if (calError) throw new Error(calError.message);

@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow, format, parseISO } from 'date-fns';
-import { CalendarDays, Loader2, RefreshCw, CheckCircle, AlertTriangle } from 'lucide-react';
+import { CalendarDays, Loader2, RefreshCw, CheckCircle, AlertTriangle, Plus } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { createPageUrl } from '@/utils';
 import { isNativeApp, SITE_URL } from '@/lib/native';
 
-// Google Calendar: connect, choose whether found trips are shared straight
-// away, review the ones waiting, sync now, disconnect.
+// Google Calendar: connect one or more Google accounts (a work calendar and a
+// personal one), choose whether found trips are shared straight away, review
+// the ones waiting, sync now, reconnect or disconnect each account.
 // Server side: functions/googleCalendarConnect and functions/googleCalendar.
 //
 // placement="journal" (the Journal page) only shows up when there's something
@@ -45,7 +46,8 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
     }
   };
 
-  const connect = () => run('connect', async () => {
+  // loginHint: reconnect that Google account (preselected in Google's chooser).
+  const connect = (loginHint) => run(loginHint ? `connect:${loginHint}` : 'connect', async () => {
     // Google blocks its sign-in inside apps: in the iOS/Android app, connect on
     // the website instead (Safari opens). The connection is saved on the server,
     // so the app shows it once it's done.
@@ -54,7 +56,10 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
       setMessage({ ok: true, text: 'Connect your calendar on waldo.community in Safari (sign in there if asked), then come back.' });
       return;
     }
-    const { data } = await waldo.functions.invoke('googleCalendarConnect', { action: 'start', auto_share: autoShare });
+    const share = status?.connected ? !!status.auto_share : autoShare;
+    const { data } = await waldo.functions.invoke('googleCalendarConnect', {
+      action: 'start', auto_share: share, ...(typeof loginHint === 'string' ? { login_hint: loginHint } : {}),
+    });
     window.location.assign(data.auth_url);
   });
 
@@ -69,15 +74,18 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
     await waldo.functions.invoke('googleCalendar', { action: 'settings', auto_share: value });
   });
 
-  const disconnect = () => {
-    if (!window.confirm("Waldo needs a calendar to work, so you'll be asked to connect one again. Trips already in your journal stay there. Disconnect?")) return;
-    return doDisconnect();
+  // account: one of status.accounts, or none for all of them.
+  const disconnect = (account) => {
+    const others = (status?.accounts || []).filter((a) => a.id !== account?.id);
+    const question = account && others.length
+      ? `Stop reading ${account.google_email}? Trips from it already in your journal stay there.`
+      : "Waldo needs a calendar to work, so you'll be asked to connect one again. Trips already in your journal stay there. Disconnect?";
+    if (!window.confirm(question)) return;
+    return run(account ? `disconnect:${account.id}` : 'disconnect', async () => {
+      await waldo.functions.invoke('googleCalendar', { action: 'disconnect', ...(account ? { id: account.id } : {}) });
+      refresh();
+    });
   };
-
-  const doDisconnect = () => run('disconnect', async () => {
-    await waldo.functions.invoke('googleCalendar', { action: 'disconnect' });
-    refresh();
-  });
 
   if (isLoading || !status) return null;
   if (!status.connected && !status.available) return null;
@@ -85,10 +93,13 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
   const today = new Date().toISOString().slice(0, 10);
   const toReview = locations.filter((l) => l.needs_review && l.source === 'google_calendar' && (l.end_date || today) >= today);
   const needsReconnect = status.connected && status.status === 'revoked';
+  const accounts = status.accounts || (status.connected ? [{ id: null, google_email: status.google_email, status: status.status }] : []);
+  const lost = accounts.filter((a) => a.status === 'revoked');
   const onJournal = placement === 'journal';
   // Connected and working: nothing for the journal to show unless trips are
-  // waiting (or a message from an action taken here is still on screen).
-  if (onJournal && status.connected && !needsReconnect && toReview.length === 0 && !message) return null;
+  // waiting, an account needs connecting again (or a message from an action
+  // taken here is still on screen).
+  if (onJournal && status.connected && !needsReconnect && !lost.length && toReview.length === 0 && !message) return null;
   const showReview = onJournal && toReview.length > 0;
 
   return (
@@ -117,7 +128,7 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                 </span>
                 <Switch checked={autoShare} onCheckedChange={setAutoShare} />
               </label>
-              <Button onClick={connect} disabled={busy === 'connect'} className="mt-2 bg-brand hover:bg-brand-dark gap-2">
+              <Button onClick={() => connect()} disabled={busy === 'connect'} className="mt-2 bg-brand hover:bg-brand-dark gap-2">
                 {busy === 'connect' ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarDays className="w-4 h-4" />}
                 Connect Google Calendar
               </Button>
@@ -132,19 +143,47 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                 Waldo can't read your calendar any more. Connect it again to keep your trips coming in.
               </p>
               <div className="flex items-center gap-3 mt-3">
-                <Button onClick={connect} disabled={busy === 'connect'} className="bg-brand hover:bg-brand-dark gap-2">
-                  {busy === 'connect' && <Loader2 className="w-4 h-4 animate-spin" />}
+                <Button onClick={() => connect(accounts[0]?.google_email)} disabled={!!busy?.startsWith('connect')} className="bg-brand hover:bg-brand-dark gap-2">
+                  {busy?.startsWith('connect') && <Loader2 className="w-4 h-4 animate-spin" />}
                   Reconnect
                 </Button>
-                <button onClick={disconnect} className="text-xs text-gray-400 hover:text-red-500">Disconnect</button>
+                <button onClick={() => disconnect()} className="text-xs text-gray-400 hover:text-red-500">Disconnect</button>
               </div>
             </>
           ) : (
             <>
               <p className="text-sm text-gray-500 mt-1">
-                Connected{status.google_email ? <> as <span className="text-gray-700">{status.google_email}</span></> : null}
+                {accounts.length === 1 && accounts[0].google_email
+                  ? <>Connected as <span className="text-gray-700">{accounts[0].google_email}</span></>
+                  : `${accounts.length} Google accounts connected`}
                 {status.last_synced_at ? ` · checked ${formatDistanceToNow(parseISO(status.last_synced_at), { addSuffix: true })}` : ''}
               </p>
+
+              {(accounts.length > 1 || lost.length > 0) && (
+                <ul className="mt-3 rounded-xl border border-gray-200 divide-y divide-gray-100">
+                  {accounts.map((a) => (
+                    <li key={a.id || a.google_email} className="px-4 py-2.5 flex items-center gap-3">
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm text-gray-800 truncate">{a.google_email}</span>
+                        {a.status === 'revoked' && (
+                          <span className="block text-xs text-amber-700">Waldo can't read this calendar any more.</span>
+                        )}
+                      </span>
+                      {a.status === 'revoked' && (
+                        <Button size="sm" onClick={() => connect(a.google_email)} disabled={!!busy?.startsWith('connect')} className="bg-brand hover:bg-brand-dark gap-1.5">
+                          {busy === `connect:${a.google_email}` && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                          Reconnect
+                        </Button>
+                      )}
+                      {!onJournal && a.id && accounts.length > 1 && (
+                        <button onClick={() => disconnect(a)} disabled={busy === `disconnect:${a.id}`} className="text-xs text-gray-400 hover:text-red-500">
+                          Disconnect
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {status.last_summary && !message && !onJournal && (
                 <p className="text-xs text-gray-400 mt-1">Last check: {describeSync(status.last_summary)}</p>
               )}
@@ -191,12 +230,18 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
               </label>
 
               <div className="flex items-center justify-between gap-3 pt-3 border-t border-gray-100">
-                <Button variant="outline" size="sm" onClick={syncNow} disabled={busy === 'sync'} className="gap-1.5">
-                  {busy === 'sync' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                  Check now
-                </Button>
-                <button onClick={disconnect} disabled={busy === 'disconnect'} className="text-xs text-gray-400 hover:text-red-500">
-                  Disconnect
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button variant="outline" size="sm" onClick={syncNow} disabled={busy === 'sync'} className="gap-1.5">
+                    {busy === 'sync' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    Check now
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => connect()} disabled={busy === 'connect'} className="gap-1.5">
+                    {busy === 'connect' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                    Add another Google account
+                  </Button>
+                </div>
+                <button onClick={() => disconnect()} disabled={busy === 'disconnect'} className="text-xs text-gray-400 hover:text-red-500">
+                  {accounts.length > 1 ? 'Disconnect all' : 'Disconnect'}
                 </button>
               </div>
               </>)}

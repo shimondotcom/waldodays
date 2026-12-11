@@ -1,8 +1,9 @@
-// Scheduled (every 2 hours, see 20261205000001_google_calendar.sql): syncs every
-// connected Google Calendar. Calendars whose access was removed are skipped
-// until their owner connects again.
+// Scheduled (every 2 hours, see 20261205000001_google_calendar.sql): syncs
+// everyone with a connected Google Calendar, all their accounts together.
+// Accounts whose access was removed are skipped until their owner connects
+// them again.
 import { getServiceClient, serve } from '../_shared/compat.ts';
-import { syncConnection } from '../_shared/googleCalendar.ts';
+import { syncUser } from '../_shared/googleCalendar.ts';
 
 serve(async () => {
   const db = getServiceClient();
@@ -10,12 +11,12 @@ serve(async () => {
   if (error) return Response.json({ error: error.message }, { status: 500 });
 
   const results = [];
-  for (const conn of connections || []) {
+  for (const userId of new Set((connections || []).map((c) => c.user_id as string))) {
     try {
-      results.push({ user_id: conn.user_id, ...(await syncConnection(db, conn)) });
+      results.push({ user_id: userId, ...(await syncUser(db, userId)) });
     } catch (err) {
-      console.error(`[syncGoogleCalendars] ${conn.user_id}:`, (err as Error).message);
-      results.push({ user_id: conn.user_id, error: (err as Error).message });
+      console.error(`[syncGoogleCalendars] ${userId}:`, (err as Error).message);
+      results.push({ user_id: userId, error: (err as Error).message });
     }
   }
   return Response.json({ success: true, synced: results.length, results });
