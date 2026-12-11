@@ -302,6 +302,19 @@ assert.deepEqual(hints.map((h) => [h.eventId, h.start, h.geo.city]), [
   ['h1', '2026-11-18', 'Tel Aviv-Yafo'], ['h2', '2026-12-03', 'Tel Aviv-Yafo'], ['h3', '2026-12-17', 'Tel Aviv-Yafo'],
   ['a1', '2026-11-17', 'Tel Aviv-Yafo'], ['a2', '2026-12-08', 'Tel Aviv-Yafo'], ['a3', '2026-12-22', 'Tel Aviv-Yafo'],
 ]);
+// A day you moved teaches nothing: the gym the morning you left for Zefat
+// doesn't make the gym "sometimes in Zefat".
+const zefatTrip = [...past.slice(0, 1), { city: 'Zefat', country: 'Israel', country_code: 'IL', start_date: '2026-11-20', end_date: '2026-11-22' }, ...past.slice(2)];
+const gym = (id, dateTime) => ({ id, summary: 'GAINS TSH', location: 'TSHARNICHOVSKI', start: { dateTime }, end: { dateTime } });
+const gymHints = learnHints([
+  gym('g1', '2026-11-12T11:20:00+02:00'),
+  gym('g2', '2026-11-20T09:30:00+02:00'), // the morning you left for Zefat
+  gym('g3', '2026-12-03T17:00:00+02:00'),
+  gym('g4', '2026-12-17T17:45:00+02:00'),
+], zefatTrip, '2026-12-14');
+assert.deepEqual(gymHints.map((h) => [h.eventId, h.geo.city]), [['g1', 'Tel Aviv-Yafo'], ['g2', 'Tel Aviv-Yafo'], ['g3', 'Tel Aviv-Yafo'], ['g4', 'Tel Aviv-Yafo']]);
+// A session on a day you were really somewhere else still stops it.
+assert.deepEqual(learnHints([...[1, 2, 3].map((i) => gym(`g${i}`, `2026-12-0${i}T09:00:00+02:00`)), gym('z', '2026-11-21T09:00:00+02:00')], zefatTrip, '2026-12-14'), []);
 // Without today, or without a journal, nothing is learned.
 assert.deepEqual(learnHints(learnFrom, past, null), []);
 assert.deepEqual(learnHints(learnFrom, [], '2026-12-14'), []);

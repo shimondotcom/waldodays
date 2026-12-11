@@ -295,8 +295,9 @@ function journalDays(row, today) {
  * with no place in it (every week's "Run with Dana"), or a place that isn't
  * on a map ("Avramis"), whose past times all fell on days your journal has
  * you in one city (at least two days, never anywhere else) is in that city
- * the next time too. Video calls, all-day events and events you didn't
- * accept teach nothing.
+ * the next time too. Days you moved between cities teach nothing (a morning
+ * class before the drive to Zefat was still at home), nor do video calls,
+ * all-day events and events you didn't accept.
  *
  * Returns hints { kind: 'hint', eventId, start, end, time, geo } for
  * buildTrips (options.hints).
@@ -340,9 +341,11 @@ export function learnHints(events, journal, today) {
     if (keys.length) candidates.push({ id: String(ev.id), day: days.start, time: ev.start.dateTime.slice(11, 16), keys });
   }
 
+  // The day a stay ends is the day you moved: either city could be right.
+  const moved = new Set((journal || []).map((r) => r?.end_date).filter(Boolean));
   const learned = new Map();
   for (const c of candidates) {
-    if (c.day >= today || !cityOn.has(c.day)) continue;
+    if (c.day >= today || !cityOn.has(c.day) || moved.has(c.day)) continue;
     const geo = cityOn.get(c.day);
     for (const k of c.keys) {
       const e = learned.get(k) || { geo: null, days: new Set(), mixed: false };
