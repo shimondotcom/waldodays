@@ -110,6 +110,29 @@ async function findResendDomain(name: string): Promise<Row | null> {
   return null;
 }
 
+/**
+ * Open tracking is what makes "seen" work in the delivery report: without it
+ * Resend adds no pixel and never sends email.opened. Domains adopted from our
+ * account, or created without the option, can have it off, so this is checked
+ * on setup and again on every checkDomain (daily for live domains), which
+ * also turns it back on if someone switches it off in Resend.
+ */
+async function ensureOpenTracking(domain: Row): Promise<Row> {
+  if (domain?.open_tracking === true || !domain?.id) return domain;
+  try {
+    await resend('PATCH', `/domains/${domain.id}`, { open_tracking: true });
+    // Resend has answered 200 and left tracking off, so read it back.
+    const after = await resend('GET', `/domains/${domain.id}`);
+    if (after?.open_tracking !== true) {
+      console.error(`[customDomains] open tracking is still off for ${domain.name} after turning it on; "seen" will not work until it is on in Resend.`);
+    }
+    return after;
+  } catch (e) {
+    console.error(`[customDomains] could not turn on open tracking for ${domain.name}:`, (e as Error).message);
+    return domain;
+  }
+}
+
 /** Creates the domain in Resend, or adopts it when our account already has it. */
 async function ensureResendDomain(name: string): Promise<{ domain: Row; created: boolean }> {
   try {
@@ -119,15 +142,14 @@ async function ensureResendDomain(name: string): Promise<{ domain: Row; created:
       open_tracking: true, // "seen" in the delivery report, as on waldo.community
       click_tracking: false,
     });
-    return { domain, created: true };
+    return { domain: await ensureOpenTracking(domain), created: true };
   } catch (e) {
     const existing = await findResendDomain(name).catch(() => null);
-    if (existing) return { domain: await resend('GET', `/domains/${existing.id}`), created: false };
+    if (existing) return { domain: await ensureOpenTracking(await resend('GET', `/domains/${existing.id}`)), created: false };
     // A validation error may be the tracking options: try once with just the name.
     if ((e as DomainError).status === 422 || (e as DomainError).status === 400) {
       const domain = await resend('POST', '/domains', { name, region: Deno.env.get('RESEND_DOMAIN_REGION') || 'us-east-1' });
-      await resend('PATCH', `/domains/${domain.id}`, { open_tracking: true }).catch(() => {});
-      return { domain, created: true };
+      return { domain: await ensureOpenTracking({ ...domain, open_tracking: false }), created: true };
     }
     throw e;
   }
@@ -387,7 +409,7 @@ export async function checkDomain(row: Row): Promise<Row> {
     let resendDomain: Row | null = null;
     if (row.resend_domain_id) {
       if (row.email_status !== 'verified') await resend('POST', `/domains/${row.resend_domain_id}/verify`).catch(() => {});
-      resendDomain = await resend('GET', `/domains/${row.resend_domain_id}`);
+      resendDomain = await ensureOpenTracking(await resend('GET', `/domains/${row.resend_domain_id}`));
     } else {
       const ensured = await ensureResendDomain(row.domain);
       resendDomain = ensured.domain;
