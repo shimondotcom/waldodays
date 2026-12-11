@@ -19,7 +19,9 @@
 // trips beat meetings; meetings beat "still there since my last flight"; on a
 // tie the later one wins (the evening meeting is where you sleep). Days in the
 // same city become one stay, across gaps of up to two empty days (a week at
-// home). A stay whose last day ends with an evening there ends the next day
+// home). Your own past teaches the rest (learnHints): a weekly event with no
+// place, or a place that isn't on a map, that always fell on days you were in
+// one city is there again next time. A stay whose last day ends with an evening there ends the next day
 // (you slept there), unless it was a day visit at home. Something in the city you're already in a few days on (even a
 // meeting too vague to place you on its own) means you stayed until then.
 // Days you logged yourself are never touched.
@@ -289,6 +291,78 @@ function journalDays(row, today) {
 }
 
 /**
+ * Learns where your vague events happen from your own past. A repeating event
+ * with no place in it (every week's "Run with Dana"), or a place that isn't
+ * on a map ("Avramis"), whose past times all fell on days your journal has
+ * you in one city (at least two days, never anywhere else) is in that city
+ * the next time too. Video calls, all-day events and events you didn't
+ * accept teach nothing.
+ *
+ * Returns hints { kind: 'hint', eventId, start, end, time, geo } for
+ * buildTrips (options.hints).
+ *
+ * @param {any[]} events calendar events (recurringEventId and hangoutLink read)
+ * @param {any[]} journal journal rows ({ city, country, country_code, start_date, end_date, coordinates })
+ * @param {string} today
+ */
+export function learnHints(events, journal, today) {
+  if (!today) return [];
+  // Where your journal has you on each past day (null: two places that day).
+  const cityOn = new Map();
+  for (const row of journal || []) {
+    if (!row?.city || !row.start_date) continue;
+    const geo = {
+      city: row.city, state: row.state || null, state_code: row.state_code || null,
+      country: row.country || row.country_code, country_code: row.country_code || null,
+      lat: row.coordinates?.lat ?? null, lng: row.coordinates?.lng ?? null,
+    };
+    for (const d of journalDays(row, today)) {
+      if (d >= today) break; // only the past teaches
+      const cur = cityOn.get(d);
+      if (cur === undefined) cityOn.set(d, geo);
+      else if (cur && placeKey(cur) !== placeKey(geo)) cityOn.set(d, null);
+    }
+  }
+
+  const candidates = [];
+  for (const ev of events || []) {
+    if (!ev || ev.status === 'cancelled' || declined(ev) || unanswered(ev)) continue;
+    if (ev.eventType && !['default', 'fromGmail'].includes(ev.eventType)) continue;
+    if (!ev.start?.dateTime || ev.hangoutLink) continue; // all-day, or a video call
+    if (VIRTUAL.test(String(ev.summary || ''))) continue; // "FaceTime with Alex", "Call Dana"
+    const days = eventDays(ev);
+    if (!days || daysBetween(days.start, days.end) > 1) continue;
+    const location = String(ev.location || '').replace(/\s+/g, ' ').trim();
+    if (location && !physicalLocation(location)) continue; // a link or a phone number
+    const keys = [];
+    if (ev.recurringEventId) keys.push(`series|${ev.recurringEventId}`);
+    if (location) keys.push(`place|${location.toLowerCase()}`);
+    if (keys.length) candidates.push({ id: String(ev.id), day: days.start, time: ev.start.dateTime.slice(11, 16), keys });
+  }
+
+  const learned = new Map();
+  for (const c of candidates) {
+    if (c.day >= today || !cityOn.has(c.day)) continue;
+    const geo = cityOn.get(c.day);
+    for (const k of c.keys) {
+      const e = learned.get(k) || { geo: null, days: new Set(), mixed: false };
+      if (!geo || (e.geo && placeKey(e.geo) !== placeKey(geo))) e.mixed = true;
+      else e.geo = e.geo || geo;
+      e.days.add(c.day);
+      learned.set(k, e);
+    }
+  }
+  const known = (k) => { const e = learned.get(k); return e && !e.mixed && e.geo && e.days.size >= 2; };
+
+  const hints = [];
+  for (const c of candidates) {
+    const k = c.keys.find(known);
+    if (k) hints.push({ kind: 'hint', eventId: c.id, start: c.day, end: c.day, time: c.time, geo: learned.get(k).geo });
+  }
+  return hints;
+}
+
+/**
  * signals: from findSignals. places: Map(place text -> geocoded place
  * { city, state, state_code, country, country_code, lat, lng } or null).
  * home: the user row (home_city, home_state, home_country, home_country_code,
@@ -305,9 +379,12 @@ function journalDays(row, today) {
  * @param {any[]} signals
  * @param {Map<string, any>} places
  * @param {any} home
- * @param {{ maxFlightStayDays?: number, blocked?: any[], today?: string | null }} [options]
+ * hints: from learnHints, events your past places in a city; like a vague
+ * meeting, they can only say you stayed where you already were.
+ *
+ * @param {{ maxFlightStayDays?: number, blocked?: any[], today?: string | null, hints?: any[] }} [options]
  */
-export function buildTrips(signals, places, home, { maxFlightStayDays = 60, blocked = [], today = null } = {}) {
+export function buildTrips(signals, places, home, { maxFlightStayDays = 60, blocked = [], today = null, hints = [] } = {}) {
   const homeGeo = homePlace(home);
   // Everything around your home city counts as home (Ramat Gan is Tel Aviv).
   const atHomeOr = (geo) => (geo && homeGeo && isHome(geo, home) ? homeGeo : geo);
@@ -328,6 +405,7 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
       return { ...s, geo: atHomeOr(geo) };
     })
     .filter((s) => s && s.geo && s.geo.city && s.geo.country);
+  for (const h of hints) if (h.geo?.city && h.geo.country) weak.push({ ...h, geo: atHomeOr(h.geo) });
 
   const off = new Set();
   for (const row of blocked) for (const d of journalDays(row, today)) off.add(d);

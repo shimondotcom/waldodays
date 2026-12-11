@@ -1,6 +1,6 @@
 // Checks trip detection from calendar events: node scripts/test-calendar-trips.mjs
 import assert from 'node:assert/strict';
-import { findSignals, buildTrips, flightDestination, tripDestination, eventDays, physicalLocation, exactAddress } from '../supabase/functions/_shared/calendarTrips.js';
+import { findSignals, buildTrips, learnHints, flightDestination, tripDestination, eventDays, physicalLocation, exactAddress } from '../supabase/functions/_shared/calendarTrips.js';
 
 assert.equal(flightDestination('Flight to London (BA 286)'), 'London');
 assert.equal(flightDestination('✈ Flight to Paris'), 'Paris');
@@ -269,5 +269,52 @@ assert.deepEqual(endOf([
   at('w1', 'Rothschild 22, Tel Aviv', '2027-09-01T10:00:00+03:00'),
   at('w2', 'Avenida da Liberdade, Lisbon', '2027-09-03T20:00:00+01:00'),
 ]), [['Tel Aviv-Yafo', '2027-09-01', '2027-09-01'], ['Lisbon', '2027-09-03', '2027-09-04']]);
+
+// Learning from your past: vague events that always happened in one city.
+const jlm = { city: 'Jerusalem', country: 'Israel', country_code: 'IL', coordinates: { lat: 31.78, lng: 35.22 } };
+const tlv = { city: 'Tel Aviv-Yafo', country: 'Israel', country_code: 'IL', coordinates: { lat: 32.08, lng: 34.78 } };
+const past = [{ ...tlv, start_date: '2026-11-11', end_date: '2026-11-20' }, { ...jlm, start_date: '2026-11-20', end_date: '2026-11-22' }, { ...tlv, start_date: '2026-11-22', end_date: '2026-12-13' }];
+const weekly = (id, series, dateTime, extra = {}) => ({ id, recurringEventId: series, summary: 'Hillel', start: { dateTime }, end: { dateTime }, ...extra });
+const learnFrom = [
+  weekly('h1', 'hillel', '2026-11-18T14:00:00+02:00'),
+  weekly('h2', 'hillel', '2026-12-03T12:00:00+02:00'),
+  weekly('h3', 'hillel', '2026-12-17T12:00:00+02:00'),
+  weekly('r1', 'run', '2026-11-18T08:15:00+02:00', { summary: 'Run | Miguel & Dana' }),
+  weekly('r2', 'run', '2026-12-18T08:00:00+02:00', { summary: 'Run | Miguel & Dana' }), // only one past run
+  weekly('d1', 'dekel', '2026-11-18T09:30:00+02:00', { summary: 'Dekel', hangoutLink: 'https://meet.google.com/x' }),
+  weekly('d2', 'dekel', '2026-12-02T09:30:00+02:00', { summary: 'Dekel', hangoutLink: 'https://meet.google.com/x' }),
+  weekly('d3', 'dekel', '2026-12-16T09:30:00+02:00', { summary: 'Dekel', hangoutLink: 'https://meet.google.com/x' }), // a video call: teaches nothing
+  weekly('f1', 'ft', '2026-11-18T18:30:00+02:00', { summary: 'FaceTime with Alex' }),
+  weekly('f2', 'ft', '2026-12-02T18:30:00+02:00', { summary: 'FaceTime with Alex' }),
+  weekly('f3', 'ft', '2026-12-16T18:30:00+02:00', { summary: 'FaceTime with Alex' }),
+  weekly('m1', 'mixed', '2026-11-18T10:00:00+02:00'),
+  weekly('m2', 'mixed', '2026-11-21T10:00:00+02:00'), // that one was in Jerusalem
+  weekly('m3', 'mixed', '2026-12-19T10:00:00+02:00'),
+  { id: 'a1', summary: 'Shiur', location: 'Avramis', start: { dateTime: '2026-11-17T20:00:00+02:00' }, end: { dateTime: '2026-11-17T21:00:00+02:00' } },
+  { id: 'a2', summary: 'Shiur', location: 'Avramis', start: { dateTime: '2026-12-08T20:00:00+02:00' }, end: { dateTime: '2026-12-08T21:00:00+02:00' } },
+  { id: 'a3', summary: 'Another shiur', location: 'avramis ', start: { dateTime: '2026-12-22T20:00:00+02:00' }, end: { dateTime: '2026-12-22T21:00:00+02:00' } },
+  { id: 'x1', summary: 'Hillel', recurringEventId: 'hillel', status: 'cancelled', start: { dateTime: '2026-12-24T12:00:00+02:00' }, end: { dateTime: '2026-12-24T12:00:00+02:00' } },
+];
+const hints = learnHints(learnFrom, past, '2026-12-14');
+// Hillel: two past days, both Tel Aviv. Avramis too, whatever the spelling case.
+// One past run, a video call, a FaceTime, a series seen in two cities, a cancelled one: nothing.
+assert.deepEqual(hints.map((h) => [h.eventId, h.start, h.geo.city]), [
+  ['h1', '2026-11-18', 'Tel Aviv-Yafo'], ['h2', '2026-12-03', 'Tel Aviv-Yafo'], ['h3', '2026-12-17', 'Tel Aviv-Yafo'],
+  ['a1', '2026-11-17', 'Tel Aviv-Yafo'], ['a2', '2026-12-08', 'Tel Aviv-Yafo'], ['a3', '2026-12-22', 'Tel Aviv-Yafo'],
+]);
+// Without today, or without a journal, nothing is learned.
+assert.deepEqual(learnHints(learnFrom, past, null), []);
+assert.deepEqual(learnHints(learnFrom, [], '2026-12-14'), []);
+// Your stay ends on the 13th; Hillel on the 17th says you're still in Tel Aviv. Quiet: a guess, never emailed.
+const untilHillel = buildTrips([], new Map(), tlvHome, { blocked: past, today: '2026-12-14', hints: hints.filter((h) => h.eventId !== 'a3') });
+assert.deepEqual(untilHillel.map((t) => [t.place.city, t.start, t.end, t.key, t.quiet]), [['Tel Aviv-Yafo', '2026-12-13', '2026-12-17', 'h3', true]]);
+// ...and Avramis on the 22nd at 8pm carries it on through that night.
+const learnedStay = buildTrips([], new Map(), tlvHome, { blocked: past, today: '2026-12-14', hints });
+assert.deepEqual(learnedStay.map((t) => [t.start, t.end, t.eventIds.join()]), [['2026-12-13', '2026-12-23', 'h3,a3']]);
+// A hint never puts you somewhere new: a learned Jerusalem event while you're in Tel Aviv changes nothing.
+const elsewhere = buildTrips([], new Map(), tlvHome, { blocked: past, today: '2026-12-13', hints: [{ kind: 'hint', eventId: 'j', start: '2026-12-15', end: '2026-12-15', time: '12:00', geo: jlm }] });
+assert.deepEqual(elsewhere, []);
+// ...nor without a stay to carry on.
+assert.deepEqual(buildTrips([], new Map(), tlvHome, { hints }), []);
 
 console.log('calendar trip detection: all checks passed');

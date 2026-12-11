@@ -6,7 +6,7 @@
 // Optional: GOOGLE_CALENDAR_REDIRECT_URL (default <SITE_URL>/google/callback).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { SITE_URL } from './email.js';
-import { addDays, buildTrips, findSignals, isHome } from './calendarTrips.js';
+import { addDays, buildTrips, findSignals, isHome, learnHints } from './calendarTrips.js';
 import { normalizePlaceCountry } from './placeCountry.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -173,10 +173,16 @@ async function listEvents(token: string, calendarId: string, timeMin: string, ti
       timeMax,
       maxResults: '2500',
       eventTypes: ['default', 'fromGmail'],
-      fields: 'items(id,status,summary,location,start,end,eventType,attendees(self,responseStatus)),nextPageToken',
+      fields: 'items(id,status,summary,location,start,end,eventType,recurringEventId,hangoutLink,attendees(self,responseStatus)),nextPageToken',
       ...(pageToken ? { pageToken } : {}),
     });
-    for (const item of data.items || []) out.push({ ...item, id: `${calendarId}:${item.id}` });
+    for (const item of data.items || []) {
+      out.push({
+        ...item,
+        id: `${calendarId}:${item.id}`,
+        ...(item.recurringEventId ? { recurringEventId: `${calendarId}:${item.recurringEventId}` } : {}),
+      });
+    }
     pageToken = data.nextPageToken;
   } while (pageToken && out.length < 20000);
   return out;
@@ -317,7 +323,7 @@ export type SyncSummary = {
   calendars?: number; events?: number; signals?: number; unplaced?: number; atHome?: number;
   alreadyInJournal?: number; dismissed?: number; edited?: number; upcoming?: number;
   meetings?: number; quiet?: number; pending?: number;
-  extended?: number; unextended?: number;
+  extended?: number; unextended?: number; hints?: number;
   // How many stays for each reason (flight, hotel, day visit, home...).
   why?: Record<string, number>;
 };
@@ -373,7 +379,9 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
   // so the calendar trip that extended it is found again (and can be undone).
   const ownEnd = (e: Row) => e.calendar_extension?.from ?? e.end_date;
   const blocked = [...byHand.map((e) => ({ ...e, end_date: ownEnd(e) })), ...fromCalendar.filter((e) => e.is_edited)];
-  const trips = buildTrips(signals, places, user, { blocked, today });
+  // Your past teaches where your vague events happen (a weekly run, "Avramis").
+  const hints = learnHints(events, existing, today);
+  const trips = buildTrips(signals, places, user, { blocked, today, hints });
   const { data: dismissedRows } = await db.from('calendar_dismissals').select('calendar_event_id').eq('user_id', user.id);
   const dismissed = new Set((dismissedRows || []).map((r: Row) => r.calendar_event_id));
 
@@ -390,6 +398,7 @@ async function syncInner(db: SupabaseClient, conn: Row): Promise<SyncSummary> {
     quiet: trips.filter((t: Row) => t.quiet).length,
     why: trips.reduce((acc: Record<string, number>, t: Row) => ({ ...acc, [t.why]: (acc[t.why] || 0) + 1 }), {}),
     pending,
+    hints: hints.length,
   };
   const matched = new Set<string>();
   const extended = new Set<string>();
