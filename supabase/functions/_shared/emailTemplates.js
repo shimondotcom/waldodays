@@ -300,24 +300,25 @@ const photoCount = (n) => `${n} photo${n === 1 ? '' : 's'}`;
  *          kind?: 'update' | 'nudge', replyTo?: string, isWaldoUser?: boolean}} args
  */
 export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update', replyTo, isWaldoUser = false, updatesUrl, branded = false }) {
-  const name = escapeHtml(userName);
   const firstName = escapeHtml(String(userName || '').trim().split(/\s+/)[0] || userName);
   const snippet = captionSnippet(caption);
-  const subject = snippet
-    ? `${userName}: ${snippet}`
-    : `${userName} shared ${photoCount(images.length)}`;
+  // The inbox already shows the poster's name as the sender, so the subject
+  // is just their caption; only without one does it need the name.
+  const subject = snippet || `${userName} shared ${photoCount(images.length)}`;
   const body = String(caption || '').trim();
   const replyUrl = replyTo
     ? `mailto:${encodeURIComponent(replyTo).replace(/%40/g, '@')}?subject=${encodeURIComponent(`Re: ${subject}`)}`
     : '';
   return {
     subject: kind === 'nudge' ? `In case you missed it: ${subject}` : subject,
-    preheader: images.length
-      ? `${photoCount(images.length)} from ${userName}${snippet ? ` · ${snippet}` : ''}`
-      : snippet,
+    preheader: images.length ? photoCount(images.length) : '',
+    // One mention of the name in the body, at most: a branded email's header
+    // already is the poster's name, so its heading doesn't repeat it.
     html: [
-      eyebrow(kind === 'nudge' ? 'In case you missed it' : `From ${name}`),
-      heading(images.length ? `${name} shared ${photoCount(images.length)}` : `An update from ${name}`),
+      kind === 'nudge' ? eyebrow('In case you missed it') : '',
+      branded
+        ? heading(images.length ? photoCount(images.length) : 'A new update')
+        : heading(images.length ? `${firstName} shared ${photoCount(images.length)}` : `An update from ${firstName}`),
       recipientName ? para(`Hi ${escapeHtml(recipientName)},`) : '',
       body ? para(escapeHtml(body).replace(/\r?\n/g, '<br />')) : '',
       images.map((src, i) => photo(escapeHtml(src), escapeHtml(`Photo ${i + 1} of ${images.length} from ${userName}`))).join('\n'),
