@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS } from '../../supabase/functions/_shared/plans.js';
 
 export {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, PRO_FEATURES,
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, PRO_ENABLED, PRO_FEATURES,
   PRO_PRICES, PRO_VOLUMES, TRIAL_DAYS, canUse, connectionLimit, isPro, isSubscribed, isTrialing, monthlyEmailQuota,
   peopleCeiling, planName, pricesFor, proVolume, proVolumeFor,
 } from '../../supabase/functions/_shared/plans.js';

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PRICES, PRO_PRICES, TRIAL_DAYS, isPro, isSubscribed, isTrialing,
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PRICES, PRO_ENABLED, PRO_PRICES, TRIAL_DAYS, isPro, isSubscribed, isTrialing,
   openBillingPortal, planName, proVolume, startCheckout,
 } from '@/lib/billing';
 
@@ -56,7 +56,7 @@ export default function PlanCard({ user }) {
             <div>
               <p className="font-semibold text-ink">Beta</p>
               <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">
-                Everything, Plus and Pro included, is free while Waldo is in beta. After the beta, Free stays free for
+                Everything{PRO_ENABLED ? ', Plus and Pro included,' : ', Plus included,'} is free while Waldo is in beta. After the beta, Free stays free for
                 up to {FREE_CONNECTION_LIMIT} people, and Plus is ${PRICES.year} a year or ${PRICES.month} a month
                 {TRIAL_DAYS > 0 ? `, with a ${TRIAL_DAYS}-day trial` : ''}. We'll email you before anything changes.
               </p>
@@ -70,9 +70,11 @@ export default function PlanCard({ user }) {
                     <Button size="sm" variant="outline" onClick={() => run('test-plus', () => startCheckout('month'))} disabled={!!busy}>
                       {busy === 'test-plus' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Test Plus checkout'}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => run('test-pro', () => startCheckout('month', 'pro'))} disabled={!!busy}>
-                      {busy === 'test-pro' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Test Pro checkout'}
-                    </Button>
+                    {PRO_ENABLED && (
+                      <Button size="sm" variant="outline" onClick={() => run('test-pro', () => startCheckout('month', 'pro'))} disabled={!!busy}>
+                        {busy === 'test-pro' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Test Pro checkout'}
+                      </Button>
+                    )}
                   </div>
                 </div>
               )}
@@ -96,7 +98,7 @@ export default function PlanCard({ user }) {
                 )}
               </div>
             </div>
-            {!isPro(user) && BILLING_ENABLED && (
+            {PRO_ENABLED && !isPro(user) && BILLING_ENABLED && (
               <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
                 <p className="text-sm font-medium text-ink">Send from your own domain with Pro</p>
                 <p className="text-xs text-gray-600 mt-1 leading-relaxed">

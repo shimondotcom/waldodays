@@ -369,6 +369,11 @@ from Pro, and the Pro volume, by the price's lookup key (`tierOfSubscription()` 
 
 ## Your own domain (Waldo Pro)
 
+> **Switched off for now.** `PRO_ENABLED = false` in `supabase/functions/_shared/plans.js` hides Pro from
+> pricing and the profile, refuses Pro at checkout, and sends every email as "<name> via Waldo". The
+> `waldo-custom-domains` check job is unscheduled (`20261213000002_custom_domains_off.sql`). To bring it
+> back: set `PRO_ENABLED = true`, redeploy the functions, and reschedule the job.
+
 A Pro member connects one hostname they own, e.g. `updates.mayacohen.com`, from Profile → **Your own
 domain** (`src/components/billing/CustomDomainCard.jsx`). It does two jobs:
 

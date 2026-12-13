@@ -31,6 +31,11 @@ export const BILLING_ENABLED = false;
 // cancelled). Set to 0 for no trial. Only one trial per account.
 export const TRIAL_DAYS = 14;
 
+// Waldo Pro (your own domain, volume pricing) is switched off for now: hidden
+// from pricing and the profile, never sold at checkout, and every email goes
+// out as "<name> via Waldo". The code stays so it can come back by flipping this.
+export const PRO_ENABLED = false;
+
 // People a Free account can share with. Enforced by the database trigger in
 // 20261210000001_free_limit_50.sql when adding people, and when sending (only the
 // first FREE_CONNECTION_LIMIT people added get updates); keep the number in step.
@@ -140,6 +145,7 @@ const PRO = new Set([
 ]);
 
 export function canUse(user, feature) {
+  if (PRO.has(feature) && !PRO_ENABLED) return false;
   if (!BILLING_ENABLED) return true;
   if (PRO.has(feature)) return isPro(user);
   return isSubscribed(user) || !PAID.has(feature);
@@ -173,7 +179,7 @@ export const PRO_FEATURES = [
   'Guided DNS setup, checked for you',
 ];
 
-export const PLAN_FEATURES = [
+const ALL_PLAN_FEATURES = [
   // [label, free, plus, pro]  (true / false / text)
   ['Photo updates, from your name', true, true, true],
   ['Google Calendar sync: trips found for you', true, true, true],
@@ -190,3 +196,8 @@ export const PLAN_FEATURES = [
   ['Emails from your own domain', false, false, true],
   ['Links open on your own domain', false, false, true],
 ];
+
+// The comparison table: [label, free, plus, pro], or [label, free, plus] while Pro is off.
+export const PLAN_FEATURES = PRO_ENABLED
+  ? ALL_PLAN_FEATURES
+  : ALL_PLAN_FEATURES.filter(([, free, plus]) => free !== false || plus !== false).map(([label, free, plus]) => [label, free, plus]);

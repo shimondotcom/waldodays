@@ -29,9 +29,17 @@ import ProximityUnsubscribe from './pages/proximity/ProximityUnsubscribe';
 import ProximityAbout from './pages/proximity/ProximityAbout';
 import CustomDomainSite from '@/components/CustomDomainSite';
 import { onCustomDomain } from '@/lib/customDomain';
+import { PRO_ENABLED } from '@/lib/billing';
+import { SITE_URL } from '@/lib/native';
 
 // Opened on a Waldo Pro member's own domain (updates.mayacohen.com)? Decided once per page load.
 const CUSTOM_DOMAIN = onCustomDomain();
+// Pro is off for now: links in emails already sent from a member's domain
+// (unsubscribe, profile) open the same page on Waldo instead.
+if (CUSTOM_DOMAIN && !PRO_ENABLED && typeof window !== 'undefined') {
+  const { pathname, search, hash } = window.location;
+  window.location.replace(`${SITE_URL}${pathname === '/' ? '/' : pathname}${search}${hash}`);
+}
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];

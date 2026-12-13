@@ -8,7 +8,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, PRO_FEATURES,
+  BILLING_ENABLED, FREE_CONNECTION_LIMIT, FREE_FEATURES, MAX_CONNECTIONS, PAID_FEATURES, PLAN_FEATURES, PRICES, PRO_ENABLED, PRO_FEATURES,
   PRO_VOLUMES, TRIAL_DAYS, isPro, isSubscribed, isTrialing, openBillingPortal, planName, pricesFor, proVolume, startCheckout,
 } from '@/lib/billing';
 import { cn } from '@/lib/utils';
@@ -134,13 +134,13 @@ export default function Pricing() {
           <p className="mt-6 text-lg text-gray-600 leading-relaxed">
             Share your week with up to {FREE_CONNECTION_LIMIT} people, free, and let your calendar tell them
             when you land. Plus is for bigger lists and for counting every day per country and US state for
-            visas and tax, for {money(PRICES.year)} a year. Pro sends it all from your own domain.
+            visas and tax, for {money(PRICES.year)} a year.{PRO_ENABLED ? ' Pro sends it all from your own domain.' : ''}
           </p>
           {!BILLING_ENABLED && (
             <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
               <p className="font-semibold text-ink">Waldo is free while in beta.</p>
               <p className="mt-1 text-sm text-gray-600 leading-relaxed">
-                Everything below, Plus and Pro included, is free for everyone right now. The prices start when Plus launches,
+                Everything below{PRO_ENABLED ? ', Plus and Pro included,' : ', Plus included,'} is free for everyone right now. The prices start when Plus launches,
                 and we'll email you before then.
               </p>
             </div>
@@ -166,7 +166,7 @@ export default function Pricing() {
         </section>
 
         {/* Plans */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <section className={cn('mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-2 gap-5', PRO_ENABLED ? 'max-w-6xl lg:grid-cols-3' : 'max-w-4xl')}>
           <div className="rounded-3xl border border-gray-200 bg-surface p-7 flex flex-col">
             <p className="font-semibold text-ink">Free</p>
             <p className="mt-1 text-sm text-gray-500">Keep your people in the loop.</p>
@@ -199,6 +199,7 @@ export default function Pricing() {
             <p className="mt-3 text-xs text-gray-500 text-center">{finePrint('plus')}</p>
           </div>
 
+          {PRO_ENABLED && (
           <div className="rounded-3xl border border-gray-200 bg-stone-950 text-stone-100 p-7 flex flex-col md:col-span-2 lg:col-span-1">
             <p className="font-semibold">Pro</p>
             <p className="mt-1 text-sm text-stone-400">Your name, your domain.</p>
@@ -248,6 +249,7 @@ export default function Pricing() {
             <div className="mt-8">{paidCta('pro')}</div>
             <p className="mt-3 text-xs text-stone-500 text-center">{finePrint('pro')}</p>
           </div>
+          )}
         </section>
 
         {/* Promise */}
@@ -268,18 +270,18 @@ export default function Pricing() {
         <section className="max-w-4xl mx-auto px-4 sm:px-6 py-20">
           <h2 className="font-display text-4xl md:text-5xl text-center">Compare plans</h2>
           <div className="mt-10 rounded-3xl border border-gray-200 bg-surface overflow-hidden">
-            <div className="grid grid-cols-[1fr_4rem_4rem_4rem] sm:grid-cols-[1fr_7rem_7rem_7rem] text-xs font-semibold uppercase tracking-wider text-gray-500 border-b border-gray-200">
+            <div className={cn('grid text-xs font-semibold uppercase tracking-wider text-gray-500 border-b border-gray-200', tableCols)}>
               <div className="px-4 sm:px-6 py-4">Feature</div>
               <div className="py-4 text-center">Free</div>
               <div className="py-4 text-center text-brand">Plus</div>
-              <div className="py-4 text-center text-ink">Pro</div>
+              {PRO_ENABLED && <div className="py-4 text-center text-ink">Pro</div>}
             </div>
             {PLAN_FEATURES.map(([label, free, plus, pro]) => (
-              <div key={label} className="grid grid-cols-[1fr_4rem_4rem_4rem] sm:grid-cols-[1fr_7rem_7rem_7rem] items-center text-sm border-b border-gray-100 last:border-0">
+              <div key={label} className={cn('grid items-center text-sm border-b border-gray-100 last:border-0', tableCols)}>
                 <div className="px-4 sm:px-6 py-3.5 text-gray-700">{label}</div>
                 <Cell value={free} />
                 <Cell value={plus} />
-                <Cell value={pro} />
+                {PRO_ENABLED && <Cell value={pro} />}
               </div>
             ))}
           </div>
@@ -293,9 +295,9 @@ export default function Pricing() {
               ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Everything on this page, Plus included, is free while Waldo is in beta. After the beta, Free stays free for up to ${FREE_CONNECTION_LIMIT} people, and we'll email you before anything changes.`]] : []),
               ['What do I get for free?', `Photo updates from your name to up to ${FREE_CONNECTION_LIMIT} people, as often as you like, plus calendar sync that finds your trips and an arrival email to the same people whenever you land somewhere new. No time limit.`],
               ['What does Plus add?', `Days counted per country and US state for any period (the last 183 or 365 days, or a calendar year), for visas and tax residency. Plus sharing with up to ${MAX_CONNECTIONS} people, the delivery report, nudges and the embed.`],
-              ['What does Pro add?', `Everything in Plus, sent from your own domain. Your updates, invites and "Where are you?" requests come from an address like hello@updates.yourname.com, in your name alone, and their links open on updates.yourname.com, which shows your Waldo page. Every email still says "Powered by Waldo" at the bottom.`],
-              ['How many emails do I need on Pro?', `Count the people you send to and how often. A weekly update to 500 people is about 2,150 emails a month, so the ${PRO_VOLUMES[0].emails.toLocaleString('en-US')} step covers it. Updates, nudges and resends all count; invites don't. You can see this month's count in your profile and move the slider up or down any time, and Stripe only charges the difference. If you run out, the rest wait until you move up or the month resets, and you can send them with "Send to more people".`],
-              ['How do I set up my domain?', 'You need a domain you own, like yourname.com. In your profile, enter a subdomain such as updates.yourname.com and we give you a few DNS records to copy into wherever you bought the domain. We check them for you and email you when it\'s live, usually within the hour. Your normal email and website on yourname.com keep working.'],
+              ...(PRO_ENABLED ? [['What does Pro add?', `Everything in Plus, sent from your own domain. Your updates, invites and "Where are you?" requests come from an address like hello@updates.yourname.com, in your name alone, and their links open on updates.yourname.com, which shows your Waldo page. Every email still says "Powered by Waldo" at the bottom.`]] : []),
+              ...(PRO_ENABLED ? [['How many emails do I need on Pro?', `Count the people you send to and how often. A weekly update to 500 people is about 2,150 emails a month, so the ${PRO_VOLUMES[0].emails.toLocaleString('en-US')} step covers it. Updates, nudges and resends all count; invites don't. You can see this month's count in your profile and move the slider up or down any time, and Stripe only charges the difference. If you run out, the rest wait until you move up or the month resets, and you can send them with "Send to more people".`]] : []),
+              ...(PRO_ENABLED ? [['How do I set up my domain?', 'You need a domain you own, like yourname.com. In your profile, enter a subdomain such as updates.yourname.com and we give you a few DNS records to copy into wherever you bought the domain. We check them for you and email you when it\'s live, usually within the hour. Your normal email and website on yourname.com keep working.']] : []),
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `Plus is free for ${TRIAL_DAYS} days. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['Do my friends have to pay?', 'Never. Friends get your emails for free, with or without a Waldo account.'],
               [`What if I have more than ${FREE_CONNECTION_LIMIT} people on Free?`, `Your updates go to the first ${FREE_CONNECTION_LIMIT} people you added, and you can't add more until you upgrade or remove someone.`],
@@ -316,6 +318,10 @@ export default function Pricing() {
     </div>
   );
 }
+
+const tableCols = PRO_ENABLED
+  ? 'grid-cols-[1fr_4rem_4rem_4rem] sm:grid-cols-[1fr_7rem_7rem_7rem]'
+  : 'grid-cols-[1fr_4.5rem_4.5rem] sm:grid-cols-[1fr_8rem_8rem]';
 
 function Cell({ value }) {
   return (

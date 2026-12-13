@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import HomeBaseSection from '@/components/location/HomeBaseSection';
 import PlanCard from '@/components/billing/PlanCard';
 import CustomDomainCard from '@/components/billing/CustomDomainCard';
+import { PRO_ENABLED } from '@/lib/billing';
 import GoogleCalendarCard from '@/components/location/GoogleCalendarCard';
 import { squareAvatar } from '@/lib/avatarImage';
 
@@ -187,7 +188,7 @@ export default function Profile() {
       <PlanCard user={user} />
 
       {/* Waldo Pro: your own domain */}
-      <CustomDomainCard />
+      {PRO_ENABLED && <CustomDomainCard />}
 
       {/* Settings */}
       <Card>

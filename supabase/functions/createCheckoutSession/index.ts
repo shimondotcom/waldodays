@@ -12,7 +12,7 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { SITE_URL } from '../_shared/email.js';
 import { ensureCustomer, isMissing, isTestMode, priceFor, stripe } from '../_shared/stripe.ts';
-import { BILLING_ENABLED, PRO_VOLUMES, TRIAL_DAYS } from '../_shared/plans.js';
+import { BILLING_ENABLED, PRO_ENABLED, PRO_VOLUMES, TRIAL_DAYS } from '../_shared/plans.js';
 
 serve(async (req) => {
   try {
@@ -27,6 +27,9 @@ serve(async (req) => {
     const { interval, tier = 'plus', emails } = await req.json().catch(() => ({}));
     if (interval !== 'month' && interval !== 'year') {
       return Response.json({ error: 'interval must be month or year' }, { status: 400 });
+    }
+    if (tier === 'pro' && !PRO_ENABLED) {
+      return Response.json({ error: 'Waldo Pro is not available right now.' }, { status: 400 });
     }
     if (tier !== 'plus' && tier !== 'pro') {
       return Response.json({ error: 'tier must be plus or pro' }, { status: 400 });
