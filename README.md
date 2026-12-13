@@ -371,6 +371,5 @@ from Pro, and the Pro volume, by the price's lookup key (`tierOfSubscription()` 
 
 Sending updates from a member's own domain (updates.yourname.com, "Powered by Waldo") was built and then
 removed. To bring it back, start from the commits "Waldo Pro: send updates from your own domain" (8e59a40)
-through "Park the email look editor" (97433be). The database still has the empty `custom_domains` table and
-`waldo_custom_domain_site()` from `20261211000001_custom_domains.sql`; the check job was unscheduled by
-`20261213000002_custom_domains_off.sql`.
+through "Park the email look editor" (97433be). Its table and lookup function were dropped by
+`20261213000003_drop_custom_domains.sql`.
