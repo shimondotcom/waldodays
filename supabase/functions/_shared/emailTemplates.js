@@ -15,23 +15,6 @@ import {
 
 const SIGN_UP_URL = 'https://waldo.community/login?mode=signup';
 
-/**
- * Removes the "try Waldo" pitch (divider, heading, text and sign-up button) from
- * a rendered email, for emails sent from a member's own domain. Works on stored,
- * admin-edited templates too: it cuts from the last divider before the sign-up
- * link to the end of that button.
- */
-export function stripWaldoPitch(html) {
-  const out = String(html);
-  const signUp = out.search(/href="https:\/\/(www\.)?waldo\.community\/login\?mode=signup/);
-  if (signUp < 0) return out;
-  const divider = out.lastIndexOf('<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:12px 0 28px;">', signUp);
-  const endMarker = '<div style="clear:both;"></div>';
-  const end = out.indexOf(endMarker, signUp);
-  if (divider < 0 || end < 0) return out;
-  return out.slice(0, divider) + out.slice(end + endMarker.length);
-}
-
 // The "what is Waldo" pitch at the bottom of photo updates, for recipients who
 // don't use Waldo yet.
 const PHOTO_PITCH_HEADING = 'Share your own week';
@@ -293,13 +276,11 @@ const photoCount = (n) => `${n} photo${n === 1 ? '' : 's'}`;
  * A photo update (photos and a caption), sent from the poster's name
  * with replies going to them. `images` are URLs checked by sendPhotoUpdate.
  * `replyTo` (the poster's email, already the Reply-To) adds a "Reply" button;
- * `isWaldoUser` drops the "try Waldo" pitch for people who already use it;
- * `branded` (sent from the poster's own domain) drops every mention of Waldo:
- * the only one left is the small "Powered by Waldo" badge in the footer.
+ * `isWaldoUser` drops the "try Waldo" pitch for people who already use it.
  * @param {{userName: string, recipientName?: string, caption?: string, images?: string[], profileUrl?: string,
  *          kind?: 'update' | 'nudge', replyTo?: string, isWaldoUser?: boolean}} args
  */
-export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update', replyTo, isWaldoUser = false, updatesUrl, branded = false }) {
+export function photoUpdateEmail({ userName, recipientName, caption, images = [], profileUrl, kind = 'update', replyTo, isWaldoUser = false, updatesUrl }) {
   const firstName = escapeHtml(String(userName || '').trim().split(/\s+/)[0] || userName);
   const snippet = captionSnippet(caption);
   // The inbox already shows the poster's name as the sender, so the subject
@@ -312,13 +293,9 @@ export function photoUpdateEmail({ userName, recipientName, caption, images = []
   return {
     subject: kind === 'nudge' ? `In case you missed it: ${subject}` : subject,
     preheader: images.length ? photoCount(images.length) : '',
-    // One mention of the name in the body, at most: a branded email's header
-    // already is the poster's name, so its heading doesn't repeat it.
     html: [
       kind === 'nudge' ? eyebrow('In case you missed it') : '',
-      branded
-        ? heading(images.length ? photoCount(images.length) : 'A new update')
-        : heading(images.length ? `${firstName} shared ${photoCount(images.length)}` : `An update from ${firstName}`),
+      heading(images.length ? `${firstName} shared ${photoCount(images.length)}` : `An update from ${firstName}`),
       recipientName ? para(`Hi ${escapeHtml(recipientName)},`) : '',
       body ? para(escapeHtml(body).replace(/\r?\n/g, '<br />')) : '',
       images.map((src, i) => photo(escapeHtml(src), escapeHtml(`Photo ${i + 1} of ${images.length} from ${userName}`))).join('\n'),
@@ -327,10 +304,10 @@ export function photoUpdateEmail({ userName, recipientName, caption, images = []
         `Hit reply and it goes straight to ${firstName}.${profileUrl ? ` <a href="${escapeHtml(profileUrl)}" style="color:inherit;">See ${firstName}&rsquo;s profile</a>.` : ''}`,
         { muted: true, size: 14, align: 'center' },
       ),
-      isWaldoUser && updatesUrl && !branded
+      isWaldoUser && updatesUrl
         ? para(`It&rsquo;s also in your <a href="${escapeHtml(updatesUrl)}" style="color:inherit;">Updates on Waldo</a>, with everything else your people have shared.`, { muted: true, size: 14, align: 'center' })
         : '',
-      ...(isWaldoUser || branded ? [] : [
+      ...(isWaldoUser ? [] : [
         divider(),
         subheading(PHOTO_PITCH_HEADING),
         para(PHOTO_PITCH_TEXT, { muted: true, size: 14 }),
@@ -529,27 +506,3 @@ export function groupApprovedEmail({ groupName, groupIcon, groupUrl }) {
   };
 }
 
-/**
- * Waldo Pro: "your domain is live", sent once to the owner when both the
- * email and web records check out (functions/checkCustomDomains).
- */
-export function customDomainLiveEmail({ firstName, domain, fromAddress, siteUrl }) {
-  const site = String(siteUrl || 'https://waldo.community').replace(/\/$/, '');
-  const host = escapeHtml(domain);
-  return {
-    subject: `${domain} is live`,
-    preheader: `Your updates now come from ${fromAddress}.`,
-    html: [
-      eyebrow('Your own domain'),
-      heading(`${host} is live`),
-      para(`${firstName ? `Nice one, ${escapeHtml(firstName)}. ` : ''}From now on your updates, invites and &ldquo;Where are you?&rdquo; requests come from <strong>${escapeHtml(fromAddress)}</strong>, in your name, and their links open on <a href="https://${host}/" style="color:inherit;">${host}</a>.`),
-      panel(checklist([
-        'Replies still go straight to your own inbox.',
-        `<a href="https://${host}/" style="color:inherit;">${host}</a> shows your Waldo page.`,
-        'Every email says &ldquo;Powered by Waldo&rdquo; at the bottom.',
-      ])),
-      button(`${site}/Updates`, 'Share an update'),
-      small(`Change the address or disconnect the domain any time from your <a href="${site}/Profile" style="color:inherit;">profile</a>.`),
-    ].join('\n'),
-  };
-}

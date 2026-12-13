@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BellOff, CircleAlert, Loader2, MailX } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import AuthLayout from '@/components/AuthLayout';
-import { waldoHref } from '@/lib/customDomain';
 import { Button } from '@/components/ui/button';
 
 // Two kinds of link:
@@ -84,7 +84,7 @@ export default function Unsubscribe() {
       <AuthLayout
         icon={MailX}
         title="Opt out?"
-        footer={<a href={waldoHref('/')} className="font-medium text-ink underline underline-offset-4">What is Waldo?</a>}
+        footer={<Link to="/" className="font-medium text-ink underline underline-offset-4">What is Waldo?</Link>}
       >
         <p className="text-center text-gray-600 leading-relaxed">
           <strong className="text-ink">{ownerName || 'Someone'}</strong> added you on Waldo, so you get emails with
@@ -114,14 +114,14 @@ export default function Unsubscribe() {
     <AuthLayout
       icon={icon}
       title={title}
-      footer={status !== 'loading' && <a href={waldoHref('/')} className="font-medium text-ink underline underline-offset-4">What is Waldo?</a>}
+      footer={status !== 'loading' && <Link to="/" className="font-medium text-ink underline underline-offset-4">What is Waldo?</Link>}
     >
       <p className="text-center text-gray-600 leading-relaxed">
         {status === 'loading' ? 'Looking up your email preferences.' : message}
       </p>
       {status === 'success' && isReminder && (
         <p className="text-center text-sm text-gray-500 mt-4">
-          Changed your mind? Turn it back on in your <a href={waldoHref('/Profile')} className="underline underline-offset-4">settings</a>.
+          Changed your mind? Turn it back on in your <Link to="/Profile" className="underline underline-offset-4">settings</Link>.
         </p>
       )}
     </AuthLayout>

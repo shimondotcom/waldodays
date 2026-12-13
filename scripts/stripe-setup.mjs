@@ -93,7 +93,7 @@ console.log('Waldo Plus');
 await ensurePrice(plus, 'waldo_plus_month', PRICES.month, 'month', 'Plus monthly');
 await ensurePrice(plus, 'waldo_plus_year', PRICES.year, 'year', 'Plus yearly');
 
-const pro = await ensureProduct('waldo_pro', 'Waldo Pro', 'Everything in Plus, plus your own domain.');
+const pro = await ensureProduct('waldo_pro', 'Waldo Pro', 'Everything in Plus, for bigger lists.');
 console.log('Waldo Pro');
 for (const v of PRO_VOLUMES) {
   await ensurePrice(pro, `waldo_pro_${v.emails}_month`, v.month, 'month', `Pro ${v.emails} monthly`);

@@ -134,7 +134,7 @@ export default function Pricing() {
           <p className="mt-6 text-lg text-gray-600 leading-relaxed">
             Share your week with up to {FREE_CONNECTION_LIMIT} people, free, and let your calendar tell them
             when you land. Plus is for bigger lists and for counting every day per country and US state for
-            visas and tax, for {money(PRICES.year)} a year.{PRO_ENABLED ? ' Pro sends it all from your own domain.' : ''}
+            visas and tax, for {money(PRICES.year)} a year.{PRO_ENABLED ? ' Pro is for big lists.' : ''}
           </p>
           {!BILLING_ENABLED && (
             <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
@@ -202,7 +202,7 @@ export default function Pricing() {
           {PRO_ENABLED && (
           <div className="rounded-3xl border border-gray-200 bg-stone-950 text-stone-100 p-7 flex flex-col md:col-span-2 lg:col-span-1">
             <p className="font-semibold">Pro</p>
-            <p className="mt-1 text-sm text-stone-400">Your name, your domain.</p>
+            <p className="mt-1 text-sm text-stone-400">For big lists.</p>
             <p className="mt-6 font-display text-6xl leading-none">
               {interval === 'year' ? money(volume.year) : money(volume.month)}
               <span className="font-sans text-base text-stone-400"> / {interval === 'year' ? 'year' : 'month'}</span>
@@ -235,13 +235,6 @@ export default function Pricing() {
               <p className="mt-2 text-xs text-stone-500">
                 A weekly update to {(Math.round(volume.emails / 4.3 / 50) * 50).toLocaleString('en-US')} people is about {volume.emails.toLocaleString('en-US')} emails a month.
               </p>
-            </div>
-            <div className="mt-6 rounded-2xl border border-stone-800 bg-stone-900 p-4 text-sm">
-              <p className="text-stone-400 text-xs">From</p>
-              <p className="font-medium">Maya &lt;hello@updates.mayacohen.com&gt;</p>
-              <p className="mt-2 text-stone-400 text-xs">Links open on</p>
-              <p className="font-medium">updates.mayacohen.com</p>
-              <p className="mt-3 text-xs text-stone-500">Powered by <span className="text-[#ff6b78]">Waldo</span></p>
             </div>
             <ul className="mt-6 space-y-3 text-sm text-stone-300 flex-1">
               {PRO_FEATURES.map((f) => <li key={f} className="flex gap-2.5"><Check className="w-4 h-4 text-[#ff6b78] shrink-0 mt-0.5" />{f}</li>)}
@@ -295,9 +288,8 @@ export default function Pricing() {
               ...(!BILLING_ENABLED ? [['Is Waldo free right now?', `Yes. Everything on this page, Plus included, is free while Waldo is in beta. After the beta, Free stays free for up to ${FREE_CONNECTION_LIMIT} people, and we'll email you before anything changes.`]] : []),
               ['What do I get for free?', `Photo updates from your name to up to ${FREE_CONNECTION_LIMIT} people, as often as you like, plus calendar sync that finds your trips and an arrival email to the same people whenever you land somewhere new. No time limit.`],
               ['What does Plus add?', `Days counted per country and US state for any period (the last 183 or 365 days, or a calendar year), for visas and tax residency. Plus sharing with up to ${MAX_CONNECTIONS} people, the delivery report, nudges and the embed.`],
-              ...(PRO_ENABLED ? [['What does Pro add?', `Everything in Plus, sent from your own domain. Your updates, invites and "Where are you?" requests come from an address like hello@updates.yourname.com, in your name alone, and their links open on updates.yourname.com, which shows your Waldo page. Every email still says "Powered by Waldo" at the bottom.`]] : []),
+              ...(PRO_ENABLED ? [['What does Pro add?', 'Everything in Plus, for bigger lists: pick how many emails you send a month.']] : []),
               ...(PRO_ENABLED ? [['How many emails do I need on Pro?', `Count the people you send to and how often. A weekly update to 500 people is about 2,150 emails a month, so the ${PRO_VOLUMES[0].emails.toLocaleString('en-US')} step covers it. Updates, nudges and resends all count; invites don't. You can see this month's count in your profile and move the slider up or down any time, and Stripe only charges the difference. If you run out, the rest wait until you move up or the month resets, and you can send them with "Send to more people".`]] : []),
-              ...(PRO_ENABLED ? [['How do I set up my domain?', 'You need a domain you own, like yourname.com. In your profile, enter a subdomain such as updates.yourname.com and we give you a few DNS records to copy into wherever you bought the domain. We check them for you and email you when it\'s live, usually within the hour. Your normal email and website on yourname.com keep working.']] : []),
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `Plus is free for ${TRIAL_DAYS} days. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['Do my friends have to pay?', 'Never. Friends get your emails for free, with or without a Waldo account.'],
               [`What if I have more than ${FREE_CONNECTION_LIMIT} people on Free?`, `Your updates go to the first ${FREE_CONNECTION_LIMIT} people you added, and you can't add more until you upgrade or remove someone.`],

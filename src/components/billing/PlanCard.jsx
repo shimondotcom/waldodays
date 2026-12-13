@@ -23,7 +23,7 @@ export default function PlanCard({ user }) {
     const params = new URLSearchParams(window.location.search);
     if (params.get('billing') !== 'success') return;
     window.history.replaceState(null, '', window.location.pathname);
-    toast.success(params.get('tier') === 'pro' ? 'Welcome to Waldo Pro! Connect your domain below.' : 'Welcome to Waldo Plus!');
+    toast.success(params.get('tier') === 'pro' ? 'Welcome to Waldo Pro!' : 'Welcome to Waldo Plus!');
     let tries = 0;
     const timer = setInterval(() => {
       tries += 1;
@@ -100,9 +100,9 @@ export default function PlanCard({ user }) {
             </div>
             {PRO_ENABLED && !isPro(user) && BILLING_ENABLED && (
               <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-                <p className="text-sm font-medium text-ink">Send from your own domain with Pro</p>
+                <p className="text-sm font-medium text-ink">Bigger lists with Pro</p>
                 <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                  Updates from you@updates.yourname.com, with links on your domain. ${PRO_PRICES.year} a year or ${PRO_PRICES.month} a month; you only pay the difference.
+                  Pick how many emails you send a month. From ${PRO_PRICES.year} a year or ${PRO_PRICES.month} a month; you only pay the difference.
                 </p>
                 <Button
                   className="mt-3 bg-ink hover:bg-ink/85 text-paper"

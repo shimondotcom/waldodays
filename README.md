@@ -292,8 +292,8 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
   people, the delivery report and nudges, and the embed. It starts with a 14-day trial (card up front,
   charged when it ends unless cancelled, one per account). In the database a Plus user has
   `users.plan = 'plus'`.
-- **Waldo Pro**: everything in Plus, plus your own domain (see
-  [Your own domain](#your-own-domain-waldo-pro)). `users.plan = 'pro'`. Sold in sending volumes, picked with
+- **Waldo Pro** (switched off: `PRO_ENABLED = false` in `plans.js`): everything in Plus, for bigger lists.
+  `users.plan = 'pro'`. Sold in sending volumes, picked with
   a slider on the pricing page (`PRO_VOLUMES` in `plans.js`; stored as `users.pro_monthly_emails`):
 
   | Emails / month | People ceiling | Monthly | Yearly |
@@ -367,51 +367,10 @@ replaced automatically on the next checkout (a test-mode subscription doesn't us
 hand: `update users set plan = 'plus' where email = '...';` (or `'pro'`). `stripeWebhook` tells Plus
 from Pro, and the Pro volume, by the price's lookup key (`tierOfSubscription()` in `_shared/stripe.ts`).
 
-## Your own domain (Waldo Pro)
+## Your own domain (removed)
 
-> **Switched off for now.** `PRO_ENABLED = false` in `supabase/functions/_shared/plans.js` hides Pro from
-> pricing and the profile, refuses Pro at checkout, and sends every email as "<name> via Waldo". The
-> `waldo-custom-domains` check job is unscheduled (`20261213000002_custom_domains_off.sql`). To bring it
-> back: set `PRO_ENABLED = true`, redeploy the functions, and reschedule the job.
-
-A Pro member connects one hostname they own, e.g. `updates.mayacohen.com`, from Profile → **Your own
-domain** (`src/components/billing/CustomDomainCard.jsx`). It does two jobs:
-
-- **Email**: trip and photo updates, nudges, invites and "Where are you?" requests go out from
-  `hello@updates.mayacohen.com` (the part before the @ is theirs to pick), From "Maya Cohen" rather than
-  "Maya Cohen via Waldo". The email is headed with their name instead of Waldo's logo, and the footer
-  carries a **Powered by Waldo** badge linking to waldo.community. Replies still go to their own address.
-  `senderFor(owner)` in `_shared/customDomains.ts` decides this per send and falls back to Waldo's
-  address whenever the domain isn't verified or the person is no longer on Pro. Digests, reminders,
-  group emails and Waldo's own emails are unchanged.
-- **Web**: the domain is added to the Vercel project, so it serves the same app. On a host that isn't
-  Waldo's (`src/lib/customDomain.js`), the app becomes that person's small site
-  (`src/components/CustomDomainSite.jsx`): their public page at `/`, plus the pages their emails link
-  to (`/friend-location`, `/Unsubscribe`, `/follow/confirm`, `/u/...`), with a "Powered by Waldo"
-  badge. Every other path goes to the same path on waldo.community. The host is looked up with
-  `waldo_custom_domain_site(host)`, which only answers for live domains of Pro members.
-
-Only subdomains are accepted, so the person's main website and email on the apex keep working. Resend's
-records sit under the subdomain (`send.updates`, `resend._domainkey.updates`) and Vercel's is a CNAME on
-it, so all of them can live together. The card lists every record with copy buttons and re-checks
-while it's open; `checkCustomDomains` (cron, every 10 minutes) re-checks domains still being set up
-for 14 days and live ones daily, and emails the owner once when a domain is fully live. A domain
-someone claimed but never verified is released to another account after 3 days.
-
-- **Data**: `custom_domains` (`20261211000001_custom_domains.sql`), service role only; also adds
-  `'pro'` to `users.plan`, `users.pro_monthly_emails`, and the people ceiling per Pro volume
-  (`waldo_pro_people_limit()`).
-- **Functions**: `customDomain` (`status` / `connect` / `check` / `from` / `remove`; every answer
-  includes this month's email `usage`, shown on the card) and
-  `checkCustomDomains` (internal).
-- **Setup**:
-  1. Make a Vercel access token that can manage the `waldo` project's domains, then
-     `supabase secrets set VERCEL_TOKEN=... VERCEL_PROJECT_ID=prj_22m1AcMPlaEN3vlH1EVIEshiLeif VERCEL_TEAM_ID=team_Gi7xjYuoLaePyGTiW8BX8z92`.
-     Also set `RESEND_DOMAINS_API_KEY` to a **full-access** Resend key (managing domains needs it; the
-     sending-only `RESEND_API_KEY` keeps sending mail). Optional: `RESEND_DOMAIN_REGION` (default `us-east-1`).
-  2. Apply the migration, then deploy `customDomain`, `checkCustomDomains`, `createCheckoutSession`,
-     `stripeWebhook`, `inviteUser`, `requestFriendLocation`, `sendPhotoUpdate`, `addPhotoUpdateRecipients`,
-     `nudgeUnread`, `checkDailyArrivals` and `sendLocationNotifications` (the last five share `_shared/updates.ts`).
-  3. Plan limits: each member's domain is one domain in Resend and one on the Vercel project, so
-     check both plans' domain limits as Pro grows.
-  Until `VERCEL_TOKEN` and `VERCEL_PROJECT_ID` are set, the card says custom domains aren't switched on yet.
+Sending updates from a member's own domain (updates.yourname.com, "Powered by Waldo") was built and then
+removed. To bring it back, start from the commits "Waldo Pro: send updates from your own domain" (8e59a40)
+through "Park the email look editor" (97433be). The database still has the empty `custom_domains` table and
+`waldo_custom_domain_site()` from `20261211000001_custom_domains.sql`; the check job was unscheduled by
+`20261213000002_custom_domains_off.sql`.

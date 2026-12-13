@@ -15,9 +15,9 @@
 // Priced well under the dedicated day counters (Bounded Premium is $69/year)
 // while also doing the arrival emails.
 //
-// Waldo Pro (users.plan = 'pro') is everything in Plus plus your own domain:
-// updates come from you@updates.yourdomain.com and their links open on that
-// domain, with "Powered by Waldo" at the bottom (_shared/customDomains.ts).
+// Waldo Pro (users.plan = 'pro'): a volume-priced tier above Plus. It was built
+// around sending from your own domain; that feature has been removed, so Pro is
+// switched off (PRO_ENABLED) until it has something of its own to offer.
 
 // The billing switch. While false (the beta), nobody is charged, everyone has
 // every feature and checkout is closed. To launch: set this to true AND turn on
@@ -31,9 +31,8 @@ export const BILLING_ENABLED = false;
 // cancelled). Set to 0 for no trial. Only one trial per account.
 export const TRIAL_DAYS = 14;
 
-// Waldo Pro (your own domain, volume pricing) is switched off for now: hidden
-// from pricing and the profile, never sold at checkout, and every email goes
-// out as "<name> via Waldo". The code stays so it can come back by flipping this.
+// Waldo Pro is switched off: hidden from pricing and the profile, and never
+// sold at checkout. The volume pricing and billing code stay.
 export const PRO_ENABLED = false;
 
 // People a Free account can share with. Enforced by the database trigger in
@@ -139,10 +138,8 @@ const PAID = new Set([
   'embed',
 ]);
 
-/** Pro-only features. */
-const PRO = new Set([
-  'custom_domain', // send from and link to your own domain
-]);
+/** Pro-only features (none while Pro is off). */
+const PRO = new Set([]);
 
 export function canUse(user, feature) {
   if (PRO.has(feature) && !PRO_ENABLED) return false;
@@ -173,10 +170,6 @@ export const PAID_FEATURES = [
 export const PRO_FEATURES = [
   'Everything in Plus',
   'Pick your volume: 2,500 to 100,000 emails a month',
-  'Your own domain, like updates.yourname.com',
-  'Updates come from you@updates.yourname.com, not Waldo',
-  'Links open on your domain: your page, your replies',
-  'Guided DNS setup, checked for you',
 ];
 
 const ALL_PLAN_FEATURES = [
@@ -193,8 +186,6 @@ const ALL_PLAN_FEATURES = [
   ['Delivery report: delivered and seen, per person', false, true, true],
   ['Nudge friends who missed an update', false, true, true],
   ['Embed your current city on your site', false, true, true],
-  ['Emails from your own domain', false, false, true],
-  ['Links open on your own domain', false, false, true],
 ];
 
 // The comparison table: [label, free, plus, pro], or [label, free, plus] while Pro is off.

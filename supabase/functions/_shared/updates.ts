@@ -8,10 +8,9 @@
 // the email still goes out.
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
-import { formatDateRange, formatDuration, greetingName, photoUpdateEmail, stripWaldoPitch } from './emailTemplates.js';
+import { formatDateRange, formatDuration, greetingName, photoUpdateEmail } from './emailTemplates.js';
 import { connectionLimit } from './plans.js';
 import { isSendingPaused } from './sendingHealth.ts';
-import { type Sender, senderFor, senderOptions } from './customDomains.ts';
 import { emailUsage, QUOTA_MESSAGE } from './emailQuota.ts';
 
 // deno-lint-ignore no-explicit-any
@@ -34,15 +33,6 @@ async function patch(id: string | null, fields: Row) {
   if (!id) return;
   const { error } = await getServiceClient().from('deliveries').update(fields).eq('id', id);
   if (error) console.error('[updates] could not update delivery:', error.message);
-}
-
-/**
- * The sender's public page: the root of their own domain when it's live, else
- * waldo.community/u/<username> (or '' when they have no username and no domain).
- */
-export function profileUrlFor(owner: Row, sender: Sender): string {
-  if (sender.siteUrl !== SITE_URL) return `${sender.siteUrl}/`;
-  return owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : '';
 }
 
 /** The connected user's digest preference ('daily' / 'weekly'), or null for instant. */
@@ -74,7 +64,6 @@ async function deliver(
     useDigest: boolean;
     reason: string;
     delayMs?: number;
-    sender?: Sender;
     render: (recipientName: string, unsubscribeUrl: string, connection: Row) => Promise<Message> | Message;
   },
 ): Promise<SendSummary> {
@@ -87,8 +76,7 @@ async function deliver(
       .sort((a, b) => String(a.created_date ?? '').localeCompare(String(b.created_date ?? '')))
       .slice(0, limit);
   }
-  // "<name> via Waldo" from Waldo's address, or a Pro sender's own domain.
-  const sender = opts.sender ?? await senderFor(owner);
+  const userName = owner.display_name || owner.full_name || owner.email;
 
   // Spam safeguard (_shared/sendingHealth.ts): checked before sending and
   // every few emails, so a pause stops a big send part-way. People not sent
@@ -152,15 +140,14 @@ async function deliver(
       token = crypto.randomUUID();
       await entities.Connection.update(connection.id, { unsubscribe_token: token });
     }
-    const unsubscribeUrl = `${sender.siteUrl}/Unsubscribe?token=${token}`;
+    const unsubscribeUrl = `${SITE_URL}/Unsubscribe?token=${token}`;
 
     const deliveryId = await record({ ...base, status: 'queued' });
     try {
       const message = await opts.render(recipientName, unsubscribeUrl, connection);
       // Sent in the poster's name with replies going to them: it reads as a
       // personal note (better inbox placement) and replies reach the friend.
-      const result = await sendEmail(recipientEmail, message.subject, message.html, sender.fromName, {
-        ...senderOptions(sender),
+      const result = await sendEmail(recipientEmail, message.subject, message.html, `${userName} via Waldo`, {
         replyTo: owner.email,
         preheader: message.preheader,
         unsubscribeUrl,
@@ -202,8 +189,7 @@ export async function sendTripUpdate(
   const userName = owner.display_name || owner.full_name || owner.email;
   const duration = formatDuration(event.start_date, event.end_date);
   const dateRange = formatDateRange(event.start_date, event.end_date);
-  const sender = await senderFor(owner);
-  const profileUrl = profileUrlFor(owner, sender) || SITE_URL;
+  const profileUrl = owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : SITE_URL;
   const primaryImage = event.images?.length ? event.images[0] : (event.image_url || '');
 
   return deliver(entities, owner, connections, {
@@ -211,8 +197,7 @@ export async function sendTripUpdate(
     kind,
     useDigest: true,
     delayMs: opts.delayMs,
-    sender,
-    reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you${sender.brand ? '' : ' on Waldo'}.`,
+    reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
     render: async (recipientName, unsubscribeUrl) => {
       const rendered = await renderStoredTemplate(entities, 'location_update_email', {
         recipient_name: recipientName || 'there',
@@ -227,7 +212,7 @@ export async function sendTripUpdate(
       });
       return {
         subject: kind === 'nudge' ? `In case you missed it: ${rendered.subject}` : rendered.subject,
-        html: sender.brand ? stripWaldoPitch(rendered.html).replace(/ on Waldo\./g, '.') : rendered.html,
+        html: rendered.html,
         preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
       };
     },
@@ -248,8 +233,7 @@ export async function sendPhotoUpdate(
 ): Promise<SendSummary> {
   const kind = opts.kind ?? 'update';
   const userName = owner.display_name || owner.full_name || owner.email;
-  const sender = await senderFor(owner);
-  const profileUrl = profileUrlFor(owner, sender);
+  const profileUrl = owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : '';
   // Recipients who already use Waldo don't need the "try Waldo" pitch.
   const emails = [...new Set(connections.map((c) => String(c.connected_user_email || '').toLowerCase()).filter(Boolean))];
   const waldoUsers = new Set<string>();
@@ -262,8 +246,7 @@ export async function sendPhotoUpdate(
     kind,
     useDigest: false,
     delayMs: opts.delayMs,
-    sender,
-    reason: `You're getting this because ${escapeHtml(userName)} shares updates with you${sender.brand ? '' : ' on Waldo'}.`,
+    reason: `You're getting this because ${escapeHtml(userName)} shares updates with you on Waldo.`,
     render: (recipientName, _unsubscribeUrl, connection) => photoUpdateEmail({
       userName,
       recipientName,
@@ -274,7 +257,6 @@ export async function sendPhotoUpdate(
       replyTo: owner.email,
       isWaldoUser: !!connection.connected_user_id || waldoUsers.has(String(connection.connected_user_email || '').toLowerCase()),
       updatesUrl: `${SITE_URL}/Updates`,
-      branded: !!sender.brand,
     }),
   });
 }

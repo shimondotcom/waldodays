@@ -56,15 +56,15 @@ export async function renderStoredTemplate(entities, name, vars) {
  * link to this site, so Vercel Web Analytics can show which emails bring
  * people in. Leaves unsubscribe links and links that already carry utm_ alone.
  */
-export function tagLinks(html, campaign, extraHosts = []) {
+export function tagLinks(html, campaign) {
     if (!campaign) return html;
-    const bare = (host) => String(host).replace(/^www\./, '');
-    const hosts = new Set([bare(new URL(SITE_URL).hostname), ...extraHosts.map(bare)]);
+    const site = new URL(SITE_URL);
+    const bare = site.hostname.replace(/^www\./, '');
     return String(html).replace(/href="([^"]+)"/g, (match, raw) => {
         const href = raw.replace(/&amp;/g, '&');
         let url;
         try { url = new URL(href); } catch { return match; }
-        if (!hosts.has(bare(url.hostname))) return match;
+        if (url.hostname.replace(/^www\./, '') !== bare) return match;
         if (/unsubscribe/i.test(url.pathname) || [...url.searchParams.keys()].some((k) => k.startsWith('utm_'))) return match;
         url.searchParams.set('utm_source', 'email');
         url.searchParams.set('utm_medium', 'email');
@@ -73,14 +73,10 @@ export function tagLinks(html, campaign, extraHosts = []) {
     });
 }
 
-function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, reason, replyTo, campaign, fromAddress, brand, linkBase } = {}) {
-    const extraHosts = [];
-    try { if (linkBase) extraHosts.push(new URL(linkBase).hostname); } catch { /* ignore */ }
-    const fullHtml = tagLinks(wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason, brand }) : html, campaign, extraHosts);
-    // fromAddress: a Waldo Pro sender's own verified domain (_shared/customDomains.ts).
-    const address = /^[^\s@<>"]+@[^\s@<>"]+$/.test(String(fromAddress || '')) ? fromAddress : FROM_ADDRESS;
+function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, reason, replyTo, campaign } = {}) {
+    const fullHtml = tagLinks(wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason }) : html, campaign);
     const payload = {
-        from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${address}>`,
+        from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${FROM_ADDRESS}>`,
         to: [to],
         subject: String(subject).replace(/[\r\n]+/g, ' '),
         html: fullHtml,
@@ -95,15 +91,8 @@ function buildPayload(to, subject, html, fromName, { wrap = true, preheader, uns
     return payload;
 }
 
-// A Waldo Pro member's own domain is sent with RESEND_DOMAINS_API_KEY (full access):
-// the everyday RESEND_API_KEY may only send from Waldo's own domain.
-function isCustomFrom(payload) {
-    const m = /<([^>]+)>\s*$/.exec(String(payload?.from || ''));
-    return !!m && m[1].toLowerCase() !== String(FROM_ADDRESS).toLowerCase();
-}
-
-async function postToResend(path, body, { customDomain = false } = {}) {
-    const apiKey = (customDomain && Deno.env.get('RESEND_DOMAINS_API_KEY')) || Deno.env.get('RESEND_API_KEY');
+async function postToResend(path, body) {
+    const apiKey = Deno.env.get('RESEND_API_KEY');
     if (!apiKey) {
         throw new Error('RESEND_API_KEY is not set');
     }
@@ -118,19 +107,10 @@ async function postToResend(path, body, { customDomain = false } = {}) {
 
     if (!response.ok) {
         const errorText = await response.text();
-        const err = new Error(`Failed to send email via Resend: ${errorText}`);
-        err.status = response.status;
-        throw err;
+        throw new Error(`Failed to send email via Resend: ${errorText}`);
     }
 
     return await response.json();
-}
-
-// Resend refused the member's own domain (key or domain problem): the email
-// still goes out, from Waldo's address as "<name> via Waldo".
-function waldoFallback(fromName, options) {
-    const name = String(fromName || 'Waldo');
-    return [/via Waldo$/i.test(name) || name === 'Waldo' ? name : `${name} via Waldo`, { ...options, fromAddress: undefined }];
 }
 
 /**
@@ -143,27 +123,14 @@ function waldoFallback(fromName, options) {
  *  - reason: a line in the footer saying why the recipient got this.
  *  - replyTo: reply-to address.
  *  - campaign: tags links to this site with utm_campaign=<campaign> (see tagLinks).
- *  - fromAddress: send from this address instead of Waldo's (a verified custom domain).
- *  - brand: { name, url }: the sender's own header and a "Powered by Waldo" footer.
- *  - linkBase: the sender's own site (custom domain); its links are tagged too.
- * Use senderFor() / senderOptions() from customDomains.ts to fill the last three.
  * @param {string} to
  * @param {string} subject
  * @param {string} html
  * @param {string} [fromName]
- * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string, campaign?: string, fromAddress?: string, brand?: {name: string, url: string}, linkBase?: string}} [options]
+ * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string, campaign?: string}} [options]
  */
 export async function sendEmail(to, subject, html, fromName = 'Waldo', options = {}) {
-    const payload = buildPayload(to, subject, html, fromName, options);
-    if (!isCustomFrom(payload)) return await postToResend('/emails', payload);
-    try {
-        return await postToResend('/emails', payload, { customDomain: true });
-    } catch (err) {
-        if (err?.status !== 401 && err?.status !== 403 && err?.status !== 422) throw err;
-        console.error('[email] own-domain send refused, sending from Waldo instead:', err.message);
-        const [name, opts] = waldoFallback(fromName, options);
-        return await postToResend('/emails', buildPayload(to, subject, html, name, opts));
-    }
+    return await postToResend('/emails', buildPayload(to, subject, html, fromName, options));
 }
 
 /**
@@ -172,6 +139,5 @@ export async function sendEmail(to, subject, html, fromName = 'Waldo', options =
  */
 export async function sendEmailBatch(messages) {
     if (messages.length > 100) throw new Error('Resend batches hold at most 100 emails');
-    const payloads = messages.map((m) => buildPayload(m.to, m.subject, m.html, m.fromName, m.options));
-    return await postToResend('/emails/batch', payloads, { customDomain: payloads.some(isCustomFrom) });
+    return await postToResend('/emails/batch', messages.map((m) => buildPayload(m.to, m.subject, m.html, m.fromName, m.options)));
 }

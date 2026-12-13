@@ -171,8 +171,3 @@ verify_jwt = false
 [functions.groupNotify]
 verify_jwt = false
 
-[functions.customDomain]
-verify_jwt = false
-
-[functions.checkCustomDomains]
-verify_jwt = false

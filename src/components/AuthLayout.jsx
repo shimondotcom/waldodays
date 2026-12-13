@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import Logo from "@/components/Logo";
-import { onCustomDomain, waldoHref } from "@/lib/customDomain";
 
 // Shared frame for sign-in, sign-up, password reset and other one-card pages.
 export default function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
@@ -11,9 +10,7 @@ export default function AuthLayout({ icon: Icon, title, subtitle, footer, childr
         aria-hidden="true"
       />
       <header className="relative px-4 sm:px-6 h-16 flex items-center" style={{ marginTop: 'env(safe-area-inset-top)' }}>
-        {onCustomDomain()
-          ? <a href={waldoHref("/")} aria-label="Waldo home"><Logo className="h-8" /></a>
-          : <Link to="/" aria-label="Waldo home"><Logo className="h-8" /></Link>}
+        <Link to="/" aria-label="Waldo home"><Logo className="h-8" /></Link>
       </header>
 
       <main className="relative flex-1 flex items-start sm:items-center justify-center px-4 py-10">
