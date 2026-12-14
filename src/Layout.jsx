@@ -90,6 +90,18 @@ export default function Layout({ children, currentPageName }) {
     }
   }, [isLoadingAuth, isAuthenticated, isPublicPage]);
 
+  // New accounts start on Updates, where the first-run tour and Get started
+  // card live, wherever sign-in sent them. Once per browser session, so
+  // someone who leaves Updates isn't bounced back. A group page is left
+  // alone: following an invite link there is the point.
+  useEffect(() => {
+    if (!user?.id || user.has_seen_tutorial || isPublicPage) return;
+    const key = `waldo_first_run_${user.id}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    if (currentPageName !== 'Updates') navigate('/Updates', { replace: true });
+  }, [user?.id, user?.has_seen_tutorial, currentPageName, isPublicPage, navigate]);
+
   // Refresh the signed-in user in the background on navigation (e.g. to pick
   // up a new avatar) without hiding the page while it loads.
   useEffect(() => {
