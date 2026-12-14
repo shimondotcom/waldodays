@@ -6,7 +6,7 @@ import { MapPin, Share2, Users, Shield, Globe, ChevronLeft, Newspaper } from 'lu
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
-import { waldo } from '@/api/waldoClient';
+import { waldo, isLoggingOut } from '@/api/waldoClient';
 import { useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 import { groupSearchQuery, myGroupsQuery } from '@/lib/groups';
@@ -84,7 +84,7 @@ export default function Layout({ children, currentPageName }) {
 
   // Send signed-out visitors home from private pages.
   useEffect(() => {
-    if (!isLoadingAuth && !isAuthenticated && !isPublicPage) {
+    if (!isLoadingAuth && !isAuthenticated && !isPublicPage && !isLoggingOut()) {
       const next = window.location.pathname + window.location.search;
       window.location.replace(`/login?next=${encodeURIComponent(next)}`);
     }

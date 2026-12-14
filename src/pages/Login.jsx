@@ -132,7 +132,7 @@ export default function Login() {
         // The Waldo profile is made once the address is confirmed
         // (waldo_link_auth_user). An address that already has an account just
         // gets a sign-in link.
-        const landing = next === '/Location' ? '/Updates' : next;
+        const landing = ['/Location', '/Profile'].includes(next) ? '/Updates' : next;
         const { error: err } = await supabase.auth.signInWithOtp({
           email: cleanEmail,
           options: {

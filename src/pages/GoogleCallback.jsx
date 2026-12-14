@@ -17,7 +17,8 @@ function nextAfterSignIn(isNew) {
   const raw = sessionStorage.getItem('waldo_next');
   sessionStorage.removeItem('waldo_next');
   const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
-  return isNew && next === '/Location' ? '/Updates' : next;
+  // A new account has nothing to set up on Profile or the journal yet.
+  return isNew && ['/Location', '/Profile'].includes(next) ? '/Updates' : next;
 }
 
 // Where to go after connecting a calendar: back where it was started

@@ -30,6 +30,10 @@ async function currentUserRow() {
   return data;
 }
 
+// True once a sign-out that leaves the page has started (see auth.logout).
+let loggingOut = false;
+export const isLoggingOut = () => loggingOut;
+
 const auth = {
   /** The signed-in Waldo user record; throws 401 when signed out. */
   async me() {
@@ -50,8 +54,13 @@ const auth = {
     return entities.User.update(me.id, data);
   },
   async logout(redirectUrl) {
+    // Signing out makes Layout see a signed-out visitor on a private page and
+    // send them to /login?next=<that page>. When we're leaving on purpose that
+    // would win the race, and the next account signed in here would land on
+    // the page the last one signed out from (Profile). Layout checks this.
+    if (redirectUrl) loggingOut = true;
     await supabase.auth.signOut();
-    if (redirectUrl) window.location.href = redirectUrl;
+    if (redirectUrl) window.location.replace(redirectUrl);
   },
   redirectToLogin(nextUrl) {
     const next = nextUrl ? `?next=${encodeURIComponent(nextUrl)}` : '';
