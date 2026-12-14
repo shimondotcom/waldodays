@@ -9,7 +9,7 @@ import Logo from '@/components/Logo';
 import { waldo, isLoggingOut } from '@/api/waldoClient';
 import { useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
-import { groupSearchQuery, myGroupsQuery } from '@/lib/groups';
+import { groupSearchQuery, myGroupsQuery, usePendingGroupRequests } from '@/lib/groups';
 import { prefetchUpdates } from '@/lib/updatesQuery';
 
 // Updates sits in the middle of the phone tab bar.
@@ -41,6 +41,8 @@ export default function Layout({ children, currentPageName }) {
   const isPublicPage = PUBLIC_PAGES.includes(currentPageName);
   const bare = isPublicPage && !(PUBLIC_WITH_APP.includes(currentPageName) && isAuthenticated);
   const isFirstRender = useRef(true);
+  const pendingRequests = usePendingGroupRequests(isAuthenticated ? user?.id : null);
+  const badgeFor = (page) => (page === 'Connections' ? pendingRequests : 0);
 
   const handleTabClick = (tabPageName) => {
     if (currentPageName === tabPageName) {
@@ -137,7 +139,7 @@ export default function Layout({ children, currentPageName }) {
 
           <nav className="flex-1 px-3 space-y-1" aria-label="Main">
             {navItems.map((item) => (
-              <SidebarLink key={item.name} item={item} active={isActivePage(item.page)} />
+              <SidebarLink key={item.name} item={item} active={isActivePage(item.page)} badge={badgeFor(item.page)} />
             ))}
             {user?.role === 'admin' && (
               <div className="pt-6">
@@ -220,7 +222,10 @@ export default function Layout({ children, currentPageName }) {
                 className="relative flex flex-col items-center justify-center gap-1 flex-1"
               >
                 <span className={cn('absolute top-0 h-0.5 w-8 rounded-full transition-colors', active ? 'bg-brand' : 'bg-transparent')} />
-                <item.icon className={cn('w-5 h-5 transition-colors', active ? 'text-brand' : 'text-gray-400')} strokeWidth={active ? 2.25 : 2} />
+                <span className="relative">
+                  <item.icon className={cn('w-5 h-5 transition-colors', active ? 'text-brand' : 'text-gray-400')} strokeWidth={active ? 2.25 : 2} />
+                  <NavBadge count={badgeFor(item.page)} className="absolute -top-1.5 -right-2.5" />
+                </span>
                 <span className={cn('text-[10px] font-medium', active ? 'text-ink' : 'text-gray-500')}>{item.name}</span>
               </Link>
             );
@@ -231,7 +236,20 @@ export default function Layout({ children, currentPageName }) {
   );
 }
 
-function SidebarLink({ item, active }) {
+// Join requests waiting for this admin to review.
+function NavBadge({ count, className }) {
+  if (!count) return null;
+  return (
+    <span
+      className={cn('min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[10px] font-semibold leading-[18px] text-center', className)}
+      aria-label={`${count} ${count === 1 ? 'request' : 'requests'} to join your groups`}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+function SidebarLink({ item, active, badge }) {
   return (
     <Link
       to={item.path || createPageUrl(item.page)}
@@ -246,6 +264,7 @@ function SidebarLink({ item, active }) {
     >
       <item.icon className={cn("w-[18px] h-[18px]", active ? "text-brand" : "text-gray-400")} />
       {item.name}
+      <NavBadge count={badge} className="ml-auto" />
     </Link>
   );
 }

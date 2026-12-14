@@ -1,6 +1,7 @@
 // Groups in the browser: thin wrappers over the waldo_group_* database
 // functions (supabase/migrations/20261208000001_groups.sql) and the labels the
 // pages share.
+import { useQuery } from '@tanstack/react-query';
 import { supabase, waldo } from '@/api/waldoClient';
 
 export const GROUP_CATEGORIES = [
@@ -68,6 +69,13 @@ export const myGroupsQuery = (userId) => ({
   queryFn: groupsApi.mine,
   staleTime: 60_000,
 });
+// Join requests waiting on the signed-in user across the groups they run;
+// drives the badge on the nav and the Groups switch.
+export function usePendingGroupRequests(userId) {
+  const { data: mine = [] } = useQuery({ ...myGroupsQuery(userId), enabled: !!userId });
+  return mine.reduce((n, g) => n + (g.my_role === 'admin' ? g.pending_count || 0 : 0), 0);
+}
+
 export const groupSearchQuery = (query = '') => ({
   queryKey: ['groupSearch', query],
   queryFn: () => groupsApi.search(query),
