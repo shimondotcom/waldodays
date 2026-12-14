@@ -131,7 +131,7 @@ export default function Layout({ children, currentPageName }) {
     <div className="min-h-screen bg-paper">
       <div className="flex">
         {/* Desktop sidebar */}
-        <aside className="hidden md:flex flex-col w-60 shrink-0 h-screen sticky top-0 border-r border-gray-200/80 bg-paper">
+        <aside className="hidden md:flex flex-col w-60 shrink-0 h-screen supports-[height:100dvh]:h-dvh sticky top-0 border-r border-gray-200/80 bg-paper">
           <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 h-20">
             <Logo className="h-8" />
             <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>

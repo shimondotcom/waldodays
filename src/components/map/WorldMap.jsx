@@ -322,7 +322,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
       />
 
       {/* Map */}
-      <div className="h-[calc(100vh-280px)] min-h-[500px] relative rounded-xl overflow-hidden border border-gray-200">
+      <div className="h-[calc(100vh-280px)] supports-[height:100dvh]:h-[calc(100dvh-280px)] min-h-[500px] relative rounded-xl overflow-hidden border border-gray-200">
       <MapContainer
         center={[30, 20]}
         zoom={2}

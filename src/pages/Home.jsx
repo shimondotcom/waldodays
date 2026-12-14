@@ -119,7 +119,7 @@ export default function Home() {
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_70%_40%,black_20%,transparent_70%)] pointer-events-none" aria-hidden="true" />
-          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 md:pt-20 md:pb-28 grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-14 md:gap-10 items-center">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 md:pt-20 md:pb-28 grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-10 items-center">
             <div className="animate-fade-up">
               <span className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-surface/70 px-3 py-1 text-xs font-medium text-gray-600">
                 <span className="relative flex h-2 w-2">
@@ -128,7 +128,7 @@ export default function Home() {
                 </span>
                 No algorithm. No ads.
               </span>
-              <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl md:text-[4.25rem] mt-6 text-ink">
+              <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl lg:text-[4.25rem] mt-6 text-ink">
                 Share your week.<br />
                 <em className="text-gray-500">Everyone actually gets&nbsp;it.</em>
               </h1>
@@ -177,7 +177,7 @@ export default function Home() {
 
         {/* The problem */}
         <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-          <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr] gap-12 md:gap-16 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-16 items-center">
             <SectionHeading eyebrow="Why Waldo" title={<>1,200 followers. <em>200 saw your story.</em></>}>
               Algorithms decide who sees what you post, and most of the people you&rsquo;d want to tell never
               do. Waldo doesn&rsquo;t rank anything. It&rsquo;s a list: the people you add, each getting your
@@ -316,7 +316,7 @@ function PhotoTile({ src, label, className }) {
 
 function PhotoUpdateVisual() {
   return (
-    <div className="relative pt-16 animate-fade-up [animation-delay:150ms]" aria-hidden="true">
+    <div className="relative w-full max-w-xl mx-auto lg:max-w-none pt-16 animate-fade-up [animation-delay:150ms]" aria-hidden="true">
       {/* The email everyone gets */}
       <div className="relative w-[94%] sm:w-[88%] rounded-[1.75rem] border border-gray-200 bg-surface shadow-[0_30px_80px_-30px_rgba(28,25,23,0.35)] overflow-hidden">
         <div className="px-5 pt-4 pb-3 border-b border-gray-100 flex items-center gap-3">
