@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { describeSync } from '@/components/location/GoogleCalendarCard';
-import { CALENDAR_NEXT_KEY } from '@/lib/googleConnect';
+import { APP_SIGNIN_KEY, APP_SIGNIN_RETURN, CALENDAR_NEXT_KEY } from '@/lib/googleConnect';
 
 // Google sends people back here (see googleCalendarConnect):
 //  - signing up / in with Google: the server finds or creates the account,
@@ -73,6 +73,16 @@ export default function GoogleCallback() {
           setStatus('error');
           setMessage(err.status === 401 ? 'Please sign in to Waldo, then try the import again.' : err.message);
         });
+      return;
+    }
+
+    // Started by the iPhone app (GoogleAppSignIn): the app finishes the
+    // sign-in itself, so pass the one-time code back to it untouched.
+    const fromApp = signIn && sessionStorage.getItem(APP_SIGNIN_KEY) === '1';
+    sessionStorage.removeItem(APP_SIGNIN_KEY);
+    if (fromApp) {
+      const back = new URLSearchParams({ code, state });
+      window.location.replace(`${APP_SIGNIN_RETURN}?${back}`);
       return;
     }
 

@@ -9,6 +9,11 @@ import { syncPhoneContacts } from '@/lib/deviceContacts';
 // Where GoogleCallback goes once a calendar is connected (default: /Location).
 export const CALENDAR_NEXT_KEY = 'waldo_calendar_next';
 
+// Set by GoogleAppSignIn: this Google sign-in was started by the iPhone app,
+// so GoogleCallback hands the result back to it (waldo://auth/google).
+export const APP_SIGNIN_KEY = 'waldo_app_signin';
+export const APP_SIGNIN_RETURN = 'waldo://auth/google';
+
 // Resolves with { message } when nothing navigated (the app hands off to the
 // browser); throws on failure.
 export async function connectGoogleCalendar({ returnTo = '/Location', autoShare = true } = {}) {
