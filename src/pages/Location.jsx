@@ -11,6 +11,7 @@ import ResidencyCalendar from '../components/residency/ResidencyCalendar';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
 import GoogleCalendarCard from '../components/location/GoogleCalendarCard';
+import AutoCheckInCard from '../components/location/AutoCheckInCard';
 import ShareYourWeekCard from '../components/location/ShareYourWeekCard';
 import PullToRefresh from '../components/ui/PullToRefresh';
 import { DeliveryReportDialog } from '../components/delivery/DeliveryReport';
@@ -214,6 +215,7 @@ export default function Location() {
 
       {activeTab === 'location' && (
         <>
+          <AutoCheckInCard />
           <GoogleCalendarCard
             locations={locations}
             onShareTrip={(trip) => updateMutation.mutate({ id: trip.id, data: { visibility: 'public', needs_review: false } })}

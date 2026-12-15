@@ -171,3 +171,6 @@ verify_jwt = false
 [functions.groupNotify]
 verify_jwt = false
 
+
+[functions.appSession]
+verify_jwt = true
