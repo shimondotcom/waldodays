@@ -125,7 +125,7 @@ export default function Home() {
                   <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60 animate-ping-slow" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
                 </span>
-                For people with two homes
+                For people who live in more than one place
               </span>
               <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl lg:text-[4.25rem] mt-6 text-ink">
                 Every day, every country.<br />
@@ -178,8 +178,8 @@ export default function Home() {
         {/* The problem */}
         <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
           <SectionHeading eyebrow="Why Waldo" title={<>&ldquo;How many days were you in Israel?&rdquo; <em>Know before anyone asks.</em></>}>
-            Dual citizens, people splitting the year between two countries, and anyone near a residency line
-            all end up counting days. Most do it in a spreadsheet, from memory, in April. Waldo keeps the count
+            Dual citizens, digital nomads, executives who are always on a plane, people with homes in more
+            than one place, and anyone near a residency line all end up counting days. Most do it in a spreadsheet, from memory, in April. Waldo keeps the count
             as you go, from the calendar you already keep.
           </SectionHeading>
           <div className="mt-14 grid md:grid-cols-3 gap-4">
