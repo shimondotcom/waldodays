@@ -5,6 +5,28 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "waldo.community"
+        }
+      ],
+      "destination": "https://waldodays.com/:path",
+      "permanent": true
+    },
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.waldo.community"
+        }
+      ],
+      "destination": "https://waldodays.com/:path",
+      "permanent": true
+    },
+    {
       "source": "/proximity",
       "destination": "/",
       "permanent": true
