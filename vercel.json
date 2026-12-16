@@ -55,6 +55,10 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/sig/:file",
+      "destination": "/api/signature?file=:file"
+    },
+    {
       "source": "/((?!assets/|api/).*)",
       "destination": "/index.html"
     }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Copy, CheckCircle, Share2, Loader2, Code2 } from 'lucide-react';
+import { Copy, CheckCircle, Share2, Loader2, Code2, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { waldo } from '@/api/waldoClient';
@@ -79,6 +79,8 @@ export default function ShareProfileSection({ user }) {
                     </div>
                 )}
             </div>
+
+            {profileId && <EmailSignature profileId={profileId} profileSlug={profileSlug} name={(user.display_name || user.full_name || '').split(' ')[0]} />}
 
             {/* API / Embed section */}
             {profileId && (
@@ -181,6 +183,77 @@ function EmbedSnippet({ profileId }) {
                     )}
                 </Button>
             </div>
+        </div>
+    );
+}
+
+// A live image for an email signature, like "Sent from my iPhone": it's drawn
+// by /sig/<profile_id>.png each time the mail is opened, so it always shows
+// where you are now (public trips only). See api/signature.js.
+function EmailSignature({ profileId, profileSlug, name }) {
+    const [copied, setCopied] = useState(null);
+    const imgUrl = `https://waldodays.com/sig/${profileId}.png`;
+    const linkUrl = `https://waldodays.com/u/${profileSlug}`;
+    const html = `<a href="${linkUrl}" style="text-decoration:none"><img src="${imgUrl}" width="320" height="22" alt="📍 Where I am now" style="display:block;border:0;width:320px;height:22px"></a>`;
+
+    const flash = (which) => {
+        setCopied(which);
+        setTimeout(() => setCopied(null), 2000);
+    };
+
+    // Copies it as formatted content, ready to paste into a mail app's
+    // signature box; falls back to the HTML code where that isn't supported.
+    const copySignature = async () => {
+        try {
+            await navigator.clipboard.write([
+                new ClipboardItem({
+                    'text/html': new Blob([html], { type: 'text/html' }),
+                    'text/plain': new Blob([linkUrl], { type: 'text/plain' }),
+                }),
+            ]);
+        } catch {
+            await navigator.clipboard.writeText(html);
+        }
+        flash('sig');
+    };
+
+    const copyHtml = async () => {
+        await navigator.clipboard.writeText(html);
+        flash('html');
+    };
+
+    return (
+        <div className="bg-surface rounded-xl border border-gray-200 p-6">
+            <div className="flex items-center gap-2 mb-2">
+                <Mail className="w-5 h-5 text-brand" />
+                <h2 className="font-semibold text-gray-900">Email signature</h2>
+            </div>
+            <p className="text-sm text-gray-400 mb-4">
+                A line under your emails that shows where you are, like &ldquo;Sent from my iPhone&rdquo;. It updates by itself when you log a new trip, and shows only trips marked public. It doesn&rsquo;t track who opens your mail.
+            </p>
+
+            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Preview</p>
+            <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4 text-sm text-gray-700">
+                <p className="mb-3">Best,<br />{name || 'Me'}</p>
+                <a href={linkUrl} target="_blank" rel="noopener noreferrer">
+                    <img src={imgUrl} width={320} height={22} alt="Where I am now" className="block" />
+                </a>
+            </div>
+
+            <div className="flex flex-wrap gap-2 mb-4">
+                <Button onClick={copySignature} size="sm" className="gap-1.5">
+                    {copied === 'sig' ? <><CheckCircle className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> Copy signature</>}
+                </Button>
+                <Button onClick={copyHtml} variant="outline" size="sm" className="gap-1.5">
+                    {copied === 'html' ? <><CheckCircle className="w-4 h-4 text-green-500" /> Copied</> : <><Code2 className="w-4 h-4" /> Copy HTML</>}
+                </Button>
+            </div>
+
+            <ul className="text-xs text-gray-500 space-y-1 list-disc pl-4">
+                <li><span className="font-medium text-gray-600">Gmail:</span> Settings → See all settings → Signature, paste, then Save Changes.</li>
+                <li><span className="font-medium text-gray-600">Apple Mail on Mac:</span> Settings → Signatures, paste, and untick &ldquo;Always match my default message font&rdquo;.</li>
+                <li>The image is fetched when someone opens your email, so an old email shows where you are now, not where you were when you sent it.</li>
+            </ul>
         </div>
     );
 }
