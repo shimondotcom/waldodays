@@ -170,42 +170,18 @@ their first update, the Location page shows a "Share your week" card (`ShareYour
 - **Deploy**: apply the migration, then deploy `sendPhotoUpdate`, `getDeliveryReport`, `nudgeUnread`,
   `checkDailyArrivals` and `sendLocationNotifications` (the last four share the changed `updates.ts`).
 - **Deleting** (`20261212000002_delete_updates.sql`): the Delete button on your own update calls
-  `waldo_delete_post`, which sets `posts.deleted_at` and drops its group links. Deleted updates are
+  `waldo_delete_post`, which sets `posts.deleted_at`. Deleted updates are
   hidden everywhere (`posts_select`, `waldo_feed`, `getDeliveryReport`, `nudgeUnread`,
   `addPhotoUpdateRecipients`, `sendWeeklyReminders`) but still count toward `sendPhotoUpdate`'s daily
   limit. Emails already sent can't be recalled. Deploy: apply the migration, then deploy those four
   functions.
 
-## Groups
+## Groups (removed)
 
-Communities (a class, a team, a club) whose members share updates with each other without adding
-each other one by one. Connections → **Groups** (`/Groups`) lists your groups, finds public ones and
-creates new ones; each group has a page at `/g/<slug>` that works signed out, so its link can be sent
-to anyone. Old links from the previous app (`/group-invite?groupId=<id>`) redirect there.
-
-- **Data** (`20261208000001_groups.sql`): `groups`, `group_members` (role `admin`/`member`, status
-  `active`/`requested`/`blocked`, `share_location`), `group_invites` (email invites) and `post_groups`.
-  The browser never reads these tables: everything goes through `waldo_group_*` functions that check
-  who's asking (`src/lib/groups.js` wraps them).
-- **Settings**: `visibility` is `public` (in group search) or `unlisted` (link only); `join_policy` is
-  `open` (anyone with the link joins) or `request` (admins approve). The invite link
-  (`/g/<slug>?invite=<invite_code>`, resettable) and emailed invites let people straight in, so
-  "invite only" is unlisted + request. Admins edit the group and its icon, approve or decline requests,
-  remove or block members, make other admins and delete the group. The last admin can't leave while
-  others are in it; deleting an account hands their groups to the longest-standing member.
-- **Updates**: the composer can post an update in any of your groups, with or without emailing your
-  people. Group posts aren't emailed to members; they show in members' Updates (`waldo_feed` returns
-  each post's groups, which the card shows with the group's icon) and on the group page. Updates has a
-  chip per group to see only that group. The poster or an admin can take a post off a group.
-- **Map**: each member chooses per group whether fellow members see them (`share_location`, off by
-  default). `waldo_group_locations()` gives the city of their current public trip, else their home
-  city, never coordinates finer than that. On `/map`, connections have a green ring and group-mates a
-  cyan one, with a filter for All / Connections / Groups / one group.
-- **Emails** (`functions/groupNotify`): email invites (25 at a time, 200 per group a day, skipping
-  members, people invited in the last week and suppressed addresses), "X asked to join" to admins
-  (once per request) and "You're in" after approval (once).
-- **Deploy**: apply the migration, then deploy `groupNotify`, `sendPhotoUpdate`, `getFriendsLocations`
-  and `updateProfile`.
+Groups were removed in December 2026 when Waldo became a personal days tracker. Old `/Groups`,
+`/g/<slug>` and `/group-invite` links go to the homepage. `20261216000001_drop_groups.sql` drops the
+`groups`, `group_members`, `group_invites` and `post_groups` tables and the `waldo_group_*`
+functions; `waldo_feed` keeps its `p_group_id` argument for old clients but ignores it.
 
 ## Weekly reminder
 

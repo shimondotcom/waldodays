@@ -7,7 +7,6 @@ import { fillTemplate, renderLayout } from '../supabase/functions/_shared/emailL
 import {
   DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, confirmFollowEmail, newFollowerEmail, proximityEmail,
   proximityConfirmEmail, proximityIssueEmail, photoUpdateEmail, weeklyReminderEmail,
-  groupInviteEmail, groupRequestEmail, groupApprovedEmail,
 } from '../supabase/functions/_shared/emailTemplates.js';
 import { formatPeriod, groupItems, waldoSignupUrl } from '../supabase/functions/_shared/proximityShared.js';
 
@@ -85,19 +84,6 @@ emails.push({ name: 'weekly_reminder', unsubscribe: true, ...weeklyReminderEmail
 }) });
 emails.push({ name: 'weekly_reminder_no_people', unsubscribe: true, ...weeklyReminderEmail({
   firstName: 'Maya', recipientCount: 0, lastPost: null, siteUrl: SITE,
-}) });
-emails.push({ name: 'group_invite', ...groupInviteEmail({
-  inviterName: 'Maya Cohen', groupName: 'MHHS Class of 2003', groupIcon: sample.image_url,
-  description: 'Everyone from the class of 2003. Share what you are up to before the 25th reunion.',
-  memberCount: 28, note: "Hey! We're getting the old crew together here before the reunion.",
-  joinUrl: `${SITE}/g/mhhs-class-of-2003?invite=example`,
-}) });
-emails.push({ name: 'group_request', ...groupRequestEmail({
-  requesterName: 'Sam Levi', groupName: 'MHHS Class of 2003', message: 'Hi, I was in Mr. Smith\'s homeroom.',
-  reviewUrl: `${SITE}/g/mhhs-class-of-2003?tab=members`, pendingCount: 3,
-}) });
-emails.push({ name: 'group_approved', ...groupApprovedEmail({
-  groupName: 'MHHS Class of 2003', groupIcon: sample.image_url, groupUrl: `${SITE}/g/mhhs-class-of-2003`,
 }) });
 emails.push({ name: 'new_follower', ...newFollowerEmail({ subscriberEmail: 'sam@example.com', siteUrl: SITE }) });
 

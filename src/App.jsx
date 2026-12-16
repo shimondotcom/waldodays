@@ -9,8 +9,6 @@ import { BrowserRouter as Router, Route, Routes, Outlet, Navigate, matchPath, us
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import PublicProfile from './pages/PublicProfile';
 import FriendsMap from './pages/FriendsMap';
-import Groups from './pages/Groups';
-import Group from './pages/Group';
 import FriendLocationRequest from './pages/FriendLocationRequest';
 import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
@@ -39,14 +37,11 @@ const LAYOUT_ROUTES = [
   ...Object.entries(Pages).map(([name, Page]) => [`/${name}`, name, Page]),
   ['/Share', 'Share', Share],
   ['/map', 'map', FriendsMap],
-  ['/Groups', 'Groups', Groups],
-  ['/g/:slug', 'Group', Group],
 ];
 
-// Group links from the previous version of Waldo: /group-invite?groupId=<id>.
+// Groups were removed (Dec 2026). Old group links go to the homepage.
 const OldGroupInvite = () => {
-  const id = new URLSearchParams(useLocation().search).get('groupId');
-  return <Navigate to={id ? `/g/${encodeURIComponent(id)}` : '/Groups'} replace />;
+  return <Navigate to="/" replace />;
 };
 
 // Rendered once for all layout routes, so the Layout (sidebar, header, bottom
@@ -73,6 +68,8 @@ const AppRoutes = () => (
       ))}
     </Route>
     <Route path="/group-invite" element={<OldGroupInvite />} />
+    <Route path="/g/*" element={<OldGroupInvite />} />
+    <Route path="/Groups" element={<OldGroupInvite />} />
     <Route path="/u/:profileId" element={<PublicProfile />} />
     <Route path="/twitter/callback" element={<TwitterCallback />} />
     <Route path="/google/callback" element={<GoogleCallback />} />

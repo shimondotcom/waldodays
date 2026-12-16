@@ -1,12 +1,10 @@
 // Creates a photo update ("what happened this week") and emails it to the
-// signed-in user's people: everyone, or the connections they picked. It can
-// also be posted to groups the user is in, where members see it in Updates
-// (group posts aren't emailed to members).
+// signed-in user's people: everyone, or the connections they picked. While
+// emails to connections are off (CONTACT_EMAILS_ENABLED in plans.js) it refuses.
 //
-// Body: { caption?: string, images?: string[], connectionIds?: string[], groupIds?: string[] }
+// Body: { caption?: string, images?: string[], connectionIds?: string[] }
 //   images: public URLs of photos the user uploaded (uploads bucket, own folder)
-//   connectionIds: omit for everyone; [] for nobody by email (needs groupIds)
-//   groupIds: groups to post it in (active memberships only)
+//   connectionIds: omit for everyone
 // Returns { postId, recipients } right away; the emails go out in the
 // background and the delivery report fills in as they do.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
@@ -61,10 +59,6 @@ serve(async (req) => {
       ? body.connectionIds.filter((id: unknown) => typeof id === 'string')
       : null;
 
-    const groupIds: string[] = Array.isArray(body.groupIds)
-      ? [...new Set(body.groupIds.filter((id: unknown) => typeof id === 'string') as string[])]
-      : [];
-
     if (!caption && !rawImages.length) return Response.json({ error: 'Add a photo or write something first.' }, { status: 400 });
     if (caption.length > MAX_CAPTION) return Response.json({ error: `Keep it under ${MAX_CAPTION} characters.` }, { status: 400 });
     if (rawImages.length > MAX_IMAGES) return Response.json({ error: `Up to ${MAX_IMAGES} photos per update.` }, { status: 400 });
@@ -89,59 +83,36 @@ serve(async (req) => {
       return Response.json({ error: `You can send up to ${MAX_POSTS_PER_DAY} updates a day. Try again tomorrow.` }, { status: 429 });
     }
 
-    if (groupIds.length) {
-      const { data: memberships, error: memberError } = await db
-        .from('group_members').select('group_id')
-        .eq('user_id', user.id).eq('status', 'active').in('group_id', groupIds);
-      if (memberError) throw memberError;
-      if ((memberships || []).length !== groupIds.length) {
-        return Response.json({ error: "You can only post in groups you're a member of." }, { status: 403 });
-      }
-    }
-
     // deno-lint-ignore no-explicit-any
     let recipients: any[] = [];
-    // Emails to connections are off (plans.js): an update can only go to groups.
-    if (!CONTACT_EMAILS_ENABLED && !groupIds.length) {
-      return Response.json({ error: 'Email updates are off. Post it in a group instead.' }, { status: 400 });
+    // Emails to connections are off (plans.js), and an update has nowhere else to go.
+    if (!CONTACT_EMAILS_ENABLED) {
+      return Response.json({ error: "Waldo doesn't email updates to your people anymore." }, { status: 400 });
     }
-    if (CONTACT_EMAILS_ENABLED && (!connectionIds || connectionIds.length)) {
+    if (!connectionIds || connectionIds.length) {
       let query = db.from('connections').select('*').eq('user_id', user.id);
       if (connectionIds) query = query.in('id', connectionIds);
       const { data: connections, error: connError } = await query;
       if (connError) throw connError;
       recipients = connections.filter((c) => c.connected_user_email);
     }
-    if (!recipients.length && !groupIds.length) {
+    if (!recipients.length) {
       return Response.json({
-        error: connectionIds?.length === 0 ? 'Pick at least one person or group.' : 'Add some people on the Connections page first.',
+        error: connectionIds?.length === 0 ? 'Pick at least one person.' : 'Add some people on the Connections page first.',
       }, { status: 400 });
     }
 
     const { data: post, error: postError } = await db.from('posts').insert({
       caption: caption || null,
       images,
-      audience: CONTACT_EMAILS_ENABLED ? connectionIds : [],
-      status: recipients.length ? 'sending' : 'sent',
-      sent_at: recipients.length ? null : new Date().toISOString(),
+      audience: connectionIds,
+      status: 'sending',
+      sent_at: null,
       recipient_count: recipients.length,
       created_by: user.email,
       created_by_id: user.id,
     }).select('*').single();
     if (postError) throw postError;
-
-    if (groupIds.length) {
-      const { error: groupError } = await db.from('post_groups')
-        .insert(groupIds.map((groupId) => ({ post_id: post.id, group_id: groupId })));
-      if (groupError) {
-        await db.from('posts').delete().eq('id', post.id);
-        throw groupError;
-      }
-    }
-
-    if (!recipients.length) {
-      return Response.json({ success: true, postId: post.id, recipients: 0, groups: groupIds.length });
-    }
 
     const work = (async () => {
       try {
@@ -160,7 +131,7 @@ serve(async (req) => {
       await work;
     }
 
-    return Response.json({ success: true, postId: post.id, recipients: recipients.length, groups: groupIds.length });
+    return Response.json({ success: true, postId: post.id, recipients: recipients.length });
   } catch (error) {
     console.error('[sendPhotoUpdate]', (error as Error).message);
     return Response.json({ error: (error as Error).message }, { status: 500 });
