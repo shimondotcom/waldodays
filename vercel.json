@@ -40,7 +40,7 @@
   "rewrites": [
     {
       "source": "/functions/:name",
-      "destination": "https://auth.waldo.community/functions/v1/:name"
+      "destination": "https://dessdmkhmmoqcokaricp.supabase.co/functions/v1/:name"
     },
     {
       "source": "/privacy",
