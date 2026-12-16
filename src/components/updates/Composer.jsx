@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -10,8 +10,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { myGroupsQuery } from '@/lib/groups';
-import GroupIcon from '@/components/groups/GroupIcon';
 import { CONTACT_EMAILS_ENABLED } from '../../../supabase/functions/_shared/plans.js';
 
 const MAX_PHOTOS = 10;
@@ -42,12 +40,10 @@ async function toEmailJpeg(file) {
   }
 }
 
-// "New update": photos, a few lines and who gets it: emailed to your people
-// (everyone, people you pick, or nobody) and/or posted in your groups. Opened
-// from the + on the Updates page, or "Post in group" on a group's page
-// (`groupId` ticks that group and turns email off). The draft is kept if the
-// dialog is closed, and cleared once sent.
-export default function Composer({ open, onOpenChange, groupId = null }) {
+// "New update": photos, a few lines and who gets it, emailed to your people
+// (everyone or people you pick). Opened from the + on the Updates page. The
+// draft is kept if the dialog is closed, and cleared once sent.
+export default function Composer({ open, onOpenChange }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const fileInput = useRef(null);
@@ -55,18 +51,6 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
   const [photos, setPhotos] = useState([]); // { id, preview, url | null }
   const [emailTo, setEmailTo] = useState(CONTACT_EMAILS_ENABLED ? 'everyone' : 'none'); // everyone / choose / none
   const [picked, setPicked] = useState(() => new Set());
-  const [pickedGroups, setPickedGroups] = useState(() => new Set());
-
-  const { data: myGroups = [] } = useQuery({ ...myGroupsQuery(user?.id), enabled: !!user?.id && open });
-  const groups = useMemo(() => myGroups.filter((g) => g.my_status === 'active'), [myGroups]);
-
-  // Opening from a group: post there, and don't email your people unless asked.
-  useEffect(() => {
-    if (open && groupId) {
-      setPickedGroups(new Set([groupId]));
-      setEmailTo('none');
-    }
-  }, [open, groupId]);
 
   const { data: connections = [] } = useQuery({
     queryKey: ['myConnections', user?.id],
@@ -97,23 +81,17 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
   const removePhoto = (id) => setPhotos((prev) => prev.filter((p) => p.id !== id));
 
   const recipientCount = emailTo === 'everyone' ? reachable.length : emailTo === 'choose' ? picked.size : 0;
-  const groupCount = [...pickedGroups].filter((id) => groups.some((g) => g.id === id)).length;
 
   const send = useMutation({
     mutationFn: async () => (await waldo.functions.invoke('sendPhotoUpdate', {
       caption,
       images: photos.map((p) => p.url).filter(Boolean),
       connectionIds: emailTo === 'everyone' ? undefined : emailTo === 'choose' ? [...picked] : [],
-      groupIds: [...pickedGroups].filter((id) => groups.some((g) => g.id === id)),
     })).data,
     onSuccess: (res) => {
-      const people = res.recipients ? `Sending to ${res.recipients} ${res.recipients === 1 ? 'person' : 'people'}` : '';
-      const inGroups = res.groups ? `posted in ${res.groups === 1 ? 'your group' : `${res.groups} groups`}` : '';
-      const message = [people, inGroups].filter(Boolean).join(' and ');
-      toast.success(message.charAt(0).toUpperCase() + message.slice(1));
+      toast.success(`Sending to ${res.recipients} ${res.recipients === 1 ? 'person' : 'people'}`);
       setCaption('');
       setPhotos([]);
-      setPickedGroups(new Set());
       setEmailTo(CONTACT_EMAILS_ENABLED ? 'everyone' : 'none');
       onOpenChange(false);
       queryClient.invalidateQueries({ queryKey: ['feed'] });
@@ -123,14 +101,8 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
     onError: (err) => toast.error(err.message || "Couldn't send your update"),
   });
 
-  const canSend = (caption.trim() || photos.length) && !uploading && (recipientCount > 0 || groupCount > 0)
+  const canSend = (caption.trim() || photos.length) && !uploading && recipientCount > 0
     && !send.isPending && !(user?.sending_paused_at && recipientCount > 0);
-
-  const toggleGroup = (id) => setPickedGroups((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
 
   const togglePerson = (id) => setPicked((prev) => {
     const next = new Set(prev);
@@ -207,7 +179,7 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
           ) : (
             <>
               <div className="mt-3 flex gap-2">
-                {[['everyone', `Everyone (${reachable.length})`], ['choose', 'Choose people'], ...(groups.length ? [['none', 'No one']] : [])].map(([value, label]) => (
+                {[['everyone', `Everyone (${reachable.length})`], ['choose', 'Choose people']].map(([value, label]) => (
                   <button
                     key={label}
                     type="button"
@@ -244,45 +216,15 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
         </div>
         )}
 
-        {!CONTACT_EMAILS_ENABLED && groups.length === 0 && (
+        {!CONTACT_EMAILS_ENABLED && (
           <p className="rounded-2xl border border-gray-200 bg-paper p-4 text-sm text-gray-600">
-            Waldo doesn&rsquo;t email updates to your people anymore. Join or start a <Link to="/Groups" onClick={() => onOpenChange(false)} className="text-brand font-medium hover:underline">group</Link> to post there.
+            Waldo doesn&rsquo;t email updates to your people anymore.
           </p>
-        )}
-
-        {groups.length > 0 && (
-          <div className="rounded-2xl border border-gray-200 bg-paper p-4">
-            <p className="text-sm font-medium text-ink">Post in groups</p>
-            <p className="text-xs text-gray-500 mt-0.5">Members see it in their Updates and on the group&rsquo;s page. Groups aren&rsquo;t emailed.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {groups.map((g) => {
-                const on = pickedGroups.has(g.id);
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => toggleGroup(g.id)}
-                    aria-pressed={on}
-                    className={cn(
-                      'pl-1.5 pr-3.5 py-1 rounded-full text-sm border inline-flex items-center gap-1.5 transition-colors',
-                      on ? 'bg-ink text-paper border-ink' : 'border-gray-300 text-gray-700 hover:bg-surface',
-                    )}
-                  >
-                    <GroupIcon group={g} className="w-5 h-5 text-[10px]" rounded="rounded-full" />
-                    {g.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         )}
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-gray-500">
-            {uploading ? 'Uploading photos…' : [
-              recipientCount > 0 ? `Emails ${recipientCount} ${recipientCount === 1 ? 'person' : 'people'}, from you.` : '',
-              groupCount > 0 ? `Posts in ${groupCount === 1 ? groups.find((g) => pickedGroups.has(g.id))?.name : `${groupCount} groups`}.` : '',
-            ].filter(Boolean).join(' ') || ' '}
+            {uploading ? 'Uploading photos…' : recipientCount > 0 ? `Emails ${recipientCount} ${recipientCount === 1 ? 'person' : 'people'}, from you.` : ' '}
           </p>
           <Button onClick={() => send.mutate()} disabled={!canSend} className="bg-brand hover:bg-brand-dark rounded-full px-6 shrink-0">
             {send.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4 mr-2" />Send</>}

@@ -10,7 +10,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ConnectionsList from '../components/connections/ConnectionsList';
-import PeopleGroupsSwitch from '../components/groups/PeopleGroupsSwitch';
 import PullToRefresh from '../components/ui/PullToRefresh';
 
 import ContactImport from '../components/connections/ContactImport';
@@ -373,11 +372,11 @@ export default function Connections() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      {/* Toolbar. The switch on the left; on the right, "Where are you?" (it
+      {/* Toolbar. The title on the left; on the right, "Where are you?" (it
           emails everyone a one-time question, so it stands apart) and Add, a menu
           of the ways to add people. On phones, "Where are you?" gets its own row. */}
       <div className="mt-6 mb-4 flex flex-wrap items-center gap-x-2 gap-y-3">
-        <PeopleGroupsSwitch active="people" className="mt-0 mr-auto" />
+        <h1 className="font-display text-3xl text-ink mr-auto">People</h1>
         {canAskWhere && (
           <Button
             variant="outline"

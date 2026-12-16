@@ -1,16 +1,12 @@
-import { Link } from 'react-router-dom';
 import { format, formatDistanceToNowStrict, isSameMonth, isSameYear, isThisYear, parseISO } from 'date-fns';
-import { Loader2, MapPin, Trash2, UserPlus, X } from 'lucide-react';
+import { Loader2, MapPin, Trash2, UserPlus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DeliveryBadge } from '@/components/delivery/DeliveryReport';
 import PhotoGrid from '@/components/updates/PhotoGrid';
-import { GroupChip } from '@/components/groups/GroupIcon';
 import { cn } from '@/lib/utils';
 import { CONTACT_EMAILS_ENABLED } from '../../../supabase/functions/_shared/plans.js';
 
-// One item in Updates (and on a group's page): a photo update or a trip, from
-// waldo_feed. Updates posted in groups carry the group(s) it was posted in, so
-// you can tell at a glance which group a card came from.
+// One item in Updates: a photo update or a trip, from waldo_feed.
 function when(iso) {
   const date = parseISO(iso);
   if (Date.now() - date.getTime() < 7 * 24 * 3600e3) return `${formatDistanceToNowStrict(date)} ago`;
@@ -50,12 +46,11 @@ function TripPlace({ post }) {
   );
 }
 
-export default function PostCard({ post, user, summary, insights, onReport, onSendMore, onRemoveFromGroup, onDelete, groupsLabel }) {
+export default function PostCard({ post, user, summary, insights, onReport, onSendMore, onDelete }) {
   const images = Array.isArray(post.images) ? post.images : [];
   const name = post.is_mine ? 'You' : post.sender_name || 'Someone';
   const avatar = post.is_mine ? user?.avatar : post.sender_avatar;
   const initial = ((post.is_mine ? user?.display_name || user?.full_name : post.sender_name) || '?').trim().charAt(0).toUpperCase();
-  const groups = Array.isArray(post.groups) ? post.groups : [];
   const emailed = post.kind === 'post' && post.is_mine && (!post.audience || post.recipient_count > 0);
 
   return (
@@ -80,17 +75,6 @@ export default function PostCard({ post, user, summary, insights, onReport, onSe
         ))}
       </header>
 
-      {groups.length > 0 && (
-        <div className="px-4 mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-gray-500">{groupsLabel || (post.is_mine ? 'Posted in' : 'In')}</span>
-          {groups.map((g) => (
-            <Link key={g.id} to={`/g/${g.slug}`} className="max-w-[14rem] hover:opacity-80">
-              <GroupChip group={g} />
-            </Link>
-          ))}
-        </div>
-      )}
-
       {post.kind === 'trip' && <TripPlace post={post} />}
 
       {post.caption && <p className="px-4 mt-3 text-[15px] leading-relaxed text-ink whitespace-pre-line">{post.caption}</p>}
@@ -107,20 +91,11 @@ export default function PostCard({ post, user, summary, insights, onReport, onSe
             <UserPlus className="w-3.5 h-3.5" />{emailed ? 'Send to more people' : 'Email it to people'}
           </button>
         )}
-        {onRemoveFromGroup && (
-          <button
-            type="button"
-            onClick={onRemoveFromGroup}
-            className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-red-600"
-          >
-            <X className="w-3.5 h-3.5" />Remove from group
-          </button>
-        )}
         {onDelete && post.kind === 'post' && post.is_mine && post.status !== 'sending' && (
           <button
             type="button"
             onClick={onDelete}
-            className={cn('inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-red-600', !onRemoveFromGroup && 'ml-auto')}
+            className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-red-600"
           >
             <Trash2 className="w-3.5 h-3.5" />Delete
           </button>

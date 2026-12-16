@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 
 // Deletes one of your own photo updates (waldo_delete_post, which marks it
 // deleted rather than removing the row, so it still counts toward the daily
-// limit). It leaves Updates, your groups and your people's feeds. Emails that already arrived can't be pulled
+// limit). It leaves Updates and your people's feeds. Emails that already arrived can't be pulled
 // back, so the dialog says so when any did.
 export default function DeletePostDialog({ post, summary, open, onOpenChange }) {
   const queryClient = useQueryClient();
@@ -36,7 +36,7 @@ export default function DeletePostDialog({ post, summary, open, onOpenChange }) 
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this update?</AlertDialogTitle>
           <AlertDialogDescription>
-            It will be removed from Updates, your groups and your people&rsquo;s feeds. This can&rsquo;t be undone.
+            It will be removed from Updates and your people&rsquo;s feeds. This can&rsquo;t be undone.
             {arrived > 0 && (
               <> {arrived === 1 ? 'The 1 person' : `The ${arrived} people`} it already reached by email will still have the email.</>
             )}

@@ -9,9 +9,8 @@ import Logo from '@/components/Logo';
 import { waldo, isLoggingOut } from '@/api/waldoClient';
 import { useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
-import { groupSearchQuery, myGroupsQuery, usePendingGroupRequests } from '@/lib/groups';
 
-// Waldo is a days tracker first. Updates, the map and groups still work by
+// Waldo is a days tracker first. Updates and the map still work by
 // link but aren't in the nav (see the pivot plan, Dec 2026).
 const navItems = [
   { name: 'Days', icon: MapPin, page: 'Location' },
@@ -23,12 +22,7 @@ const ROOT_TABS = navItems.map((item) => item.page);
 
 
 // Pages that work without signing in (unsubscribe links come from emails).
-// A group's page is public too, but signed-in members get the app around it.
-const PUBLIC_PAGES = ['Home', 'Unsubscribe', 'Group'];
-const PUBLIC_WITH_APP = ['Group'];
-
-// Pages under a tab that isn't their own name.
-const TAB_FOR_PAGE = { Groups: 'Connections', Group: 'Connections' };
+const PUBLIC_PAGES = ['Home', 'Unsubscribe'];
 
 export default function Layout({ children, currentPageName }) {
   const { user, isAuthenticated, isLoadingAuth, checkAppState } = useAuth();
@@ -37,10 +31,8 @@ export default function Layout({ children, currentPageName }) {
   const isRootTab = ROOT_TABS.includes(currentPageName);
   const canGoBack = !isRootTab && window.history.length > 1;
   const isPublicPage = PUBLIC_PAGES.includes(currentPageName);
-  const bare = isPublicPage && !(PUBLIC_WITH_APP.includes(currentPageName) && isAuthenticated);
+  const bare = isPublicPage;
   const isFirstRender = useRef(true);
-  const pendingRequests = usePendingGroupRequests(isAuthenticated ? user?.id : null);
-  const badgeFor = (page) => (page === 'Connections' ? pendingRequests : 0);
 
   const handleTabClick = (tabPageName) => {
     if (currentPageName === tabPageName) {
@@ -75,8 +67,6 @@ export default function Layout({ children, currentPageName }) {
     if (!isAuthenticated || !user?.id) return;
     const id = setTimeout(() => {
       queryClient.prefetchQuery(connectionsWithStatusQuery);
-      queryClient.prefetchQuery(myGroupsQuery(user.id));
-      queryClient.prefetchQuery(groupSearchQuery());
     }, 1500);
     return () => clearTimeout(id);
   }, [isAuthenticated, user?.id, queryClient]);
@@ -99,7 +89,7 @@ export default function Layout({ children, currentPageName }) {
     if (isAuthenticated) checkAppState();
   }, [location.pathname]);
 
-  const isActivePage = (pageName) => currentPageName === pageName || TAB_FOR_PAGE[currentPageName] === pageName;
+  const isActivePage = (pageName) => currentPageName === pageName;
 
   if (bare) {
     return <>{children}</>;
@@ -124,7 +114,7 @@ export default function Layout({ children, currentPageName }) {
 
           <nav className="flex-1 px-3 space-y-1" aria-label="Main">
             {navItems.map((item) => (
-              <SidebarLink key={item.name} item={item} active={isActivePage(item.page)} badge={badgeFor(item.page)} />
+              <SidebarLink key={item.name} item={item} active={isActivePage(item.page)} />
             ))}
             {user?.role === 'admin' && (
               <div className="pt-6">
@@ -207,10 +197,7 @@ export default function Layout({ children, currentPageName }) {
                 className="relative flex flex-col items-center justify-center gap-1 flex-1"
               >
                 <span className={cn('absolute top-0 h-0.5 w-8 rounded-full transition-colors', active ? 'bg-brand' : 'bg-transparent')} />
-                <span className="relative">
-                  <item.icon className={cn('w-5 h-5 transition-colors', active ? 'text-brand' : 'text-gray-400')} strokeWidth={active ? 2.25 : 2} />
-                  <NavBadge count={badgeFor(item.page)} className="absolute -top-1.5 -right-2.5" />
-                </span>
+                <item.icon className={cn('w-5 h-5 transition-colors', active ? 'text-brand' : 'text-gray-400')} strokeWidth={active ? 2.25 : 2} />
                 <span className={cn('text-[10px] font-medium', active ? 'text-ink' : 'text-gray-500')}>{item.name}</span>
               </Link>
             );
@@ -221,20 +208,7 @@ export default function Layout({ children, currentPageName }) {
   );
 }
 
-// Join requests waiting for this admin to review.
-function NavBadge({ count, className }) {
-  if (!count) return null;
-  return (
-    <span
-      className={cn('min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[10px] font-semibold leading-[18px] text-center', className)}
-      aria-label={`${count} ${count === 1 ? 'request' : 'requests'} to join your groups`}
-    >
-      {count > 99 ? '99+' : count}
-    </span>
-  );
-}
-
-function SidebarLink({ item, active, badge }) {
+function SidebarLink({ item, active }) {
   return (
     <Link
       to={item.path || createPageUrl(item.page)}
@@ -249,7 +223,6 @@ function SidebarLink({ item, active, badge }) {
     >
       <item.icon className={cn("w-[18px] h-[18px]", active ? "text-brand" : "text-gray-400")} />
       {item.name}
-      <NavBadge count={badge} className="ml-auto" />
     </Link>
   );
 }

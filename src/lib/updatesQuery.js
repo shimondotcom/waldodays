@@ -1,17 +1,16 @@
 import { supabase, waldo } from '@/api/waldoClient';
 
-// Shared React Query options for the Updates tab, also used by a group's page
-// (the feed) and the Location page (delivery summaries). Layout loads both in
+// Shared React Query options for the Updates tab, also used by the Location
+// page (delivery summaries). Layout loads both in
 // the background after sign-in, so the tab opens with data.
 
 export const FEED_PAGE_SIZE = 20;
 
-// Updates from you, your people and your groups, newest first (waldo_feed);
-// pass a group id for that group's updates only.
-export const feedQuery = (userId, groupId = null) => ({
-  queryKey: ['feed', userId, groupId],
+// Updates from you and your people, newest first (waldo_feed).
+export const feedQuery = (userId) => ({
+  queryKey: ['feed', userId],
   queryFn: async ({ pageParam }) => {
-    const { data, error } = await supabase.rpc('waldo_feed', { p_before: pageParam, p_limit: FEED_PAGE_SIZE, p_group_id: groupId });
+    const { data, error } = await supabase.rpc('waldo_feed', { p_before: pageParam, p_limit: FEED_PAGE_SIZE });
     if (error) throw error;
     return data || [];
   },
