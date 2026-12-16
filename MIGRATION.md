@@ -130,3 +130,12 @@ invite a connection, open an unsubscribe link while signed out.
   A `@` records (216.150.1.1, 216.150.16.1) and two TXT `_vercel` verification records.
   Also keep the TXT `google-site-verification` record (Search Console domain property, needed
   for the verified Google OAuth branding).
+
+## Domain move to waldodays.com (Dec 2026)
+
+- waldodays.com is the main address (Vercel; www redirects to the apex). waldo.community keeps
+  serving the same site until the iPhone build that knows waldodays.com is installed, then it
+  308-redirects to waldodays.com.
+- Email sends from `notifications@waldodays.com` (Resend domain waldodays.com, ap-northeast-1).
+- `auth.waldo.community` stays as the Supabase custom domain for now (Google sign-in and
+  `VITE_SUPABASE_URL` use it), so waldo.community must stay registered.

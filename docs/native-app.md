@@ -13,7 +13,7 @@ almost everything is shared with the website. What the app adds is **phone conta
 |---|---|---|
 | Contacts | Google import, file upload, Chrome's picker on Android | **Sync phone contacts**: the whole address book (names and emails), re-synced when the app opens or comes back to the front, at most every 12 hours (`src/lib/deviceContacts.js`, `googleContacts` action `sync_phone`, source `phone`, replaces the previous phone sync) |
 | Sign-in | Password, email link, Google | Password, or an **8-digit code from the email** (`supabase.auth.verifyOtp`). Email links open the website, and Google blocks its sign-in inside apps. |
-| Google Calendar | Connect in place | "Connect" opens waldo.community in Safari. The connection is saved on the server, so the app shows it afterwards. |
+| Google Calendar | Connect in place | "Connect" opens waldodays.com in Safari. The connection is saved on the server, so the app shows it afterwards. |
 | Start page | Homepage | Sign-in, then Post (`/Updates`) |
 | Bot check | Turnstile | Off (it can't run on `capacitor://localhost`). The honeypot stays. |
 
@@ -82,7 +82,7 @@ Google Play has similar rules.
 ## Not done yet
 
 - **Universal links**, so email links and Google open in the app instead of the website. This needs
-  your Apple Team ID in `/.well-known/apple-app-site-association` on waldo.community and the
+  your Apple Team ID in `/.well-known/apple-app-site-association` on waldodays.com and the
   Associated Domains capability in Xcode. The code sign-in covers sign-in without it.
 - **Push notifications** (would need `@capacitor/push-notifications` plus APNs/FCM setup).
 

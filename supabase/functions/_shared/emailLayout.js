@@ -142,21 +142,21 @@ export const personTable = (rows) =>
  * Wraps body HTML in the Waldo layout.
  * @param {string} html Body HTML.
  * @param {object} opts
- * @param {string} opts.siteUrl  e.g. https://waldo.community
+ * @param {string} opts.siteUrl  e.g. https://waldodays.com
  * @param {string} [opts.logoUrl]
  * @param {string} [opts.preheader]       Inbox preview text (plain text).
  * @param {string} [opts.unsubscribeUrl]  Adds an unsubscribe link to the footer.
  * @param {string} [opts.reason]          "You're getting this because..." (trusted HTML).
  */
 export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscribeUrl, reason } = {}) {
-  const site = String(siteUrl || 'https://waldo.community').replace(/\/$/, '');
+  const site = String(siteUrl || 'https://waldodays.com').replace(/\/$/, '');
   const logo = logoUrl || `${site}/waldo-logo.png`;
   const year = new Date().getFullYear();
   const footerLink = `color:${COLORS.muted};text-decoration:underline;`;
   const footerLines = [
     reason,
     unsubscribeUrl ? `<a href="${escapeHtml(unsubscribeUrl)}" style="${footerLink}">Unsubscribe</a> from these emails.` : '',
-    `<a href="${site}/" style="${footerLink}">waldo.community</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`,
+    `<a href="${site}/" style="${footerLink}">waldodays.com</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`,
     `© ${year} The Waldo Community Company<br />401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103`,
   ].filter(Boolean);
 

@@ -36,7 +36,7 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
   const getPreviewContent = () => {
     const sample = {
       name: 'Sam Lee',
-      url: 'https://waldo.community/u/example',
+      url: 'https://waldodays.com/u/example',
       sender_name: 'Maya Cohen',
       recipient_name: 'Sam',
       user_name: 'Maya Cohen',
@@ -50,7 +50,7 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
       date_range: 'Jun 1 – Jun 7',
       unsubscribe_url: '#',
       submit_url: '#',
-      app_url: 'https://waldo.community',
+      app_url: 'https://waldodays.com',
       email: 'sam@example.com',
       image_url: '',
     };

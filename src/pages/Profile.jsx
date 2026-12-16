@@ -205,7 +205,7 @@ export default function Profile() {
             <p className="text-xs text-gray-400 mb-1">Only lowercase letters, numbers, - and _</p>
             <div className="mt-1 border border-input rounded-md overflow-hidden focus-within:ring-1 focus-within:ring-ring">
               <div className="flex items-center border-b border-input bg-gray-50 px-3 py-1.5">
-                <span className="text-gray-400 text-xs">waldo.community/u/</span>
+                <span className="text-gray-400 text-xs">waldodays.com/u/</span>
                 {formData.username && (
                   <a
                     href={`/u/${formData.username}`}

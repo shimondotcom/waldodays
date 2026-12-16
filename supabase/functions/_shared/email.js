@@ -4,9 +4,9 @@
 import { fillTemplate, htmlToText, renderLayout } from './emailLayout.js';
 import { DEFAULT_TEMPLATES } from './emailTemplates.js';
 
-export const SITE_URL = (Deno.env.get('SITE_URL') || 'https://waldo.community').replace(/\/$/, '');
+export const SITE_URL = (Deno.env.get('SITE_URL') || 'https://waldodays.com').replace(/\/$/, '');
 export const LOGO_URL = `${SITE_URL}/waldo-logo.png`;
-const FROM_ADDRESS = Deno.env.get('EMAIL_FROM_ADDRESS') || 'notifications@waldo.community';
+const FROM_ADDRESS = Deno.env.get('EMAIL_FROM_ADDRESS') || 'notifications@waldodays.com';
 
 export { escapeHtml, fillTemplate } from './emailLayout.js';
 

@@ -53,7 +53,7 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
     // so the app shows it once it's done.
     if (isNativeApp()) {
       window.open(`${SITE_URL}/Location`, '_blank');
-      setMessage({ ok: true, text: 'Connect your calendar on waldo.community in Safari (sign in there if asked), then come back.' });
+      setMessage({ ok: true, text: 'Connect your calendar on waldodays.com in Safari (sign in there if asked), then come back.' });
       return;
     }
     const share = status?.connected ? !!status.auto_share : autoShare;

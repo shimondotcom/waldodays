@@ -1,5 +1,5 @@
 // /sitemap.xml (rewritten here in vercel.json): the public pages.
-const SITE = 'https://waldo.community';
+const SITE = 'https://waldodays.com';
 
 export async function GET() {
   const urls = [

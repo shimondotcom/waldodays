@@ -16,13 +16,13 @@ Google Auth Platform → **Branding**:
 | App name | `Waldo` (must match the name on the homepage) |
 | User support email | an address you read |
 | App logo | optional; skip it unless you want it (adding one also needs approval) |
-| Application home page | `https://waldo.community` |
-| Privacy policy | `https://waldo.community/privacy` |
-| Terms of service | `https://waldo.community/terms` |
-| Authorized domains | `waldo.community` |
+| Application home page | `https://waldodays.com` |
+| Privacy policy | `https://waldodays.com/privacy` |
+| Terms of service | `https://waldodays.com/terms` |
+| Authorized domains | `waldodays.com` |
 | Developer contact | an address you read |
 
-- [ ] **Verify `waldo.community` in Google Search Console** with the same Google account that owns the
+- [ ] **Verify `waldodays.com` in Google Search Console** with the same Google account that owns the
       Cloud project (DNS TXT record). Verification fails without this, and it's the most common blocker.
 - [ ] The privacy policy describes the Calendar scopes as required, says what is read and what is kept,
       and has the Limited Use statement. Updated in this branch; **it must be live before you submit**.
@@ -36,7 +36,7 @@ Google Auth Platform → **Branding**:
 
 Paste into Data Access → the justification box for `calendar.events.readonly`:
 
-> Waldo (waldo.community) is a travel journal that tells the people a user chooses which city they are in.
+> Waldo (waldodays.com) is a travel journal that tells the people a user chooses which city they are in.
 > Instead of asking users to post every trip by hand, Waldo reads their Google Calendar to find where they
 > will be: flight events, hotel stays, trips the user has blocked out, and the locations of events they
 > attend.
@@ -78,7 +78,7 @@ Upload to YouTube as **Unlisted**, 2–4 minutes, in English, and paste the link
 
 Record the whole browser window with the **address bar visible** throughout.
 
-1. **Homepage** (10 s): open `https://waldo.community`, scroll briefly, point at the Privacy Policy link.
+1. **Homepage** (10 s): open `https://waldodays.com`, scroll briefly, point at the Privacy Policy link.
 2. **Sign up** (40 s): click *Sign up with Google*. On Google's consent screen:
    - pause so the **app name "Waldo"** is readable;
    - click into the address bar and show the URL contains
@@ -99,7 +99,7 @@ Captions or voice-over both work; reviewers mostly check steps 2 and 3.
 
 **Voice-over** (read at a normal pace, about 3 minutes):
 
-1. "This is Waldo, at waldo.community. Waldo tells the people you choose which city you're in, using
+1. "This is Waldo, at waldodays.com. Waldo tells the people you choose which city you're in, using
    your Google Calendar. Here's the privacy policy link."
 2. "I'll sign up with Google. This is Google's consent screen for the app Waldo. In the address bar
    you can see our OAuth client ID. Waldo asks for my name and email, and read-only access to my

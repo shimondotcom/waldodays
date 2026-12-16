@@ -13,7 +13,7 @@ import {
   photo, placeCard, placeImage, small, subheading,
 } from './emailLayout.js';
 
-const SIGN_UP_URL = 'https://waldo.community/login?mode=signup';
+const SIGN_UP_URL = 'https://waldodays.com/login?mode=signup';
 
 // The "what is Waldo" pitch at the bottom of photo updates, for recipients who
 // don't use Waldo yet.
@@ -324,7 +324,7 @@ export function photoUpdateEmail({ userName, recipientName, caption, images = []
  *   recipientCount: people who'd get an update now (0 = nobody added yet).
  */
 export function weeklyReminderEmail({ firstName, recipientCount, lastPost, siteUrl }) {
-  const site = String(siteUrl || 'https://waldo.community').replace(/\/$/, '');
+  const site = String(siteUrl || 'https://waldodays.com').replace(/\/$/, '');
   const hi = firstName ? `, ${escapeHtml(firstName)}` : '';
   const people = `${recipientCount} ${recipientCount === 1 ? 'person' : 'people'}`;
   if (recipientCount === 0) {

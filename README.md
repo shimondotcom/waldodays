@@ -59,8 +59,8 @@ that already exist then go out on arrival day (`checkDailyArrivals`), as for tri
   1. Google Cloud console: create a project, enable the **Google Calendar API**, set up the OAuth
      consent screen (External; scopes `openid`, `email`, `calendar.events.readonly`,
      `calendar.calendarlist.readonly`) and create an OAuth client of type "Web application" with
-     the redirect URIs `https://www.waldo.community/google/callback` (the live site runs on www,
-     and `SITE_URL` points there), `https://waldo.community/google/callback` and
+     the redirect URIs `https://waldodays.com/google/callback` (`SITE_URL` points there; keep
+     `https://waldo.community/google/callback` while the old domain still serves the app) and
      `http://localhost:5173/google/callback` for development. Google needs an exact match.
   2. Publish the consent screen to **In production**. In "Testing" Google expires refresh tokens
      after 7 days. Until Google verifies the app (calendar scopes are "sensitive"), people see an
@@ -132,7 +132,7 @@ their first update, the Location page shows a "Share your week" card (`ShareYour
   emails, so a pause stops a big send part-way; the rest are recorded as skipped and can be sent later
   with "Send to more people". The sender and admins are emailed; admins resume from the admin
   dashboard (`waldo_resume_sending`). The Post tab explains the pause, and paused users get no Sunday reminder.
-- **Seen**: opens come from Resend's open tracking (on for waldo.community) through `resendWebhook`.
+- **Seen**: opens come from Resend's open tracking (on for waldodays.com) through `resendWebhook`.
 - **Email**: `photoUpdateEmail()` in `_shared/emailTemplates.js` (built in code, not an editable template).
 - **Delivery**: rows in `deliveries` with `post_id` set instead of `location_event_id`;
   `getDeliveryReport` and `nudgeUnread` take `{ postId }`.
@@ -183,7 +183,7 @@ Bots fill in sign-up forms with other people's addresses ("subscription bombing"
 email strangers. The account sign-up form on `/login` has a hidden honeypot field and a Cloudflare Turnstile check
 (`src/components/Turnstile.jsx`, verified by Supabase Auth). Turnstile does nothing until it has keys:
 
-1. Cloudflare dashboard → Turnstile → add a widget for `waldo.community` and `www.waldo.community`
+1. Cloudflare dashboard → Turnstile → add a widget for `waldodays.com` and `www.waldodays.com`
    (mode: Managed).
 2. Vercel → project env: `VITE_TURNSTILE_SITE_KEY=<site key>`, then redeploy.
 3. Only after step 2 is live: Supabase → Authentication → Attack Protection → turn on CAPTCHA,

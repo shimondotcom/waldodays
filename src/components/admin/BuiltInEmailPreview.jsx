@@ -10,7 +10,7 @@ import {
 // same functions the edge functions send with, so they can be checked but not
 // edited from the admin panel.
 
-const SITE = 'https://waldo.community';
+const SITE = 'https://waldodays.com';
 // Placeholder images in public/email-samples (real posts link to uploaded photos).
 const SAMPLE_PHOTOS = ['sea', 'city', 'hills'].map((n) => `${window.location.origin}/email-samples/${n}.svg`);
 const SAMPLE_CAPTION = 'A long weekend in Lisbon. Pastéis de nata every morning, sunset at Miradouro da Graça, and far too many hills.\nBack in Tel Aviv on Tuesday!';

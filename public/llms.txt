@@ -6,7 +6,7 @@ It is for anyone who lives in more than one place: dual citizens, digital nomads
 
 ## Links
 
-- [Waldo](https://waldo.community/): what it does and how it works.
-- [Pricing](https://waldo.community/pricing)
-- [Privacy Policy](https://waldo.community/privacy)
-- [Terms of Service](https://waldo.community/terms)
+- [Waldo](https://waldodays.com/): what it does and how it works.
+- [Pricing](https://waldodays.com/pricing)
+- [Privacy Policy](https://waldodays.com/privacy)
+- [Terms of Service](https://waldodays.com/terms)

@@ -30,7 +30,7 @@ export const privacy = {
       id: 'who-we-are',
       heading: 'Who we are',
       paragraphs: [
-        `Waldo (waldo.community) is operated by ${COMPANY} ("Waldo", "we", "us"). We are responsible for the personal information described in this policy.`,
+        `Waldo (waldodays.com) is operated by ${COMPANY} ("Waldo", "we", "us"). We are responsible for the personal information described in this policy.`,
       ],
     },
     {
@@ -108,7 +108,7 @@ export const privacy = {
       items: [
         'Private: visible only to you.',
         'Connections: visible to, and may be emailed to, the connections you have added.',
-        'Public: shown on your public profile page (waldo.community/u/your-username), which anyone with the link can view, and sent to people who follow your public profile.',
+        'Public: shown on your public profile page (waldodays.com/u/your-username), which anyone with the link can view, and sent to people who follow your public profile.',
         'Embed widget: if you add the Waldo embed code to another website, that site shows your current public location to its visitors. Only public information is shown, and you can remove the embed at any time.',
       ],
       after: [
@@ -194,7 +194,7 @@ export const terms = {
       id: 'about',
       heading: 'About these terms',
       paragraphs: [
-        `These Terms of Service ("Terms") govern your use of Waldo (waldo.community), operated by ${COMPANY} ("Waldo", "we", "us"). By creating an account or using Waldo, you agree to these Terms and to our Privacy Policy (waldo.community/privacy). If you do not agree, do not use Waldo.`,
+        `These Terms of Service ("Terms") govern your use of Waldo (waldodays.com), operated by ${COMPANY} ("Waldo", "we", "us"). By creating an account or using Waldo, you agree to these Terms and to our Privacy Policy (waldodays.com/privacy). If you do not agree, do not use Waldo.`,
       ],
     },
     {

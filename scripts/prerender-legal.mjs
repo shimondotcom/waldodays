@@ -9,7 +9,7 @@ import { legalPages, EFFECTIVE_DATE } from '../src/content/legal.js';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const template = readFileSync(`${dist}index.html`, 'utf8');
-const SITE = 'https://waldo.community';
+const SITE = 'https://waldodays.com';
 
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

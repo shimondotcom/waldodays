@@ -20,7 +20,7 @@ export async function connectGoogleCalendar({ returnTo = '/Location', autoShare 
   // Google blocks its sign-in inside apps: connect on the website instead.
   if (isNativeApp()) {
     window.open(`${SITE_URL}${returnTo}`, '_blank');
-    return { message: 'Connect your calendar on waldo.community in Safari (sign in there if asked), then come back.' };
+    return { message: 'Connect your calendar on waldodays.com in Safari (sign in there if asked), then come back.' };
   }
   sessionStorage.setItem(CALENDAR_NEXT_KEY, returnTo);
   const { data } = await waldo.functions.invoke('googleCalendarConnect', { action: 'start', auto_share: autoShare });

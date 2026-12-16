@@ -11,7 +11,7 @@ export const isNativeApp = () => Capacitor.isNativePlatform();
 export const nativePlatform = () => Capacitor.getPlatform();
 
 /** The public website, for links that must open outside the app. */
-export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://www.waldo.community').replace(/\/$/, '');
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://waldodays.com').replace(/\/$/, '');
 
 /** The origin to put in links that come back to Waldo (email links, redirects). */
 export const linkOrigin = () => (isNativeApp() ? SITE_URL : window.location.origin);

@@ -43,7 +43,7 @@ serve(async (req) => {
 
         const location = currentEvent || pastEvents[0] || null;
 
-        const profileUrl = `https://waldo.community/u/${profile_id}`;
+        const profileUrl = `https://waldodays.com/u/${profile_id}`;
 
         return Response.json({
             city: location?.city || null,

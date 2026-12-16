@@ -9,7 +9,7 @@ import {
   photoUpdateEmail, weeklyReminderEmail,
 } from '../supabase/functions/_shared/emailTemplates.js';
 
-const SITE = 'https://waldo.community';
+const SITE = 'https://waldodays.com';
 const dir = fileURLToPath(new URL('../.email-previews/', import.meta.url));
 mkdirSync(dir, { recursive: true });
 
@@ -53,7 +53,7 @@ emails.push({ name: 'photo_update', unsubscribe: true, ...photoUpdateEmail({
 }) });
 emails.push({ name: 'photo_update_to_waldo_user', unsubscribe: true, ...photoUpdateEmail({
   userName: 'Maya Cohen', recipientName: 'Sam', profileUrl: `${SITE}/u/maya`, caption: 'Quick one from the beach.',
-  images: [sample.image_url], replyTo: 'maya@example.com', isWaldoUser: true, updatesUrl: 'https://waldo.community/Updates',
+  images: [sample.image_url], replyTo: 'maya@example.com', isWaldoUser: true, updatesUrl: 'https://waldodays.com/Updates',
 }) });
 emails.push({ name: 'photo_update_nudge', unsubscribe: true, ...photoUpdateEmail({
   userName: 'Maya Cohen', recipientName: 'Sam', caption: '', images: [sample.image_url], kind: 'nudge',

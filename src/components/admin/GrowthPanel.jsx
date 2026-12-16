@@ -119,7 +119,7 @@ function GrowthBody({ data, days }) {
           ]} />
           <p className="mt-4 text-xs text-gray-500">
             {fmt(loop.posts)} updates · {fmt(loop.bounced)} bounced · {fmt(loop.complained)} spam reports.
-            Clicks stay at zero while click tracking is off for waldo.community in Resend; Vercel Analytics shows email visits by utm_campaign instead.
+            Clicks stay at zero while click tracking is off for waldodays.com in Resend; Vercel Analytics shows email visits by utm_campaign instead.
           </p>
         </Section>
 
