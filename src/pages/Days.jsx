@@ -9,6 +9,7 @@ import { addDays } from '@/lib/dayAssignments';
 import { cn } from '@/lib/utils';
 import { canUse } from '@/lib/billing';
 import ResidencyRules from '@/components/residency/ResidencyRules';
+import DaysByYear from '@/components/residency/DaysByYear';
 import ExportRecord from '@/components/residency/ExportRecord';
 import AutoLogRow from '@/components/location/AutoLogRow';
 import PlusUpsell from '@/components/billing/PlusUpsell';
@@ -111,6 +112,7 @@ function PlaceCounts({ data, loading }) {
           ))}
         </div>
       </div>
+      <DaysByYear data={data} view={view} selected={p.id} onSelect={setPeriod} />
       <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none]">
         {periods.map((x) => (
           <button
