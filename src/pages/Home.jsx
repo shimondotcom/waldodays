@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Check, Globe2, Lock, Menu, Plane, Share2, X } from 'lucide-react';
+import { ArrowRight, Briefcase, CalendarDays, Check, FileText, Globe2, Home as HomeIcon, Lock, Menu, Navigation, Plane, Smartphone, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
@@ -24,6 +24,8 @@ const hasStoredSession = () => {
 
 const NAV = [
   { href: '#how', label: 'How it works' },
+  { href: '#rules', label: 'Rules' },
+  { href: '#faq', label: 'FAQ' },
   { href: '/pricing', label: 'Pricing' },
 ];
 
@@ -35,7 +37,7 @@ export default function Home() {
   const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    document.title = 'Waldo – every day, every country, counted. For tax residency and visas.';
+    document.title = 'Waldo – count your days in every country, for tax residency and visas.';
     return () => { document.title = 'Waldo'; };
   }, []);
 
@@ -118,54 +120,46 @@ export default function Home() {
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_70%_40%,black_20%,transparent_70%)] pointer-events-none" aria-hidden="true" />
-          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 md:pt-20 md:pb-28 grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-10 items-center">
+          <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 md:pt-20 md:pb-28 grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-14 lg:gap-10 items-center">
             <div className="animate-fade-up">
               <span className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-surface/70 px-3 py-1 text-xs font-medium text-gray-600">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-60 animate-ping-slow" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-                </span>
+                <Globe2 className="w-3.5 h-3.5 text-brand" />
                 For people who live in more than one place
               </span>
-              <h1 className="font-display text-[3.25rem] leading-[1.02] sm:text-6xl lg:text-[4.25rem] mt-6 text-ink">
-                Every day, every country.<br />
-                <em className="text-gray-500">Counted&nbsp;for&nbsp;you.</em>
+              <h1 className="font-display text-[3.1rem] leading-[1.02] sm:text-6xl lg:text-[4.1rem] mt-6 text-ink">
+                Know exactly where you spent every day.
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                Waldo reads your Google Calendar, finds your flights and stays, and counts your days in each
-                country and US state. It counts the trips you&rsquo;ve planned too, so you know how many days
-                you have left before a tax or visa line.
+                Waldo logs the country and city you&rsquo;re in, from your iPhone and your Google Calendar, and
+                counts your days for tax residency and visa rules. Including the trips you haven&rsquo;t taken yet.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <Link
                   to={SIGN_UP}
                   className="group inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium shadow-[0_8px_24px_-8px_rgb(var(--brand)/0.6)] transition-colors"
                 >
-                  Count my days
+                  Start counting
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
-                <a
-                  href="#how"
-                  className="inline-flex items-center justify-center h-12 px-7 rounded-full border border-gray-300 text-gray-800 font-medium hover:bg-surface transition-colors"
-                >
-                  See how it works
-                </a>
+                <AppStoreSoon />
               </div>
-              <p className="mt-5 text-sm text-gray-500">{BILLING_ENABLED ? `${TRIAL_DAYS > 0 ? `${TRIAL_DAYS} days free, then ` : ''}$${PRICES.year} a year.` : 'Free while in beta.'}</p>
+              <p className="mt-5 text-sm text-gray-500">
+                {BILLING_ENABLED ? `${TRIAL_DAYS > 0 ? `${TRIAL_DAYS} days free, then ` : ''}$${PRICES.year} a year.` : 'Free while in beta.'} Works on the web today.
+              </p>
             </div>
 
-            <RulesVisual />
+            <DaysPhone />
           </div>
         </section>
 
-        {/* Principles strip */}
+        {/* Strip */}
         <section className="border-y border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
             {[
-              [CalendarDays, 'From your Google Calendar'],
-              [Globe2, 'Every country and US state'],
-              [Plane, 'Planned trips counted ahead'],
-              [Lock, 'Private. Nobody is emailed.'],
+              [Navigation, 'Logs your city automatically'],
+              [CalendarDays, 'Reads trips from Google Calendar'],
+              [Plane, 'Counts planned trips ahead'],
+              [Lock, 'Private. Nothing is shared.'],
             ].map(([Icon, label]) => (
               <div key={label} className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-brand shrink-0" />
@@ -175,80 +169,95 @@ export default function Home() {
           </div>
         </section>
 
-        {/* The problem */}
-        <section id="why" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-          <SectionHeading eyebrow="Why Waldo" title={<>&ldquo;How many days were you in Israel?&rdquo; <em>Know before anyone asks.</em></>}>
-            Dual citizens, digital nomads, executives who are always on a plane, people with homes in more
-            than one place, and anyone near a residency line all end up counting days. Most do it in a spreadsheet, from memory, in April. Waldo keeps the count
-            as you go, from the calendar you already keep.
+        {/* Two ways to log */}
+        <section id="how" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+          <SectionHeading eyebrow="How it works" title={<>Two ways to log. <em>Use one or both.</em></>}>
+            Your phone knows where you are today. Your calendar knows where you&rsquo;re going. Waldo puts them
+            together into one count, day by day.
           </SectionHeading>
-          <div className="mt-14 grid md:grid-cols-3 gap-4">
-            {[
-              { who: 'A spreadsheet', what: 'Only what you remember to type', when: 'Rebuilt every tax season', us: false },
-              { who: 'Apps that track your phone', what: 'Where you have been', when: 'Nothing about the trips ahead', us: false },
-              { who: 'Waldo', what: 'Where you were and where you\'re going', when: 'Days left, worked out from your plans', us: true },
-            ].map((c) => (
-              <div key={c.who} className={cn('rounded-2xl border p-6', c.us ? 'border-brand/40 bg-brand/[0.05]' : 'border-gray-200 bg-surface')}>
-                <p className={cn('text-xs font-semibold uppercase tracking-wider', c.us ? 'text-brand' : 'text-gray-500')}>{c.who}</p>
-                <p className="mt-3 text-lg font-semibold text-ink">{c.what}</p>
-                <p className="mt-1 text-gray-600">{c.when}</p>
-                {c.us && <p className="mt-4 flex items-center gap-1.5 text-sm text-brand"><Check className="w-4 h-4" />&ldquo;If I fly on June 3, am I still under 183?&rdquo;</p>}
-              </div>
-            ))}
+          <div className="mt-14 grid md:grid-cols-2 gap-4">
+            <SourceCard
+              icon={Navigation}
+              label="iPhone app"
+              badge="Coming soon"
+              title="Logs your city in the background"
+              points={[
+                'Turn on automatic logging once',
+                'Your city is saved each day, even when Waldo is closed',
+                'Only the city and country are kept, never a precise location',
+              ]}
+            />
+            <SourceCard
+              icon={CalendarDays}
+              label="Google Calendar"
+              title="Finds your trips, past and planned"
+              points={[
+                'Flights, hotel stays and TripIt plans become days in a place',
+                'Reads a year back, so your history is there on day one',
+                'Trips ahead count too, so you see days left before you book',
+              ]}
+            />
           </div>
-        </section>
-
-        {/* How it works */}
-        <section id="how" className="scroll-mt-20 border-t border-gray-200 bg-surface/60">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-            <SectionHeading eyebrow="How it works" title={<>Connect once. <em>Always know where you stand.</em></>} />
-            <ol className="mt-14 grid md:grid-cols-3 gap-10 md:gap-8">
-              {[
-                { n: '01', title: 'Connect your calendar', body: 'Sign in with Google and connect one or more calendars. Waldo reads a year back and a year ahead.' },
-                { n: '02', title: 'Waldo finds your trips', body: 'Flights, hotel stays, TripIt plans and meetings with an address become days in a place. Add or fix any trip by hand.' },
-                { n: '03', title: 'See your days left', body: 'Pick the rules you follow. Each one shows days so far, days your plans add, and how many you have left.' },
-              ].map((step) => (
-                <li key={step.n} className="relative pt-8 border-t border-gray-300">
-                  <span className="font-display text-5xl text-brand leading-none">{step.n}</span>
-                  <h3 className="mt-5 text-xl font-semibold text-ink">{step.title}</h3>
-                  <p className="mt-3 text-gray-600 leading-relaxed">{step.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
+          <p className="mt-6 text-sm text-gray-500">Or add a trip by hand. Anything Waldo guessed is marked so you can check it.</p>
         </section>
 
         {/* Rules */}
-        <section id="rules" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-          <SectionHeading eyebrow="Rules" title={<>The tests that decide <em>your tax year.</em></>}>
-            Waldo picks the ones that fit from the countries in your trips. You can turn any of them on or off.
+        <section id="rules" className="scroll-mt-20 border-t border-gray-200 bg-surface/60">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+            <SectionHeading eyebrow="Rules" title={<>Stay on the right side <em>of every limit.</em></>}>
+              Waldo suggests the rules that fit the countries you spend time in. Each shows days so far, days your
+              plans add, and how many you have left.
+            </SectionHeading>
+            <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[
+                ['183-day rule', 'Days in a country in a tax year, the usual line for tax residency. Israel’s 183-day presumption is built in.'],
+                ['Israel: 30 + 425 days', '30 days this year and 425 over three years, the other Israeli presumption.'],
+                ['US FEIE: 330 full days', 'Full days outside the US in any 12 months, for the Foreign Earned Income Exclusion.'],
+                ['US substantial presence', 'Weighted US days over three years, for people who aren’t US citizens.'],
+                ['Schengen: 90 in 180', 'Days in the Schengen area in any 180, with your last safe day.'],
+                ['Every country and US state', 'Days in each, for the last 183 or 365 days or any calendar year.'],
+              ].map(([title, body]) => (
+                <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
+                  <h3 className="font-semibold text-ink">{title}</h3>
+                  <p className="mt-2 text-gray-600 leading-relaxed">{body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Record */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28 grid lg:grid-cols-2 gap-12 items-center">
+          <SectionHeading eyebrow="Your record" title={<>A day-by-day record, <em>ready when you need it.</em></>}>
+            Download every day and where you were as a PDF or a spreadsheet, for your accountant, a visa
+            application or a residency audit.
           </SectionHeading>
-          <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="rounded-2xl border border-gray-200 bg-surface p-5 font-mono text-[13px] text-gray-700 shadow-[0_20px_60px_-30px_rgba(28,25,23,0.35)]" aria-hidden="true">
+            <div className="flex items-center gap-2 text-ink font-sans font-semibold text-sm mb-3"><FileText className="w-4 h-4 text-brand" />Day record · 2026</div>
             {[
-              ['Israel: 183 days', '183 days in Israel in a tax year and you are presumed resident.'],
-              ['Israel: 30 + 425 days', '30 days this year and 425 over three years, the other Israeli presumption.'],
-              ['US FEIE: 330 full days', 'Full days outside the US in any 12 months, for the Foreign Earned Income Exclusion.'],
-              ['US substantial presence', 'Weighted US days over three years, for people who aren\'t US citizens.'],
-              ['Schengen: 90 in 180', 'Days in the Schengen area in any 180, with your last safe day.'],
-              ['Every country and US state', 'Days in each, for the last 183 or 365 days or any calendar year.'],
-            ].map(([title, body]) => (
-              <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
-                <h3 className="font-semibold text-ink">{title}</h3>
-                <p className="mt-2 text-gray-600 leading-relaxed">{body}</p>
+              ['Mar 14', 'Tel Aviv, Israel', 'Calendar'],
+              ['Mar 15', 'Tel Aviv → New York', 'Flight'],
+              ['Mar 16', 'New York, US', 'iPhone'],
+              ['Mar 17', 'New York, US', 'iPhone'],
+              ['Mar 18', 'Boston, US', 'iPhone'],
+            ].map(([d, place, src]) => (
+              <div key={d} className="grid grid-cols-[4.5rem_1fr_auto] gap-3 py-1.5 border-t border-gray-100">
+                <span className="text-gray-500">{d}</span><span className="truncate">{place}</span><span className="text-gray-400">{src}</span>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Extras */}
+        {/* Who */}
         <section className="border-t border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-            <SectionHeading eyebrow="Also in Waldo" title={<>Yours, <em>and only yours.</em></>} />
-            <div className="mt-14 grid md:grid-cols-3 gap-4">
+            <SectionHeading eyebrow="Who it's for" title={<>For anyone who has to <em>count days.</em></>} />
+            <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                [CalendarDays, 'Several calendars', 'Connect a work and a personal Google account. Trips from both count once.'],
-                [Share2, 'Share where you are, if you want', 'A public page, your X bio or a widget for your site can show your current city. Nothing is ever emailed to anyone.'],
-                [Lock, 'Private by design', 'Waldo keeps the city and dates of each trip, never your meetings. Delete everything any time.'],
+                [Globe2, 'Dual citizens', 'Two passports, two tax systems. Know where you stand in both.'],
+                [HomeIcon, 'Two homes', 'Splitting the year between places, and keeping each side under its line.'],
+                [Plane, 'Nomads', 'A new country every few weeks, and visa clocks in each.'],
+                [Briefcase, 'Executives', 'Always on a plane, with a finance team that needs the numbers.'],
               ].map(([Icon, title, body]) => (
                 <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
                   <Icon className="w-5 h-5 text-brand" />
@@ -260,29 +269,49 @@ export default function Home() {
           </div>
         </section>
 
-        {/* FAQ */}
-        <section id="faq" className="scroll-mt-20 max-w-3xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-          <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
-          <Accordion type="single" collapsible className="mt-10">
+        {/* Privacy */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+          <SectionHeading eyebrow="Privacy" title={<>Your days are <em>yours.</em></>} />
+          <div className="mt-14 grid md:grid-cols-3 gap-4">
             {[
-              ['Is this tax advice?', 'No. Waldo counts days so you can plan and have a record. Residency also depends on things like where your home and family are, so check your situation with an advisor.'],
-              ['How does Waldo know where I was?', 'From your Google Calendar: flights (including Gmail and TripIt events), hotel stays, trips and meetings with an address. Days with nothing on them count where you last were, and are marked so you can check them. You can add or fix any trip by hand.'],
-              ['Do I have to connect my calendar?', 'No. You can add trips by hand. The calendar just saves you the typing and catches trips you would forget.'],
-              ['Does Waldo email my contacts?', 'No. Waldo never emails anyone on your behalf. If you want people to know where you are, you can share a link or show your city in your X bio.'],
-              ['What does it cost?', !BILLING_ENABLED
-                ? `Free while in beta. After that it's $${PRICES.year} a year.`
-                : `$${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, free for the first ${TRIAL_DAYS} days` : ''}.`],
-            ].map(([q, a]) => (
-              <AccordionItem key={q} value={q} className="border-gray-200">
-                <AccordionTrigger className="text-left text-base md:text-lg font-medium py-5 hover:no-underline">{q}</AccordionTrigger>
-                <AccordionContent className="text-base text-gray-600 leading-relaxed pb-6">{a}</AccordionContent>
-              </AccordionItem>
+              ['City-level only', 'Waldo keeps the city and dates, never GPS tracks or your meeting details.'],
+              ['Nothing shared', 'Waldo never emails anyone or posts anything. Sharing your city is off unless you turn it on.'],
+              ['Delete any time', 'Remove a trip, disconnect your calendar or delete your account and everything with it.'],
+            ].map(([title, body]) => (
+              <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
+                <Lock className="w-5 h-5 text-brand" />
+                <h3 className="mt-4 font-semibold text-ink">{title}</h3>
+                <p className="mt-2 text-gray-600 leading-relaxed">{body}</p>
+              </div>
             ))}
-          </Accordion>
-          <p className="mt-6 text-sm text-gray-500">
-            More on <Link to="/pricing" className="underline underline-offset-4 hover:text-ink">pricing</Link> and{' '}
-            <Link to="/privacy" className="underline underline-offset-4 hover:text-ink">privacy</Link>.
-          </p>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-20 border-t border-gray-200">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+            <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
+            <Accordion type="single" collapsible className="mt-10">
+              {[
+                ['Is this tax advice?', 'No. Waldo counts days so you can plan and keep a record. Residency also depends on things like where your home and family are, so check your situation with an advisor.'],
+                ['How does Waldo know where I was?', 'The iPhone app logs your city each day in the background. Your Google Calendar adds flights, hotel stays and trips, past and planned. Days with nothing logged count where you last were, and are marked so you can check them.'],
+                ['Do I need both the app and my calendar?', 'No. Either one works, and you can add trips by hand. Together they fill each other’s gaps: the phone for where you actually were, the calendar for where you’re going.'],
+                ['When is the iPhone app out?', 'Soon. Until then everything works on the web with Google Calendar, and your days carry over when you install the app.'],
+                ['What does it cost?', !BILLING_ENABLED
+                  ? `Free while in beta. After that it's $${PRICES.year} a year.`
+                  : `$${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, free for the first ${TRIAL_DAYS} days` : ''}.`],
+              ].map(([q, a]) => (
+                <AccordionItem key={q} value={q} className="border-gray-200">
+                  <AccordionTrigger className="text-left text-base md:text-lg font-medium py-5 hover:no-underline">{q}</AccordionTrigger>
+                  <AccordionContent className="text-base text-gray-600 leading-relaxed pb-6">{a}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+            <p className="mt-6 text-sm text-gray-500">
+              More on <Link to="/pricing" className="underline underline-offset-4 hover:text-ink">pricing</Link> and{' '}
+              <Link to="/privacy" className="underline underline-offset-4 hover:text-ink">privacy</Link>.
+            </p>
+          </div>
         </section>
 
         {/* CTA */}
@@ -290,14 +319,14 @@ export default function Home() {
           <div className="relative max-w-6xl mx-auto overflow-hidden rounded-[2rem] bg-[#E0243A] px-6 py-16 md:py-24 text-center text-white">
             <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_70%)]" aria-hidden="true" />
             <div className="relative">
-              <h2 className="font-display text-5xl md:text-7xl leading-[1.02] mt-5">
-                Know your days before your accountant asks.
+              <h2 className="font-display text-5xl md:text-7xl leading-[1.02]">
+                Every day, every country. Counted.
               </h2>
               <Link
                 to={SIGN_UP}
                 className="inline-flex items-center gap-2 mt-9 h-12 px-8 rounded-full bg-white text-[#BF1A2E] font-semibold hover:bg-stone-100 transition-colors"
               >
-                Count my days <ArrowRight className="w-4 h-4" />
+                Start counting <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
@@ -319,49 +348,113 @@ function SectionHeading({ eyebrow, title, children }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Illustration, built from markup so it follows the light/dark theme. The
-// numbers are an example, not anyone's data.
-// ---------------------------------------------------------------------------
-
-function RuleMock({ title, sub, used, planned = 0, limit, note, good = true }) {
+// "Coming soon" stand-in for an App Store button until the iPhone app is live.
+function AppStoreSoon() {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-surface px-5 py-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-ink">{title}</p>
-          <p className="text-xs text-gray-500 mt-0.5">{sub}</p>
-        </div>
-        <p className="font-display text-3xl leading-none text-ink shrink-0">{used + planned}<span className="text-base text-gray-400"> / {limit}</span></p>
+    <span className="inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-full border border-gray-300 text-gray-700 cursor-default select-none">
+      <Smartphone className="w-5 h-5" />
+      <span className="text-left leading-tight">
+        <span className="block text-[10px] uppercase tracking-wider text-gray-500">Coming soon</span>
+        <span className="block text-sm font-medium">iPhone app</span>
+      </span>
+    </span>
+  );
+}
+
+function SourceCard({ icon: Icon, label, badge, title, points }) {
+  return (
+    <div className="rounded-3xl border border-gray-200 bg-surface p-7">
+      <div className="flex items-center gap-2">
+        <span className="w-9 h-9 rounded-full bg-brand/10 text-brand flex items-center justify-center"><Icon className="w-[18px] h-[18px]" /></span>
+        <span className="text-sm font-semibold text-ink">{label}</span>
+        {badge && <span className="ml-auto text-[11px] font-medium rounded-full bg-gray-100 text-gray-600 px-2 py-0.5">{badge}</span>}
       </div>
-      <div className="mt-3 h-2 bg-gray-100 rounded-full overflow-hidden flex">
-        <span className={cn('h-full', good ? 'bg-brand' : 'bg-red-500')} style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
-        {planned > 0 && <span className="h-full bg-brand/40" style={{ width: `${(planned / limit) * 100}%` }} />}
-      </div>
-      <p className="mt-2 text-xs text-gray-600">{note}</p>
+      <h3 className="mt-5 text-2xl font-semibold text-ink">{title}</h3>
+      <ul className="mt-4 space-y-2.5">
+        {points.map((p) => (
+          <li key={p} className="flex gap-2.5 text-gray-600"><Check className="w-4 h-4 text-brand shrink-0 mt-1" />{p}</li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-function RulesVisual() {
+// ---------------------------------------------------------------------------
+// Illustration: the Days screen on a phone, built from markup so it follows
+// the light/dark theme. The numbers are an example, not anyone's data.
+// ---------------------------------------------------------------------------
+
+const MOCK_COUNTRIES = [
+  { name: 'Israel', days: 141, color: 'bg-sky-500' },
+  { name: 'United States', days: 96, color: 'bg-brand' },
+  { name: 'Portugal', days: 23, color: 'bg-emerald-500' },
+  { name: 'United Kingdom', days: 9, color: 'bg-amber-500' },
+];
+
+// 5 weeks of days, coloured by where they were spent (index into MOCK_COUNTRIES).
+const MOCK_WEEKS = [
+  [0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 3, 3, 0],
+  [0, 0, 0, 0, 0, 2, 2],
+  [2, 2, 2, 0, 0, 0, null],
+];
+
+function DaysPhone() {
   return (
-    <div className="relative w-full max-w-xl mx-auto lg:max-w-none animate-fade-up [animation-delay:150ms]" aria-hidden="true">
-      <div className="rounded-[1.75rem] border border-gray-200 bg-paper shadow-[0_30px_80px_-30px_rgba(28,25,23,0.35)] p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <p className="text-sm font-semibold text-ink">Your rules</p>
-          <p className="text-xs text-gray-500">2026</p>
+    <div className="relative w-full max-w-[22rem] mx-auto animate-fade-up [animation-delay:150ms]" aria-hidden="true">
+      <div className="rounded-[2.75rem] border-[10px] border-ink bg-paper shadow-[0_40px_90px_-30px_rgba(28,25,23,0.45)] overflow-hidden">
+        <div className="h-6 flex justify-center pt-1.5"><span className="w-20 h-4 rounded-full bg-ink" /></div>
+        <div className="px-4 pb-5 pt-2 space-y-3">
+          <div className="flex items-end justify-between">
+            <p className="font-display text-3xl text-ink leading-none">Days</p>
+            <p className="text-xs text-gray-500">2026</p>
+          </div>
+
+          <div className="rounded-2xl bg-surface border border-gray-200 px-4 py-3 flex items-center gap-3">
+            <Navigation className="w-4 h-4 text-brand shrink-0" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">Today: Tel Aviv</p>
+              <p className="text-[11px] text-gray-500">Logged automatically · 8:02 AM</p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-surface border border-gray-200 p-3">
+            <div className="grid grid-cols-7 gap-1">
+              {MOCK_WEEKS.flat().map((c, i) => (
+                <span key={i} className={cn('aspect-square rounded-[5px]', c == null ? 'bg-gray-100 border border-dashed border-gray-300' : MOCK_COUNTRIES[c].color, c != null && i > 30 && 'opacity-40')} />
+              ))}
+            </div>
+            <p className="mt-2 text-[10px] text-gray-500">Faded days are planned trips from your calendar.</p>
+          </div>
+
+          <div className="rounded-2xl bg-surface border border-gray-200 divide-y divide-gray-100">
+            {MOCK_COUNTRIES.map((c) => (
+              <div key={c.name} className="flex items-center gap-2.5 px-4 py-2">
+                <span className={cn('w-2.5 h-2.5 rounded-full', c.color)} />
+                <span className="text-sm text-ink flex-1">{c.name}</span>
+                <span className="text-sm font-semibold text-ink tabular-nums">{c.days}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-2xl bg-surface border border-gray-200 px-4 py-3">
+            <div className="flex items-baseline justify-between">
+              <p className="text-sm font-semibold text-ink">Israel: 183 days</p>
+              <p className="text-sm text-ink"><span className="font-semibold">164</span><span className="text-gray-400"> / 183</span></p>
+            </div>
+            <div className="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden flex">
+              <span className="h-full bg-brand" style={{ width: '77%' }} />
+              <span className="h-full bg-brand/40" style={{ width: '12.5%' }} />
+            </div>
+            <p className="mt-1.5 text-[11px] text-gray-600">18 more days stays under 183</p>
+          </div>
         </div>
-        <RuleMock title="Israel: 183 days" sub="Days in Israel this tax year" used={141} planned={23} limit={183}
-          note="18 more days in Israel this year stays under 183" />
-        <RuleMock title="FEIE: 330 full days abroad" sub="Full days outside the US in 12 months" used={337} limit={330}
-          note="Met: 337 full days abroad from Jan 9 to Jan 8" />
-        <RuleMock title="Schengen: 90 in 180" sub="Days in the Schengen area in the last 180" used={34} limit={90}
-          note="56 days left · last safe day if you stay: Mar 2" />
       </div>
 
-      <div className="absolute -top-6 right-2 sm:-right-3 w-56 rounded-2xl bg-ink text-paper shadow-xl px-4 py-3 animate-float">
-        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60"><Plane className="w-3 h-3" />From your calendar</p>
-        <p className="mt-1 text-sm leading-snug">TLV → JFK, Jun 3 · counted as a planned trip</p>
+      <div className="absolute bottom-40 -left-4 sm:-left-16 w-52 rounded-2xl bg-ink text-paper shadow-xl px-4 py-3 animate-float">
+        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60"><CalendarDays className="w-3 h-3" />From your calendar</p>
+        <p className="mt-1 text-sm leading-snug">TLV → JFK, Jun 3 · counted as planned</p>
       </div>
     </div>
   );
