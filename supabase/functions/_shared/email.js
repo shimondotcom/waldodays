@@ -43,13 +43,15 @@ export async function renderStoredTemplate(entities, name, vars) {
  *  - preheader: inbox preview text.
  *  - unsubscribeUrl: adds an unsubscribe link to the footer and the
  *    List-Unsubscribe header (the unsubscribe button in Gmail / Apple Mail).
+ *  - oneClickUrl: with unsubscribeUrl, a POST endpoint for one-click unsubscribe
+ *    (List-Unsubscribe-Post, RFC 8058).
  *  - reason: a line in the footer saying why the recipient got this.
  *  - replyTo: reply-to address.
  * @param {string} to
  * @param {string} subject
  * @param {string} html
  * @param {string} [fromName]
- * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string}} [options]
+ * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, oneClickUrl?: string, reason?: string, replyTo?: string}} [options]
  */
 /**
  * Adds utm_source=email, utm_medium=email and utm_campaign=<campaign> to every
@@ -73,7 +75,7 @@ export function tagLinks(html, campaign) {
     });
 }
 
-function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, reason, replyTo, campaign } = {}) {
+function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, oneClickUrl, reason, replyTo, campaign } = {}) {
     const fullHtml = tagLinks(wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason }) : html, campaign);
     const payload = {
         from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${FROM_ADDRESS}>`,
@@ -86,6 +88,12 @@ function buildPayload(to, subject, html, fromName, { wrap = true, preheader, uns
         payload.headers = {
             'List-Unsubscribe': `<${unsubscribeUrl}>`,
         };
+        // RFC 8058 one-click: the mail app POSTs to oneClickUrl and the
+        // person is unsubscribed without opening a page (Gmail, Yahoo, Apple Mail).
+        if (oneClickUrl) {
+            payload.headers['List-Unsubscribe'] = `<${oneClickUrl}>, <${unsubscribeUrl}>`;
+            payload.headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+        }
     }
     if (replyTo) payload.reply_to = replyTo;
     return payload;
@@ -120,6 +128,8 @@ async function postToResend(path, body) {
  *  - preheader: inbox preview text.
  *  - unsubscribeUrl: adds an unsubscribe link to the footer and the
  *    List-Unsubscribe header (the unsubscribe button in Gmail / Apple Mail).
+ *  - oneClickUrl: with unsubscribeUrl, a POST endpoint for one-click unsubscribe
+ *    (List-Unsubscribe-Post, RFC 8058).
  *  - reason: a line in the footer saying why the recipient got this.
  *  - replyTo: reply-to address.
  *  - campaign: tags links to this site with utm_campaign=<campaign> (see tagLinks).
@@ -127,7 +137,7 @@ async function postToResend(path, body) {
  * @param {string} subject
  * @param {string} html
  * @param {string} [fromName]
- * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, reason?: string, replyTo?: string, campaign?: string}} [options]
+ * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, oneClickUrl?: string, reason?: string, replyTo?: string, campaign?: string}} [options]
  */
 export async function sendEmail(to, subject, html, fromName = 'Waldo', options = {}) {
     return await postToResend('/emails', buildPayload(to, subject, html, fromName, options));

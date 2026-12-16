@@ -9,7 +9,7 @@
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
 import { formatDateRange, formatDuration, greetingName, photoUpdateEmail } from './emailTemplates.js';
-import { CONTACT_EMAILS_ENABLED, connectionLimit } from './plans.js';
+import { CONTACT_EMAILS_ENABLED, TRIP_EMAILS_ENABLED, connectionLimit } from './plans.js';
 import { isSendingPaused } from './sendingHealth.ts';
 import { emailUsage, QUOTA_MESSAGE } from './emailQuota.ts';
 
@@ -61,6 +61,7 @@ async function deliver(
   opts: {
     subject: Row;
     kind: 'update' | 'nudge';
+    enabled: boolean;
     useDigest: boolean;
     reason: string;
     delayMs?: number;
@@ -68,8 +69,8 @@ async function deliver(
   },
 ): Promise<SendSummary> {
   const summary: SendSummary = { sent: 0, failed: 0, digest: 0, skipped: 0 };
-  // Emails to connections are switched off (plans.js). Nothing is sent or recorded.
-  if (!CONTACT_EMAILS_ENABLED) return summary;
+  // This kind of email is switched off (plans.js). Nothing is sent or recorded.
+  if (!opts.enabled) return summary;
   // Free plan (once billing is on): only the first people added get updates,
   // so an ended subscription doesn't keep a big list going.
   const limit = connectionLimit(owner);
@@ -143,6 +144,7 @@ async function deliver(
       await entities.Connection.update(connection.id, { unsubscribe_token: token });
     }
     const unsubscribeUrl = `${SITE_URL}/Unsubscribe?token=${token}`;
+    const oneClickUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/unsubscribeConnection?token=${token}`;
 
     const deliveryId = await record({ ...base, status: 'queued' });
     try {
@@ -153,6 +155,7 @@ async function deliver(
         replyTo: owner.email,
         preheader: message.preheader,
         unsubscribeUrl,
+        oneClickUrl,
         reason: opts.reason,
         campaign: `${opts.subject.post_id ? 'photo_update' : 'trip_update'}${opts.kind === 'nudge' ? '_nudge' : ''}`,
       });
@@ -197,6 +200,8 @@ export async function sendTripUpdate(
   return deliver(entities, owner, connections, {
     subject: { location_event_id: event.id },
     kind,
+    // Arrival emails are on; "in case you missed it" nudges stay with the other contact emails.
+    enabled: kind === 'nudge' ? CONTACT_EMAILS_ENABLED : TRIP_EMAILS_ENABLED,
     useDigest: true,
     delayMs: opts.delayMs,
     reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
@@ -246,6 +251,7 @@ export async function sendPhotoUpdate(
   return deliver(entities, owner, connections, {
     subject: { post_id: post.id },
     kind,
+    enabled: CONTACT_EMAILS_ENABLED,
     useDigest: false,
     delayMs: opts.delayMs,
     reason: `You're getting this because ${escapeHtml(userName)} shares updates with you on Waldo.`,

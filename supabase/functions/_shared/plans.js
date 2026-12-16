@@ -21,11 +21,19 @@
 
 // Emails to your people. Waldo is a personal days tracker now, not a way to
 // email people who never signed up for it. While false, nothing is emailed to
-// connections: trip arrival emails, photo updates, nudges, "Send to more
+// connections: photo updates, nudges, "Send to more
 // people", connection invites and the Sunday reminder to post. People you add are still saved, and everything else (sign-in, your own
 // account emails) still sends.
 // Checked by _shared/updates.ts, inviteUser, sendPhotoUpdate and sendWeeklyReminders.
 export const CONTACT_EMAILS_ENABLED = false;
+
+// Trip arrival emails ("Shimon is in Lisbon") to the people in your People tab,
+// including people who subscribed on your public profile. These go out even
+// while CONTACT_EMAILS_ENABLED is false; photo updates, nudges, invites and the
+// Sunday reminder stay off. Imported contacts who were never added to People
+// aren't connections, so they get nothing.
+// Checked by _shared/updates.ts (sendTripUpdate).
+export const TRIP_EMAILS_ENABLED = true;
 
 // The billing switch. While false (the beta), nobody is charged, everyone has
 // every feature and checkout is closed. To launch: set this to true AND turn on

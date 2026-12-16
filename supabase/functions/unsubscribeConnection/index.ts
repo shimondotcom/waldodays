@@ -10,7 +10,17 @@ import { createClientFromRequest, getServiceClient, serve } from '../_shared/com
 serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
-        const { token, preview } = await req.json();
+        // From the /Unsubscribe page: JSON { token, preview }. From a mail app's
+        // one-click button (RFC 8058): POST ?token=... with a form body.
+        const queryToken = new URL(req.url).searchParams.get('token');
+        // Only a POST unsubscribes, so link scanners that GET the URL change nothing.
+        if (queryToken && req.method !== 'POST') {
+            return Response.json({ error: 'Use the unsubscribe link in the email.' }, { status: 405 });
+        }
+        let body: { token?: unknown; preview?: unknown } = {};
+        if (!queryToken) body = await req.json();
+        const token = queryToken || body.token;
+        const preview = queryToken ? false : body.preview;
 
         if (!token || typeof token !== 'string') {
             return Response.json({ error: 'This link is missing its unsubscribe code. Try the link from the email again.' }, { status: 400 });
