@@ -1,11 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
-import { CalendarDays, ChevronRight, List } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { myLocationsQuery } from '@/lib/locationsQuery';
-import { daysSummary, flagOf } from '@/lib/daysSummary';
+import { daysSummary, flagOf, placeCounts } from '@/lib/daysSummary';
+import { addDays } from '@/lib/dayAssignments';
+import { cn } from '@/lib/utils';
 import { canUse } from '@/lib/billing';
 import ResidencyRules from '@/components/residency/ResidencyRules';
 import AutoLogRow from '@/components/location/AutoLogRow';
@@ -15,17 +16,16 @@ const nice = (d) => format(parseISO(d), 'MMM d');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function SectionTitle({ children }) {
-  return <h2 className="px-1 mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">{children}</h2>;
+  return <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">{children}</h2>;
 }
 
 // The main screen, as in the iPhone app's Days tab: where you are today, days
-// per country this year, the rules you follow, and links to the calendar and
-// your trips. Trips are added and edited on the Trips page.
+// per country (or US state) for a period you pick, and the rules you follow.
+// Trips are added and edited in the Trips tab.
 export default function Days() {
   const { user } = useAuth();
   const { data: locations = [], isLoading } = useQuery(myLocationsQuery);
   const data = useMemo(() => daysSummary(locations), [locations]);
-  const maxDays = data.countries[0]?.days || 1;
   const stats = canUse(user, 'residency_stats');
 
   return (
@@ -57,32 +57,7 @@ export default function Days() {
 
       {stats ? (
         <>
-          <section>
-            <SectionTitle>This year</SectionTitle>
-            <div className="bg-surface rounded-2xl border border-gray-200 divide-y divide-gray-100">
-              {data.countries.length === 0 ? (
-                <p className="px-5 py-4 text-sm text-gray-500">{isLoading ? 'Loading…' : 'No days logged this year yet.'}</p>
-              ) : data.countries.map((row) => (
-                <div key={row.code} className="flex items-center gap-3 px-5 py-3">
-                  <span className="text-2xl leading-none" aria-hidden>{flagOf(row.code)}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-ink truncate">{row.name}</span>
-                      <span className="font-semibold text-ink tabular-nums">{row.days}<span className="font-normal text-gray-400"> days</span></span>
-                    </div>
-                    <div className="mt-1.5 h-1 rounded-full bg-gray-100 overflow-hidden">
-                      <div className="h-full rounded-full bg-brand" style={{ width: `${(row.days / maxDays) * 100}%` }} />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {data.assumedDays > 0 && (
-              <p className="px-1 mt-2 text-xs text-gray-400">
-                Includes {plural(data.assumedDays, 'day')} with nothing logged, counted where you last were.
-              </p>
-            )}
-          </section>
+          <PlaceCounts data={data} loading={isLoading} />
 
           <ResidencyRules locations={locations} />
         </>
@@ -93,18 +68,82 @@ export default function Days() {
         </PlusUpsell>
       )}
 
-      <nav className="bg-surface rounded-2xl border border-gray-200 divide-y divide-gray-100 overflow-hidden" aria-label="More">
-        <Link to="/Calendar" className="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition-colors">
-          <CalendarDays className="w-5 h-5 text-brand" />
-          <span className="flex-1 text-ink">Calendar</span>
-          <ChevronRight className="w-4 h-4 text-gray-300" />
-        </Link>
-        <Link to="/Location" className="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition-colors">
-          <List className="w-5 h-5 text-brand" />
-          <span className="flex-1 text-ink">Trips</span>
-          <ChevronRight className="w-4 h-4 text-gray-300" />
-        </Link>
-      </nav>
     </div>
+  );
+}
+
+function PlaceCounts({ data, loading }) {
+  const [view, setView] = useState('global');
+  const [period, setPeriod] = useState('year');
+  const { today, year, firstYear, days } = data;
+
+  const periods = [
+    { id: 'year', label: 'This year', start: `${year}-01-01`, end: today },
+    { id: '183', label: 'Last 183 days', start: addDays(today, -182), end: today },
+    { id: '365', label: 'Last 365 days', start: addDays(today, -364), end: today },
+  ];
+  for (let y = year - 1; y >= firstYear; y--) periods.push({ id: String(y), label: String(y), start: `${y}-01-01`, end: `${y}-12-31` });
+  const p = periods.find((x) => x.id === period) || periods[0];
+
+  const { rows, assumedDays } = useMemo(() => placeCounts(days, p.start, p.end, view), [days, p.start, p.end, view]);
+  const maxDays = Math.max(1, ...rows.map((r) => r.days));
+  const showFlag = (code) => (view === 'global' ? flagOf(code) : code === 'OUT' ? '🌍' : '🇺🇸');
+
+  return (
+    <section>
+      <div className="flex items-center justify-between px-1 mb-2">
+        <SectionTitle>{view === 'us' ? 'US states' : 'Days per country'}</SectionTitle>
+        <div className="inline-flex rounded-full bg-gray-100 p-0.5 text-xs font-medium -mt-2">
+          {[['global', 'Countries'], ['us', 'US states']].map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setView(id)}
+              aria-pressed={view === id}
+              className={cn('px-3 py-1 rounded-full transition-colors', view === id ? 'bg-surface text-ink shadow-sm' : 'text-gray-500 hover:text-ink')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none]">
+        {periods.map((x) => (
+          <button
+            key={x.id}
+            onClick={() => setPeriod(x.id)}
+            aria-pressed={p.id === x.id}
+            className={cn(
+              'shrink-0 text-xs px-3 py-1.5 rounded-full font-medium transition-colors',
+              p.id === x.id ? 'bg-brand text-white' : 'bg-surface border border-gray-200 text-gray-600 hover:bg-gray-50',
+            )}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-1 bg-surface rounded-2xl border border-gray-200 divide-y divide-gray-100">
+        {rows.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-gray-500">{loading ? 'Loading…' : 'No days logged in this period.'}</p>
+        ) : rows.map((row) => (
+          <div key={row.code} className="flex items-center gap-3 px-5 py-3">
+            <span className="text-2xl leading-none" aria-hidden>{showFlag(row.code)}</span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className={cn('truncate', row.code === 'OUT' ? 'text-gray-500' : 'text-ink')}>{row.name}</span>
+                <span className="font-semibold text-ink tabular-nums">{row.days}<span className="font-normal text-gray-400"> days</span></span>
+              </div>
+              <div className="mt-1.5 h-1 rounded-full bg-gray-100 overflow-hidden">
+                <div className={cn('h-full rounded-full', row.code === 'OUT' ? 'bg-gray-300' : 'bg-brand')} style={{ width: `${(row.days / maxDays) * 100}%` }} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {assumedDays > 0 && (
+        <p className="px-1 mt-2 text-xs text-gray-400">
+          Includes {plural(assumedDays, 'day')} with nothing logged, counted where you last were.
+        </p>
+      )}
+    </section>
   );
 }

@@ -24,21 +24,7 @@ export function daysSummary(locations, today = localToday()) {
       }
     : null;
 
-  // Days per country so far this year (planned days not included).
-  const counts = new Map();
-  let assumedDays = 0;
-  for (let d = `${year}-01-01`; d <= today; d = addDays(d, 1)) {
-    const day = days.get(d);
-    if (!day?.loc) continue;
-    const code = regionFor(day.loc, 'global');
-    const row = counts.get(code) || { code, name: day.loc.country || code, days: 0 };
-    row.days += 1;
-    counts.set(code, row);
-    if (day.assumed) assumedDays += 1;
-  }
-  const countries = [...counts.values()].sort((a, b) => b.days - a.days);
-
-  return { today, year, here, countries, assumedDays };
+  return { today, year, here, days, firstYear: firstYear(days, year) };
 }
 
 // The first day of the stay that includes today (same country, going back).
@@ -55,4 +41,34 @@ function stayStart(days, today) {
     d = prev;
   }
   return d;
+}
+
+function firstYear(days, year) {
+  let min = year;
+  for (const d of days.keys()) { const y = Number(d.slice(0, 4)); if (y < min) min = y; }
+  return min;
+}
+
+// Days per place between two dates (inclusive; logged and assumed days, no
+// planned ones): countries, or US states in the 'us' view, with time outside
+// the US as one row at the end. The iPhone app counts the same way.
+export function placeCounts(days, start, end, view = 'global') {
+  const counts = new Map();
+  let assumedDays = 0;
+  for (let d = start; d <= end; d = addDays(d, 1)) {
+    const day = days.get(d);
+    if (!day?.loc || day.planned) continue;
+    let code = regionFor(day.loc, view);
+    let name = day.loc.country || code;
+    if (view === 'us') {
+      if (code.startsWith('US-')) name = code === 'US-Unknown' ? 'US, state unknown' : (day.loc.state || code.slice(3));
+      else { code = 'OUT'; name = 'Outside the US'; }
+    }
+    const row = counts.get(code) || { code, name, days: 0 };
+    row.days += 1;
+    counts.set(code, row);
+    if (day.assumed) assumedDays += 1;
+  }
+  const rows = [...counts.values()].sort((x, y) => (x.code === 'OUT') - (y.code === 'OUT') || y.days - x.days);
+  return { rows, assumedDays };
 }

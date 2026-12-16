@@ -1,5 +1,5 @@
 // Which country (or US state) a logged place counts toward, for the day counts
-// and the residency rules. Shared by ResidencyCalendar and residencyRules.js.
+// and the residency rules. Shared by the Days page (daysSummary.js) and residencyRules.js.
 
 // Country name to ISO 2-letter code mapping
 const COUNTRY_TO_CODE = {

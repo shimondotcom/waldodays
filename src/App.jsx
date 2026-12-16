@@ -65,6 +65,8 @@ const AppRoutes = () => (
     <Route path="/group-invite" element={<OldLink />} />
     <Route path="/g/*" element={<OldLink />} />
     <Route path="/Groups" element={<OldLink />} />
+    {/* The calendar page was folded into Days (Dec 2026). */}
+    <Route path="/Calendar" element={<Navigate to="/Days" replace />} />
     <Route path="/u/:profileId" element={<PublicProfile />} />
     <Route path="/twitter/callback" element={<TwitterCallback />} />
     <Route path="/google/callback" element={<GoogleCallback />} />

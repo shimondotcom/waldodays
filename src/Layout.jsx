@@ -28,9 +28,6 @@ const navItems = [daysItem, tripsItem, peopleItem, shareItem];
 
 const ROOT_TABS = tabItems.map((item) => item.page);
 
-// Pages inside a tab, so that tab stays lit (the calendar opens from Days).
-const TAB_OF = { Calendar: 'Days' };
-
 
 // Pages that work without signing in (unsubscribe links come from emails).
 const PUBLIC_PAGES = ['Home', 'Unsubscribe'];
@@ -100,7 +97,7 @@ export default function Layout({ children, currentPageName }) {
     if (isAuthenticated) checkAppState();
   }, [location.pathname]);
 
-  const isActivePage = (pageName) => (TAB_OF[currentPageName] || currentPageName) === pageName;
+  const isActivePage = (pageName) => currentPageName === pageName;
 
   if (bare) {
     return <>{children}</>;

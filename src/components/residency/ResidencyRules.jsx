@@ -56,7 +56,7 @@ function RuleCard({ result }) {
       </div>
       {assumed > 0 && (
         <p className="mt-1 text-[11px] text-gray-400" title="Days with no trip logged count where you last were.">
-          Includes {assumed} assumed {assumed === 1 ? 'day' : 'days'}. Check them in the calendar.
+          Includes {assumed} assumed {assumed === 1 ? 'day' : 'days'}.
         </p>
       )}
     </div>

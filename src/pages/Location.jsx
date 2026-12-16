@@ -35,8 +35,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Trash2 } from "lucide-react";
 
-// Trips: add, import and edit where you've been. Days per country, rules and
-// the calendar are on the Days page (Days.jsx, Calendar.jsx). The iPhone app
+// Trips: add, import and edit where you've been. Days per country and rules
+// are on the Days page (Days.jsx). The iPhone app
 // shows this page in its Trips tab.
 export default function Location() {
   const { search } = useLocation();
@@ -184,9 +184,9 @@ export default function Location() {
 
 
 
-  // The calendar used to be a view of this page; old links go to its own page.
+  // The calendar used to be a view of this page; it's part of Days now.
   if (/[?&]view=calendar\b/.test(search)) {
-    return <Navigate to="/Calendar" replace />;
+    return <Navigate to="/Days" replace />;
   }
 
   if (!isAuthChecked) {
