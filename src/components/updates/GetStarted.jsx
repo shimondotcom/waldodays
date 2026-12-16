@@ -116,7 +116,7 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
               <p className="font-medium text-ink">Connect your Google Calendar</p>
               {calendarDone ? (
                 <p className="mt-1 text-sm text-gray-600">
-                  Connected. Waldo adds trips it finds to your <Link to="/Location" className="underline underline-offset-2 hover:text-ink">journal</Link> and
+                  Connected. Waldo adds trips it finds to your <Link to="/Location" className="underline underline-offset-2 hover:text-ink">trips</Link> and
                   tells your people the day you arrive.
                 </p>
               ) : (

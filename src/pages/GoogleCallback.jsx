@@ -12,15 +12,15 @@ import { APP_SIGNIN_KEY, APP_SIGNIN_RETURN, CALENDAR_NEXT_KEY } from '@/lib/goog
 //  - connecting a calendar to the signed-in account (then the first sync runs).
 
 // Where to go after signing in with Google (set by Login.jsx); same-site only.
-// Everyone starts on the journal (Days), unless they were headed somewhere in particular.
+// Everyone starts on Days, unless they were headed somewhere in particular.
 function nextAfterSignIn() {
   const raw = sessionStorage.getItem('waldo_next');
   sessionStorage.removeItem('waldo_next');
-  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Days';
 }
 
 // Where to go after connecting a calendar: back where it was started
-// (Updates' Get started card, or the journal). Same-site only.
+// (Updates' Get started card, or Trips). Same-site only.
 function nextAfterCalendar() {
   const raw = sessionStorage.getItem(CALENDAR_NEXT_KEY);
   sessionStorage.removeItem(CALENDAR_NEXT_KEY);
@@ -132,7 +132,7 @@ export default function GoogleCallback() {
             </p>
             {message && <p className="text-sm text-gray-500">{message}</p>}
             {!isSignIn && <p className="text-xs text-gray-400">You can change how trips are shared any time in Settings.</p>}
-            <p className="text-xs text-gray-400">{isSignIn ? 'Taking you in…' : calendarNext === '/Location' ? 'Taking you to your journal…' : 'Taking you back…'}</p>
+            <p className="text-xs text-gray-400">{isSignIn ? 'Taking you in…' : calendarNext === '/Location' ? 'Taking you to your trips…' : 'Taking you back…'}</p>
           </>
         )}
         {status === 'error' && (

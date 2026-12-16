@@ -40,7 +40,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!isLoadingAuth && isAuthenticated) navigate('/Location', { replace: true });
+    if (!isLoadingAuth && isAuthenticated) navigate('/Days', { replace: true });
   }, [isLoadingAuth, isAuthenticated, navigate]);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { waldo } from '@/api/waldoClient';
 import { deliverySummariesQuery } from '@/lib/updatesQuery';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -6,20 +6,15 @@ import { createPageUrl } from '../utils';
 import LocationPostForm from '../components/location/LocationPostForm';
 import LocationSearchInput from '../components/location/LocationSearchInput';
 import LocationsTable from '../components/location/LocationsTable';
-import LocationTabs from '../components/location/LocationTabs';
-import ResidencyCalendar from '../components/residency/ResidencyCalendar';
-import ResidencyRules from '../components/residency/ResidencyRules';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
 import GoogleCalendarCard from '../components/location/GoogleCalendarCard';
-import AutoCheckInCard from '../components/location/AutoCheckInCard';
 import ShareYourWeekCard from '../components/location/ShareYourWeekCard';
 import PullToRefresh from '../components/ui/PullToRefresh';
 import { DeliveryReportDialog } from '../components/delivery/DeliveryReport';
-import PlusUpsell from '../components/billing/PlusUpsell';
-import { canUse } from '@/lib/billing';
+import { Navigate, useLocation } from 'react-router-dom';
+import { myLocationsQuery } from '@/lib/locationsQuery';
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -38,13 +33,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { format, parseISO } from 'date-fns';
-import { Trash2, Share2, Copy, CheckCircle, RefreshCw } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
+// Trips: add, import and edit where you've been. Days per country, rules and
+// the calendar are on the Days page (Days.jsx, Calendar.jsx). The iPhone app
+// shows this page in its Trips tab.
 export default function Location() {
-  // null until picked: Days once there are trips to count, else Trips to add some.
-  const [pickedTab, setActiveTab] = useState(null);
-  const [residencyView, setResidencyView] = useState('global');
+  const { search } = useLocation();
   const [editingLocation, setEditingLocation] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [isAuthChecked, setIsAuthChecked] = useState(false);
@@ -68,18 +63,7 @@ export default function Location() {
     checkAuth();
   }, []);
 
-  const { data: locations = [], isLoading } = useQuery({
-    queryKey: ['myLocations'],
-    queryFn: async () => {
-      const user = await waldo.auth.me();
-      return waldo.entities.LocationEvent.filter(
-        { created_by: user.email },
-        '-start_date'
-      );
-    },
-    staleTime: 0,
-  });
-  const activeTab = pickedTab ?? (!isLoading && locations.length > 0 ? 'residency' : 'location');
+  const { data: locations = [], isLoading } = useQuery({ ...myLocationsQuery, staleTime: 0 });
 
   // Who got each trip update (badges in the table; details in DeliveryReportDialog).
   const { data: delivery } = useQuery({ ...deliverySummariesQuery, enabled: isAuthChecked, staleTime: 60_000 });
@@ -200,6 +184,11 @@ export default function Location() {
 
 
 
+  // The calendar used to be a view of this page; old links go to its own page.
+  if (/[?&]view=calendar\b/.test(search)) {
+    return <Navigate to="/Calendar" replace />;
+  }
+
   if (!isAuthChecked) {
     return null;
   }
@@ -208,100 +197,50 @@ export default function Location() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* Tabs */}
-      <LocationTabs activeTab={activeTab} onTabChange={setActiveTab} user={user} />
-
       <ShareYourWeekCard userId={user?.id} />
 
       {/* Post Form */}
       <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} />
 
-      {activeTab === 'location' && (
-        <>
-          <AutoCheckInCard />
-          <GoogleCalendarCard
+      <GoogleCalendarCard
+        locations={locations}
+        onShareTrip={(trip) => updateMutation.mutate({ id: trip.id, data: { visibility: 'public', needs_review: false } })}
+        onDismissTrip={(trip) => deleteMutation.mutate(trip.id)}
+      />
+
+      {/* Title & Actions */}
+      <div className="relative flex items-center justify-center mb-4">
+        <h2 className="font-display text-3xl text-ink">Trips</h2>
+        <div className="absolute right-0 flex items-center gap-2">
+          <HomeBaseSection user={user} onUpdate={() => waldo.auth.me().then(setUser)} compact />
+          <CSVImportExport
             locations={locations}
-            onShareTrip={(trip) => updateMutation.mutate({ id: trip.id, data: { visibility: 'public', needs_review: false } })}
-            onDismissTrip={(trip) => deleteMutation.mutate(trip.id)}
+            onImport={(data) => importMutation.mutateAsync(data)}
+            isImporting={importMutation.isPending}
           />
-
-          {/* Title & Actions */}
-          <div className="relative flex items-center justify-center mb-4">
-            <h2 className="font-display text-3xl text-ink">My journal</h2>
-            <div className="absolute right-0 flex items-center gap-2">
-              <HomeBaseSection user={user} onUpdate={() => waldo.auth.me().then(setUser)} compact />
-              <CSVImportExport 
-                locations={locations}
-                onImport={(data) => importMutation.mutateAsync(data)}
-                isImporting={importMutation.isPending}
-              />
-            </div>
-          </div>
-
-          {/* Locations Table with Pull to Refresh */}
-          <PullToRefresh 
-            enabled={!isLoading && locations.length > 0}
-            onRefresh={async () => {
-              await queryClient.invalidateQueries({ queryKey: ['myLocations'] });
-            }}
-          >
-            {isLoading ? (
-              <div className="text-center py-12 text-gray-500">Loading...</div>
-            ) : (
-              <LocationsTable 
-                locations={locations} 
-                onEdit={handleEdit}
-                onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
-                deliverySummaries={delivery?.summaries}
-                deliveryInsights={!!delivery?.insights}
-                onOpenDelivery={setDeliveryTrip}
-              />
-            )}
-          </PullToRefresh>
-        </>
-      )}
-
-      {activeTab === 'residency' && (
-        <div className="space-y-4">
-          <h2 className="font-display text-3xl text-ink text-center">Your calendar</h2>
-
-          {!canUse(user, 'residency_stats') ? (
-            <PlusUpsell title="Every day, every country">
-              See where you were on any date and how many days you've spent in each country and US state,
-              for visas and tax residency. Part of Waldo Plus.
-            </PlusUpsell>
-          ) : (<>
-
-          <ResidencyRules locations={locations} />
-
-          {/* View Toggle */}
-          <div className="flex items-center justify-center gap-2">
-            <button
-              onClick={() => setResidencyView('global')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                residencyView === 'global' 
-                  ? 'bg-brand text-white' 
-                  : 'bg-surface border border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              🌍 Global
-            </button>
-            <button
-              onClick={() => setResidencyView('us')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                residencyView === 'us' 
-                  ? 'bg-brand text-white' 
-                  : 'bg-surface border border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              🇺🇸 US
-            </button>
-          </div>
-
-          <ResidencyCalendar locations={locations} view={residencyView} />
-          </>)}
         </div>
-      )}
+      </div>
+
+      {/* Locations Table with Pull to Refresh */}
+      <PullToRefresh
+        enabled={!isLoading && locations.length > 0}
+        onRefresh={async () => {
+          await queryClient.invalidateQueries({ queryKey: ['myLocations'] });
+        }}
+      >
+        {isLoading ? (
+          <div className="text-center py-12 text-gray-500">Loading...</div>
+        ) : (
+          <LocationsTable
+            locations={locations}
+            onEdit={handleEdit}
+            onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
+            deliverySummaries={delivery?.summaries}
+            deliveryInsights={!!delivery?.insights}
+            onOpenDelivery={setDeliveryTrip}
+          />
+        )}
+      </PullToRefresh>
 
       <DeliveryReportDialog
         trip={deliveryTrip}

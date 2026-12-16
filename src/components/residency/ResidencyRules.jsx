@@ -56,7 +56,7 @@ function RuleCard({ result }) {
       </div>
       {assumed > 0 && (
         <p className="mt-1 text-[11px] text-gray-400" title="Days with no trip logged count where you last were.">
-          Includes {assumed} assumed {assumed === 1 ? 'day' : 'days'}. Check them in the calendar below.
+          Includes {assumed} assumed {assumed === 1 ? 'day' : 'days'}. Check them in the calendar.
         </p>
       )}
     </div>
@@ -84,11 +84,11 @@ export default function ResidencyRules({ locations }) {
   if (!days.size) return null;
 
   return (
-    <div className="max-w-xl mx-auto space-y-3">
+    <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-ink">Your rules</h3>
+        <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">Your rules</h3>
         <button onClick={() => setEditing((e) => !e)} className="text-xs font-medium text-brand hover:underline">
-          {editing ? 'Done' : 'Choose rules'}
+          {editing ? 'Done' : 'Edit'}
         </button>
       </div>
 
@@ -117,6 +117,6 @@ export default function ResidencyRules({ locations }) {
           not tax or legal advice. Check with an advisor before you rely on them.
         </p>
       )}
-    </div>
+    </section>
   );
 }

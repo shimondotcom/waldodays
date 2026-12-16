@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { useAuth } from '@/lib/AuthContext';
-import { MapPin, Share2, Users, Shield, ChevronLeft } from 'lucide-react';
+import { CalendarDays, List, Share2, Users, Shield, ChevronLeft, CircleUser } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
@@ -12,13 +12,24 @@ import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 
 // Waldo is a days tracker first. Updates and the map still work by
 // link but aren't in the nav (see the pivot plan, Dec 2026).
-const navItems = [
-  { name: 'Days', icon: MapPin, page: 'Location' },
-  { name: 'People', icon: Users, page: 'Connections' },
-  { name: 'Share', icon: Share2, page: 'Share' },
-];
+// The same tabs as the iPhone app (mobile/src/TabBar.js), with Days, the main
+// screen, in the middle of the phone tab bar. Trips stays at /Location, the
+// path the app's Trips tab opens.
+const daysItem = { name: 'Days', icon: CalendarDays, page: 'Days' };
+const tripsItem = { name: 'Trips', icon: List, page: 'Location' };
+const peopleItem = { name: 'People', icon: Users, page: 'Connections' };
+const shareItem = { name: 'Share', icon: Share2, page: 'Share' };
+const profileItem = { name: 'Profile', icon: CircleUser, page: 'Profile' };
 
-const ROOT_TABS = navItems.map((item) => item.page);
+// Phone tab bar: Days in the middle. Desktop sidebar: Days first; Profile
+// sits at the bottom of the sidebar.
+const tabItems = [tripsItem, peopleItem, daysItem, shareItem, profileItem];
+const navItems = [daysItem, tripsItem, peopleItem, shareItem];
+
+const ROOT_TABS = tabItems.map((item) => item.page);
+
+// Pages inside a tab, so that tab stays lit (the calendar opens from Days).
+const TAB_OF = { Calendar: 'Days' };
 
 
 // Pages that work without signing in (unsubscribe links come from emails).
@@ -37,7 +48,7 @@ export default function Layout({ children, currentPageName }) {
   const handleTabClick = (tabPageName) => {
     if (currentPageName === tabPageName) {
       // Navigate to root URL for this tab
-      const tabPage = navItems.find(item => item.page === tabPageName);
+      const tabPage = tabItems.find(item => item.page === tabPageName);
       if (tabPage) {
         navigate(tabPage.path || createPageUrl(tabPage.page));
       }
@@ -89,7 +100,7 @@ export default function Layout({ children, currentPageName }) {
     if (isAuthenticated) checkAppState();
   }, [location.pathname]);
 
-  const isActivePage = (pageName) => currentPageName === pageName;
+  const isActivePage = (pageName) => (TAB_OF[currentPageName] || currentPageName) === pageName;
 
   if (bare) {
     return <>{children}</>;
@@ -107,7 +118,7 @@ export default function Layout({ children, currentPageName }) {
       <div className="flex">
         {/* Desktop sidebar */}
         <aside className="hidden md:flex flex-col w-60 shrink-0 h-screen supports-[height:100dvh]:h-dvh sticky top-0 border-r border-gray-200/80 bg-paper">
-          <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 h-20">
+          <Link to={createPageUrl('Days')} className="flex items-center gap-2 px-6 h-20">
             <Logo className="h-8" />
             <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>
           </Link>
@@ -158,17 +169,11 @@ export default function Layout({ children, currentPageName }) {
                   <span className="text-sm font-medium">Back</span>
                 </button>
               ) : (
-                <Link to={createPageUrl('Location')} className="flex items-center gap-2">
+                <Link to={createPageUrl('Days')} className="flex items-center gap-2">
                   <Logo className="h-7" />
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>
                 </Link>
               )}
-              <Link to={createPageUrl('Profile')} aria-label="Profile">
-                <Avatar className="w-8 h-8 ring-2 ring-surface shadow-sm">
-                  <AvatarImage src={user?.avatar} alt="" />
-                  <AvatarFallback className="bg-ink text-paper text-xs font-semibold">{initials}</AvatarFallback>
-                </Avatar>
-              </Link>
             </div>
           </header>
 
@@ -185,7 +190,7 @@ export default function Layout({ children, currentPageName }) {
         aria-label="Main"
       >
         <div className="flex justify-around items-stretch h-16">
-          {navItems.map((item) => {
+          {tabItems.map((item) => {
             const active = isActivePage(item.page);
             return (
               <Link

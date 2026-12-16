@@ -5,7 +5,7 @@ import Logo from '@/components/Logo';
 
 export default function NotFound() {
   const { isAuthenticated } = useAuth();
-  const home = isAuthenticated ? '/Location' : '/';
+  const home = isAuthenticated ? '/Days' : '/';
 
   return (
     <div className="min-h-screen bg-paper flex flex-col relative overflow-hidden">
@@ -30,7 +30,7 @@ export default function NotFound() {
             to={home}
             className="inline-flex items-center gap-2 mt-9 h-12 px-7 rounded-full bg-ink text-paper font-medium hover:bg-ink/85 transition-colors"
           >
-            {isAuthenticated ? 'Back to my journal' : 'Back to Waldo'} <ArrowRight className="w-4 h-4" />
+            {isAuthenticated ? 'Back to my days' : 'Back to Waldo'} <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </main>

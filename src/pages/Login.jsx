@@ -17,14 +17,14 @@ const NATIVE = isNativeApp();
 // Only allow redirects back into this site.
 function safeNext() {
   const raw = new URLSearchParams(window.location.search).get('next');
-  if (!raw) return '/Location';
+  if (!raw) return '/Days';
   try {
     const url = new URL(raw, window.location.origin);
-    if (url.origin !== window.location.origin) return '/Location';
-    if (url.pathname === '/' || url.pathname.toLowerCase() === '/login') return '/Location';
+    if (url.origin !== window.location.origin) return '/Days';
+    if (url.pathname === '/' || url.pathname.toLowerCase() === '/login') return '/Days';
     return url.pathname + url.search + url.hash;
   } catch {
-    return '/Location';
+    return '/Days';
   }
 }
 
