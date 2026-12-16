@@ -8,6 +8,7 @@ import LocationSearchInput from '../components/location/LocationSearchInput';
 import LocationsTable from '../components/location/LocationsTable';
 import LocationTabs from '../components/location/LocationTabs';
 import ResidencyCalendar from '../components/residency/ResidencyCalendar';
+import ResidencyRules from '../components/residency/ResidencyRules';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
 import GoogleCalendarCard from '../components/location/GoogleCalendarCard';
@@ -268,6 +269,8 @@ export default function Location() {
               for visas and tax residency. Part of Waldo Plus.
             </PlusUpsell>
           ) : (<>
+
+          <ResidencyRules locations={locations} />
 
           {/* View Toggle */}
           <div className="flex items-center justify-center gap-2">

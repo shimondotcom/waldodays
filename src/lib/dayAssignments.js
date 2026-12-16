@@ -7,6 +7,11 @@
 // trip stay unaccounted. Counts stop at today, so a gap only ever fills up to
 // today; a trip later on stays where you put it.
 //
+// With `until` (a date after today), planned trips up to `until` are included
+// too, marked `planned`. Gaps between planned trips fill the same way, but
+// nothing is assumed after the last planned trip: a forecast only counts what
+// you've actually put in your calendar.
+//
 // Dates are 'YYYY-MM-DD' strings throughout, worked out in UTC so that a day
 // never shifts with the browser's time zone.
 
@@ -26,18 +31,21 @@ export function localToday(now = new Date()) {
 /**
  * @param {Array<{start_date: string, end_date?: string|null}>} locations
  * @param {string} today 'YYYY-MM-DD'
- * @returns {Map<string, {loc: object, assumed: boolean}>} every day from your first trip to today
+ * @param {{until?: string}} [options] include planned trips up to this date
+ * @returns {Map<string, {loc: object, assumed: boolean, planned?: boolean}>} every day from your
+ *   first trip to today (or to the last planned day before `until`)
  */
-export function assignDays(locations, today) {
+export function assignDays(locations, today, { until } = {}) {
+  const horizon = until && until > today ? until : today;
   const logged = new Map();
   const byNewest = (locations || [])
-    .filter((l) => l?.start_date && l.start_date <= today)
+    .filter((l) => l?.start_date && l.start_date.slice(0, 10) <= horizon)
     .sort((a, b) => b.start_date.localeCompare(a.start_date));
 
   for (const loc of byNewest) {
     const start = loc.start_date.slice(0, 10);
-    const rawEnd = loc.end_date ? loc.end_date.slice(0, 10) : today; // no end: still there
-    const end = rawEnd > today ? today : rawEnd;
+    const rawEnd = loc.end_date ? loc.end_date.slice(0, 10) : (start > today ? start : today); // no end: still there
+    const end = rawEnd > horizon ? horizon : rawEnd;
     for (let t = toTime(start); t <= toTime(end); t += DAY) {
       const d = toDate(t);
       if (!logged.has(d)) logged.set(d, loc);
@@ -45,17 +53,20 @@ export function assignDays(locations, today) {
   }
   if (!logged.size) return new Map();
 
-  const first = [...logged.keys()].sort()[0];
+  const sorted = [...logged.keys()].sort();
+  const first = sorted[0];
+  const lastDay = sorted[sorted.length - 1] > today ? sorted[sorted.length - 1] : today;
   const days = new Map();
   let last = null;
-  for (let t = toTime(first); t <= toTime(today); t += DAY) {
+  for (let t = toTime(first); t <= toTime(lastDay); t += DAY) {
     const d = toDate(t);
     const loc = logged.get(d);
+    const planned = d > today ? { planned: true } : {};
     if (loc) {
       last = loc;
-      days.set(d, { loc, assumed: false });
+      days.set(d, { loc, assumed: false, ...planned });
     } else {
-      days.set(d, { loc: last, assumed: true });
+      days.set(d, { loc: last, assumed: true, ...planned });
     }
   }
   return days;
