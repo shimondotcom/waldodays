@@ -77,12 +77,16 @@ const run = (id, trips, today, until = `${today.slice(0, 4)}-12-31`) =>
   assert.equal(r.lastSafeDay, '2026-12-29'); // 90 days from Oct 1
 }
 
-// Unknown days don't count; assumed ones do and are reported.
+// Unknown days don't count; assumed ones (a gap of up to 7 days) do and are
+// reported. A longer gap stays unknown (see dayAssignments.js).
 {
   const trips = [trip('Israel', '2026-11-01', '2026-11-02')];
-  const r = run('il-183', trips, '2026-11-10');
-  assert.equal(r.used, 10);
-  assert.equal(r.assumed, 8);
+  const r = run('il-183', trips, '2026-11-09');
+  assert.equal(r.used, 9);
+  assert.equal(r.assumed, 7);
+  const long = run('il-183', trips, '2026-11-10');
+  assert.equal(long.used, 2);
+  assert.equal(long.assumed, 0);
 }
 
 // Suggested rules come from the countries in your days.

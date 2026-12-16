@@ -9,6 +9,7 @@ import { addDays } from '@/lib/dayAssignments';
 import { cn } from '@/lib/utils';
 import { canUse } from '@/lib/billing';
 import ResidencyRules from '@/components/residency/ResidencyRules';
+import ExportRecord from '@/components/residency/ExportRecord';
 import AutoLogRow from '@/components/location/AutoLogRow';
 import PlusUpsell from '@/components/billing/PlusUpsell';
 
@@ -60,6 +61,8 @@ export default function Days() {
           <PlaceCounts data={data} loading={isLoading} />
 
           <ResidencyRules locations={locations} />
+
+          <ExportRecord locations={locations} user={user} />
         </>
       ) : (
         <PlusUpsell title="Every day, every country">
