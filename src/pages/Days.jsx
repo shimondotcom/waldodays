@@ -41,7 +41,7 @@ export default function Days() {
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500">Today</p>
             <p className="font-display text-3xl text-ink truncate">
-              {isLoading ? '…' : data.here ? data.here.city : 'No trips yet'}
+              {isLoading ? '…' : data.here ? data.here.city : locations.length ? 'Not logged' : 'No trips yet'}
             </p>
             {!isLoading && (
               <p className="text-sm text-gray-500 truncate">
@@ -86,8 +86,9 @@ function PlaceCounts({ data, loading }) {
   const p = periods.find((x) => x.id === period) || periods[0];
 
   const { rows, assumedDays } = useMemo(() => placeCounts(days, p.start, p.end, view), [days, p.start, p.end, view]);
-  const maxDays = Math.max(1, ...rows.map((r) => r.days));
-  const showFlag = (code) => (view === 'global' ? flagOf(code) : code === 'OUT' ? '🌍' : '🇺🇸');
+  const maxDays = Math.max(1, ...rows.filter((r) => r.code !== 'NONE').map((r) => r.days));
+  const showFlag = (code) => (code === 'NONE' ? '❔' : view === 'global' ? flagOf(code) : code === 'OUT' ? '🌍' : '🇺🇸');
+  const muted = (code) => code === 'OUT' || code === 'NONE';
 
   return (
     <section>
@@ -129,11 +130,11 @@ function PlaceCounts({ data, loading }) {
             <span className="text-2xl leading-none" aria-hidden>{showFlag(row.code)}</span>
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-3">
-                <span className={cn('truncate', row.code === 'OUT' ? 'text-gray-500' : 'text-ink')}>{row.name}</span>
+                <span className={cn('truncate', muted(row.code) ? 'text-gray-500' : 'text-ink')}>{row.name}</span>
                 <span className="font-semibold text-ink tabular-nums">{row.days}<span className="font-normal text-gray-400"> days</span></span>
               </div>
               <div className="mt-1.5 h-1 rounded-full bg-gray-100 overflow-hidden">
-                <div className={cn('h-full rounded-full', row.code === 'OUT' ? 'bg-gray-300' : 'bg-brand')} style={{ width: `${(row.days / maxDays) * 100}%` }} />
+                <div className={cn('h-full rounded-full', muted(row.code) ? 'bg-gray-300' : 'bg-brand')} style={{ width: `${Math.min(1, row.days / maxDays) * 100}%` }} />
               </div>
             </div>
           </div>
@@ -141,7 +142,7 @@ function PlaceCounts({ data, loading }) {
       </div>
       {assumedDays > 0 && (
         <p className="px-1 mt-2 text-xs text-gray-400">
-          Includes {plural(assumedDays, 'day')} with nothing logged, counted where you last were.
+          Includes {plural(assumedDays, 'day')} in short gaps (a week or less) with nothing logged, counted where you last were.
         </p>
       )}
     </section>

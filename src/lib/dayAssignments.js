@@ -1,10 +1,11 @@
 // Which logged place each day belongs to, for the per-country day counts.
 //
 // Logged trips come first: when two overlap, the one that started later wins.
-// A day with no trip, after your first trip, is counted where you last were
-// (you were in Jerusalem on Friday and logged nothing for the weekend, so you
-// were most likely still there) and marked `assumed`. Days before your first
-// trip stay unaccounted. Counts stop at today, so a gap only ever fills up to
+// A short gap with no trip (up to MAX_ASSUMED_GAP days) is counted where you
+// last were (you were in Jerusalem on Friday and logged nothing for the
+// weekend, so you were most likely still there) and marked `assumed`. A longer
+// gap means nothing was logged, not that you stayed put: those days, and days
+// before your first trip, stay unaccounted (no entry in the map). Counts stop at today, so a gap only ever fills up to
 // today; a trip later on stays where you put it.
 //
 // With `until` (a date after today), planned trips up to `until` are included
@@ -16,6 +17,9 @@
 // never shifts with the browser's time zone.
 
 const DAY = 86400000;
+
+// The longest run of unlogged days that is filled in from the day before.
+export const MAX_ASSUMED_GAP = 7;
 const toTime = (d) => Date.parse(`${d}T00:00:00Z`);
 const toDate = (t) => new Date(t).toISOString().slice(0, 10);
 
@@ -58,16 +62,25 @@ export function assignDays(locations, today, { until } = {}) {
   const lastDay = sorted[sorted.length - 1] > today ? sorted[sorted.length - 1] : today;
   const days = new Map();
   let last = null;
+  let gap = [];
+  const fillGap = () => {
+    if (last && gap.length <= MAX_ASSUMED_GAP) {
+      for (const g of gap) days.set(g, { loc: last, assumed: true, ...(g > today ? { planned: true } : {}) });
+    }
+    gap = [];
+  };
   for (let t = toTime(first); t <= toTime(lastDay); t += DAY) {
     const d = toDate(t);
     const loc = logged.get(d);
-    const planned = d > today ? { planned: true } : {};
     if (loc) {
+      fillGap();
       last = loc;
-      days.set(d, { loc, assumed: false, ...planned });
+      days.set(d, { loc, assumed: false, ...(d > today ? { planned: true } : {}) });
     } else {
-      days.set(d, { loc: last, assumed: true, ...planned });
+      gap.push(d);
     }
   }
-  return days;
+  fillGap();
+  // In date order (gap days were added after the day that ended the gap).
+  return new Map([...days].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
 }

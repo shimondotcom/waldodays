@@ -51,13 +51,15 @@ function firstYear(days, year) {
 
 // Days per place between two dates (inclusive; logged and assumed days, no
 // planned ones): countries, or US states in the 'us' view, with time outside
-// the US as one row at the end. The iPhone app counts the same way.
+// the US as one row, and days with nothing logged as a last row. The iPhone app counts the same way.
 export function placeCounts(days, start, end, view = 'global') {
   const counts = new Map();
   let assumedDays = 0;
+  let unlogged = 0;
   for (let d = start; d <= end; d = addDays(d, 1)) {
     const day = days.get(d);
-    if (!day?.loc || day.planned) continue;
+    if (day?.planned) continue;
+    if (!day?.loc) { unlogged += 1; continue; }
     let code = regionFor(day.loc, view);
     let name = day.loc.country || code;
     if (view === 'us') {
@@ -70,5 +72,7 @@ export function placeCounts(days, start, end, view = 'global') {
     if (day.assumed) assumedDays += 1;
   }
   const rows = [...counts.values()].sort((x, y) => (x.code === 'OUT') - (y.code === 'OUT') || y.days - x.days);
+  // Days with nothing logged are shown as such, never given to a country.
+  if (unlogged > 0) rows.push({ code: 'NONE', name: 'Not logged', days: unlogged });
   return { rows, assumedDays };
 }
