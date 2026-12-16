@@ -77,10 +77,11 @@ function PlaceCounts({ data, loading }) {
   const [period, setPeriod] = useState('year');
   const { today, year, firstYear, days } = data;
 
+  // Rolling windows first, then each year, newest first (this year up to today).
   const periods = [
-    { id: 'year', label: 'This year', start: `${year}-01-01`, end: today },
     { id: '183', label: 'Last 183 days', start: addDays(today, -182), end: today },
     { id: '365', label: 'Last 365 days', start: addDays(today, -364), end: today },
+    { id: 'year', label: String(year), start: `${year}-01-01`, end: today },
   ];
   for (let y = year - 1; y >= firstYear; y--) periods.push({ id: String(y), label: String(y), start: `${y}-01-01`, end: `${y}-12-31` });
   const p = periods.find((x) => x.id === period) || periods[0];
