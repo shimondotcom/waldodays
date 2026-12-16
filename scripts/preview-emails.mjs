@@ -6,10 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { fillTemplate, renderLayout } from '../supabase/functions/_shared/emailLayout.js';
 import {
   DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, confirmFollowEmail, newFollowerEmail, proximityEmail,
-  proximityConfirmEmail, proximityIssueEmail, photoUpdateEmail, weeklyReminderEmail,
+  photoUpdateEmail, weeklyReminderEmail,
   groupInviteEmail, groupRequestEmail, groupApprovedEmail,
 } from '../supabase/functions/_shared/emailTemplates.js';
-import { formatPeriod, groupItems, waldoSignupUrl } from '../supabase/functions/_shared/proximityShared.js';
 
 const SITE = 'https://waldo.community';
 const dir = fileURLToPath(new URL('../.email-previews/', import.meta.url));
@@ -47,26 +46,6 @@ emails.push({ name: 'daily_digest', ...digestEmail({ period: 'daily', recipientN
 emails.push({ name: 'weekly_digest', ...digestEmail({ period: 'weekly', recipientName: 'Sam Lee', items, siteUrl: SITE }) });
 emails.push({ name: 'proximity', ...proximityEmail({ recipientName: 'Sam Lee', otherName: 'Maya Cohen', city: 'Lisbon', country: 'Portugal', siteUrl: SITE }) });
 emails.push({ name: 'confirm_follow', ...confirmFollowEmail({ ownerName: 'Maya Cohen', confirmUrl: `${SITE}/follow/confirm?token=example` }) });
-const pick = (category, title, when, venue, neighborhood, price, description) => ({
-  category, title, when, venue, neighborhood, price, description, url: 'https://example.com/event', source_name: 'Sample Source', source_url: 'https://example.com/source',
-});
-const sampleGuide = {
-  period_start: '2026-12-03', period_end: '2026-12-09',
-  headline: 'A rooftop jazz night, a midnight bakery pop-up and the first big winter market',
-  intro: 'Winter finally showed up, which in Tel Aviv means 21 degrees and everyone acting like it is a blizzard. Here is how to spend it.',
-  items: [
-    pick('events', 'Sample Rooftop Jazz Session', 'Thu Dec 3, 9pm', 'Sample Rooftop', 'Florentin', '₪60', 'A trio plays standards above the rooftops while the bar pours natural wine. Get there early for the corner with the view.'),
-    pick('events', 'Sample Winter Night Market <script>', 'Fri–Sat', 'Sample Port Hangar', 'Namal', 'Free', 'Forty local makers and a mulled-wine stand that understands the assignment.'),
-    pick('eat_drink', 'Sample Midnight Bakery Pop-up', 'Thu–Sat, 11pm–3am', 'Sample Bakery', 'Neve Tzedek', '', 'Croissants out of the oven at midnight, for the people walking home from somewhere.'),
-    pick('hidden_gem', 'Sample Listening Bar', 'All week', 'Sample Bar', 'Allenby', '$$', 'Eight seats, one turntable, and a bartender who will judge your request kindly.'),
-  ],
-};
-const sampleCity = { slug: 'tel-aviv', name: 'Tel Aviv' };
-emails.push({ name: 'proximity_confirm', ...proximityConfirmEmail({ cityName: 'Tel Aviv', confirmUrl: `${SITE}/proximity/confirm?token=example` }) });
-emails.push({ name: 'proximity_issue', unsubscribe: true, ...proximityIssueEmail({
-  city: sampleCity, guide: sampleGuide, sections: groupItems(sampleGuide.items), period: formatPeriod(sampleGuide.period_start, sampleGuide.period_end),
-  guideUrl: `${SITE}/proximity/tel-aviv`, signupUrl: waldoSignupUrl(SITE, 'tel-aviv', 'email'), welcome: true,
-}) });
 emails.push({ name: 'photo_update', unsubscribe: true, ...photoUpdateEmail({
   userName: 'Maya Cohen', recipientName: 'Sam', profileUrl: `${SITE}/u/maya`,
   caption: 'What a week. Finally made it to the beach on Tuesday, and Noa\'s birthday dinner went until 2am.\nMiss you all <3',

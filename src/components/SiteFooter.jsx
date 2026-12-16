@@ -19,7 +19,6 @@ export default function SiteFooter() {
             <li><Link to="/login?mode=signup" className="hover:text-ink">Create an account</Link></li>
             <li><Link to="/login" className="hover:text-ink">Sign in</Link></li>
             <li><Link to="/pricing" className="hover:text-ink">Pricing</Link></li>
-            <li><a href="/proximity" className="hover:text-ink">Proximity city guides</a></li>
             <li><a href="https://x.com/waldocommunity" target="_blank" rel="noopener noreferrer" className="hover:text-ink">@waldocommunity on X</a></li>
           </ul>
         </div>

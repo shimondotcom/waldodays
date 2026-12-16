@@ -132,12 +132,3 @@ async function postToResend(path, body) {
 export async function sendEmail(to, subject, html, fromName = 'Waldo', options = {}) {
     return await postToResend('/emails', buildPayload(to, subject, html, fromName, options));
 }
-
-/**
- * Sends up to 100 emails in one Resend call (newsletters).
- * @param {{to: string, subject: string, html: string, fromName?: string, options?: object}[]} messages
- */
-export async function sendEmailBatch(messages) {
-    if (messages.length > 100) throw new Error('Resend batches hold at most 100 emails');
-    return await postToResend('/emails/batch', messages.map((m) => buildPayload(m.to, m.subject, m.html, m.fromName, m.options)));
-}

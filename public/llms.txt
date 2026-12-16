@@ -1,0 +1,10 @@
+# Waldo
+
+> Waldo is a travel journal for the cities you visit: log your trips, look back on everywhere you've been, and share your journal with the people you choose. They get each update by email, no app needed. City-level only, never GPS.
+
+## Links
+
+- [Waldo](https://waldo.community/): the travel journal.
+- [Pricing](https://waldo.community/pricing)
+- [Privacy Policy](https://waldo.community/privacy)
+- [Terms of Service](https://waldo.community/terms)

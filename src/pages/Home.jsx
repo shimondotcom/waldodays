@@ -25,7 +25,6 @@ const hasStoredSession = () => {
 const NAV = [
   { href: '#how', label: 'How it works' },
   { href: '/pricing', label: 'Pricing' },
-  { href: '/proximity', label: 'City guides' },
 ];
 
 export default function Home() {

@@ -26,37 +26,6 @@ npm run dev
 
 Moving off Base44: see [MIGRATION.md](MIGRATION.md).
 
-## Proximity (weekly city guide + newsletter)
-
-`/proximity` is a free, AI-curated "things to do this week" guide per city, with a
-Thursday-morning newsletter that funnels readers to Waldo sign-up.
-
-- **Writing**: `supabase/functions/_shared/proximity.ts`. Claude (web search + web fetch)
-  researches the coming week and returns picks through a strict `publish_guide` tool. Before
-  saving, every pick is checked: its source domain must have appeared in the research results,
-  dead links are dropped, and dated picks must fall inside the week.
-- **Schedule** (`supabase/migrations/20261201000001_proximity.sql`): issues are keyed by Thursday
-  and the next issue opens Wednesday 00:00 UTC. The `proximity-generate` job (every 10 min) writes
-  missing issues for featured cities, cities with subscribers, and cities looked up in the last 30
-  days. `proximity-send` (hourly) emails each city at 8am local time on Thursday.
-- **Cities**: a fixed list (`proximity_cities`; `featured = true` gets a guide every week). Visitors
-  can't create cities: "Don't see your city?" records a request in `proximity_city_requests`
-  (optionally with an email). See the most-requested ones with
-  `select min(label), count(*), count(email) from proximity_city_requests group by city_key order by 2 desc;`
-  and launch one by inserting it into `proximity_cities` with `featured = true`.
-- **Sign-up**: city picker + email on `/proximity`, on every city page and on the homepage
-  (`src/components/proximity/NewsletterSignup.jsx`), with double opt-in.
-- **SEO**: `api/proximity.js` (Vercel function) serves `/proximity`, `/proximity/<city>` and past
-  issues `/proximity/<city>/<date>` with the guide in the HTML, meta tags and Event JSON-LD;
-  `api/sitemap.js` serves `/sitemap.xml` (city guides, past issues, `/proximity/about`) and `api/llms.js`
-  serves `/llms.txt` for AI assistants. Each current guide gets "quick answers" (`guideAnswers()` in
-  `proximityShared.js`, also published as FAQPage data). Markup is shared with React via `src/proximity/render.js`.
-- **Setup**: apply the migration, `supabase secrets set ANTHROPIC_API_KEY=...`, deploy the
-  `proximity*` functions. Optional secrets: `PROXIMITY_MODEL` (default `claude-opus-5-5`),
-  `PROXIMITY_EFFORT` (default `medium`), `PROXIMITY_TIME_BUDGET_MS` (default 330000; keep it under
-  your plan's edge function wall-clock limit). To rewrite an issue by hand:
-  `select public.waldo_call_function('proximityGenerate', '{"slug":"tel-aviv","force":true}');`
-
 ## Google Calendar sync
 
 Google Calendar is optional. New accounts are made with email (a sign-up link from `supabase.auth.signInWithOtp`; the profile is created by `waldo_link_auth_user` once the address is confirmed) or with "Sign up with Google" (`googleCalendarConnect` `signin_start`/`signin_finish`), which asks only for name, email and photo, as a one-off grant with no refresh token. Ticking "Also find my trips in Google Calendar" on the sign-up page (`calendar: true`) asks for the calendar in the same step. Otherwise it's connected later from the journal's calendar card (`start`/`finish`). If a Google sign-in comes back with calendar access, the calendar is connected; if not, an existing connection is left alone. New accounts land on `/Updates`. Once connected, Waldo adds your trips by itself. The trip emails
@@ -246,21 +215,19 @@ Base", which only asked where people live.
 ## Bot protection and growth numbers
 
 Bots fill in sign-up forms with other people's addresses ("subscription bombing"), which makes Waldo
-email strangers. Both public forms (account sign-up on `/login`, Proximity sign-up) have a hidden
-honeypot field and a Cloudflare Turnstile check (`src/components/Turnstile.jsx`,
-`supabase/functions/_shared/turnstile.ts`). Turnstile does nothing until it has keys:
+email strangers. The account sign-up form on `/login` has a hidden honeypot field and a Cloudflare Turnstile check
+(`src/components/Turnstile.jsx`, verified by Supabase Auth). Turnstile does nothing until it has keys:
 
 1. Cloudflare dashboard → Turnstile → add a widget for `waldo.community` and `www.waldo.community`
    (mode: Managed).
 2. Vercel → project env: `VITE_TURNSTILE_SITE_KEY=<site key>`, then redeploy.
-3. `supabase secrets set TURNSTILE_SECRET_KEY=<secret key>` (Proximity sign-up checks it server-side).
-4. Only after step 2 is live: Supabase → Authentication → Attack Protection → turn on CAPTCHA,
+3. Only after step 2 is live: Supabase → Authentication → Attack Protection → turn on CAPTCHA,
    provider Turnstile, same secret key. From then on every email sign-up, password sign-in, magic
    link and password reset needs a token, which `Login.jsx` sends.
 
 The admin dashboard's **Growth** panel reads `public.waldo_admin_growth(days)`
 (`20261206000021_admin_growth.sql`, admins only): the sign-up funnel, the update loop (sent →
-delivered → opened → recipients who joined), network, Proximity and per-sender numbers. Links in
+delivered → opened → recipients who joined), network and per-sender numbers. Links in
 emails carry `utm_source=email&utm_medium=email&utm_campaign=<kind>` (`tagLinks()` in
 `_shared/email.js`), which Vercel Web Analytics (`<Analytics />` in `src/main.jsx`) breaks down once
 it's enabled in the Vercel project's Analytics tab.
