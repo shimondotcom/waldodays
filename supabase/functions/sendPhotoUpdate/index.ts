@@ -22,7 +22,7 @@ const SUPABASE_URL = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
 
 // A photo the user uploaded is a public URL in the uploads bucket, in their own
 // folder: .../storage/v1/object/public/uploads/<auth id>/<uuid>.<ext>. The
-// browser may use the project's custom domain (auth.waldo.community) rather
+// browser may use the project's custom domain (auth.waldodays.com) rather
 // than SUPABASE_URL, so only the path is checked, and the URL is rebuilt on
 // SUPABASE_URL: whatever host was sent, emails only ever show Waldo's storage.
 // Returns null if any URL isn't one of the user's uploads.
