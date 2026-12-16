@@ -9,7 +9,7 @@
 // secret. Opens and clicks are only reported when open/click tracking is
 // turned on for the sending domain in Resend.
 //
-// Events for emails that aren't updates (invites, digests, Proximity...) have
+// Events for emails that aren't updates (invites, digests...) have
 // no deliveries row. Their hard bounces still mark the address as bounced on
 // every connection that uses it, so updates aren't sent to it and the sender
 // is told to check it.

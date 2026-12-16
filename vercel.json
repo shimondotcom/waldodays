@@ -3,11 +3,18 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "functions": {
-    "api/proximity.js": {
-      "includeFiles": "dist/index.html"
+  "redirects": [
+    {
+      "source": "/proximity",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/proximity/:path*",
+      "destination": "/",
+      "permanent": true
     }
-  },
+  ],
   "rewrites": [
     {
       "source": "/functions/:name",
@@ -24,18 +31,6 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
-    },
-    {
-      "source": "/llms.txt",
-      "destination": "/api/llms"
-    },
-    {
-      "source": "/proximity",
-      "destination": "/api/proximity"
-    },
-    {
-      "source": "/proximity/:path*",
-      "destination": "/api/proximity?path=:path*"
     },
     {
       "source": "/((?!assets/|api/).*)",

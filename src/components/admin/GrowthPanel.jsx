@@ -97,7 +97,7 @@ export default function GrowthPanel() {
 }
 
 function GrowthBody({ data, days }) {
-  const { signups, users, loop, network, proximity, daily, senders } = data;
+  const { signups, users, loop, network, daily, senders } = data;
   const botShare = signups.attempts ? signups.attempts - signups.confirmed : 0;
 
   return (
@@ -150,30 +150,6 @@ function GrowthBody({ data, days }) {
             <dt className="text-gray-600">Calendars connected</dt><dd className="text-right tabular-nums text-ink">{fmt(users.calendar_connected)}</dd>
             <dt className="text-gray-600">Waldo Plus</dt><dd className="text-right tabular-nums text-ink">{fmt(users.plus)}</dd>
           </dl>
-        </Section>
-
-        <Section title="Proximity newsletter" hint={`Guides are written every week for ${fmt(proximity.cities_with_guides)} cities.`}>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <dt className="text-gray-600">Confirmed subscribers</dt><dd className="text-right tabular-nums text-ink">{fmt(proximity.active)}</dd>
-            <dt className="text-gray-600">Waiting to confirm</dt><dd className="text-right tabular-nums text-ink">{fmt(proximity.pending)}</dd>
-            <dt className="text-gray-600">New in the last {days} days</dt><dd className="text-right tabular-nums text-ink">{fmt(proximity.new_in_period)}</dd>
-            <dt className="text-gray-600">Unsubscribed</dt><dd className="text-right tabular-nums text-ink">{fmt(proximity.unsubscribed)}</dd>
-            <dt className="text-gray-600">City requests</dt><dd className="text-right tabular-nums text-ink">{fmt(proximity.city_requests)}</dd>
-          </dl>
-          {proximity.by_city.length > 0 && (
-            <table className="mt-4 w-full text-sm">
-              <thead><tr className="text-left text-xs text-gray-500"><th className="font-medium py-1">City</th><th className="font-medium py-1 text-right">Confirmed</th><th className="font-medium py-1 text-right">Pending</th></tr></thead>
-              <tbody>
-                {proximity.by_city.map((c) => (
-                  <tr key={c.city} className="border-t border-gray-100">
-                    <td className="py-1.5 text-gray-700">{c.city}</td>
-                    <td className="py-1.5 text-right tabular-nums text-ink">{fmt(c.active)}</td>
-                    <td className="py-1.5 text-right tabular-nums text-ink">{fmt(c.pending)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
         </Section>
       </div>
 

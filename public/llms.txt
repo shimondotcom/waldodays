@@ -1,0 +1,10 @@
+# Waldo
+
+> Waldo counts every day you spend in each country and US state, from your Google Calendar, and shows how many days you have left before tax and visa thresholds such as Israel's 183- and 425-day tests, the FEIE 330-day test, the US substantial presence test and Schengen 90/180, including the trips you have planned.
+
+## Links
+
+- [Waldo](https://waldo.community/): what it does and how it works.
+- [Pricing](https://waldo.community/pricing)
+- [Privacy Policy](https://waldo.community/privacy)
+- [Terms of Service](https://waldo.community/terms)
