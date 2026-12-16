@@ -13,6 +13,7 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { sendPhotoUpdate } from '../_shared/updates.ts';
 import { PAUSED_MESSAGE } from '../_shared/sendingHealth.ts';
+import { CONTACT_EMAILS_ENABLED } from '../_shared/plans.js';
 
 // deno-lint-ignore no-explicit-any
 declare const EdgeRuntime: { waitUntil(p: Promise<any>): void } | undefined;
@@ -27,6 +28,8 @@ const nameOf = (c: Row) =>
   [c.first_name, c.last_name].filter(Boolean).join(' ') || c.connected_user_name || c.connected_user_email;
 
 serve(async (req) => {
+  // Emails to connections are switched off (plans.js).
+  if (!CONTACT_EMAILS_ENABLED) return Response.json({ error: 'Email updates are off.' }, { status: 403 });
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();

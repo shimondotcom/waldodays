@@ -10,6 +10,7 @@ import { isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimit
 import { cn } from '@/lib/utils';
 import { isNativeApp } from '@/lib/native';
 import { connectGoogleCalendar, pickContacts } from '@/lib/googleConnect';
+import { CONTACT_EMAILS_ENABLED } from '../../../supabase/functions/_shared/plans.js';
 
 const WORDS = ['', 'One', 'Two', 'Three'];
 
@@ -174,7 +175,7 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
                 </Button>
               </form>
             )}
-            {(showForm || !hasPeople) && (
+            {CONTACT_EMAILS_ENABLED && (showForm || !hasPeople) && (
               <p className="mt-2 text-xs text-gray-500">Each person gets a short email saying you added them, with a one-click unsubscribe.</p>
             )}
           </div>

@@ -6,6 +6,7 @@ import { DeliveryBadge } from '@/components/delivery/DeliveryReport';
 import PhotoGrid from '@/components/updates/PhotoGrid';
 import { GroupChip } from '@/components/groups/GroupIcon';
 import { cn } from '@/lib/utils';
+import { CONTACT_EMAILS_ENABLED } from '../../../supabase/functions/_shared/plans.js';
 
 // One item in Updates (and on a group's page): a photo update or a trip, from
 // waldo_feed. Updates posted in groups carry the group(s) it was posted in, so
@@ -97,7 +98,7 @@ export default function PostCard({ post, user, summary, insights, onReport, onSe
       <PhotoGrid images={images} />
 
       <footer className="px-4 pt-3 pb-4 flex items-center gap-4">
-        {post.kind === 'post' && post.is_mine && post.status !== 'sending' && (
+        {CONTACT_EMAILS_ENABLED && post.kind === 'post' && post.is_mine && post.status !== 'sending' && (
           <button
             type="button"
             onClick={onSendMore}

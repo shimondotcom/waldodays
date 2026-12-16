@@ -19,7 +19,7 @@
 import { getServiceClient, serve } from '../_shared/compat.ts';
 import { sendEmail, SITE_URL } from '../_shared/email.js';
 import { weeklyReminderEmail } from '../_shared/emailTemplates.js';
-import { connectionLimit } from '../_shared/plans.js';
+import { CONTACT_EMAILS_ENABLED, connectionLimit } from '../_shared/plans.js';
 import { reminderUnsubscribeUrl } from '../_shared/reminderToken.ts';
 
 const SEND_DAY = 'Sun';
@@ -47,6 +47,8 @@ function localDayAndHour(timezone: string | null, now: Date): { day: string; hou
 }
 
 serve(async (req) => {
+  // The reminder asks people to email their connections, which is switched off (plans.js).
+  if (!CONTACT_EMAILS_ENABLED) return Response.json({ sent: 0, skipped: 'contact emails are off' });
   try {
     const body = await req.json().catch(() => ({}));
     const dryRun = body.dryRun === true;

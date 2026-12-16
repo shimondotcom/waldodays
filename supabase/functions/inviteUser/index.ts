@@ -2,6 +2,8 @@ import { createClientFromRequest, getServiceClient, serve } from '../_shared/com
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
 import { greetingName } from '../_shared/emailTemplates.js';
 
+import { CONTACT_EMAILS_ENABLED } from '../_shared/plans.js';
+
 serve(async (req) => {
     try {
         const base44 = createClientFromRequest(req);
@@ -107,7 +109,7 @@ serve(async (req) => {
                     ? "an earlier email to this address bounced. Check it's right."
                     : 'this address reported Waldo emails as spam.';
             }
-            if (email && !unreachable) {
+            if (email && !unreachable && CONTACT_EMAILS_ENABLED) {
                 try {
                     // Only links back to this site: the Origin header is caller-controlled.
                     const origin = SITE_URL;
@@ -144,9 +146,11 @@ serve(async (req) => {
             success: true, 
             connection: newConnection,
             emailSent: emailSent,
+            emailsOff: !CONTACT_EMAILS_ENABLED,
             emailFailureMessage: emailFailureMessage,
             unreachable,
             message: emailSent ? "User invited successfully"
+                : !CONTACT_EMAILS_ENABLED ? "Added"
                 : unreachable ? `Added, but Waldo can't email them: ${emailFailureMessage}`
                 : `Connection added, but invite email failed to send: ${emailFailureMessage || 'Unknown error'}`
         });

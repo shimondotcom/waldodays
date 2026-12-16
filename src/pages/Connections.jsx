@@ -167,6 +167,8 @@ export default function Connections() {
       
       if (data.emailSent) {
         toast.success("User invited successfully");
+      } else if (data.emailsOff) {
+        toast.success("Added");
       } else {
         toast.warning(data.message || "Connection added, but invite email failed to send");
       }
@@ -181,7 +183,7 @@ export default function Connections() {
   // Invite people one at a time through inviteUser, the same path as "Add":
   // the connection is saved as invited (so it shows in the list) and they get the invite email.
   const inviteMany = async (people) => {
-    let sent = 0, emailFailed = 0, unreachable = 0, failed = 0;
+    let sent = 0, emailFailed = 0, unreachable = 0, failed = 0, emailsOff = false;
     for (const p of people) {
       try {
         const { data } = await waldo.functions.invoke('inviteUser', {
@@ -191,18 +193,18 @@ export default function Connections() {
           visibility: newConnectionVisibility,
         });
         if (data?.error) throw new Error(data.error);
-        if (data?.emailSent) sent++; else if (data?.unreachable) unreachable++; else emailFailed++;
+        if (data?.emailsOff) { emailsOff = true; sent++; } else if (data?.emailSent) sent++; else if (data?.unreachable) unreachable++; else emailFailed++;
       } catch (e) {
         if (isPlanLimitError(e) || isMaxConnectionsError(e)) throw e;
         failed++;
       }
     }
-    return { sent, emailFailed, unreachable, failed, total: people.length };
+    return { sent, emailFailed, unreachable, failed, total: people.length, emailsOff };
   };
 
-  const reportInvites = ({ sent, emailFailed, unreachable = 0, failed, total }) => {
+  const reportInvites = ({ sent, emailFailed, unreachable = 0, failed, total, emailsOff = false }) => {
     if (total === 0) return toast.info('Those contacts are already in your connections.');
-    if (failed === 0 && emailFailed === 0 && unreachable === 0) return toast.success(`Added and invited ${sent} ${sent === 1 ? 'person' : 'people'}`);
+    if (failed === 0 && emailFailed === 0 && unreachable === 0) return toast.success(`Added ${emailsOff ? '' : 'and invited '}${sent} ${sent === 1 ? 'person' : 'people'}`);
     const parts = [`Added ${total - failed} of ${total}`];
     if (emailFailed) parts.push(`${emailFailed} invite email${emailFailed === 1 ? '' : 's'} failed to send`);
     if (unreachable) parts.push(`${unreachable} can't be emailed (bounced before)`);

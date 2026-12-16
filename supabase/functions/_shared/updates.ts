@@ -9,7 +9,7 @@
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
 import { formatDateRange, formatDuration, greetingName, photoUpdateEmail } from './emailTemplates.js';
-import { connectionLimit } from './plans.js';
+import { CONTACT_EMAILS_ENABLED, connectionLimit } from './plans.js';
 import { isSendingPaused } from './sendingHealth.ts';
 import { emailUsage, QUOTA_MESSAGE } from './emailQuota.ts';
 
@@ -68,6 +68,8 @@ async function deliver(
   },
 ): Promise<SendSummary> {
   const summary: SendSummary = { sent: 0, failed: 0, digest: 0, skipped: 0 };
+  // Emails to connections are switched off (plans.js). Nothing is sent or recorded.
+  if (!CONTACT_EMAILS_ENABLED) return summary;
   // Free plan (once billing is on): only the first people added get updates,
   // so an ended subscription doesn't keep a big list going.
   const limit = connectionLimit(owner);

@@ -19,6 +19,15 @@
 // around sending from your own domain; that feature has been removed, so Pro is
 // switched off (PRO_ENABLED) until it has something of its own to offer.
 
+// Emails to your people. Waldo is a personal days tracker now, not a way to
+// email people who never signed up for it. While false, nothing is emailed to
+// connections: trip arrival emails, photo updates, nudges, "Send to more
+// people", connection invites, group email invites and the Sunday reminder to
+// post. People you add are still saved, and everything else (sign-in, your own
+// account emails, "Where are you?" asks, Proximity subscribers) still sends.
+// Checked by _shared/updates.ts, inviteUser, groupNotify and sendWeeklyReminders.
+export const CONTACT_EMAILS_ENABLED = false;
+
 // The billing switch. While false (the beta), nobody is charged, everyone has
 // every feature and checkout is closed. To launch: set this to true AND turn on
 // the database side with a migration

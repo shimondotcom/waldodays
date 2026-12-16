@@ -13,6 +13,7 @@
 //            once.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { escapeHtml, sendEmail, SITE_URL } from '../_shared/email.js';
+import { CONTACT_EMAILS_ENABLED } from '../_shared/plans.js';
 import { groupApprovedEmail, groupInviteEmail, groupRequestEmail } from '../_shared/emailTemplates.js';
 import { PAUSED_MESSAGE } from '../_shared/sendingHealth.ts';
 
@@ -44,6 +45,10 @@ serve(async (req) => {
     const isAdmin = mine?.status === 'active' && mine?.role === 'admin';
 
     if (action === 'invite') {
+      // Emails to people who haven't joined Waldo are switched off (plans.js). Share the group link instead.
+      if (!CONTACT_EMAILS_ENABLED) {
+        return Response.json({ error: 'Email invites are off. Share the group link instead.' }, { status: 403 });
+      }
       if (!isAdmin) return Response.json({ error: 'Only admins can invite people' }, { status: 403 });
       if (user.sending_paused_at) return Response.json({ error: PAUSED_MESSAGE }, { status: 403 });
 

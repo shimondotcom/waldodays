@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from '@/lib/utils';
 import { myGroupsQuery } from '@/lib/groups';
 import GroupIcon from '@/components/groups/GroupIcon';
+import { CONTACT_EMAILS_ENABLED } from '../../../supabase/functions/_shared/plans.js';
 
 const MAX_PHOTOS = 10;
 const MAX_CAPTION = 2000;
@@ -52,7 +53,7 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
   const fileInput = useRef(null);
   const [caption, setCaption] = useState('');
   const [photos, setPhotos] = useState([]); // { id, preview, url | null }
-  const [emailTo, setEmailTo] = useState('everyone'); // everyone / choose / none
+  const [emailTo, setEmailTo] = useState(CONTACT_EMAILS_ENABLED ? 'everyone' : 'none'); // everyone / choose / none
   const [picked, setPicked] = useState(() => new Set());
   const [pickedGroups, setPickedGroups] = useState(() => new Set());
 
@@ -113,7 +114,7 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
       setCaption('');
       setPhotos([]);
       setPickedGroups(new Set());
-      setEmailTo('everyone');
+      setEmailTo(CONTACT_EMAILS_ENABLED ? 'everyone' : 'none');
       onOpenChange(false);
       queryClient.invalidateQueries({ queryKey: ['feed'] });
       queryClient.invalidateQueries({ queryKey: ['hasPosted'] });
@@ -193,7 +194,8 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
           />
         </div>
 
-        {/* Audience */}
+        {/* Audience (emails to connections can be switched off in plans.js) */}
+        {CONTACT_EMAILS_ENABLED && (
         <div className="rounded-2xl border border-gray-200 bg-paper p-4">
           <div className="flex items-center gap-2 text-sm font-medium text-ink">
             <Users className="w-4 h-4 text-brand" /> Email it to
@@ -240,6 +242,13 @@ export default function Composer({ open, onOpenChange, groupId = null }) {
             </>
           )}
         </div>
+        )}
+
+        {!CONTACT_EMAILS_ENABLED && groups.length === 0 && (
+          <p className="rounded-2xl border border-gray-200 bg-paper p-4 text-sm text-gray-600">
+            Waldo doesn&rsquo;t email updates to your people anymore. Join or start a <Link to="/Groups" onClick={() => onOpenChange(false)} className="text-brand font-medium hover:underline">group</Link> to post there.
+          </p>
+        )}
 
         {groups.length > 0 && (
           <div className="rounded-2xl border border-gray-200 bg-paper p-4">

@@ -12,6 +12,7 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { sendPhotoUpdate } from '../_shared/updates.ts';
 import { PAUSED_MESSAGE } from '../_shared/sendingHealth.ts';
+import { CONTACT_EMAILS_ENABLED } from '../_shared/plans.js';
 
 const MAX_IMAGES = 10;
 const MAX_CAPTION = 2000;
@@ -100,7 +101,11 @@ serve(async (req) => {
 
     // deno-lint-ignore no-explicit-any
     let recipients: any[] = [];
-    if (!connectionIds || connectionIds.length) {
+    // Emails to connections are off (plans.js): an update can only go to groups.
+    if (!CONTACT_EMAILS_ENABLED && !groupIds.length) {
+      return Response.json({ error: 'Email updates are off. Post it in a group instead.' }, { status: 400 });
+    }
+    if (CONTACT_EMAILS_ENABLED && (!connectionIds || connectionIds.length)) {
       let query = db.from('connections').select('*').eq('user_id', user.id);
       if (connectionIds) query = query.in('id', connectionIds);
       const { data: connections, error: connError } = await query;
@@ -116,7 +121,7 @@ serve(async (req) => {
     const { data: post, error: postError } = await db.from('posts').insert({
       caption: caption || null,
       images,
-      audience: connectionIds,
+      audience: CONTACT_EMAILS_ENABLED ? connectionIds : [],
       status: recipients.length ? 'sending' : 'sent',
       sent_at: recipients.length ? null : new Date().toISOString(),
       recipient_count: recipients.length,
