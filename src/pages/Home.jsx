@@ -248,6 +248,28 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Email signature */}
+        <section className="border-t border-gray-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28 grid lg:grid-cols-2 gap-12 items-center">
+            <div className="lg:order-2">
+              <SectionHeading eyebrow="Email signature" title={<>Like &ldquo;Sent from my iPhone&rdquo;, <em>but where you are.</em></>}>
+                Add one line to your email signature that shows the city you&rsquo;re in. It updates by itself as you
+                travel, shows only trips you mark public, and never tracks who opens your mail.
+              </SectionHeading>
+            </div>
+            <div className="lg:order-1 rounded-2xl border border-gray-200 bg-surface p-6 text-[15px] text-gray-700 shadow-[0_20px_60px_-30px_rgba(28,25,23,0.35)]" aria-hidden="true">
+              <div className="text-xs text-gray-400 pb-3 mb-4 border-b border-gray-100">To: Dana &nbsp;·&nbsp; Subject: Coffee next week?</div>
+              <p>Hi Dana, I&rsquo;m around Tuesday and Wednesday if you&rsquo;re free.</p>
+              <p className="mt-4">Best,<br />Sam</p>
+              <div className="mt-5 text-gray-400">--</div>
+              <div className="mt-1.5 flex items-center gap-1.5 text-gray-500">
+                <PinEmoji />
+                Currently in Lisbon, Portugal
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Who */}
         <section className="border-t border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
@@ -335,6 +357,17 @@ export default function Home() {
 
       <SiteFooter />
     </div>
+  );
+}
+
+// The 📍 emoji as drawn in the signature image (Twemoji, CC-BY 4.0).
+function PinEmoji() {
+  return (
+    <svg viewBox="0 0 36 36" className="w-4 h-4 shrink-0">
+      <ellipse cx="18" cy="34.5" fill="#292F33" rx="4" ry="1.5" />
+      <path fill="#99AAB5" d="M14.339 10.725S16.894 34.998 18.001 35c1.106.001 3.66-24.275 3.66-24.275h-7.322z" />
+      <circle cx="18" cy="8" r="8" fill="#DD2E44" />
+    </svg>
   );
 }
 
