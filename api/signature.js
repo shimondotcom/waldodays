@@ -31,8 +31,10 @@ export function signatureText(loc) {
   return `${loc.is_current ? 'Currently in' : 'Last seen in'} ${place}`;
 }
 
+// The 📍 emoji, drawn from Twemoji (CC-BY 4.0, https://github.com/jdecked/twemoji)
+// so it looks the same in every mail client.
 const pin = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#e0483e" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><ellipse cx="18" cy="34.5" fill="#292F33" rx="4" ry="1.5"/><path fill="#99AAB5" d="M14.339 10.725S16.894 34.998 18.001 35c1.106.001 3.66-24.275 3.66-24.275h-7.322z"/><circle cx="18" cy="8" r="8" fill="#DD2E44"/></svg>',
 )}`;
 
 export function renderSignature(text) {
@@ -42,7 +44,7 @@ export function renderSignature(text) {
     display: 'flex', alignItems: 'center', width: '100%', height: '100%',
     fontSize, color: '#6b7280', fontFamily: 'Geist',
   }, [
-    el('img', { width: 14 * SCALE, height: 14 * SCALE, marginRight: 4 * SCALE }, undefined, { src: pin, width: 14 * SCALE, height: 14 * SCALE }),
+    el('img', { width: 15 * SCALE, height: 15 * SCALE, marginRight: 4 * SCALE }, undefined, { src: pin, width: 15 * SCALE, height: 15 * SCALE }),
     el('span', { display: 'flex' }, text),
   ]);
   const image = new ImageResponse(tree, { width: WIDTH * SCALE, height: HEIGHT * SCALE });
