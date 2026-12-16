@@ -1,5 +1,5 @@
-// "Where are you?": someone answers once with a city and how long they're
-// there. Shared by the edge functions and the app (browser).
+// "Where are you?" answers people gave before the ask was removed (Dec 2026).
+// Shared by the edge functions and the app (browser).
 
 // The answers to "How long are you there?", in the order they're offered.
 // days: how long the answer lasts; null for "I live here" (kept until changed).

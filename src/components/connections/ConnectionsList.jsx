@@ -1,6 +1,5 @@
-import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeft, ArrowLeftRight, MapPin, Home, Clock } from "lucide-react";
+import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeftRight, MapPin, Home, Clock } from "lucide-react";
 import { untilLabel } from '../../../supabase/functions/_shared/whereAreYou.js';
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +20,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from '@/hooks/use-mobile';
 
-export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, onRequestLocation, showStatus = true }) {
+export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, showStatus = true }) {
   const isMobile = useIsMobile();
 
   // Calculate distance between two coordinates
@@ -112,21 +111,8 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
 
         // Action menu content (reused for both DropdownMenu and Drawer)
         // Action menu content (phone sheet); same order as the desktop menu.
-        const canAsk = !!(connection.email || connection.connected_user_email);
         const ActionMenuContent = ({ closeMenu }) => (
           <>
-            {canAsk && (
-              <div
-                className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
-                onClick={() => {
-                  closeMenu?.();
-                  onRequestLocation && onRequestLocation(connection);
-                }}
-              >
-                <Mail className="w-4 h-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-700">Ask &ldquo;Where are you?&rdquo;</span>
-              </div>
-            )}
             <div
               className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
               onClick={() => {
@@ -260,15 +246,6 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    {canAsk && (
-                      <DropdownMenuItem
-                        onClick={() => onRequestLocation && onRequestLocation(connection)}
-                        className="min-h-[36px]"
-                      >
-                        <Mail className="w-4 h-4 mr-2" />
-                        Ask &ldquo;Where are you?&rdquo;
-                      </DropdownMenuItem>
-                    )}
                     <DropdownMenuItem
                       onClick={() => onEdit && onEdit(connection)}
                       className="min-h-[36px]"

@@ -156,7 +156,7 @@ export default function AdminDashboard() {
     next_location_reminder: 'End of Trip Reminder',
     invite_email: 'Invite Email',
     home_base_request: 'Home Base Request (old)',
-    where_are_you_request: '"Where are you?" Request',
+    where_are_you_request: '"Where are you?" Request (old)',
     location_request: 'Location Request',
     friend_location_request: 'Friend Location Request',
   };

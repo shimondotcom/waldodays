@@ -48,9 +48,6 @@ verify_jwt = false
 [functions.inviteUser]
 verify_jwt = false
 
-[functions.requestFriendLocation]
-verify_jwt = false
-
 [functions.searchLocations]
 verify_jwt = false
 
@@ -64,9 +61,6 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.sendWeeklyDigest]
-verify_jwt = false
-
-[functions.submitFriendLocation]
 verify_jwt = false
 
 [functions.subscribeToProfile]

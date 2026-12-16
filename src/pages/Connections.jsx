@@ -1,13 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
-import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, MapPin, RefreshCw, Users, ChevronDown } from "lucide-react";
+import { Upload, Plus, Mail, Loader2, Sparkles, UserPlus, Users, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import RequestLocationDialog from '../components/connections/RequestLocationDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ConnectionsList from '../components/connections/ConnectionsList';
 import PullToRefresh from '../components/ui/PullToRefresh';
@@ -24,7 +22,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from 'react-router-dom';
 import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, connectionLimit, peopleCeiling, isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 
@@ -63,8 +60,6 @@ export default function Connections() {
   
   // Edit state
   const [editingConnection, setEditingConnection] = useState(null);
-  const [requestLocationConnection, setRequestLocationConnection] = useState(null);
-  const [showRequestAllDialog, setShowRequestAllDialog] = useState(false);
   const [editForm, setEditForm] = useState({
     first_name: '',
     last_name: '',
@@ -368,25 +363,13 @@ export default function Connections() {
     });
   };
 
-  const canAskWhere = connections.some(c => c.email || c.connected_user_email);
 
   return (
     <div className="max-w-4xl mx-auto">
-      {/* Toolbar. The title on the left; on the right, "Where are you?" (it
-          emails everyone a one-time question, so it stands apart) and Add, a menu
-          of the ways to add people. On phones, "Where are you?" gets its own row. */}
+      {/* Toolbar. The title on the left; on the right, Add, a menu of the ways
+          to add people. */}
       <div className="mt-6 mb-4 flex flex-wrap items-center gap-x-2 gap-y-3">
         <h1 className="font-display text-3xl text-ink mr-auto">People</h1>
-        {canAskWhere && (
-          <Button
-            variant="outline"
-            className="hidden sm:inline-flex h-10 gap-2 rounded-full px-4 text-amber-700 border-amber-200 hover:bg-amber-50"
-            onClick={() => setShowRequestAllDialog(true)}
-          >
-            <MapPin className="w-4 h-4" />
-            Ask &ldquo;Where are you?&rdquo;
-          </Button>
-        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button className="h-10 gap-1.5 rounded-full pl-4 pr-3.5 bg-brand hover:bg-brand-dark">
@@ -403,18 +386,8 @@ export default function Connections() {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        {(canAskWhere || pendingCount > 0) && (
+        {pendingCount > 0 && (
           <div className="w-full sm:w-auto sm:basis-full flex flex-col sm:flex-row sm:justify-end gap-2 empty:hidden">
-            {canAskWhere && (
-              <Button
-                variant="outline"
-                className="sm:hidden h-10 w-full gap-2 rounded-full text-amber-700 border-amber-200 hover:bg-amber-50"
-                onClick={() => setShowRequestAllDialog(true)}
-              >
-                <MapPin className="w-4 h-4" />
-                Ask everyone &ldquo;Where are you?&rdquo;
-              </Button>
-            )}
             {pendingCount > 0 && (
               <Button
                 variant="outline"
@@ -521,7 +494,6 @@ export default function Connections() {
               onDelete={(id) => deleteConnectionMutation.mutate(id)}
               onEdit={handleEdit}
               onInvite={null}
-              onRequestLocation={(conn) => setRequestLocationConnection(conn)}
               showStatus={true}
             />
           </PullToRefresh>
@@ -685,34 +657,6 @@ export default function Connections() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* "Where are you?" for one person */}
-      <RequestLocationDialog
-        open={!!requestLocationConnection}
-        onOpenChange={(open) => !open && setRequestLocationConnection(null)}
-        connections={requestLocationConnection ? [requestLocationConnection] : []}
-        preSelectedConnection={requestLocationConnection}
-        onSuccess={({ partial } = {}) => {
-          queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
-          if (partial) return;
-          setRequestLocationConnection(null);
-          toast.success('Asked! They\'ll get one short email.');
-        }}
-      />
-
-      {/* "Where are you?" for everyone */}
-      <RequestLocationDialog
-        open={showRequestAllDialog}
-        onOpenChange={setShowRequestAllDialog}
-        connections={connections}
-        isBulkRequest={true}
-        onSuccess={({ sent, partial } = {}) => {
-          queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
-          if (partial) return;
-          setShowRequestAllDialog(false);
-          toast.success(`Asked ${sent === 1 ? '1 person' : `${sent} people`} where they are.`);
-        }}
-      />
 
       {/* Import Contacts Dialog */}
       <ContactImport

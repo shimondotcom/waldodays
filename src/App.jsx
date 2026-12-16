@@ -9,7 +9,6 @@ import { BrowserRouter as Router, Route, Routes, Outlet, Navigate, matchPath, us
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import PublicProfile from './pages/PublicProfile';
 import FriendsMap from './pages/FriendsMap';
-import FriendLocationRequest from './pages/FriendLocationRequest';
 import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
 import GoogleCallback from './pages/GoogleCallback';
@@ -34,8 +33,9 @@ const LAYOUT_ROUTES = [
   ['/map', 'map', FriendsMap],
 ];
 
-// Groups were removed (Dec 2026). Old group links go to the homepage.
-const OldGroupInvite = () => {
+// Groups and "Where are you?" were removed (Dec 2026). Their old links go to
+// the homepage.
+const OldLink = () => {
   return <Navigate to="/" replace />;
 };
 
@@ -62,14 +62,14 @@ const AppRoutes = () => (
         <Route key={path} path={path} element={<Page />} />
       ))}
     </Route>
-    <Route path="/group-invite" element={<OldGroupInvite />} />
-    <Route path="/g/*" element={<OldGroupInvite />} />
-    <Route path="/Groups" element={<OldGroupInvite />} />
+    <Route path="/group-invite" element={<OldLink />} />
+    <Route path="/g/*" element={<OldLink />} />
+    <Route path="/Groups" element={<OldLink />} />
     <Route path="/u/:profileId" element={<PublicProfile />} />
     <Route path="/twitter/callback" element={<TwitterCallback />} />
     <Route path="/google/callback" element={<GoogleCallback />} />
     <Route path="/google/app-signin" element={<GoogleAppSignIn />} />
-    <Route path="/friend-location" element={<FriendLocationRequest />} />
+    <Route path="/friend-location" element={<OldLink />} />
     <Route path="/login" element={<Login />} />
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/privacy" element={<Privacy />} />

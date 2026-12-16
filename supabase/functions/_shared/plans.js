@@ -23,7 +23,7 @@
 // email people who never signed up for it. While false, nothing is emailed to
 // connections: trip arrival emails, photo updates, nudges, "Send to more
 // people", connection invites and the Sunday reminder to post. People you add are still saved, and everything else (sign-in, your own
-// account emails, "Where are you?" asks) still sends.
+// account emails) still sends.
 // Checked by _shared/updates.ts, inviteUser, sendPhotoUpdate and sendWeeklyReminders.
 export const CONTACT_EMAILS_ENABLED = false;
 
