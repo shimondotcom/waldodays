@@ -235,11 +235,11 @@ export default function Home() {
           <div className="rounded-2xl border border-gray-200 bg-surface p-5 font-mono text-[13px] text-gray-700 shadow-[0_20px_60px_-30px_rgba(28,25,23,0.35)]" aria-hidden="true">
             <div className="flex items-center gap-2 text-ink font-sans font-semibold text-sm mb-3"><FileText className="w-4 h-4 text-brand" />Day record · 2026</div>
             {[
-              ['Mar 14', 'Tel Aviv, Israel', 'Calendar'],
-              ['Mar 15', 'Tel Aviv → New York', 'Flight'],
-              ['Mar 16', 'New York, US', 'iPhone'],
-              ['Mar 17', 'New York, US', 'iPhone'],
-              ['Mar 18', 'Boston, US', 'iPhone'],
+              ['Mar 6', 'Tel Aviv, Israel', 'Phone check-in'],
+              ['Mar 7', 'New York, US', 'Google Calendar'],
+              ['Mar 8', 'New York, US', 'Phone check-in'],
+              ['Mar 9', 'New York, US', 'Phone check-in'],
+              ['Mar 10', 'Boston, US', 'Phone check-in'],
             ].map(([d, place, src]) => (
               <div key={d} className="grid grid-cols-[4.5rem_1fr_auto] gap-3 py-1.5 border-t border-gray-100">
                 <span className="text-gray-500">{d}</span><span className="truncate">{place}</span><span className="text-gray-400">{src}</span>
@@ -384,21 +384,43 @@ function SourceCard({ icon: Icon, label, badge, title, points }) {
 // the light/dark theme. The numbers are an example, not anyone's data.
 // ---------------------------------------------------------------------------
 
+const FLAGS = { IL: '🇮🇱', US: '🇺🇸', GB: '🇬🇧', PT: '🇵🇹' };
+
 const MOCK_COUNTRIES = [
-  { name: 'Israel', days: 141, color: 'bg-sky-500' },
-  { name: 'United States', days: 96, color: 'bg-brand' },
-  { name: 'Portugal', days: 23, color: 'bg-emerald-500' },
-  { name: 'United Kingdom', days: 9, color: 'bg-amber-500' },
+  { name: 'Israel', code: 'IL', days: 141 },
+  { name: 'United States', code: 'US', days: 96 },
+  { name: 'Portugal', code: 'PT', days: 23 },
+  { name: 'United Kingdom', code: 'GB', days: 9 },
 ];
 
-// 5 weeks of days, coloured by where they were spent (index into MOCK_COUNTRIES).
-const MOCK_WEEKS = [
-  [0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 1, 1, 1, 1, 1],
-  [1, 1, 1, 1, 3, 3, 0],
-  [0, 0, 0, 0, 0, 2, 2],
-  [2, 2, 2, 0, 0, 0, null],
+// March 2026 (the 1st is a Sunday), the country or countries of each day.
+// A travel day shows both flags. Days after MOCK_TODAY are planned trips.
+const MOCK_TODAY = 19;
+const MOCK_MONTH = [
+  ['IL'], ['IL'], ['IL'], ['IL'], ['IL'], ['IL'], ['IL', 'US'],
+  ['US'], ['US'], ['US'], ['US'], ['US'], ['US'], ['US', 'GB'],
+  ['GB'], ['GB'], ['GB', 'IL'], ['IL'], ['IL'], ['IL'], ['IL'],
+  ['IL'], ['IL'], ['IL'], ['IL', 'PT'], ['PT'], ['PT'], ['PT'],
 ];
+
+function FlagDay({ day, codes }) {
+  const today = day === MOCK_TODAY;
+  const planned = day > MOCK_TODAY;
+  return (
+    <div
+      className={cn(
+        'rounded-lg flex flex-col items-center pt-1 pb-1.5 gap-0.5',
+        today ? 'bg-brand/10 ring-1 ring-brand/40' : 'bg-gray-50',
+        planned && 'border border-dashed border-gray-300 bg-transparent',
+      )}
+    >
+      <span className={cn('text-[10px] leading-none tabular-nums', today ? 'text-brand font-semibold' : planned ? 'text-gray-400' : 'text-gray-600')}>{day}</span>
+      <span className={cn('flex h-4 items-center text-[13px] leading-none', planned && 'opacity-50')}>
+        {codes.map((c, i) => <span key={c} className={cn(i > 0 && '-ml-1.5')}>{FLAGS[c]}</span>)}
+      </span>
+    </div>
+  );
+}
 
 function DaysPhone() {
   return (
@@ -420,18 +442,22 @@ function DaysPhone() {
           </div>
 
           <div className="rounded-2xl bg-surface border border-gray-200 p-3">
-            <div className="grid grid-cols-7 gap-1">
-              {MOCK_WEEKS.flat().map((c, i) => (
-                <span key={i} className={cn('aspect-square rounded-[5px]', c == null ? 'bg-gray-100 border border-dashed border-gray-300' : MOCK_COUNTRIES[c].color, c != null && i > 30 && 'opacity-40')} />
-              ))}
+            <div className="flex items-baseline justify-between px-0.5 mb-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">March 2026</p>
+              <p className="text-[10px] text-gray-400">Dashed: planned</p>
             </div>
-            <p className="mt-2 text-[10px] text-gray-500">Faded days are planned trips from your calendar.</p>
+            <div className="grid grid-cols-7 gap-1 mb-1 text-center text-[9px] font-medium text-gray-400">
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {MOCK_MONTH.map((codes, i) => <FlagDay key={i} day={i + 1} codes={codes} />)}
+            </div>
           </div>
 
           <div className="rounded-2xl bg-surface border border-gray-200 divide-y divide-gray-100">
             {MOCK_COUNTRIES.map((c) => (
               <div key={c.name} className="flex items-center gap-2.5 px-4 py-2">
-                <span className={cn('w-2.5 h-2.5 rounded-full', c.color)} />
+                <span className="text-base leading-none">{FLAGS[c.code]}</span>
                 <span className="text-sm text-ink flex-1">{c.name}</span>
                 <span className="text-sm font-semibold text-ink tabular-nums">{c.days}</span>
               </div>
@@ -452,9 +478,9 @@ function DaysPhone() {
         </div>
       </div>
 
-      <div className="absolute bottom-40 -left-4 sm:-left-16 w-52 rounded-2xl bg-ink text-paper shadow-xl px-4 py-3 animate-float">
+      <div className="absolute -top-5 -right-2 sm:-right-16 w-52 rounded-2xl bg-ink text-paper shadow-xl px-4 py-3 animate-float">
         <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60"><CalendarDays className="w-3 h-3" />From your calendar</p>
-        <p className="mt-1 text-sm leading-snug">TLV → JFK, Jun 3 · counted as planned</p>
+        <p className="mt-1 text-sm leading-snug">TLV → LIS, Mar 25 · counted as planned</p>
       </div>
     </div>
   );
