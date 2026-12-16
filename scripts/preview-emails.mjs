@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fillTemplate, renderLayout } from '../supabase/functions/_shared/emailLayout.js';
 import {
-  DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, confirmFollowEmail, newFollowerEmail, proximityEmail,
+  DEFAULT_TEMPLATES, digestEmail, formatDateRange, formatDuration, confirmFollowEmail, followRequestEmail, proximityEmail,
   photoUpdateEmail, weeklyReminderEmail,
 } from '../supabase/functions/_shared/emailTemplates.js';
 
@@ -64,7 +64,7 @@ emails.push({ name: 'weekly_reminder', unsubscribe: true, ...weeklyReminderEmail
 emails.push({ name: 'weekly_reminder_no_people', unsubscribe: true, ...weeklyReminderEmail({
   firstName: 'Maya', recipientCount: 0, lastPost: null, siteUrl: SITE,
 }) });
-emails.push({ name: 'new_follower', ...newFollowerEmail({ subscriberEmail: 'sam@example.com', siteUrl: SITE }) });
+emails.push({ name: 'follow_request', ...followRequestEmail({ subscriberEmail: 'sam@example.com', approveUrl: `${SITE}/follow/confirm?approve=example` }) });
 
 for (const e of emails) {
   const html = renderLayout(e.html, {

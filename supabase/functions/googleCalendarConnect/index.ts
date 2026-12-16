@@ -53,13 +53,13 @@ serve(async (req) => {
 
     // One row per Google account: connecting another account adds one,
     // connecting the same account again refreshes it. autoShare null keeps the
-    // person's setting (sharing on for their first account); a choice made
+    // person's setting (sharing off for their first account: trips are private until shared); a choice made
     // here applies to all their accounts.
     // deno-lint-ignore no-explicit-any
     const saveConnection = async (user: any, tokens: any, autoShare: boolean | null) => {
       const { data: mine } = await db.from('calendar_connections').select('*').eq('user_id', user.id).order('created_date');
       const existing = (mine || []).find((c) => c.google_email === tokens.google_email);
-      const share = autoShare ?? existing?.auto_share ?? mine?.[0]?.auto_share ?? true;
+      const share = autoShare ?? existing?.auto_share ?? mine?.[0]?.auto_share ?? false;
       const row = {
         user_id: user.id,
         user_email: user.email,

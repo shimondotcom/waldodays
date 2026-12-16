@@ -39,9 +39,6 @@ verify_jwt = false
 [functions.getPublicProfile]
 verify_jwt = false
 
-[functions.getPublicTimeline]
-verify_jwt = false
-
 [functions.getSuggestedConnections]
 verify_jwt = false
 

@@ -133,7 +133,9 @@ export default function Location() {
   });
 
   const handlePost = async (locationData) => {
-    const dataToSave = { ...locationData, visibility: 'public' };
+    // New trips are private: they count your days and nobody sees them until
+    // you share them (profile, email signature, arrival emails to your People).
+    const dataToSave = { ...locationData, visibility: 'private' };
 
     const newStart = new Date(locationData.start_date);
     const newEnd = locationData.end_date ? new Date(locationData.end_date) : new Date('2099-12-31');
@@ -234,6 +236,7 @@ export default function Location() {
           <LocationsTable
             locations={locations}
             onEdit={handleEdit}
+            onSetVisibility={(trip, visibility) => updateMutation.mutate({ id: trip.id, data: { visibility, needs_review: false } })}
             onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
             deliverySummaries={delivery?.summaries}
             deliveryInsights={!!delivery?.insights}

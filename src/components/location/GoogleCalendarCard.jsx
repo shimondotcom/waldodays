@@ -19,7 +19,7 @@ import { isNativeApp, SITE_URL } from '@/lib/native';
 // connected and working, it's managed from placement="settings" (Profile).
 export default function GoogleCalendarCard({ locations = [], onShareTrip, onDismissTrip, placement = 'journal' }) {
   const queryClient = useQueryClient();
-  const [autoShare, setAutoShare] = useState(true);
+  const [autoShare, setAutoShare] = useState(false);
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null);
 
@@ -115,7 +115,7 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
             <>
               <p className="text-sm text-gray-500 mt-1">
                 Waldo finds your trips in your calendar (flights, hotel stays, trips you've blocked out)
-                and adds them to your journal. On the day you arrive, your people get an email.
+                and adds them to your journal. They stay private unless you share them.
               </p>
               <label className="flex items-center justify-between gap-4 mt-4 py-3 border-t border-gray-100 cursor-pointer">
                 <span>

@@ -12,6 +12,7 @@ export default function LocationsTable({
   locations, 
   onEdit,
   onShare,
+  onSetVisibility,
   showSharedWith = true,
   deliverySummaries = {},
   deliveryInsights = false,
@@ -142,6 +143,7 @@ export default function LocationsTable({
                     </div>
                   )}
 
+                  <VisibilityToggle loc={loc} onSetVisibility={onSetVisibility} />
                   <Button
                     variant="ghost"
                     size="icon"
@@ -174,6 +176,7 @@ export default function LocationsTable({
               />
               </div>
               <div className="col-span-2 flex justify-end">
+                <VisibilityToggle loc={loc} onSetVisibility={onSetVisibility} />
 
                 <Button
                   variant="ghost"
@@ -194,6 +197,35 @@ export default function LocationsTable({
       </div>
 
     </div>
+  );
+}
+
+// Private (the default) or shared. A shared trip shows on your profile and
+// email signature, and your People get an email on the day you arrive.
+function VisibilityToggle({ loc, onSetVisibility }) {
+  if (!onSetVisibility) return null;
+  const shared = loc.visibility !== 'private';
+  const label = shared
+    ? 'Shared: on your profile and signature, and your People hear when you arrive. Tap to make private.'
+    : 'Private: only you see this trip. Tap to share it.';
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={label}
+            aria-pressed={shared}
+            onClick={() => onSetVisibility(loc, shared ? 'private' : 'public')}
+            className={"h-8 w-8 " + (shared ? "text-brand hover:text-brand-dark" : "text-gray-400 hover:text-gray-600")}
+          >
+            {shared ? <Globe className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs">{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

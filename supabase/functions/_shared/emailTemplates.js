@@ -236,7 +236,7 @@ export function confirmFollowEmail({ ownerName, confirmUrl }) {
     html: [
       eyebrow('Please confirm'),
       heading(`Follow ${owner}'s travels?`),
-      para(`Someone (hopefully you) asked for an email from Waldo whenever ${owner} arrives somewhere new. Confirm below and you're set.`),
+      para(`Someone (hopefully you) asked for an email from Waldo whenever ${owner} arrives somewhere new. Confirm below and we'll ask ${owner} to approve you.`),
       button(escapeHtml(confirmUrl), `Yes, follow ${owner}`),
       panel(checklist([
         'City-level updates only, never GPS',
@@ -248,18 +248,18 @@ export function confirmFollowEmail({ ownerName, confirmUrl }) {
   };
 }
 
-/** Sent to a Waldo user when someone subscribes on their public profile. */
-export function newFollowerEmail({ subscriberEmail, siteUrl }) {
+/** Sent to a Waldo user when someone asks to follow their public profile. Nothing is shared until they approve. */
+export function followRequestEmail({ subscriberEmail, approveUrl }) {
   const who = escapeHtml(subscriberEmail);
   return {
-    subject: `${subscriberEmail} is following your travels`,
-    preheader: 'Someone subscribed on your public profile.',
+    subject: `${subscriberEmail} wants to follow your travels`,
+    preheader: 'Approve or decline. Nothing is shared until you approve.',
     html: [
-      eyebrow('New follower'),
-      heading('Someone is following your travels'),
-      para(`<strong>${who}</strong> confirmed they want updates from your public profile, and will get an email when you arrive somewhere new.`),
-      button(`${siteUrl}/Connections`, 'Manage connections'),
-      small("Don't know them? Remove them from your connections and they'll stop getting updates."),
+      eyebrow('Follow request'),
+      heading('Someone wants to follow your travels'),
+      para(`<strong>${who}</strong> asked on your public profile for an email when you arrive somewhere new, and confirmed their address. Nothing is shared with them unless you approve.`),
+      button(escapeHtml(approveUrl), 'Approve or decline'),
+      small("Don't know them? Decline, or just ignore this email: the request expires in 30 days. Only trips you've shared are ever sent, city only."),
     ].join('\n'),
   };
 }
