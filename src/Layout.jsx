@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { useAuth } from '@/lib/AuthContext';
-import { MapPin, Share2, Users, Shield, Globe, ChevronLeft, Newspaper } from 'lucide-react';
+import { MapPin, Share2, Users, Shield, ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
@@ -10,14 +10,12 @@ import { waldo, isLoggingOut } from '@/api/waldoClient';
 import { useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 import { groupSearchQuery, myGroupsQuery, usePendingGroupRequests } from '@/lib/groups';
-import { prefetchUpdates } from '@/lib/updatesQuery';
 
-// Updates sits in the middle of the phone tab bar.
+// Waldo is a days tracker first. Updates, the map and groups still work by
+// link but aren't in the nav (see the pivot plan, Dec 2026).
 const navItems = [
-  { name: 'Location', icon: MapPin, page: 'Location' },
-  { name: 'Connections', icon: Users, page: 'Connections' },
-  { name: 'Updates', icon: Newspaper, page: 'Updates' },
-  { name: 'Map', icon: Globe, page: 'map', path: '/map' },
+  { name: 'Days', icon: MapPin, page: 'Location' },
+  { name: 'People', icon: Users, page: 'Connections' },
   { name: 'Share', icon: Share2, page: 'Share' },
 ];
 
@@ -79,7 +77,6 @@ export default function Layout({ children, currentPageName }) {
       queryClient.prefetchQuery(connectionsWithStatusQuery);
       queryClient.prefetchQuery(myGroupsQuery(user.id));
       queryClient.prefetchQuery(groupSearchQuery());
-      prefetchUpdates(queryClient, user.id);
     }, 1500);
     return () => clearTimeout(id);
   }, [isAuthenticated, user?.id, queryClient]);
@@ -91,18 +88,6 @@ export default function Layout({ children, currentPageName }) {
       window.location.replace(`/login?next=${encodeURIComponent(next)}`);
     }
   }, [isLoadingAuth, isAuthenticated, isPublicPage]);
-
-  // New accounts start on Updates, where the first-run tour and Get started
-  // card live, wherever sign-in sent them. Once per browser session, so
-  // someone who leaves Updates isn't bounced back. A group page is left
-  // alone: following an invite link there is the point.
-  useEffect(() => {
-    if (!user?.id || user.has_seen_tutorial || isPublicPage) return;
-    const key = `waldo_first_run_${user.id}`;
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
-    if (currentPageName !== 'Updates') navigate('/Updates', { replace: true });
-  }, [user?.id, user?.has_seen_tutorial, currentPageName, isPublicPage, navigate]);
 
   // Refresh the signed-in user in the background on navigation (e.g. to pick
   // up a new avatar) without hiding the page while it loads.

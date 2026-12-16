@@ -2,8 +2,8 @@ import { MapPin, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tabs = [
-  { id: 'location', label: 'Journal', icon: MapPin },
-  { id: 'residency', label: 'Calendar', icon: Calendar },
+  { id: 'residency', label: 'Days', icon: Calendar },
+  { id: 'location', label: 'Trips', icon: MapPin },
 ];
 
 // Segmented control at the top of the Location page. The profile link lives

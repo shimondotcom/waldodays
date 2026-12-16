@@ -12,13 +12,11 @@ import { APP_SIGNIN_KEY, APP_SIGNIN_RETURN, CALENDAR_NEXT_KEY } from '@/lib/goog
 //  - connecting a calendar to the signed-in account (then the first sync runs).
 
 // Where to go after signing in with Google (set by Login.jsx); same-site only.
-// New accounts start on Post, unless they were headed somewhere in particular.
-function nextAfterSignIn(isNew) {
+// Everyone starts on the journal (Days), unless they were headed somewhere in particular.
+function nextAfterSignIn() {
   const raw = sessionStorage.getItem('waldo_next');
   sessionStorage.removeItem('waldo_next');
-  const next = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
-  // A new account has nothing to set up on Profile or the journal yet.
-  return isNew && ['/Location', '/Profile'].includes(next) ? '/Updates' : next;
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
 }
 
 // Where to go after connecting a calendar: back where it was started
@@ -94,7 +92,7 @@ export default function GoogleCallback() {
           setIsNew(!!data.is_new);
           setStatus('success');
           setMessage(data.calendar_connected ? describe(data) : '');
-          setTimeout(() => window.location.replace(nextAfterSignIn(!!data.is_new)), data.calendar_connected ? 2500 : 800);
+          setTimeout(() => window.location.replace(nextAfterSignIn()), data.calendar_connected ? 2500 : 800);
         })
         .catch((err) => {
           setStatus('error');

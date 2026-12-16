@@ -42,7 +42,8 @@ import { format, parseISO } from 'date-fns';
 import { Trash2, Share2, Copy, CheckCircle, RefreshCw } from "lucide-react";
 
 export default function Location() {
-  const [activeTab, setActiveTab] = useState('location');
+  // null until picked: Days once there are trips to count, else Trips to add some.
+  const [pickedTab, setActiveTab] = useState(null);
   const [residencyView, setResidencyView] = useState('global');
   const [editingLocation, setEditingLocation] = useState(null);
   const [editForm, setEditForm] = useState({});
@@ -78,6 +79,7 @@ export default function Location() {
     },
     staleTime: 0,
   });
+  const activeTab = pickedTab ?? (!isLoading && locations.length > 0 ? 'residency' : 'location');
 
   // Who got each trip update (badges in the table; details in DeliveryReportDialog).
   const { data: delivery } = useQuery({ ...deliverySummariesQuery, enabled: isAuthChecked, staleTime: 60_000 });

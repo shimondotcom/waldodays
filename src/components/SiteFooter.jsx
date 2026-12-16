@@ -10,7 +10,7 @@ export default function SiteFooter() {
         <div>
           <Link to="/" aria-label="Waldo home"><Logo className="h-7" /></Link>
           <p className="mt-4 text-sm text-gray-500 max-w-xs leading-relaxed">
-            Your calendar knows where you’ll be. Waldo lets your people know too.
+            Your calendar knows where you’ve been and where you’re going. Waldo counts the days.
           </p>
         </div>
         <div>

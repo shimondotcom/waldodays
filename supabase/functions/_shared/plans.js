@@ -148,22 +148,20 @@ export function canUse(user, feature) {
   return isSubscribed(user) || !PAID.has(feature);
 }
 
+// What each plan lists. Waldo is a days tracker now (Dec 2026): Free finds and
+// keeps your trips, Plus counts them against the rules.
 export const FREE_FEATURES = [
-  `Photo updates to up to ${FREE_CONNECTION_LIMIT} people, from your name`,
   'Google Calendar sync: trips found for you',
-  `Arrival emails to up to ${FREE_CONNECTION_LIMIT} people, from your name`,
-  'Replies go straight to you',
-  'Bounce and spam alerts',
-  'Friends-in-town alerts and home bases',
+  'Add and fix trips by hand',
+  'Share your current city: public page and X bio',
   'Export your data any time',
 ];
 
 export const PAID_FEATURES = [
   'Everything in Free',
-  'Days per country and US state, for visas and tax',
-  `Share with up to ${MAX_CONNECTIONS} people`,
-  'Delivery report: delivered and seen, per person',
-  'Nudge friends who missed an update',
+  'Days per country and US state, any year or rolling window',
+  'Tax and visa rules: Israel 183 and 425, FEIE 330, US substantial presence, Schengen',
+  'Days left, counting the trips you have planned',
   'Embed your current city on your site',
 ];
 
@@ -174,17 +172,13 @@ export const PRO_FEATURES = [
 
 const ALL_PLAN_FEATURES = [
   // [label, free, plus, pro]  (true / false / text)
-  ['Photo updates, from your name', true, true, true],
   ['Google Calendar sync: trips found for you', true, true, true],
-  ['Arrival emails, from your name', true, true, true],
-  ['People you can share with', `Up to ${FREE_CONNECTION_LIMIT}`, `Up to ${MAX_CONNECTIONS}`, `Up to ${PRO_VOLUMES[PRO_VOLUMES.length - 1].people.toLocaleString('en-US')}`],
-  ['Replies go straight to you', true, true, true],
-  ['Bounce and spam alerts', true, true, true],
-  ['Friends-in-town alerts and home bases', true, true, true],
+  ['Add and fix trips by hand', true, true, true],
+  ['Share your current city (public page, X bio)', true, true, true],
   ['Export your data any time', true, true, true],
-  ['Days per country and US state (visas, tax)', false, true, true],
-  ['Delivery report: delivered and seen, per person', false, true, true],
-  ['Nudge friends who missed an update', false, true, true],
+  ['Days per country and US state', false, true, true],
+  ['Tax and visa rules with days left', false, true, true],
+  ['Planned trips counted ahead', false, true, true],
   ['Embed your current city on your site', false, true, true],
 ];
 
