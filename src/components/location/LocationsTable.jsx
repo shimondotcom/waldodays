@@ -53,7 +53,7 @@ export default function LocationsTable({
   return (
     // Desktop: one grid for the whole table, so the header and every row share
     // the same columns (via subgrid). Start, duration and end get equal widths,
-    // so the gaps between them match; "Sent to" sizes to its badge.
+    // so the gaps between them match; the last column (who got the update, and edit) sizes to its contents.
     <div className="bg-surface rounded-2xl overflow-hidden border border-gray-200 shadow-sm md:grid md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1.1fr)_auto] md:gap-x-6">
       {/* Desktop Header */}
       <div className="hidden md:grid col-span-full grid-cols-subgrid px-6 py-3 bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
@@ -62,7 +62,8 @@ export default function LocationsTable({
         <div>End</div>
         <div>City</div>
         <div>Country</div>
-        <div className="text-right">Sent to</div>
+        {/* No title: this column holds the "Sent to N" badge, when there is one, and the edit button. A header made the pencils look like a "Sent to" list. */}
+        <div aria-hidden="true" />
       </div>
 
       {/* Mobile Header */}
