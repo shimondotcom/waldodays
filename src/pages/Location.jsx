@@ -202,8 +202,6 @@ export default function Location() {
     <div className="max-w-5xl mx-auto space-y-6">
       <ShareYourWeekCard userId={user?.id} />
 
-      {/* Post Form */}
-      <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} />
 
       <GoogleCalendarCard
         locations={locations}
@@ -211,9 +209,11 @@ export default function Location() {
         onDismissTrip={(trip) => deleteMutation.mutate(trip.id)}
       />
 
-      {/* Actions. No "Trips" title: the nav already says where you are. */}
-      <div className="flex items-center justify-end mb-4">
-        <div className="flex items-center gap-2">
+      {/* Toolbar: post a trip on the left, home base and CSV on the right, one
+          row above the table. No "Trips" title: the nav already says where you are. */}
+      <div className="flex items-center justify-between gap-1.5 md:gap-2">
+        <LocationPostForm onSubmit={handlePost} isLoading={createMutation.isPending} className="min-w-0 flex-1 justify-start" />
+        <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
           <HomeBaseSection user={user} onUpdate={() => waldo.auth.me().then(setUser)} compact />
           <CSVImportExport
             locations={locations}

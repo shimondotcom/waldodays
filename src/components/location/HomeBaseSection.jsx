@@ -50,7 +50,7 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
               <Button
                 variant="outline"
                 size="icon"
-                className={`h-9 w-9 ${hasHomeBase ? 'text-brand border-red-200 hover:bg-red-50' : 'text-amber-500 border-amber-200 hover:bg-amber-50'}`}
+                className={`h-10 w-10 rounded-full ${hasHomeBase ? 'text-brand border-red-200 hover:bg-red-50' : 'text-amber-500 border-amber-200 hover:bg-amber-50'}`}
                 onClick={() => setOpen(true)}
               >
                 <MapPin className="h-4 w-4" />

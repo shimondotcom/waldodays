@@ -9,7 +9,7 @@ import { format } from "date-fns";
 import { Calendar as CalendarIcon, MapPin } from "lucide-react";
 import { waldo } from '@/api/waldoClient';
 import { cn } from "@/lib/utils";
-export default function LocationPostForm({ onSubmit, isLoading }) {
+export default function LocationPostForm({ onSubmit, isLoading, className }) {
   const [location, setLocation] = useState('');
   const [selectedSuggestion, setSelectedSuggestion] = useState(null);
   const [dateRange, setDateRange] = useState({ from: undefined, to: undefined });
@@ -126,8 +126,8 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
   };
 
   return (
-    <div className="flex items-center gap-2 justify-center">
-      <div className="relative">
+    <div className={cn("flex items-center gap-1.5 md:gap-2 justify-center", className)}>
+      <div className="relative min-w-0 flex-1 md:flex-none">
         <Input
           ref={inputRef}
           placeholder="Where are you?"
@@ -138,7 +138,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
             setShowSuggestions(true);
           }}
           onFocus={() => location.length >= 2 && setShowSuggestions(true)}
-          className="w-48 md:w-64 bg-surface border-gray-200 rounded-full px-4 h-10"
+          className="w-full md:w-72 bg-surface border-gray-200 rounded-full px-3 md:px-4 h-10"
           onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
         />
         
@@ -170,7 +170,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
           <Button
             variant="outline"
             className={cn(
-              "h-10 w-10 p-0 rounded-full border-gray-200 transition-colors",
+              "h-10 w-10 shrink-0 p-0 rounded-full border-gray-200 transition-colors",
               (dateRange?.from || dateRange?.to) && "bg-red-50 border-red-200"
             )}
           >
@@ -196,7 +196,7 @@ export default function LocationPostForm({ onSubmit, isLoading }) {
       <Button
         onClick={handleSubmit}
         disabled={isLoading || !location.trim() || !dateRange.from || !dateRange.to}
-        className="bg-brand hover:bg-brand-dark text-white rounded-full px-6 h-10"
+        className="shrink-0 bg-brand hover:bg-brand-dark text-white rounded-full px-3 md:px-6 h-10"
       >
         Post
       </Button>

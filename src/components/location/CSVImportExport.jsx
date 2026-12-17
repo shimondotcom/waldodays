@@ -286,7 +286,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="h-9 w-9">
+          <Button variant="outline" size="icon" className="h-10 w-10 rounded-full">
             <FileSpreadsheet className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

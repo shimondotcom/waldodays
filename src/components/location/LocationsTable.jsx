@@ -51,15 +51,18 @@ export default function LocationsTable({
   }
 
   return (
-    <div className="bg-surface rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
+    // Desktop: one grid for the whole table, so the header and every row share
+    // the same columns (via subgrid). Start, duration and end get equal widths,
+    // so the gaps between them match; "Sent to" sizes to its badge.
+    <div className="bg-surface rounded-2xl overflow-hidden border border-gray-200 shadow-sm md:grid md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1.1fr)_auto] md:gap-x-6">
       {/* Desktop Header */}
-      <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
-        <div className="col-span-2">Start</div>
-        <div className="col-span-1">Duration</div>
-        <div className="col-span-2">End</div>
-        <div className="col-span-2">City</div>
-        <div className="col-span-2">Country</div>
-        <div className="col-span-3 text-right">Sent to</div>
+      <div className="hidden md:grid col-span-full grid-cols-subgrid px-6 py-3 bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
+        <div>Start</div>
+        <div>Duration</div>
+        <div>End</div>
+        <div>City</div>
+        <div>Country</div>
+        <div className="text-right">Sent to</div>
       </div>
 
       {/* Mobile Header */}
@@ -71,7 +74,7 @@ export default function LocationsTable({
       {/* Rows */}
 
 
-      <div className="divide-y divide-gray-50">
+      <div className="divide-y divide-gray-50 md:col-span-full md:grid md:grid-cols-subgrid">
         {locations.map((loc, index) => {
           const isCurrent = loc.id === currentId;
           const nextLoc = locations[index + 1];
@@ -87,7 +90,7 @@ export default function LocationsTable({
                 const gapEnd = subDays(currentStart, 1);
                 
                 gapElement = (
-                  <div className="bg-yellow-50 border-y border-yellow-100 px-6 py-2 flex items-center justify-center gap-2 text-sm text-yellow-800">
+                  <div className="md:col-span-full bg-yellow-50 border-y border-yellow-100 px-6 py-2 flex items-center justify-center gap-2 text-sm text-yellow-800">
                     <AlertTriangle className="w-4 h-4 text-yellow-600" />
                     <span>Missing location data between <strong>{format(gapStart, "d MMM")}</strong> and <strong>{format(gapEnd, "d MMM")}</strong></span>
                   </div>
@@ -98,11 +101,11 @@ export default function LocationsTable({
           return (
             <React.Fragment key={loc.id}>
               {/* Desktop Row */}
-              <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-gray-50 transition-colors">
-                <div className="col-span-2 text-sm text-gray-700">
+              <div className="hidden md:grid col-span-full grid-cols-subgrid px-6 py-4 items-center hover:bg-gray-50 transition-colors">
+                <div className="text-sm text-gray-700">
                   {formatDate(loc.start_date)}
                 </div>
-                <div className="col-span-1">
+                <div>
                   <Badge 
                     variant="outline" 
                     className={"whitespace-nowrap " + (isCurrent 
@@ -113,17 +116,17 @@ export default function LocationsTable({
                     {calculateDuration(loc.start_date, loc.end_date)}
                   </Badge>
                 </div>
-                <div className="col-span-2 text-sm text-gray-700">
+                <div className="text-sm text-gray-700">
                   {formatDate(loc.end_date)}
                 </div>
-                <div className="col-span-2 text-sm text-gray-900 font-medium">
+                <div className="text-sm text-gray-900 font-medium">
                   {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                   <TripSource loc={loc} />
                 </div>
-                <div className="col-span-2 text-sm text-gray-700">
+                <div className="text-sm text-gray-700">
                   {loc.country}
                 </div>
-                <div className="col-span-3 flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-2">
                   <DeliveryBadge
                     summary={deliverySummaries[loc.id]}
                     insights={deliveryInsights}
