@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { format, differenceInDays, parseISO, addDays, subDays } from "date-fns";
-import { Pencil, AlertTriangle, Send, Lock, Globe, CalendarDays } from "lucide-react";
+import { Pencil, AlertTriangle, Send, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DeliveryBadge } from "@/components/delivery/DeliveryReport";
 
@@ -12,7 +11,6 @@ export default function LocationsTable({
   locations, 
   onEdit,
   onShare,
-  onSetVisibility,
   showSharedWith = true,
   deliverySummaries = {},
   deliveryInsights = false,
@@ -143,7 +141,6 @@ export default function LocationsTable({
                     </div>
                   )}
 
-                  <VisibilityToggle loc={loc} onSetVisibility={onSetVisibility} />
                   <Button
                     variant="ghost"
                     size="icon"
@@ -176,7 +173,6 @@ export default function LocationsTable({
               />
               </div>
               <div className="col-span-2 flex justify-end">
-                <VisibilityToggle loc={loc} onSetVisibility={onSetVisibility} />
 
                 <Button
                   variant="ghost"
@@ -200,36 +196,7 @@ export default function LocationsTable({
   );
 }
 
-// Private (the default) or shared. A shared trip shows on your profile and
-// email signature, and your People get an email on the day you arrive.
-function VisibilityToggle({ loc, onSetVisibility }) {
-  if (!onSetVisibility) return null;
-  const shared = loc.visibility !== 'private';
-  const label = shared
-    ? 'Shared: on your profile and signature, and your People hear when you arrive. Tap to make private.'
-    : 'Private: only you see this trip. Tap to share it.';
-  return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={label}
-            aria-pressed={shared}
-            onClick={() => onSetVisibility(loc, shared ? 'private' : 'public')}
-            className={"h-8 w-8 " + (shared ? "text-brand hover:text-brand-dark" : "text-gray-400 hover:text-gray-600")}
-          >
-            {shared ? <Globe className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent className="max-w-xs">{label}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
-
-// Where a trip came from, and whether it's still waiting to be shared.
+// Where a trip came from, and whether your People still haven't been told about it.
 function TripSource({ loc }) {
   if (loc.source !== 'google_calendar') return null;
   return (
@@ -239,7 +206,7 @@ function TripSource({ loc }) {
       </CalendarDays>
       {loc.needs_review && (
         <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-1.5 py-px">
-          Not shared yet
+          People not told yet
         </span>
       )}
     </span>

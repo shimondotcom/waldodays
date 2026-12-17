@@ -133,9 +133,10 @@ export default function Location() {
   });
 
   const handlePost = async (locationData) => {
-    // New trips are private: they count your days and nobody sees them until
-    // you share them (profile, email signature, arrival emails to your People).
-    const dataToSave = { ...locationData, visibility: 'private' };
+    // Every trip is private: no public page lists it. Your People (the ones you
+    // added or approved) get an email on the day you arrive, and your email
+    // signature shows only the city you're in now.
+    const dataToSave = { ...locationData, visibility: 'connections' };
 
     const newStart = new Date(locationData.start_date);
     const newEnd = locationData.end_date ? new Date(locationData.end_date) : new Date('2099-12-31');
@@ -206,7 +207,7 @@ export default function Location() {
 
       <GoogleCalendarCard
         locations={locations}
-        onShareTrip={(trip) => updateMutation.mutate({ id: trip.id, data: { visibility: 'public', needs_review: false } })}
+        onShareTrip={(trip) => updateMutation.mutate({ id: trip.id, data: { visibility: 'connections', needs_review: false } })}
         onDismissTrip={(trip) => deleteMutation.mutate(trip.id)}
       />
 
@@ -236,7 +237,6 @@ export default function Location() {
           <LocationsTable
             locations={locations}
             onEdit={handleEdit}
-            onSetVisibility={(trip, visibility) => updateMutation.mutate({ id: trip.id, data: { visibility, needs_review: false } })}
             onImageUpdate={(id, data) => updateMutation.mutate({ id, data })}
             deliverySummaries={delivery?.summaries}
             deliveryInsights={!!delivery?.insights}

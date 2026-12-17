@@ -1,7 +1,7 @@
 // /sig/<profile_id>.png (rewritten here in vercel.json): a live email-signature
 // image, "📍 Currently in Tel Aviv-Yafo, Israel", drawn when the mail is opened.
-// It shows only trips marked public, the same as the public profile and the
-// embed. Nothing about the reader is recorded: no cookies, no logging, no
+// It shows only the city you're in now (trips stay private), the same line as
+// the public profile and the embed. Nothing about the reader is recorded: no cookies, no logging, no
 // per-message id, so it can't tell who opened what or when.
 import { ImageResponse } from '@vercel/og';
 

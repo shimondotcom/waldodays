@@ -103,13 +103,12 @@ export const privacy = {
       id: 'who-can-see',
       heading: 'Who can see your information',
       paragraphs: [
-        'You choose the visibility of each trip, and you set a default for new trips.',
+        'Your trips are private. No page lists them for anyone else.',
       ],
       items: [
-        'Private: visible only to you.',
-        'Connections: visible to, and may be emailed to, the connections you have added.',
-        'Public: shown on your public profile page (waldodays.com/u/your-username), which anyone with the link can view, and sent to people who follow your public profile.',
-        'Embed widget: if you add the Waldo embed code to another website, that site shows your current public location to its visitors. Only public information is shown, and you can remove the embed at any time.',
+        'Your People: the connections you add, and people whose request to follow you, you approve, get an email on the day you arrive somewhere new, naming the city.',
+        'Your profile page (waldodays.com/u/your-username), email signature and embed widget show only the city and country you are in now, or were in last. Anyone with the link or the image can see that line. They never show your past or upcoming trips.',
+        'Embed widget: if you add the Waldo embed code to another website, that site shows that same current-location line to its visitors. You can remove the embed at any time.',
       ],
       after: [
         'Your display name and profile photo may be shown to your connections and on your public profile. Waldo staff can access account data only when needed to operate the service, provide support or comply with the law.',
@@ -141,7 +140,7 @@ export const privacy = {
       id: 'your-rights',
       heading: 'Your choices and rights',
       paragraphs: [
-        "You can view and edit your profile and trips, change each trip's visibility, export your trips as a CSV file, remove connections, disconnect Google Calendar and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
+        "You can view and edit your profile and trips, export your trips as a CSV file, remove connections, disconnect Google Calendar and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
       ],
     },
     {

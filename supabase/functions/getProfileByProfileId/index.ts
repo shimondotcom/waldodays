@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { currentPlace } from '../_shared/currentPlace.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -30,18 +31,19 @@ serve(async (req) => {
             return Response.json({ error: 'Profile not found' }, { status: 404, headers: corsHeaders });
         }
 
+        // Trips are private: the public profile shows only where the person is
+        // now (the same line as their email signature), never their history.
         const allEvents = await base44.asServiceRole.entities.LocationEvent.filter({ created_by: user.email });
-        // Public trips only, and only the fields a public page needs (the raw rows
-        // also carry the owner's email and internal flags).
-        const publicEvents = allEvents
-            .filter(e => e.visibility === 'public')
-            .map(({ id, city, state, state_code, country, country_code, start_date, end_date, coordinates, is_precise, description, images, image_url }) =>
-                ({ id, city, state, state_code, country, country_code, start_date, end_date, coordinates, is_precise, description, images, image_url }));
-        publicEvents.sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
+        const { location, isCurrent } = currentPlace(allEvents);
 
         // Never return the owner's email address: this endpoint is public.
         return Response.json({
-            events: publicEvents,
+            current: location ? {
+                city: location.city || null,
+                country: location.country || null,
+                country_code: location.country_code || null,
+                is_current: isCurrent,
+            } : null,
             owner_name: user.display_name || user.full_name || 'A Waldo traveler',
             owner_avatar: user.avatar || null,
         }, { headers: corsHeaders });

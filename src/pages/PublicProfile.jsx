@@ -1,18 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { waldo } from '@/api/waldoClient';
-import { MapPin, Bell, CheckCircle, Loader2, AlertTriangle, User } from 'lucide-react';
+import { MapPin, Bell, CheckCircle, Loader2, User } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { format, parseISO, differenceInDays, isWithinInterval, isAfter, addDays, subDays } from 'date-fns';
 import Logo from '@/components/Logo';
 
+// A person's public page, where their email signature links. Trips are
+// private, so it shows only where they are now (or were last) and lets
+// someone ask for arrival emails. No travel history.
 export default function PublicProfile() {
     const { profileId } = useParams();
 
-    const [events, setEvents] = useState([]);
+    const [current, setCurrent] = useState(null);
     const [ownerName, setOwnerName] = useState('');
     const [ownerAvatar, setOwnerAvatar] = useState('');
     const [loading, setLoading] = useState(true);
@@ -31,7 +32,7 @@ export default function PublicProfile() {
         try {
             const res = await waldo.functions.invoke('getProfileByProfileId', { profile_id: profileId });
             const data = res.data;
-            setEvents(data.events || []);
+            setCurrent(data.current || null);
             setOwnerName(data.owner_name || '');
             setOwnerAvatar(data.owner_avatar || '');
             if (!data.owner_name) setNotFound(true);
@@ -63,11 +64,6 @@ export default function PublicProfile() {
         }
     };
 
-    const currentLocation = events.find(e => {
-        const today = new Date().toISOString().split('T')[0];
-        return e.start_date <= today && (!e.end_date || e.end_date >= today);
-    });
-
     if (loading) {
         return (
             <div className="min-h-screen bg-paper flex items-center justify-center">
@@ -81,7 +77,7 @@ export default function PublicProfile() {
             <div className="min-h-screen bg-paper flex flex-col items-center justify-center text-center px-6">
                 <MapPin className="w-10 h-10 text-gray-300 mb-4" />
                 <h2 className="text-xl font-semibold text-gray-700">Profile not found</h2>
-                <p className="text-gray-400 mt-2">This traveler's profile doesn't exist or has no public trips yet.</p>
+                <p className="text-gray-400 mt-2">This profile doesn't exist.</p>
             </div>
         );
     }
@@ -108,18 +104,18 @@ export default function PublicProfile() {
                         </AvatarFallback>
                     </Avatar>
                     <h1 className="font-display text-4xl leading-tight text-ink">{ownerName}</h1>
-                    {currentLocation && (
+                    {(current?.city || current?.country) && (
                         <div className="flex items-center justify-center gap-1.5 mt-2 text-brand">
                             <MapPin className="w-4 h-4" />
                             <span className="text-sm font-medium">
-                                Currently in {currentLocation.city}{currentLocation.country ? `, ${currentLocation.country}` : ''}
+                                {current.is_current ? 'Currently in' : 'Last seen in'} {[current.city, current.country].filter(Boolean).join(', ')}
                             </span>
                         </div>
                     )}
                 </div>
 
                 {/* Subscribe Card */}
-                <div className="bg-surface rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
+                <div className="bg-surface rounded-2xl border border-gray-200 shadow-sm p-6">
                     <div className="flex items-center gap-2 mb-1">
                         <Bell className="w-4 h-4 text-brand" />
                         <h2 className="font-semibold text-gray-900 text-sm">Get {ownerName.split(' ')[0] || 'their'}{ownerName.split(' ')[0] ? '\u2019s' : ''} updates</h2>
@@ -157,106 +153,6 @@ export default function PublicProfile() {
                     )}
                 </div>
 
-                {/* Travel Timeline */}
-                <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">Travel Timeline</h2>
-                {events.length === 0 ? (
-                    <div className="text-center py-12 text-gray-400">
-                        <MapPin className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                        <p className="text-sm">No public trips yet.</p>
-                    </div>
-                ) : (
-                    <div className="bg-surface rounded-xl overflow-hidden border border-gray-100">
-                        {/* Desktop Header */}
-                        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-brand text-white text-sm font-medium">
-                            <div className="col-span-2">Start</div>
-                            <div className="col-span-2">Duration</div>
-                            <div className="col-span-2">End</div>
-                            <div className="col-span-3">City</div>
-                            <div className="col-span-3">Country</div>
-                        </div>
-                        {/* Mobile Header */}
-                        <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 bg-brand text-white text-sm font-medium">
-                            <div className="col-span-5">Dates</div>
-                            <div className="col-span-7">City</div>
-                        </div>
-
-                        <div className="divide-y divide-gray-50">
-                            {events.map((event, index) => {
-                                const today = new Date();
-                                const startDate = parseISO(event.start_date);
-                                const isCurrent = event.end_date
-                                    ? isWithinInterval(today, { start: startDate, end: parseISO(event.end_date) })
-                                    : isAfter(today, startDate) || format(today, 'yyyy-MM-dd') === event.start_date;
-
-                                const calculateDuration = (start, end) => {
-                                    if (!end) {
-                                        const days = differenceInDays(today, parseISO(start)) + 1;
-                                        return `${days} days`;
-                                    }
-                                    const nights = differenceInDays(parseISO(end), parseISO(start));
-                                    if (nights <= 0) return '1 day';
-                                    return nights === 1 ? '1 night' : `${nights} nights`;
-                                };
-
-                                const formatDate = (date) => {
-                                    if (!date) return 'Open Ended';
-                                    return format(parseISO(date), "dd MMM ''yy");
-                                };
-
-                                const nextEvent = events[index + 1];
-                                let gapElement = null;
-                                if (nextEvent && nextEvent.end_date) {
-                                    const diff = differenceInDays(startDate, parseISO(nextEvent.end_date));
-                                    if (diff > 1) {
-                                        const gapStart = addDays(parseISO(nextEvent.end_date), 1);
-                                        const gapEnd = subDays(startDate, 1);
-                                        gapElement = (
-                                            <div className="bg-yellow-50 border-y border-yellow-100 px-6 py-2 flex items-center justify-center gap-2 text-sm text-yellow-800">
-                                                <AlertTriangle className="w-4 h-4 text-yellow-600" />
-                                                <span>Missing location data between <strong>{format(gapStart, "d MMM")}</strong> and <strong>{format(gapEnd, "d MMM")}</strong></span>
-                                            </div>
-                                        );
-                                    }
-                                }
-
-                                return (
-                                    <React.Fragment key={event.id}>
-                                        {/* Desktop Row */}
-                                        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-gray-50 transition-colors">
-                                            <div className="col-span-2 text-sm text-gray-700">{formatDate(event.start_date)}</div>
-                                            <div className="col-span-2">
-                                                <Badge variant="outline" className={isCurrent ? "bg-green-50 text-green-700 border-green-200" : "bg-gray-50 text-gray-600 border-gray-200"}>
-                                                    {calculateDuration(event.start_date, event.end_date)}
-                                                </Badge>
-                                            </div>
-                                            <div className="col-span-2 text-sm text-gray-700">{formatDate(event.end_date)}</div>
-                                            <div className="col-span-3 text-sm text-gray-900 font-medium">
-                                                {event.city}{event.state_code ? `, ${event.state_code}` : (event.state ? `, ${event.state}` : '')}
-                                            </div>
-                                            <div className="col-span-3 text-sm text-gray-700">{event.country}</div>
-                                        </div>
-
-                                        {/* Mobile Row */}
-                                        <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 items-center hover:bg-gray-50 transition-colors">
-                                            <div className="col-span-5 flex items-stretch gap-2">
-                                                <div className={`w-0.5 rounded-full ${isCurrent ? 'bg-green-500' : 'bg-transparent'}`} />
-                                                <div className="flex flex-col text-sm text-gray-700">
-                                                    <span>{formatDate(event.end_date)}</span>
-                                                    <span>{formatDate(event.start_date)}</span>
-                                                </div>
-                                            </div>
-                                            <div className="col-span-7 text-sm text-gray-900 font-medium">
-                                                {event.city}{event.state_code ? `, ${event.state_code}` : (event.state ? `, ${event.state}` : '')}
-                                            </div>
-                                        </div>
-
-                                        {gapElement}
-                                    </React.Fragment>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     );

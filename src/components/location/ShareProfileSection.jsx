@@ -55,7 +55,7 @@ export default function ShareProfileSection({ user }) {
                     <h2 className="font-semibold text-gray-900">Your public profile link</h2>
                 </div>
                 <p className="text-sm text-gray-400 mb-5">
-                    Share this link with anyone: they can subscribe with their email to get your updates (no Waldo account needed), and see your travel timeline.
+                    It shows only where you are now, never your trips. Anyone with the link can ask for an email when you arrive somewhere new, and you approve each one.
                 </p>
                 {generating ? (
                     <div className="flex items-center gap-2 text-gray-400 text-sm">
@@ -189,7 +189,7 @@ function EmbedSnippet({ profileId }) {
 
 // A live image for an email signature, like "Sent from my iPhone": it's drawn
 // by /sig/<profile_id>.png each time the mail is opened, so it always shows
-// where you are now (public trips only). See api/signature.js.
+// where you are now (city only; trips stay private). See api/signature.js.
 function EmailSignature({ profileId, profileSlug, name }) {
     const [copied, setCopied] = useState(null);
     const imgUrl = `https://waldodays.com/sig/${profileId}.png`;
@@ -229,7 +229,7 @@ function EmailSignature({ profileId, profileSlug, name }) {
                 <h2 className="font-semibold text-gray-900">Email signature</h2>
             </div>
             <p className="text-sm text-gray-400 mb-4">
-                A line under your emails that shows where you are, like &ldquo;Sent from my iPhone&rdquo;. It updates by itself when you log a new trip, and shows only trips marked public. It doesn&rsquo;t track who opens your mail.
+                A line under your emails that shows where you are, like &ldquo;Sent from my iPhone&rdquo;. It updates by itself when you log a new trip and shows only the city you&rsquo;re in, never your trips. It doesn&rsquo;t track who opens your mail.
             </p>
 
             <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Preview</p>

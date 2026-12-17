@@ -115,15 +115,15 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
             <>
               <p className="text-sm text-gray-500 mt-1">
                 Waldo finds your trips in your calendar (flights, hotel stays, trips you've blocked out)
-                and adds them to your journal. They stay private unless you share them.
+                and adds them to your trips. Trips are always private.
               </p>
               <label className="flex items-center justify-between gap-4 mt-4 py-3 border-t border-gray-100 cursor-pointer">
                 <span>
-                  <span className="block text-sm font-medium text-gray-900">Share trips automatically</span>
+                  <span className="block text-sm font-medium text-gray-900">Tell your People automatically</span>
                   <span className="block text-xs text-gray-400">
                     {autoShare
                       ? 'Your people hear about each trip on the day you arrive.'
-                      : "Trips wait here until you tap Share. Nothing goes out without you."}
+                      : "New trips wait here until you tap Tell People. Nothing goes out without you."}
                   </span>
                 </span>
                 <Switch checked={autoShare} onCheckedChange={setAutoShare} />
@@ -202,7 +202,7 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
                         <p className="text-sm font-medium text-gray-900 truncate">{trip.city}, {trip.country}</p>
                         <p className="text-xs text-gray-400">{formatRange(trip.start_date, trip.end_date)}</p>
                       </div>
-                      <Button size="sm" className="bg-brand hover:bg-brand-dark" onClick={() => onShareTrip?.(trip)}>Share</Button>
+                      <Button size="sm" className="bg-brand hover:bg-brand-dark" onClick={() => onShareTrip?.(trip)}>Tell People</Button>
                       <button className="text-xs text-gray-400 hover:text-red-500" onClick={() => onDismissTrip?.(trip)}>
                         Not this one
                       </button>
@@ -213,17 +213,17 @@ export default function GoogleCalendarCard({ locations = [], onShareTrip, onDism
 
               {onJournal ? (
                 <p className="text-xs text-gray-400 mt-3">
-                  Sharing and sync settings are in{' '}
+                  Calendar settings are in{' '}
                   <Link to={createPageUrl('Profile')} className="text-gray-600 underline hover:text-brand">Settings</Link>.
                 </p>
               ) : (<>
               <label className="flex items-center justify-between gap-4 mt-4 py-3 border-t border-gray-100 cursor-pointer">
                 <span>
-                  <span className="block text-sm font-medium text-gray-900">Share trips automatically</span>
+                  <span className="block text-sm font-medium text-gray-900">Tell your People automatically</span>
                   <span className="block text-xs text-gray-400">
                     {status.auto_share
-                      ? 'New trips from your calendar are shared on the day you arrive.'
-                      : 'New trips wait above until you tap Share.'}
+                      ? 'Your People get an email on the day you arrive.'
+                      : 'New trips wait above until you tap Tell People.'}
                   </span>
                 </span>
                 <Switch checked={!!status.auto_share} onCheckedChange={toggleAutoShare} disabled={busy === 'settings'} />

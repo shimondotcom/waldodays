@@ -506,7 +506,9 @@ async function syncInner(
       ...fields,
       source: 'google_calendar',
       calendar_event_id: trip.key,
-      visibility: autoShare ? 'public' : 'private',
+      // 'connections': your People hear on the day you arrive; 'private' waits
+      // for you to tap "Tell People". No trip is ever public.
+      visibility: autoShare ? 'connections' : 'private',
       needs_review: review,
       // Arrival emails go out only on the first day (see checkDailyArrivals);
       // trips that started before yesterday are history, not news.

@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { currentPlace } from '../_shared/currentPlace.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -28,20 +29,11 @@ serve(async (req) => {
             return Response.json({ error: 'Profile not found' }, { status: 404, headers: corsHeaders });
         }
 
-        // Get all public location events for this user
+        // Every trip is private, so this is the only thing anyone else sees:
+        // the city you're in today, or the last one you were in. Calendar trips
+        // you haven't confirmed yet don't count. See _shared/currentPlace.ts.
         const allEvents = await base44.asServiceRole.entities.LocationEvent.filter({ created_by: user.email });
-        const publicEvents = allEvents.filter(e => e.visibility === 'public');
-
-        // Find the current active location (today falls within start_date and end_date)
-        const today = new Date().toISOString().split('T')[0];
-        const currentEvent = publicEvents.find(e => e.start_date <= today && e.end_date >= today);
-
-        // If no active event, find the most recent past one
-        const pastEvents = publicEvents
-            .filter(e => e.end_date < today)
-            .sort((a, b) => new Date(b.end_date) - new Date(a.end_date));
-
-        const location = currentEvent || pastEvents[0] || null;
+        const { location, isCurrent } = currentPlace(allEvents);
 
         const profileUrl = `https://waldodays.com/u/${profile_id}`;
 
@@ -49,7 +41,7 @@ serve(async (req) => {
             city: location?.city || null,
             country: location?.country || null,
             country_code: location?.country_code || null,
-            is_current: !!currentEvent,
+            is_current: isCurrent,
             profile_url: profileUrl,
             owner_name: user.display_name || user.full_name || 'A Waldo traveler',
         }, { headers: corsHeaders });
