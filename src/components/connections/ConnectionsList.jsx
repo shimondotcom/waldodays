@@ -188,9 +188,9 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                       {connection.current_location.until && <span className="text-gray-400"> · {untilLabel(connection.current_location.until)}</span>}
                     </span>
                   </div>
-                ) : (
+                ) : connection.sharing_with_me ? (
                   <div className="text-xs md:text-sm text-gray-400 mt-0.5">No location yet</div>
-                )}
+                ) : null}
               </div>
             </div>
 

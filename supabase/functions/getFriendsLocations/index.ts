@@ -1,5 +1,4 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { connectionPlace } from '../_shared/whereAreYou.js';
 
 serve(async (req) => {
     try {
@@ -11,32 +10,7 @@ serve(async (req) => {
 
         const today = new Date().toISOString().split('T')[0];
 
-        // 1. Outgoing connections: what they told you ("Where are you?" answer
-        //    while it lasts, else where they live).
-        const outgoing = await base44.entities.Connection.filter({ user_id: user.id });
-        const homeBaseLocations = outgoing
-            .map(c => ({ c, place: connectionPlace(c) }))
-            .filter(({ place }) => place && place.lat != null && place.lng != null)
-            .map(({ c, place }) => {
-                const localName = `${c.first_name || ''} ${c.last_name || ''}`.trim();
-                return {
-                    id: c.id,
-                    user_id: c.connected_user_id || null,
-                    relation: 'connection',
-                    friend_name: localName || c.connected_user_name || c.connected_user_email,
-                    friend_email: c.connected_user_email,
-                    city: place.city,
-                    state: place.state,
-                    country: place.country,
-                    country_code: place.country_code,
-                    lat: place.lat,
-                    lng: place.lng,
-                    is_home_base: place.is_home_base,
-                    until: place.until
-                };
-            });
-
-        // 2. Incoming Waldo connections with active LocationEvents
+        // Only people sharing with you, at their current trip
         const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id });
         const incomingUserIds = [...new Set(incoming.map(c => c.user_id).filter(Boolean))];
 
@@ -73,16 +47,7 @@ serve(async (req) => {
             });
         }
 
-        // One pin per person: a fresh "Where are you?" answer, then a trip
-        // they're sharing, then where they live.
-        const fresh = homeBaseLocations.filter(l => !l.is_home_base);
-        const homes = homeBaseLocations.filter(l => l.is_home_base);
-        const freshEmails = new Set(fresh.map(l => l.friend_email));
-        const trips = walLocations.filter(l => !freshEmails.has(l.friend_email));
-        const placed = new Set([...freshEmails, ...trips.map(l => l.friend_email)]);
-        const combined = [...fresh, ...trips, ...homes.filter(l => !placed.has(l.friend_email))];
-
-        return Response.json({ locations: combined });
+        return Response.json({ locations: walLocations });
 
     } catch (error) {
         console.error('getFriendsLocations error:', error);

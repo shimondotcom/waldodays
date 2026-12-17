@@ -1,5 +1,4 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { connectionPlace } from '../_shared/whereAreYou.js';
 
 serve(async (req) => {
     try {
@@ -25,6 +24,15 @@ serve(async (req) => {
         const locationsByUserId = new Map(data.events.map(ev => [ev.created_by_id, ev]));
         const sharersWithMe = new Set(incoming.map(ic => ic.user_id));
 
+        // Where someone sharing with you is: their current trip, else their home base.
+        const sharerLocation = (userId) => {
+            const ev = locationsByUserId.get(userId);
+            if (ev) return { city: ev.city, state: ev.state, country: ev.country, lat: ev.coordinates?.lat, lng: ev.coordinates?.lng };
+            const u = usersById.get(userId);
+            if (u?.home_city) return { city: u.home_city, state: u.home_state, country: u.home_country, lat: u.home_lat, lng: u.home_lng, is_home_base: true };
+            return null;
+        };
+
         // Combine and annotate
         const combinedMap = new Map();
 
@@ -37,24 +45,11 @@ serve(async (req) => {
                 const name = localName || freshUser?.full_name || conn.connected_user_name || email;
                 const avatar = freshUser?.avatar || freshUser?.image || conn.connected_user_avatar;
 
-                // What they told you ("Where are you?" answer while it lasts,
-                // else where they live, or a home base you set yourself).
-                const told = connectionPlace(conn);
-
-                // Active LocationEvent for Waldo users, fallback to home base from User record
-                const eventLocation = conn.connected_user_id
-                    ? (() => {
-                        const ev = locationsByUserId.get(conn.connected_user_id);
-                        if (ev) return { city: ev.city, state: ev.state, country: ev.country, lat: ev.coordinates?.lat, lng: ev.coordinates?.lng };
-                        const wu = usersById.get(conn.connected_user_id);
-                        if (wu?.home_city) return { city: wu.home_city, state: wu.home_state, country: wu.home_country, lat: wu.home_lat, lng: wu.home_lng, is_home_base: true };
-                        return null;
-                    })()
-                    : null;
-
-                // A fresh answer wins, then a trip they're sharing, then where they live.
-                const currentLocation = (told && !told.is_home_base ? told : null) || eventLocation || told;
+                // A location shows only for people sharing theirs with you
+                // (their current trip, else where they live). Old "Where are
+                // you?" answers and home bases typed in for someone aren't shown.
                 const sharingWithMe = conn.connected_user_id ? sharersWithMe.has(conn.connected_user_id) : false;
+                const currentLocation = sharingWithMe ? sharerLocation(conn.connected_user_id) : null;
 
                 if (!combinedMap.has(email)) {
                     combinedMap.set(email, {
@@ -87,10 +82,7 @@ serve(async (req) => {
             const sharer = usersById.get(conn.user_id);
             if (sharer) {
                 const email = sharer.email;
-                const locationEvent = locationsByUserId.get(sharer.id);
-                const currentLocation = locationEvent
-                    ? { city: locationEvent.city, state: locationEvent.state, country: locationEvent.country, lat: locationEvent.coordinates?.lat, lng: locationEvent.coordinates?.lng }
-                    : (sharer.home_city ? { city: sharer.home_city, state: sharer.home_state, country: sharer.home_country, lat: sharer.home_lat, lng: sharer.home_lng, is_home_base: true } : null);
+                const currentLocation = sharerLocation(sharer.id);
 
                 if (!combinedMap.has(email)) {
                     combinedMap.set(email, {
