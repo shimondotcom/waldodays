@@ -366,10 +366,9 @@ export default function Connections() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      {/* Toolbar. The title on the left; on the right, Add, a menu of the ways
-          to add people. */}
-      <div className="mt-6 mb-4 flex flex-wrap items-center gap-x-2 gap-y-3">
-        <h1 className="font-display text-3xl text-ink mr-auto">People</h1>
+      {/* Toolbar: Add, a menu of the ways to add people, on the right. No
+          "People" title: the nav already says where you are. */}
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-x-2 gap-y-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button className="h-10 gap-1.5 rounded-full pl-4 pr-3.5 bg-brand hover:bg-brand-dark">

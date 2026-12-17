@@ -211,10 +211,9 @@ export default function Location() {
         onDismissTrip={(trip) => deleteMutation.mutate(trip.id)}
       />
 
-      {/* Title & Actions */}
-      <div className="relative flex items-center justify-center mb-4">
-        <h2 className="font-display text-3xl text-ink">Trips</h2>
-        <div className="absolute right-0 flex items-center gap-2">
+      {/* Actions. No "Trips" title: the nav already says where you are. */}
+      <div className="flex items-center justify-end mb-4">
+        <div className="flex items-center gap-2">
           <HomeBaseSection user={user} onUpdate={() => waldo.auth.me().then(setUser)} compact />
           <CSVImportExport
             locations={locations}

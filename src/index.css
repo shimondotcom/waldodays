@@ -147,3 +147,11 @@
 body:has(.modal-overlay) .bottom-nav {
   display: none;
 }
+
+/* A row that scrolls sideways without showing a scrollbar (the phone nav). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

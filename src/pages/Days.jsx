@@ -32,16 +32,11 @@ export default function Days() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-7">
-      <div className="px-1">
-        <h1 className="font-display text-4xl text-ink">Days</h1>
-        <p className="text-sm text-gray-500 mt-1">{format(parseISO(data.today), 'EEEE, MMM d, yyyy')}</p>
-      </div>
-
       <section className="bg-surface rounded-2xl border border-gray-200 overflow-hidden">
         <div className="flex items-center gap-4 px-5 py-5">
           <span className="text-5xl leading-none" aria-hidden>{flagOf(data.here?.code)}</span>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500">Today</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500">Today · {format(parseISO(data.today), 'EEE, MMM d, yyyy')}</p>
             <p className="font-display text-3xl text-ink truncate">
               {isLoading ? '…' : data.here ? data.here.city : locations.length ? 'Not logged' : 'No trips yet'}
             </p>
