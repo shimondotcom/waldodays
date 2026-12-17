@@ -17,21 +17,17 @@ const SIGN_UP_URL = 'https://waldodays.com/login?mode=signup';
 
 // The "what is Waldo" pitch at the bottom of photo updates, for recipients who
 // don't use Waldo yet.
-const PHOTO_PITCH_HEADING = 'Share your own week';
-const PHOTO_PITCH_TEXT = "Waldo sends a few photos and a line or two from you to everyone you know, straight to their inbox, and keeps the updates people share with you in one place. No algorithm deciding who sees it, and nobody needs an app.";
+const PHOTO_PITCH_HEADING = 'Know where you spent every day';
+const PHOTO_PITCH_TEXT = "Waldo counts your days in every country and US state, from your Google Calendar, and keeps a record you can hand to an accountant or a visa office. Free while in beta.";
 
-// The "what is Waldo" pitch at the bottom of trip emails people receive from a Waldo user.
-const PITCH_HEADING = 'Let your people know where you are';
-const PITCH_TEXT = "Connect your Google Calendar and Waldo finds your trips. On the day you land, the people you choose get a short email from you, so friends who live there know you're in town. No posting, no algorithm, and your friends don't need an account.";
+// The "what is Waldo" pitch at the bottom of emails people receive from a Waldo
+// user. Same promise as the homepage: a days tracker, not a social network.
+const PITCH_HEADING = 'Know exactly where you spent every day';
+const PITCH_TEXT = "Waldo counts your days in every country and US state, straight from your Google Calendar, and tells you where you stand on the 183-day rule and other tax and visa tests. When someone asks where you were in March 2023, you'll have the answer. Free while in beta.";
 
 // The end of the invite email: a plain way to say "no thanks". Kept as its own
 // block so the migration that adds it to the stored template uses the same HTML.
-export const INVITE_OPT_OUT = [
-  divider(),
-  subheading('Not for you?'),
-  para("That's completely fine. If you'd rather not get updates from {{inviter_name}}, click below and you're off their list. They won't be able to add you again.", { muted: true, size: 14 }),
-  button('{{unsubscribe_url}}', 'No thanks, opt me out', { variant: 'outline' }),
-].join('\n');
+export const INVITE_OPT_OUT = small("Rather not get these? <a href=\"{{unsubscribe_url}}\" style=\"color:inherit;\">Opt out</a> and {{inviter_first_name}} won't be able to add you again.");
 
 export const DEFAULT_TEMPLATES = {
   location_update_email: {
@@ -64,7 +60,7 @@ export const DEFAULT_TEMPLATES = {
     body: [
       eyebrow('Reminder'),
       heading('Where to next, {{first_name}}?'),
-      para('Your stay in <strong>{{city}}</strong> ends today. Add your next stop so the people following along know where to find you.'),
+      para('Your stay in <strong>{{city}}</strong> ends today. Add your next stop so your day count stays complete.'),
       button('{{url}}', 'Add my next location'),
       small('Staying a little longer? Open the trip and change its end date.'),
     ].join('\n'),
@@ -77,28 +73,23 @@ export const DEFAULT_TEMPLATES = {
     body: [
       eyebrow('Reminder'),
       heading('Where are you now, {{first_name}}?'),
-      para('Your stay in <strong>{{city}}</strong> ended on {{end_date}}, and Waldo hasn\'t heard where you went next. Add your current stop so the people following along know where to find you.'),
+      para('Your stay in <strong>{{city}}</strong> ended on {{end_date}}, and Waldo hasn\'t heard where you went next. Add where you are so your day count stays complete.'),
       button('{{url}}', 'Add where I am'),
       small('Still in {{city}}? Open the trip and change its end date.'),
-      '{{#calendar_tip}}' + small('Connect Google Calendar and Waldo picks up your trips by itself, so you won\'t need to remember.') + '{{/calendar_tip}}',
+      '{{#calendar_tip}}' + small('Connect Google Calendar and Waldo picks up your trips by itself, so no day goes uncounted.') + '{{/calendar_tip}}',
     ].join('\n'),
   },
 
   invite_email: {
-    subject: '{{inviter_name}} added you on Waldo',
-    description: "Sent when someone adds a connection by email: explains Waldo and what they'll receive.",
-    variables: ['inviter_name', 'recipient_name', 'email', 'app_url', 'unsubscribe_url'],
+    subject: '{{inviter_first_name}} is sharing their city with you',
+    description: 'Sent when someone adds a person in People. Short, like a location-sharing invite, city-level only: they added you, you will hear when they arrive in a new city, and one line on what Waldo is.',
+    variables: ['inviter_name', 'inviter_first_name', 'recipient_name', 'email', 'app_url', 'signup_url', 'unsubscribe_url'],
     body: [
-      eyebrow("You've been added"),
-      heading('{{inviter_name}} wants to keep you in the loop'),
-      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo, so you can keep up with them without another app or feed.'),
-      para("Every so often you'll get an email from {{inviter_name}} with a few photos from their week. When they travel, you'll also get a short note on the day they land. Reply to any of them and it goes straight to {{inviter_name}}."),
-      panel(checklist([
-        'No app to download and no account needed',
-        'Straight to your inbox, with no algorithm in between',
-        'Unsubscribe with one click, any time',
-      ])),
-      button('{{app_url}}', 'What is Waldo?', { variant: 'dark' }),
+      eyebrow('Location sharing'),
+      heading('{{inviter_first_name}} is sharing their city with you'),
+      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo. Whenever they arrive in a new city, you&rsquo;ll get a short email saying which one. Just the city, never their exact location.'),
+      para('Waldo is a days tracker: it logs the city and country you&rsquo;re in and counts your days in each, for taxes, visas, or letting friends and coworkers know where you are. It&rsquo;s free while in beta.', { muted: true, size: 14 }),
+      button('{{signup_url}}', 'Try Waldo', { variant: 'dark' }),
       INVITE_OPT_OUT,
     ].join('\n'),
   },
@@ -311,7 +302,7 @@ export function photoUpdateEmail({ userName, recipientName, caption, images = []
         divider(),
         subheading(PHOTO_PITCH_HEADING),
         para(PHOTO_PITCH_TEXT, { muted: true, size: 14 }),
-        button(SIGN_UP_URL, 'Share your week, free'),
+        button(SIGN_UP_URL, 'Try Waldo'),
       ]),
     ].filter(Boolean).join('\n'),
   };

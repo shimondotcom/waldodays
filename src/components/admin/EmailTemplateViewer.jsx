@@ -42,6 +42,8 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
       user_name: 'Maya Cohen',
       first_name: 'Maya',
       inviter_name: 'Maya Cohen',
+      inviter_first_name: 'Maya',
+      signup_url: '#',
       requester_name: 'Maya Cohen',
       friend_first_name: 'Sam',
       city: 'Lisbon',

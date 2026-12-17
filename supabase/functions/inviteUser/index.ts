@@ -2,7 +2,7 @@ import { createClientFromRequest, getServiceClient, serve } from '../_shared/com
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
 import { greetingName } from '../_shared/emailTemplates.js';
 
-import { CONTACT_EMAILS_ENABLED } from '../_shared/plans.js';
+import { INVITE_EMAILS_ENABLED } from '../_shared/plans.js';
 
 serve(async (req) => {
     try {
@@ -109,26 +109,30 @@ serve(async (req) => {
                     ? "an earlier email to this address bounced. Check it's right."
                     : 'this address reported Waldo emails as spam.';
             }
-            if (email && !unreachable && CONTACT_EMAILS_ENABLED) {
+            if (email && !unreachable && INVITE_EMAILS_ENABLED) {
                 try {
                     // Only links back to this site: the Origin header is caller-controlled.
                     const origin = SITE_URL;
                     const unsubscribeUrl = `${origin}/Unsubscribe?token=${unsubscribeToken}`;
                     const inviterName = user.display_name || user.full_name || user.email;
+                    const inviterFirst = String(user.display_name || user.full_name || '').trim().split(/\s+/)[0] || inviterName;
 
-                    const { subject, html } = await renderStoredTemplate(base44.asServiceRole.entities, 'invite_email', {
+                    const rendered = await renderStoredTemplate(base44.asServiceRole.entities, 'invite_email', {
                         inviter_name: inviterName,
+                        inviter_first_name: inviterFirst,
                         recipient_name: greetingName(firstName, email) || 'there',
                         unsubscribe_url: unsubscribeUrl,
                         email,
                         app_url: origin,
+                        signup_url: `${origin}/login?mode=signup`,
                     });
+                    const { subject, html } = rendered;
 
                     console.log(`Sending invite email to ${email} from ${inviterName}`);
                     await sendEmail(email, subject, html, `${inviterName} via Waldo`, {
                         campaign: 'invite',
                         replyTo: user.email,
-                        preheader: `You'll get photos from ${inviterName}'s week, straight to your inbox.`,
+                        preheader: `Just the city, never an exact location.`,
                         unsubscribeUrl,
                         reason: `You're getting this because ${escapeHtml(inviterName)} added you as a connection on Waldo.`,
                     });
@@ -146,7 +150,7 @@ serve(async (req) => {
             success: true, 
             connection: newConnection,
             emailSent: emailSent,
-            emailsOff: !CONTACT_EMAILS_ENABLED,
+            emailsOff: !INVITE_EMAILS_ENABLED,
             emailFailureMessage: emailFailureMessage,
             unreachable,
             message: emailSent ? "User invited successfully"

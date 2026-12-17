@@ -12,6 +12,7 @@ import PullToRefresh from '../components/ui/PullToRefresh';
 
 import ContactImport from '../components/connections/ContactImport';
 import ContactPicker from '../components/connections/ContactPicker';
+import { CONTACT_EMAILS_ENABLED } from '../../supabase/functions/_shared/plans.js';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -406,7 +407,7 @@ export default function Connections() {
           {Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT)} of {FREE_CONNECTION_LIMIT} people on Free · <span className="text-brand font-medium">Share with up to {MAX_CONNECTIONS} on Plus</span>
         </Link>
       )}
-      {!hasPosted && ownConnectionCount > 0 && (
+      {CONTACT_EMAILS_ENABLED && !hasPosted && ownConnectionCount > 0 && (
         <Link
           to="/Updates?compose=1"
           className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm hover:bg-brand/10 transition-colors"

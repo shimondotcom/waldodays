@@ -22,7 +22,7 @@
 // Emails to your people. Waldo is a personal days tracker now, not a way to
 // email people who never signed up for it. While false, nothing is emailed to
 // connections: photo updates, nudges, "Send to more
-// people", connection invites and the Sunday reminder to post. People you add are still saved, and everything else (sign-in, your own
+// people" and the Sunday reminder to post (invites have their own switch below). People you add are still saved, and everything else (sign-in, your own
 // account emails) still sends.
 // Checked by _shared/updates.ts, inviteUser, sendPhotoUpdate and sendWeeklyReminders.
 export const CONTACT_EMAILS_ENABLED = false;
@@ -34,6 +34,13 @@ export const CONTACT_EMAILS_ENABLED = false;
 // aren't connections, so they get nothing.
 // Checked by _shared/updates.ts (sendTripUpdate).
 export const TRIP_EMAILS_ENABLED = true;
+
+// The one-time invite email when you add someone to People by hand or from your
+// contacts: why they're getting it, that they'll hear when you land somewhere,
+// and what Waldo is (a days tracker). Without it, the first thing a person
+// added to People would get is an arrival email out of the blue. On even while
+// CONTACT_EMAILS_ENABLED is false. Checked by inviteUser.
+export const INVITE_EMAILS_ENABLED = true;
 
 // The billing switch. While false (the beta), nobody is charged, everyone has
 // every feature and checkout is closed. To launch: set this to true AND turn on
