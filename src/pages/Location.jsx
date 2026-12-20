@@ -9,7 +9,7 @@ import LocationsTable from '../components/location/LocationsTable';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
 import GoogleCalendarCard from '../components/location/GoogleCalendarCard';
-import ShareYourWeekCard from '../components/location/ShareYourWeekCard';
+import RightNowCard from '@/components/location/RightNowCard';
 import PullToRefresh from '../components/ui/PullToRefresh';
 import { DeliveryReportDialog } from '../components/delivery/DeliveryReport';
 import { Navigate, useLocation } from 'react-router-dom';
@@ -200,7 +200,7 @@ export default function Location() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <ShareYourWeekCard userId={user?.id} />
+      <RightNowCard locations={locations} isLoading={isLoading} />
 
 
       <GoogleCalendarCard

@@ -86,7 +86,7 @@ export default function Pricing() {
     if (!isAuthenticated) return <Link to={SIGN_UP} className={ctaClass('outline')}>Start free</Link>;
     if (!BILLING_ENABLED) return <span className={ctaClass('muted')}>You're in the beta</span>;
     if (!onPlus) return <span className={ctaClass('muted')}>Your current plan</span>;
-    return <Link to="/Days" className={ctaClass('outline')}>Back to your days</Link>;
+    return <Link to="/Location" className={ctaClass('outline')}>Back to Waldo</Link>;
   };
 
   const finePrint = (tier) => {
@@ -109,7 +109,7 @@ export default function Pricing() {
           <Link to="/" aria-label="Waldo home"><Logo className="h-8" /></Link>
           <div className="flex items-center gap-2">
             {isAuthenticated ? (
-              <Link to="/Days" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">
+              <Link to="/Location" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">
                 Open Waldo
               </Link>
             ) : (

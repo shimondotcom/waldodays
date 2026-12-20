@@ -5,7 +5,7 @@ import Logo from '@/components/Logo';
 
 export default function NotFound() {
   const { isAuthenticated } = useAuth();
-  const home = isAuthenticated ? '/Days' : '/';
+  const home = isAuthenticated ? '/Location' : '/';
 
   return (
     <div className="min-h-screen bg-paper flex flex-col relative overflow-hidden">

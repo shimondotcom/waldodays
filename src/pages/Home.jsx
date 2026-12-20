@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Briefcase, CalendarDays, Check, FileText, Globe2, Home as HomeIcon, Lock, Menu, Navigation, Plane, Smartphone, X } from 'lucide-react';
+import { ArrowRight, Briefcase, CalendarDays, Check, Home as HomeIcon, Link2, Lock, Mail, MapPin, Menu, Navigation, Plane, Smartphone, Users, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
@@ -24,7 +24,8 @@ const hasStoredSession = () => {
 
 const NAV = [
   { href: '#how', label: 'How it works' },
-  { href: '#rules', label: 'Rules' },
+  { href: '#privacy', label: 'Privacy' },
+  { href: '#days', label: 'Day counting' },
   { href: '#faq', label: 'FAQ' },
   { href: '/pricing', label: 'Pricing' },
 ];
@@ -37,12 +38,12 @@ export default function Home() {
   const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    document.title = 'Waldo – count your days in every country, for tax residency and visas.';
+    document.title = 'Waldo – let people know which city you’re in, never your exact location.';
     return () => { document.title = 'Waldo'; };
   }, []);
 
   useEffect(() => {
-    if (!isLoadingAuth && isAuthenticated) navigate('/Days', { replace: true });
+    if (!isLoadingAuth && isAuthenticated) navigate('/Location', { replace: true });
   }, [isLoadingAuth, isAuthenticated, navigate]);
 
   useEffect(() => {
@@ -123,22 +124,23 @@ export default function Home() {
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 md:pt-20 md:pb-28 grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-14 lg:gap-10 items-center">
             <div className="animate-fade-up">
               <span className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-surface/70 px-3 py-1 text-xs font-medium text-gray-600">
-                <Globe2 className="w-3.5 h-3.5 text-brand" />
-                For people who live in more than one place
+                <MapPin className="w-3.5 h-3.5 text-brand" />
+                Your city, never your exact location
               </span>
               <h1 className="font-display text-[3.1rem] leading-[1.02] sm:text-6xl lg:text-[4.1rem] mt-6 text-ink">
-                Know exactly where you spent every day.
+                Let people know where you are.
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                Waldo logs the country and city you&rsquo;re in, from your iPhone and your Google Calendar, and
-                counts your days for tax residency and visa rules. Including the trips you haven&rsquo;t taken yet.
+                Waldo shares the city you&rsquo;re in: in your email signature, on your profile link, and in a short
+                email to the people you pick when you land somewhere new. It updates itself from your Google Calendar,
+                and nobody needs an app to see it.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <Link
                   to={SIGN_UP}
                   className="group inline-flex items-center justify-center gap-2 h-12 px-7 rounded-full bg-brand hover:bg-brand-dark text-white font-medium shadow-[0_8px_24px_-8px_rgb(var(--brand)/0.6)] transition-colors"
                 >
-                  Start counting
+                  Share my city
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
                 <AppStoreSoon />
@@ -148,7 +150,7 @@ export default function Home() {
               </p>
             </div>
 
-            <DaysPhone />
+            <ProfilePhone />
           </div>
         </section>
 
@@ -156,10 +158,10 @@ export default function Home() {
         <section className="border-y border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
             {[
-              [Navigation, 'Logs your city automatically'],
-              [CalendarDays, 'Reads trips from Google Calendar'],
-              [Plane, 'Counts planned trips ahead'],
-              [Lock, 'Private. Nothing is shared.'],
+              [MapPin, 'City only, never exact location'],
+              [Mail, 'Shows in your email signature'],
+              [Plane, 'An email when you land'],
+              [Users, 'Nobody needs an app'],
             ].map(([Icon, label]) => (
               <div key={label} className="flex items-center gap-2.5">
                 <Icon className="w-4 h-4 text-brand shrink-0" />
@@ -169,92 +171,52 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Two ways to log */}
+        {/* Where people see it */}
         <section id="how" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-          <SectionHeading eyebrow="How it works" title={<>Two ways to log. <em>Use one or both.</em></>}>
-            Your phone knows where you are today. Your calendar knows where you&rsquo;re going. Waldo puts them
-            together into one count, day by day.
+          <SectionHeading eyebrow="How it works" title={<>Three places people see <em>where you are.</em></>}>
+            Set it up once. When your city changes, all three change with it.
           </SectionHeading>
-          <div className="mt-14 grid md:grid-cols-2 gap-4">
+          <div className="mt-14 grid md:grid-cols-3 gap-4">
             <SourceCard
-              icon={Navigation}
-              label="iPhone app"
-              badge="Coming soon"
-              title="Logs your city in the background"
+              icon={Mail}
+              label="Email signature"
+              title="Every email says where you are"
               points={[
-                'Turn on automatic logging once',
-                'Your city is saved each day, even when Waldo is closed',
-                'Only the city and country are kept, never a precise location',
+                'One line under your name: “Currently in Lisbon, Portugal”',
+                'Works in Gmail, Outlook and Apple Mail',
+                'Never tracks who opens your mail',
               ]}
             />
             <SourceCard
-              icon={CalendarDays}
-              label="Google Calendar"
-              title="Finds your trips, past and planned"
+              icon={Link2}
+              label="Profile link"
+              title="A link that always answers “where are you?”"
               points={[
-                'Flights, hotel stays and TripIt plans become days in a place',
-                'Reads a year back, so your history is there on day one',
-                'Trips ahead count too, so you see days left before you book',
+                'Put it in your bio, Slack status or LinkedIn',
+                'Shows only where you are now, never past trips',
+                'Visitors can ask for an email when you move, and you approve each one',
               ]}
             />
-          </div>
-          <p className="mt-6 text-sm text-gray-500">Or add a trip by hand. Anything Waldo guessed is marked so you can check it.</p>
-        </section>
-
-        {/* Rules */}
-        <section id="rules" className="scroll-mt-20 border-t border-gray-200 bg-surface/60">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-            <SectionHeading eyebrow="Rules" title={<>Stay on the right side <em>of every limit.</em></>}>
-              Waldo suggests the rules that fit the countries you spend time in. Each shows days so far, days your
-              plans add, and how many you have left.
-            </SectionHeading>
-            <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                ['183-day rule', 'Days in a country in a tax year, the usual line for tax residency. Israel’s 183-day presumption is built in.'],
-                ['Israel: 30 + 425 days', '30 days this year and 425 over three years, the other Israeli presumption.'],
-                ['US FEIE: 330 full days', 'Full days outside the US in any 12 months, for the Foreign Earned Income Exclusion.'],
-                ['US substantial presence', 'Weighted US days over three years, for people who aren’t US citizens.'],
-                ['Schengen: 90 in 180', 'Days in the Schengen area in any 180, with your last safe day.'],
-                ['Every country and US state', 'Days in each, for the last 183 or 365 days or any calendar year.'],
-              ].map(([title, body]) => (
-                <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
-                  <h3 className="font-semibold text-ink">{title}</h3>
-                  <p className="mt-2 text-gray-600 leading-relaxed">{body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Record */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28 grid lg:grid-cols-2 gap-12 items-center">
-          <SectionHeading eyebrow="Your record" title={<>A day-by-day record, <em>ready when you need it.</em></>}>
-            Download every day and where you were as a PDF or a spreadsheet, for your accountant, a visa
-            application or a residency audit.
-          </SectionHeading>
-          <div className="rounded-2xl border border-gray-200 bg-surface p-5 font-mono text-[13px] text-gray-700 shadow-[0_20px_60px_-30px_rgba(28,25,23,0.35)]" aria-hidden="true">
-            <div className="flex items-center gap-2 text-ink font-sans font-semibold text-sm mb-3"><FileText className="w-4 h-4 text-brand" />Day record · 2026</div>
-            {[
-              ['Mar 6', 'Tel Aviv, Israel', 'Phone check-in'],
-              ['Mar 7', 'New York, US', 'Google Calendar'],
-              ['Mar 8', 'New York, US', 'Phone check-in'],
-              ['Mar 9', 'New York, US', 'Phone check-in'],
-              ['Mar 10', 'Boston, US', 'Phone check-in'],
-            ].map(([d, place, src]) => (
-              <div key={d} className="grid grid-cols-[4.5rem_1fr_auto] gap-3 py-1.5 border-t border-gray-100">
-                <span className="text-gray-500">{d}</span><span className="truncate">{place}</span><span className="text-gray-400">{src}</span>
-              </div>
-            ))}
+            <SourceCard
+              icon={Plane}
+              label="Arrival emails"
+              title="Your people hear when you land"
+              points={[
+                'The people you add get one short email: “Sam is now in Lisbon”',
+                'Friends there know to say hi, clients know to book a meeting',
+                'One click to unsubscribe, no account needed',
+              ]}
+            />
           </div>
         </section>
 
         {/* Email signature */}
-        <section className="border-t border-gray-200">
+        <section className="border-t border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28 grid lg:grid-cols-2 gap-12 items-center">
             <div className="lg:order-2">
               <SectionHeading eyebrow="Email signature" title={<>Like &ldquo;Sent from my iPhone&rdquo;, <em>but where you are.</em></>}>
                 Add one line to your email signature that shows the city you&rsquo;re in. It updates by itself as you
-                travel, shows only trips you mark public, and never tracks who opens your mail.
+                travel, so the people you write to always know which time zone you&rsquo;re in and whether you&rsquo;re in town.
               </SectionHeading>
             </div>
             <div className="lg:order-1 rounded-2xl border border-gray-200 bg-surface p-6 text-[15px] text-gray-700 shadow-[0_20px_60px_-30px_rgba(28,25,23,0.35)]" aria-hidden="true">
@@ -270,19 +232,72 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Who */}
-        <section className="border-t border-gray-200 bg-surface/60">
+        {/* Keeps itself current */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+          <SectionHeading eyebrow="Always current" title={<>Your city changes <em>when you do.</em></>}>
+            No checking in. Your calendar knows where you&rsquo;re going and your phone knows where you are, so Waldo
+            keeps your city up to date by itself.
+          </SectionHeading>
+          <div className="mt-14 grid md:grid-cols-2 gap-4">
+            <SourceCard
+              icon={CalendarDays}
+              label="Google Calendar"
+              title="Picks up your trips"
+              points={[
+                'Flights, hotel stays and TripIt plans become stops',
+                'Your city switches on the day you land',
+                'You check new trips before anyone hears about them',
+              ]}
+            />
+            <SourceCard
+              icon={Navigation}
+              label="iPhone app"
+              badge="Coming soon"
+              title="Notices when you arrive"
+              points={[
+                'Turn on automatic logging once',
+                'Your city updates when you land, even when Waldo is closed',
+                'Only the city and country are kept, never a precise location',
+              ]}
+            />
+          </div>
+          <p className="mt-6 text-sm text-gray-500">Or type your city in by hand. It takes five seconds.</p>
+        </section>
+
+        {/* Not a blue dot */}
+        <section id="privacy" className="scroll-mt-20 border-t border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-            <SectionHeading eyebrow="Who it's for" title={<>For anyone who has to <em>count days.</em></>} />
-            <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <SectionHeading eyebrow="Privacy" title={<>Your city, <em>not your blue dot.</em></>}>
+              Live location apps are for family. Waldo is for everyone else: coworkers, clients and friends who just
+              need to know which city you&rsquo;re in.
+            </SectionHeading>
+            <div className="mt-14 overflow-hidden rounded-2xl border border-gray-200 bg-surface">
+              <div className="grid grid-cols-[1fr_1fr_1fr] text-sm">
+                <div className="px-5 py-3 bg-gray-50 font-semibold text-gray-500" />
+                <div className="px-5 py-3 bg-gray-50 font-semibold text-gray-500">Live location sharing</div>
+                <div className="px-5 py-3 bg-brand/[0.06] font-semibold text-ink">Waldo</div>
+                {[
+                  ['What people see', 'Your exact spot, live', 'The city you’re in'],
+                  ['Who it’s for', 'Family and close friends', 'Coworkers, clients, friends, anyone'],
+                  ['What they need', 'The same app and an account', 'An email inbox or a link'],
+                  ['When you land', 'Nothing, unless they look', 'A short email to the people you pick'],
+                ].map(([label, them, us]) => (
+                  <Fragment key={label}>
+                    <div className="px-5 py-3.5 border-t border-gray-100 font-medium text-ink">{label}</div>
+                    <div className="px-5 py-3.5 border-t border-gray-100 text-gray-600">{them}</div>
+                    <div className="px-5 py-3.5 border-t border-gray-100 bg-brand/[0.03] text-ink">{us}</div>
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+            <div className="mt-4 grid md:grid-cols-3 gap-4">
               {[
-                [Globe2, 'Dual citizens', 'Two passports, two tax systems. Know where you stand in both.'],
-                [HomeIcon, 'Two homes', 'Splitting the year between places, and keeping each side under its line.'],
-                [Plane, 'Nomads', 'A new country every few weeks, and visa clocks in each.'],
-                [Briefcase, 'Executives', 'Always on a plane, with a finance team that needs the numbers.'],
-              ].map(([Icon, title, body]) => (
+                ['City-level only', 'Waldo keeps the city and dates, never GPS tracks, addresses or your meeting details.'],
+                ['You choose who', 'Only people you add get arrival emails. Anyone who asks through your profile waits for your OK.'],
+                ['Delete any time', 'Remove a trip, a person, your calendar or your whole account and everything with it.'],
+              ].map(([title, body]) => (
                 <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
-                  <Icon className="w-5 h-5 text-brand" />
+                  <Lock className="w-5 h-5 text-brand" />
                   <h3 className="mt-4 font-semibold text-ink">{title}</h3>
                   <p className="mt-2 text-gray-600 leading-relaxed">{body}</p>
                 </div>
@@ -291,21 +306,45 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Privacy */}
+        {/* Who */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-          <SectionHeading eyebrow="Privacy" title={<>Your days are <em>yours.</em></>} />
-          <div className="mt-14 grid md:grid-cols-3 gap-4">
+          <SectionHeading eyebrow="Who it's for" title={<>For people who are <em>hard to pin down.</em></>} />
+          <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              ['City-level only', 'Waldo keeps the city and dates, never GPS tracks or your meeting details.'],
-              ['Nothing shared', 'Waldo never emails anyone or posts anything. Sharing your city is off unless you turn it on.'],
-              ['Delete any time', 'Remove a trip, disconnect your calendar or delete your account and everything with it.'],
-            ].map(([title, body]) => (
+              [Users, 'Remote teams', 'Know who’s in which city and time zone, without asking in every thread.'],
+              [Briefcase, 'Consultants and sales', 'Clients see you’re in town and book the meeting.'],
+              [Plane, 'Frequent travelers', 'Friends in the city you just landed in know to say hi.'],
+              [HomeIcon, 'Family far away', 'Parents and siblings know where you are, without tracking you.'],
+            ].map(([Icon, title, body]) => (
               <div key={title} className="rounded-2xl border border-gray-200 bg-surface p-6">
-                <Lock className="w-5 h-5 text-brand" />
+                <Icon className="w-5 h-5 text-brand" />
                 <h3 className="mt-4 font-semibold text-ink">{title}</h3>
                 <p className="mt-2 text-gray-600 leading-relaxed">{body}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* Day counting, the bonus */}
+        <section id="days" className="scroll-mt-20 border-t border-gray-200 bg-surface/60">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28 grid lg:grid-cols-[1fr_1fr] gap-14 items-center">
+            <div>
+              <SectionHeading eyebrow="Also included" title={<>And it counts <em>your days.</em></>}>
+                Because Waldo knows where you&rsquo;ve been, it also counts your days in every country and US state,
+                with days left for tax residency and visa rules, and a day-by-day record you can download.
+              </SectionHeading>
+              <ul className="mt-8 space-y-2.5">
+                {[
+                  '183-day rule, and Israel’s 30 + 425 days',
+                  'US FEIE 330 full days and substantial presence',
+                  'Schengen 90 in 180, with your last safe day',
+                  'PDF or spreadsheet record for your accountant',
+                ].map((p) => (
+                  <li key={p} className="flex gap-2.5 text-gray-600"><Check className="w-4 h-4 text-brand shrink-0 mt-1" />{p}</li>
+                ))}
+              </ul>
+            </div>
+            <DaysPhone />
           </div>
         </section>
 
@@ -315,10 +354,11 @@ export default function Home() {
             <SectionHeading eyebrow="FAQ" title={<>Questions, <em>answered.</em></>} />
             <Accordion type="single" collapsible className="mt-10">
               {[
-                ['Is this tax advice?', 'No. Waldo counts days so you can plan and keep a record. Residency also depends on things like where your home and family are, so check your situation with an advisor.'],
-                ['How does Waldo know where I was?', 'The iPhone app logs your city each day in the background. Your Google Calendar adds flights, hotel stays and trips, past and planned. Days with nothing logged count where you last were, and are marked so you can check them.'],
-                ['Do I need both the app and my calendar?', 'No. Either one works, and you can add trips by hand. Together they fill each other’s gaps: the phone for where you actually were, the calendar for where you’re going.'],
-                ['When is the iPhone app out?', 'Soon. Until then everything works on the web with Google Calendar, and your days carry over when you install the app.'],
+                ['Can people see exactly where I am?', 'No. Waldo only ever shares the city and country, never your street, your building or a live dot on a map. Waldo doesn’t keep a precise location to share.'],
+                ['Who sees where I am?', 'Anyone who gets an email from you sees your signature line, and anyone with your profile link sees your current city. Arrival emails go only to people you add, plus people who ask through your profile and you approve. Your past trips stay private.'],
+                ['Do they need Waldo?', 'No. Your signature, your profile and arrival emails work for anyone, with no app or account. Every arrival email has a one-click unsubscribe.'],
+                ['How does Waldo know where I am?', 'Your Google Calendar adds flights, hotel stays and trips, and you check new ones before they’re shared. You can also type your city in by hand. The iPhone app, coming soon, will notice when you land.'],
+                ['Does it still count my days?', 'Yes. The Days tab counts your days in every country and US state, with days left for the 183-day rule, FEIE, Schengen and other tests, and exports a record. It’s a day counter, not tax advice.'],
                 ['What does it cost?', !BILLING_ENABLED
                   ? `Free while in beta. After that it's $${PRICES.year} a year.`
                   : `$${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, free for the first ${TRIAL_DAYS} days` : ''}.`],
@@ -342,13 +382,14 @@ export default function Home() {
             <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_10%,transparent_70%)]" aria-hidden="true" />
             <div className="relative">
               <h2 className="font-display text-5xl md:text-7xl leading-[1.02]">
-                Every day, every country. Counted.
+                Where are you right now?
               </h2>
+              <p className="mt-5 text-lg text-white/85">Let your people know, without telling them more.</p>
               <Link
                 to={SIGN_UP}
                 className="inline-flex items-center gap-2 mt-9 h-12 px-8 rounded-full bg-white text-[#BF1A2E] font-semibold hover:bg-stone-100 transition-colors"
               >
-                Start counting <ArrowRight className="w-4 h-4" />
+                Share my city <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
@@ -408,6 +449,52 @@ function SourceCard({ icon: Icon, label, badge, title, points }) {
           <li key={p} className="flex gap-2.5 text-gray-600"><Check className="w-4 h-4 text-brand shrink-0 mt-1" />{p}</li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Illustration: a public profile on a phone (what anyone with your link sees),
+// with the arrival email your people get. Example data, not anyone's.
+// ---------------------------------------------------------------------------
+
+function ProfilePhone() {
+  return (
+    <div className="relative w-full max-w-[22rem] mx-auto animate-fade-up [animation-delay:150ms]" aria-hidden="true">
+      <div className="rounded-[2.75rem] border-[10px] border-ink bg-paper shadow-[0_40px_90px_-30px_rgba(28,25,23,0.45)] overflow-hidden">
+        <div className="h-6 flex justify-center pt-1.5"><span className="w-20 h-4 rounded-full bg-ink" /></div>
+        <div className="px-4 pb-6 pt-2 space-y-3">
+          <div className="mx-auto w-fit rounded-full bg-gray-100 px-3 py-1 text-[11px] text-gray-500">waldodays.com/u/sam</div>
+
+          <div className="rounded-3xl bg-surface border border-gray-200 px-5 pt-7 pb-6 text-center">
+            <span className="mx-auto flex w-16 h-16 items-center justify-center rounded-full bg-ink text-paper font-display text-3xl">S</span>
+            <p className="mt-4 font-display text-3xl text-ink leading-none">Sam Rivera</p>
+            <p className="mt-5 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Currently in</p>
+            <p className="mt-1.5 font-display text-5xl text-ink leading-none">Lisbon</p>
+            <p className="mt-2 text-sm text-gray-600">🇵🇹 Portugal · since Mar 25</p>
+            <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
+              <MapPin className="w-3 h-3" /> City only, never an exact location
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-surface border border-gray-200 px-4 py-3.5">
+            <p className="text-sm font-semibold text-ink">Get an email when Sam arrives somewhere new</p>
+            <div className="mt-2.5 flex gap-2">
+              <span className="flex-1 h-9 rounded-full border border-gray-200 bg-gray-50 px-3 text-xs text-gray-400 flex items-center">you@example.com</span>
+              <span className="h-9 px-4 rounded-full bg-brand text-white text-xs font-semibold flex items-center">Follow</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute -top-5 -right-2 sm:-right-16 w-56 rounded-2xl bg-ink text-paper shadow-xl px-4 py-3 animate-float">
+        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60"><Mail className="w-3 h-3" />Email to Sam&rsquo;s people</p>
+        <p className="mt-1 text-sm leading-snug">Sam is now in Lisbon ✈️</p>
+      </div>
+      <div className="absolute -bottom-6 -left-2 sm:-left-14 rounded-2xl bg-surface border border-gray-200 shadow-xl px-4 py-3 text-xs text-gray-500">
+        <p className="text-gray-400">--</p>
+        <p className="mt-0.5 flex items-center gap-1.5"><PinEmoji />Currently in Lisbon, Portugal</p>
+      </div>
     </div>
   );
 }

@@ -16,7 +16,7 @@ import { APP_SIGNIN_KEY, APP_SIGNIN_RETURN, CALENDAR_NEXT_KEY } from '@/lib/goog
 function nextAfterSignIn() {
   const raw = sessionStorage.getItem('waldo_next');
   sessionStorage.removeItem('waldo_next');
-  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Days';
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
 }
 
 // Where to go after connecting a calendar: back where it was started

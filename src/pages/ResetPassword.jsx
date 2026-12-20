@@ -29,7 +29,7 @@ export default function ResetPassword() {
     const { error: err } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (err) setError(err.message);
-    else window.location.replace('/Days');
+    else window.location.replace('/Location');
   };
 
   return (

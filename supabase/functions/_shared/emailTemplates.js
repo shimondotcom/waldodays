@@ -15,15 +15,13 @@ import {
 
 const SIGN_UP_URL = 'https://waldodays.com/login?mode=signup';
 
-// The "what is Waldo" pitch at the bottom of photo updates, for recipients who
-// don't use Waldo yet.
-const PHOTO_PITCH_HEADING = 'Know where you spent every day';
-const PHOTO_PITCH_TEXT = "Waldo counts your days in every country and US state, from your Google Calendar, and keeps a record you can hand to an accountant or a visa office. Free while in beta.";
-
 // The "what is Waldo" pitch at the bottom of emails people receive from a Waldo
-// user. Same promise as the homepage: a days tracker, not a social network.
-const PITCH_HEADING = 'Know exactly where you spent every day';
-const PITCH_TEXT = "Waldo counts your days in every country and US state, straight from your Google Calendar, and tells you where you stand on the 183-day rule and other tax and visa tests. When someone asks where you were in March 2023, you'll have the answer. Free while in beta.";
+// user, for recipients who don't use it yet. Same promise as the homepage:
+// share the city you're in, never your exact location; day counting is a bonus.
+const PITCH_HEADING = 'Let people know where you are';
+const PITCH_TEXT = "Waldo shares the city you're in, never your exact location: in your email signature, on a profile link, and in a short email like this one when you land somewhere new. It updates itself from your Google Calendar, and counts your days in each country too. Free while in beta.";
+const PHOTO_PITCH_HEADING = PITCH_HEADING;
+const PHOTO_PITCH_TEXT = PITCH_TEXT;
 
 // The end of the invite email: a plain way to say "no thanks". Kept as its own
 // block so the migration that adds it to the stored template uses the same HTML.
@@ -60,7 +58,7 @@ export const DEFAULT_TEMPLATES = {
     body: [
       eyebrow('Reminder'),
       heading('Where to next, {{first_name}}?'),
-      para('Your stay in <strong>{{city}}</strong> ends today. Add your next stop so your day count stays complete.'),
+      para('Your stay in <strong>{{city}}</strong> ends today. Add your next stop so your signature, your profile and your people show the right city.'),
       button('{{url}}', 'Add my next location'),
       small('Staying a little longer? Open the trip and change its end date.'),
     ].join('\n'),
@@ -73,23 +71,23 @@ export const DEFAULT_TEMPLATES = {
     body: [
       eyebrow('Reminder'),
       heading('Where are you now, {{first_name}}?'),
-      para('Your stay in <strong>{{city}}</strong> ended on {{end_date}}, and Waldo hasn\'t heard where you went next. Add where you are so your day count stays complete.'),
+      para('Your stay in <strong>{{city}}</strong> ended on {{end_date}}, and Waldo hasn\'t heard where you went next. Add where you are so your signature, your profile and your people show the right city.'),
       button('{{url}}', 'Add where I am'),
       small('Still in {{city}}? Open the trip and change its end date.'),
-      '{{#calendar_tip}}' + small('Connect Google Calendar and Waldo picks up your trips by itself, so no day goes uncounted.') + '{{/calendar_tip}}',
+      '{{#calendar_tip}}' + small('Connect Google Calendar and Waldo picks up your trips by itself, so your city stays current.') + '{{/calendar_tip}}',
     ].join('\n'),
   },
 
   invite_email: {
     subject: '{{inviter_first_name}} is sharing their city with you',
-    description: 'Sent when someone adds a person in People. Short, like a location-sharing invite, city-level only: they added you, you will hear when they arrive in a new city, and one line on what Waldo is.',
+    description: 'Sent when someone adds a person in People. Short, like a location-sharing invite, city-level only: they added you, you will hear when they arrive in a new city, and one line on what Waldo is (sharing your city; day counting as a bonus).',
     variables: ['inviter_name', 'inviter_first_name', 'recipient_name', 'email', 'app_url', 'signup_url', 'unsubscribe_url'],
     body: [
       eyebrow('Location sharing'),
       heading('{{inviter_first_name}} is sharing their city with you'),
-      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo. Whenever they arrive in a new city, you&rsquo;ll get a short email saying which one. Just the city, never their exact location.'),
-      para('Waldo is a days tracker: it logs the city and country you&rsquo;re in and counts your days in each, for taxes, visas, or letting friends and coworkers know where you are. It&rsquo;s free while in beta.', { muted: true, size: 14 }),
-      button('{{signup_url}}', 'Try Waldo', { variant: 'dark' }),
+      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo, so you&rsquo;ll always know which city they&rsquo;re in. When they land somewhere new, you&rsquo;ll get a short email saying where. Just the city, never their exact location.'),
+      para('Waldo lets you share the city you&rsquo;re in with friends, family and coworkers, in your email signature, on a profile link and in emails like this one. It counts your days in each country too. It&rsquo;s free while in beta.', { muted: true, size: 14 }),
+      button('{{signup_url}}', 'Share my city too', { variant: 'dark' }),
       INVITE_OPT_OUT,
     ].join('\n'),
   },

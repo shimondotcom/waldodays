@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { useAuth } from '@/lib/AuthContext';
-import { CalendarDays, List, Share2, Users, Shield, ChevronLeft, CircleUser } from 'lucide-react';
+import { CalendarDays, MapPin, Share2, Users, Shield, ChevronLeft, CircleUser } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
@@ -11,23 +11,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 import { isNativeApp } from '@/lib/native';
 
-// Waldo is a days tracker first. Updates and the map still work by
-// link but aren't in the nav (see the pivot plan, Dec 2026).
-// The same tabs as the iPhone app (mobile/src/TabBar.js), with Days, the main
-// screen, in the middle of the phone tab bar. Trips stays at /Location, the
-// path the app's Trips tab opens.
-const daysItem = { name: 'Days', icon: CalendarDays, page: 'Days' };
-const tripsItem = { name: 'Trips', icon: List, page: 'Location' };
-const peopleItem = { name: 'People', icon: Users, page: 'Connections' };
+// Waldo is about sharing the city you're in (Dec 20 2026): Location, where you
+// set your city and see your trips, is the main screen. Days counting is a
+// secondary tab. Location stays at /Location, the path the app's tab opens.
+const locationItem = { name: 'Location', icon: MapPin, page: 'Location' };
 const shareItem = { name: 'Share', icon: Share2, page: 'Share' };
+const peopleItem = { name: 'People', icon: Users, page: 'Connections' };
+const daysItem = { name: 'Days', icon: CalendarDays, page: 'Days' };
 const profileItem = { name: 'Profile', icon: CircleUser, page: 'Profile' };
 
 // In a phone's browser the site keeps a website's shape: a top bar with the
 // logo and your avatar (Profile), and a row of text links under it. Only the
-// Capacitor app shows the bottom tab bar, with Days in the middle. Desktop
-// sidebar: Days first; Profile sits at the bottom of the sidebar.
-const tabItems = [tripsItem, peopleItem, daysItem, shareItem, profileItem];
-const navItems = [daysItem, tripsItem, peopleItem, shareItem];
+// Capacitor app shows the bottom tab bar, with Location in the middle. Desktop
+// sidebar: Location first; Profile sits at the bottom of the sidebar.
+const tabItems = [peopleItem, shareItem, locationItem, daysItem, profileItem];
+const navItems = [locationItem, shareItem, peopleItem, daysItem];
 
 const ROOT_TABS = tabItems.map((item) => item.page);
 
@@ -120,7 +118,7 @@ export default function Layout({ children, currentPageName }) {
       <div className="flex">
         {/* Desktop sidebar */}
         <aside className="hidden md:flex flex-col w-60 shrink-0 h-screen supports-[height:100dvh]:h-dvh sticky top-0 border-r border-gray-200/80 bg-paper">
-          <Link to={createPageUrl('Days')} className="flex items-center gap-2 px-6 h-20">
+          <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 h-20">
             <Logo className="h-8" />
             <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>
           </Link>
@@ -171,7 +169,7 @@ export default function Layout({ children, currentPageName }) {
                   <span className="text-sm font-medium">Back</span>
                 </button>
               ) : (
-                <Link to={createPageUrl('Days')} className="flex items-center gap-2">
+                <Link to={createPageUrl('Location')} className="flex items-center gap-2">
                   <Logo className="h-7" />
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>
                 </Link>
