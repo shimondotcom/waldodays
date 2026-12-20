@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Briefcase, CalendarDays, Check, Home as HomeIcon, Link2, Lock, Mail, MapPin, Menu, Navigation, Plane, Smartphone, Users, X } from 'lucide-react';
+import { ArrowRight, Briefcase, CalendarDays, Check, Home as HomeIcon, Link2, Lock, Mail, MapPin, Menu, MessageSquare, Navigation, Plane, Smartphone, Users, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
@@ -131,8 +131,8 @@ export default function Home() {
                 Let people know where you are.
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                Waldo shares the city you&rsquo;re in: in your email signature, on your profile link, and in a short
-                email to the people you pick when you land somewhere new. It updates itself from your Google Calendar,
+                Waldo shares the city you&rsquo;re in: in your email signature, your Slack status and your profile
+                link, and in a short email to the people you pick when you land somewhere new. It updates itself from your Google Calendar,
                 and nobody needs an app to see it.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
@@ -159,7 +159,7 @@ export default function Home() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6 text-sm text-gray-700">
             {[
               [MapPin, 'City only, never exact location'],
-              [Mail, 'Shows in your email signature'],
+              [MessageSquare, 'Your email signature and Slack status'],
               [Plane, 'An email when you land'],
               [Users, 'Nobody needs an app'],
             ].map(([Icon, label]) => (
@@ -173,10 +173,10 @@ export default function Home() {
 
         {/* Where people see it */}
         <section id="how" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
-          <SectionHeading eyebrow="How it works" title={<>Three places people see <em>where you are.</em></>}>
-            Set it up once. When your city changes, all three change with it.
+          <SectionHeading eyebrow="How it works" title={<>Four places people see <em>where you are.</em></>}>
+            Set it up once. When your city changes, all four change with it.
           </SectionHeading>
-          <div className="mt-14 grid md:grid-cols-3 gap-4">
+          <div className="mt-14 grid md:grid-cols-2 lg:grid-cols-4 gap-4">
             <SourceCard
               icon={Mail}
               label="Email signature"
@@ -188,11 +188,21 @@ export default function Home() {
               ]}
             />
             <SourceCard
+              icon={MessageSquare}
+              label="Slack status"
+              title="Your team sees your city"
+              points={[
+                'Your status becomes “🇵🇹 Lisbon, Portugal” and changes when you travel',
+                'Next to your name in every channel and DM',
+                'A status you set yourself, like “In a meeting”, is left alone',
+              ]}
+            />
+            <SourceCard
               icon={Link2}
               label="Profile link"
               title="A link that always answers “where are you?”"
               points={[
-                'Put it in your bio, Slack status or LinkedIn',
+                'Put it in your bio, on LinkedIn or on your website',
                 'Shows only where you are now, never past trips',
                 'Visitors can ask for an email when you move, and you approve each one',
               ]}
@@ -232,8 +242,32 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Slack status */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28 grid lg:grid-cols-2 gap-12 items-center">
+          <SectionHeading eyebrow="Slack status" title={<>Your team knows your city <em>without asking.</em></>}>
+            Connect Slack once and Waldo keeps your status set to the city you&rsquo;re in, with its flag. Remote
+            teammates see your time zone and whether you&rsquo;re in town next to your name, everywhere in Slack.
+          </SectionHeading>
+          <div className="rounded-2xl border border-gray-200 bg-surface p-5 shadow-[0_20px_60px_-30px_rgba(28,25,23,0.35)]" aria-hidden="true">
+            <div className="text-xs text-gray-400 pb-3 mb-1 border-b border-gray-100"># team-product</div>
+            {[
+              ['D', 'Dana Cohen', '🇮🇱 Tel Aviv, Israel', 'Pushed the new onboarding to staging.'],
+              ['S', 'Sam Rivera', '🇵🇹 Lisbon, Portugal', 'Landed. Anyone around for lunch tomorrow?'],
+              ['M', 'Maya Patel', '🇺🇸 New York, US', 'Nice! I’m there in March.'],
+            ].map(([initial, name, status, text]) => (
+              <div key={name} className="flex gap-3 py-3">
+                <span className="flex w-9 h-9 shrink-0 items-center justify-center rounded-lg bg-ink text-paper text-sm font-semibold">{initial}</span>
+                <div className="min-w-0">
+                  <p className="text-sm"><span className="font-semibold text-ink">{name}</span> <span className="text-gray-500">{status}</span></p>
+                  <p className="text-sm text-gray-700">{text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Keeps itself current */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+        <section className="border-t border-gray-200"><div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
           <SectionHeading eyebrow="Always current" title={<>Your city changes <em>when you do.</em></>}>
             No checking in. Your calendar knows where you&rsquo;re going and your phone knows where you are, so Waldo
             keeps your city up to date by itself.
@@ -262,7 +296,7 @@ export default function Home() {
             />
           </div>
           <p className="mt-6 text-sm text-gray-500">Or type your city in by hand. It takes five seconds.</p>
-        </section>
+        </div></section>
 
         {/* Not a blue dot */}
         <section id="privacy" className="scroll-mt-20 border-t border-gray-200 bg-surface/60">
@@ -355,7 +389,7 @@ export default function Home() {
             <Accordion type="single" collapsible className="mt-10">
               {[
                 ['Can people see exactly where I am?', 'No. Waldo only ever shares the city and country, never your street, your building or a live dot on a map. Waldo doesn’t keep a precise location to share.'],
-                ['Who sees where I am?', 'Anyone who gets an email from you sees your signature line, and anyone with your profile link sees your current city. Arrival emails go only to people you add, plus people who ask through your profile and you approve. Your past trips stay private.'],
+                ['Who sees where I am?', 'Anyone who gets an email from you sees your signature line, your Slack workspace sees your status, and anyone with your profile link sees your current city. Arrival emails go only to people you add, plus people who ask through your profile and you approve. Your past trips stay private.'],
                 ['Do they need Waldo?', 'No. Your signature, your profile and arrival emails work for anyone, with no app or account. Every arrival email has a one-click unsubscribe.'],
                 ['How does Waldo know where I am?', 'Your Google Calendar adds flights, hotel stays and trips, and you check new ones before they’re shared. You can also type your city in by hand. The iPhone app, coming soon, will notice when you land.'],
                 ['Does it still count my days?', 'Yes. The Days tab counts your days in every country and US state, with days left for the 183-day rule, FEIE, Schengen and other tests, and exports a record. It’s a day counter, not tax advice.'],
