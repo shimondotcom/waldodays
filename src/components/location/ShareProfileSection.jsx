@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { waldo } from '@/api/waldoClient';
 import { Link } from 'react-router-dom';
 import { canUse } from '@/lib/billing';
+import WorkChatCard from './WorkChatCard';
 
 function generateProfileId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -81,6 +82,8 @@ export default function ShareProfileSection({ user }) {
             </div>
 
             {profileId && <EmailSignature profileId={profileId} profileSlug={profileSlug} name={(user.display_name || user.full_name || '').split(' ')[0]} />}
+
+            <WorkChatCard />
 
             {/* API / Embed section */}
             {profileId && (

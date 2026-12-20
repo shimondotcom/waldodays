@@ -11,6 +11,7 @@ import PublicProfile from './pages/PublicProfile';
 import FriendsMap from './pages/FriendsMap';
 import NotFound from './pages/NotFound';
 import TwitterCallback from './pages/TwitterCallback';
+import WorkStatusCallback from './pages/WorkStatusCallback';
 import GoogleCallback from './pages/GoogleCallback';
 import GoogleAppSignIn from './pages/GoogleAppSignIn';
 import Share from './pages/Share';
@@ -70,6 +71,7 @@ const AppRoutes = () => (
     <Route path="/u/:profileId" element={<PublicProfile />} />
     <Route path="/twitter/callback" element={<TwitterCallback />} />
     <Route path="/google/callback" element={<GoogleCallback />} />
+    <Route path="/status/callback" element={<WorkStatusCallback />} />
     <Route path="/google/app-signin" element={<GoogleAppSignIn />} />
     <Route path="/friend-location" element={<OldLink />} />
     <Route path="/login" element={<Login />} />

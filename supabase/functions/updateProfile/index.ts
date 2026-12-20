@@ -1,5 +1,6 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { revokeToken } from '../_shared/googleCalendar.ts';
+import { clearStatus, revoke as revokeWorkStatus } from '../_shared/workStatus.ts';
 
 serve(async (req) => {
     try {
@@ -34,6 +35,15 @@ serve(async (req) => {
                 await revokeToken(cal.refresh_token || cal.access_token);
                 const { error: calError } = await db.from('calendar_connections').delete().eq('id', cal.id);
                 if (calError) throw new Error(calError.message);
+            }
+
+            // Take Waldo's status off Slack / Roam and forget those tokens
+            const { data: statusConns } = await db.from('status_connections').select('*').eq('user_id', user.id);
+            for (const conn of statusConns || []) {
+                await clearStatus(db, conn);
+                await revokeWorkStatus(conn);
+                const { error: statusError } = await db.from('status_connections').delete().eq('id', conn.id);
+                if (statusError) throw new Error(statusError.message);
             }
 
             // Mark user as deleted
