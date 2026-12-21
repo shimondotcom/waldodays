@@ -290,6 +290,7 @@ export default function Pricing() {
               ['Is this tax advice?', 'No. Waldo counts days so you can plan and keep a record. Residency also depends on things like where your home and family are, so check with an advisor.'],
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `Plus is free for ${TRIAL_DAYS} days. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['What happens if I cancel Plus?', `You keep Plus until the end of the period you paid for, then move to Free. Your trips stay, and you can export them any time.`],
+              ['Who bills me?', 'Ageless Industries, LLC takes payment for Waldo, through Stripe. That\'s the name you\'ll see on your card statement.'],
               ['Which calendars work?', 'Google Calendar today, including several accounts. You can still add, edit or delete trips by hand.'],
             ].map(([q, a]) => (
               <AccordionItem key={q} value={q} className="border-gray-200">

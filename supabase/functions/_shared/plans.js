@@ -27,7 +27,7 @@
 // Checked by _shared/updates.ts, inviteUser, sendPhotoUpdate and sendWeeklyReminders.
 export const CONTACT_EMAILS_ENABLED = false;
 
-// Trip arrival emails ("Shimon is in Lisbon") to the people in your People tab,
+// Trip arrival emails ("Miguel is in Lisbon") to the people in your People tab,
 // including people who subscribed on your public profile. These go out even
 // while CONTACT_EMAILS_ENABLED is false; photo updates, nudges, invites and the
 // Sunday reminder stay off. Imported contacts who were never added to People

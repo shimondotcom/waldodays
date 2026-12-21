@@ -4,10 +4,15 @@
 // full text is in the page source for crawlers (e.g. Google's OAuth verification check).
 // Section shape: { id, heading, paragraphs?: string[], items?: string[], after?: string[] }
 
-export const CONTACT_EMAIL = 'hello@waldodays.com';
+// Set VITE_CONTACT_EMAIL (Vercel env, or .env.local) to the address people should write to.
+// Read from import.meta.env in the app and from process.env in scripts/prerender-legal.mjs.
+const envContact =
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_CONTACT_EMAIL) ||
+  (typeof process !== 'undefined' && process.env && process.env.VITE_CONTACT_EMAIL);
+export const CONTACT_EMAIL = envContact || 'hello@waldodays.com';
 export const COMPANY =
   'The Waldo Community Company, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA';
-export const EFFECTIVE_DATE = 'December 7, 2026';
+export const EFFECTIVE_DATE = 'December 21, 2026';
 
 const contactSection = {
   id: 'contact',
@@ -251,7 +256,7 @@ export const terms = {
       paragraphs: [
         'You can stop using Waldo and delete your account at any time from your profile page.',
         'We may suspend or close your account, with or without notice, if you break these Terms, if your use puts other people or Waldo at risk, or if required by law. Where reasonable, we will tell you why and give you a chance to export your trips.',
-        'Waldo has a free plan and a paid plan, Waldo Plus, with no charge for either during the beta. Waldo Plus renews automatically until you cancel; you can cancel any time from your profile and keep Plus until the end of the period you paid for. We may change, suspend or discontinue all or part of Waldo at any time. If we discontinue Waldo, we will give reasonable notice where we can so that you can export your trips.',
+        'Waldo has a free plan and a paid plan, Waldo Plus, with no charge for either during the beta. Waldo Plus renews automatically until you cancel; you can cancel any time from your profile and keep Plus until the end of the period you paid for. Payments for Waldo Plus and for self-hosting licenses are taken by Ageless Industries, LLC, which appears on your card statement. We may change, suspend or discontinue all or part of Waldo at any time. If we discontinue Waldo, we will give reasonable notice where we can so that you can export your trips.',
         'Sections of these Terms that by their nature should survive termination (such as Your Content licence limits, disclaimers, limitation of liability, indemnity and governing law) continue to apply.',
       ],
     },

@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bell, Briefcase, CalendarDays, Check, Home as HomeIcon, Link2, Lock, Mail, MapPin, Menu, MessageSquare, Navigation, Plane, Smartphone, Users, X } from 'lucide-react';
+import { ArrowRight, Bell, BookOpen, Briefcase, CalendarDays, Check, Github, Home as HomeIcon, Link2, Lock, Mail, MapPin, Menu, MessageSquare, Navigation, Plane, Smartphone, Users, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import { cn } from '@/lib/utils';
+import { CONTACT_EMAIL } from '@/content/legal';
+import { LICENSOR, REPO_URL, SELF_HOST_INCLUDES, SELF_HOST_PLANS, SELF_HOSTING_GUIDE_URL, TRIAL_DAYS as SELF_HOST_TRIAL_DAYS } from '@/content/selfHost';
 import { BILLING_ENABLED, PRICES, TRIAL_DAYS } from '../../supabase/functions/_shared/plans.js';
 
 const SIGN_UP = '/login?mode=signup';
@@ -26,6 +28,7 @@ const NAV = [
   { href: '#how', label: 'How it works' },
   { href: '#privacy', label: 'Privacy' },
   { href: '#days', label: 'Day counting' },
+  { href: '#open-source', label: 'Open source' },
   { href: '#faq', label: 'FAQ' },
   { href: '/pricing', label: 'Pricing' },
 ];
@@ -382,6 +385,78 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Open source */}
+        <section id="open-source" className="scroll-mt-20 border-t border-gray-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-24 md:py-28">
+            <div className="grid lg:grid-cols-[1.1fr_1fr] gap-10 items-end">
+              <SectionHeading eyebrow="Open source" title={<>Read the code. <em>Run your own.</em></>}>
+                All of Waldo is on GitHub: the app, the database rules, the calendar matching and every email.
+                Use it here on waldodays.com, or run it on your own servers with a self-hosting license.
+              </SectionHeading>
+              <div className="flex flex-wrap gap-3 lg:justify-end">
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-ink text-white text-sm font-semibold hover:bg-ink/90 transition-colors"
+                >
+                  <Github className="w-4 h-4" /> View on GitHub
+                </a>
+                <a
+                  href={SELF_HOSTING_GUIDE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 h-11 px-5 rounded-full border border-gray-300 bg-surface text-ink text-sm font-semibold hover:border-gray-400 transition-colors"
+                >
+                  <BookOpen className="w-4 h-4" /> Self-hosting guide
+                </a>
+              </div>
+            </div>
+
+            <div className="mt-14 grid md:grid-cols-3 gap-4">
+              {SELF_HOST_PLANS.map((plan) => {
+                const href = plan.checkoutUrl
+                  || `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`Waldo self-hosting license (${plan.name})`)}`;
+                return (
+                  <div
+                    key={plan.id}
+                    className={cn(
+                      'rounded-2xl border bg-surface p-6 flex flex-col',
+                      plan.featured ? 'border-brand ring-1 ring-brand' : 'border-gray-200',
+                    )}
+                  >
+                    <p className="text-sm font-semibold text-ink">{plan.name}</p>
+                    <p className="mt-3 font-display text-5xl text-ink">
+                      ${plan.price}<span className="text-base font-sans text-gray-500"> / year</span>
+                    </p>
+                    <p className="mt-2 text-sm font-medium text-brand">{plan.accounts}</p>
+                    <p className="mt-2 text-gray-600 leading-relaxed">{plan.blurb}</p>
+                    <ul className="mt-5 space-y-2 text-sm text-gray-600 flex-1">
+                      {SELF_HOST_INCLUDES.map((item) => (
+                        <li key={item} className="flex gap-2"><Check className="w-4 h-4 text-brand shrink-0 mt-0.5" />{item}</li>
+                      ))}
+                    </ul>
+                    <a
+                      href={href}
+                      className={cn(
+                        'mt-6 inline-flex items-center justify-center gap-2 h-11 rounded-full text-sm font-semibold transition-colors',
+                        plan.featured ? 'bg-brand text-white hover:bg-brand/90' : 'border border-gray-300 text-ink hover:border-gray-400',
+                      )}
+                    >
+                      Get a {plan.name} license <ArrowRight className="w-4 h-4" />
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-6 text-sm text-gray-500 leading-relaxed max-w-3xl">
+              Free for development and testing, and free to run for {SELF_HOST_TRIAL_DAYS} days while you try it.
+              Licensed under the Business Source License; each version becomes Apache 2.0 four years after release.
+              Licenses are sold by {LICENSOR}.
+            </p>
+          </div>
+        </section>
+
         {/* FAQ */}
         <section id="faq" className="scroll-mt-20 border-t border-gray-200">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 py-24 md:py-28">
@@ -396,6 +471,7 @@ export default function Home() {
                 ['What does it cost?', !BILLING_ENABLED
                   ? `Free while in beta. After that it's $${PRICES.year} a year.`
                   : `$${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, free for the first ${TRIAL_DAYS} days` : ''}.`],
+                ['Is Waldo open source?', `The code is public on GitHub for anyone to read and change, under the Business Source License (each version turns Apache 2.0 after four years). You can run your own copy for free while you develop and test it, and for ${SELF_HOST_TRIAL_DAYS} days in production; after that a self-hosting license starts at $${SELF_HOST_PLANS[0].price} a year.`],
               ].map(([q, a]) => (
                 <AccordionItem key={q} value={q} className="border-gray-200">
                   <AccordionTrigger className="text-left text-base md:text-lg font-medium py-5 hover:no-underline">{q}</AccordionTrigger>

@@ -19,6 +19,8 @@ export default function SiteFooter() {
             <li><Link to="/login?mode=signup" className="hover:text-ink">Create an account</Link></li>
             <li><Link to="/login" className="hover:text-ink">Sign in</Link></li>
             <li><Link to="/pricing" className="hover:text-ink">Pricing</Link></li>
+            <li><a href="https://github.com/shimondotcom/waldodays" target="_blank" rel="noopener noreferrer" className="hover:text-ink">Source code on GitHub</a></li>
+            <li><a href="/#open-source" className="hover:text-ink">Self-hosting</a></li>
             <li><a href="https://x.com/waldocommunity" target="_blank" rel="noopener noreferrer" className="hover:text-ink">@waldocommunity on X</a></li>
           </ul>
         </div>

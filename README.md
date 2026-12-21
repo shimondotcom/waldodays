@@ -1,5 +1,31 @@
 # Waldo
 
+Waldo lets people know which city you're in, never your exact location: an email signature, a
+public profile, a Slack status and arrival emails, kept current from your Google Calendar. It also
+counts your days in every country and US state for tax and visa rules.
+
+The hosted version is at [waldodays.com](https://waldodays.com). This repository is the whole app,
+and you can run your own copy.
+
+## License and self-hosting
+
+Waldo is source-available under the [Business Source License 1.1](LICENSE):
+
+- **Free:** read, change and share the code; run it for development and testing; run one copy in
+  production for 30 days to try it.
+- **Paid:** running it in production after that needs a self-hosting license from Ageless Industries, LLC
+  (Personal $39/year
+  for up to 5 accounts, Team $299/year for up to 100, Business $999/year unlimited).
+- **Later:** four years after each version is published, that version becomes Apache 2.0, with no
+  limits.
+
+How to set it up, and how to buy a license: [SELF_HOSTING.md](SELF_HOSTING.md).
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The name Waldo and its logo aren't covered by the license. If you run a public copy, give it your own name.
+
+## How it's built
+
 React + Vite frontend (`src/`), Supabase backend (`supabase/`): Postgres with row level
 security, Auth, Storage, Edge Functions (Deno) and pg_cron jobs. Hosted on Vercel.
 
@@ -22,9 +48,8 @@ npm run dev
   them all into `.email-previews/`. The four admin-editable templates live in the
   `email_templates` table; after changing their defaults run `node scripts/email-templates-sql.mjs`
   to regenerate the migration that updates the table.
-- `scripts/migrate/` – one-time Base44 export/import tools.
 
-Moving off Base44: see [MIGRATION.md](MIGRATION.md).
+
 
 ## Google Calendar sync
 
