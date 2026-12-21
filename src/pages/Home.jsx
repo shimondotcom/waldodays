@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Briefcase, CalendarDays, Check, Home as HomeIcon, Link2, Lock, Mail, MapPin, Menu, MessageSquare, Navigation, Plane, Smartphone, Users, X } from 'lucide-react';
+import { ArrowRight, Bell, Briefcase, CalendarDays, Check, Home as HomeIcon, Link2, Lock, Mail, MapPin, Menu, MessageSquare, Navigation, Plane, Smartphone, Users, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Logo from '@/components/Logo';
@@ -497,25 +497,30 @@ function ProfilePhone() {
     <div className="relative w-full max-w-[22rem] mx-auto animate-fade-up [animation-delay:150ms]" aria-hidden="true">
       <div className="rounded-[2.75rem] border-[10px] border-ink bg-paper shadow-[0_40px_90px_-30px_rgba(28,25,23,0.45)] overflow-hidden">
         <div className="h-6 flex justify-center pt-1.5"><span className="w-20 h-4 rounded-full bg-ink" /></div>
-        <div className="px-4 pb-6 pt-2 space-y-3">
-          <div className="mx-auto w-fit rounded-full bg-gray-100 px-3 py-1 text-[11px] text-gray-500">waldodays.com/u/sam</div>
+        <div className="mx-auto mt-1 w-fit rounded-full bg-gray-100 px-3 py-1 text-[11px] text-gray-500">waldodays.com/u/sam</div>
 
-          <div className="rounded-3xl bg-surface border border-gray-200 px-5 pt-7 pb-6 text-center">
-            <span className="mx-auto flex w-16 h-16 items-center justify-center rounded-full bg-ink text-paper font-display text-3xl">S</span>
-            <p className="mt-4 font-display text-3xl text-ink leading-none">Sam Rivera</p>
-            <p className="mt-5 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Currently in</p>
-            <p className="mt-1.5 font-display text-5xl text-ink leading-none">Lisbon</p>
-            <p className="mt-2 text-sm text-gray-600">🇵🇹 Portugal · since Mar 25</p>
-            <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
-              <MapPin className="w-3 h-3" /> City only, never an exact location
-            </div>
+        {/* Mirrors the real /u/ page (PublicProfile.jsx): header, avatar, name,
+            current city, and the subscribe card. */}
+        <div className="mt-2 border-b border-gray-200 px-4 h-11 flex items-center justify-between">
+          <Logo className="h-5" />
+          <span className="text-[10px] font-medium bg-ink text-paper px-2.5 py-1 rounded-full">Start your own</span>
+        </div>
+
+        <div className="px-4 pt-7 pb-8">
+          <div className="text-center">
+            <span className="mx-auto flex w-16 h-16 items-center justify-center rounded-full bg-brand text-white text-2xl border-4 border-surface shadow-md">S</span>
+            <p className="mt-3 font-display text-3xl text-ink leading-tight">Sam Rivera</p>
+            <p className="mt-1.5 flex items-center justify-center gap-1 text-xs font-medium text-brand">
+              <MapPin className="w-3.5 h-3.5" /> Currently in Lisbon, Portugal
+            </p>
           </div>
 
-          <div className="rounded-2xl bg-surface border border-gray-200 px-4 py-3.5">
-            <p className="text-sm font-semibold text-ink">Get an email when Sam arrives somewhere new</p>
-            <div className="mt-2.5 flex gap-2">
-              <span className="flex-1 h-9 rounded-full border border-gray-200 bg-gray-50 px-3 text-xs text-gray-400 flex items-center">you@example.com</span>
-              <span className="h-9 px-4 rounded-full bg-brand text-white text-xs font-semibold flex items-center">Follow</span>
+          <div className="mt-6 rounded-2xl bg-surface border border-gray-200 shadow-sm p-4">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-900"><Bell className="w-3.5 h-3.5 text-brand" />Get Sam&rsquo;s updates</p>
+            <p className="mt-1 text-[11px] leading-snug text-gray-400">An email when Sam arrives somewhere new. Unsubscribe anytime.</p>
+            <div className="mt-3 flex gap-2">
+              <span className="flex-1 h-8 rounded-md border border-gray-200 px-2.5 text-[11px] text-gray-400 flex items-center">your@email.com</span>
+              <span className="h-8 px-3 rounded-md bg-brand text-white text-[11px] font-medium flex items-center">Subscribe</span>
             </div>
           </div>
         </div>
