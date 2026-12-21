@@ -5,6 +5,11 @@
 // per-message id, so it can't tell who opened what or when.
 import { ImageResponse } from '@vercel/og';
 
+// Runs on the edge runtime (no Node cold start, and @vercel/og's image engine
+// loads in milliseconds there) and in Frankfurt, next to the Supabase database,
+// so the location lookup doesn't cross the Atlantic.
+export const config = { runtime: 'edge', regions: ['fra1'] };
+
 const SCALE = 2; // drawn at 2x so it stays sharp on retina screens
 export const WIDTH = 320; // display size, matched by the <img> in the signature
 export const HEIGHT = 22;
@@ -49,13 +54,16 @@ export function renderSignature(text) {
   ]);
   const image = new ImageResponse(tree, { width: WIDTH * SCALE, height: HEIGHT * SCALE });
   // ImageResponse marks its output immutable for a year, which would freeze
-  // the line in mail clients; replace that. A short edge cache means a new
-  // trip shows up within minutes (Gmail's image proxy may keep its own copy
+  // the line in mail clients; replace that. The CDN treats a copy as fresh for
+  // 10 minutes, so a new trip shows up within minutes; after that it keeps
+  // serving the cached copy instantly for up to a week while it redraws in the
+  // background, so a reader never waits on a fresh render unless nobody has
+  // opened the signature for a week (Gmail's image proxy may keep its own copy
   // a little longer).
   return new Response(image.body, {
     headers: {
       'Content-Type': 'image/png',
-      'Cache-Control': 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600',
+      'Cache-Control': 'public, max-age=0, s-maxage=600, stale-while-revalidate=604800',
     },
   });
 }
