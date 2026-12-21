@@ -13,7 +13,7 @@ import { limitAlertEmail } from '../_shared/emailTemplates.js';
 import { reminderUnsubscribeUrl } from '../_shared/reminderToken.ts';
 import { assignDays } from '../../../src/lib/dayAssignments.js';
 import { RULES, evaluateRule, suggestRules } from '../../../src/lib/residencyRules.js';
-import { alertLine, nextAlerts } from '../../../src/lib/limitAlerts.js';
+import { alertLine, nextAlerts, quietRules } from '../../../src/lib/limitAlerts.js';
 
 const RULE_IDS = new Set(RULES.map((r) => r.id));
 
@@ -52,7 +52,9 @@ serve(async () => {
       if (!days.size) continue;
       const ids = (Array.isArray(user.residency_rules) ? user.residency_rules : suggestRules(days))
         .filter((id: string) => RULE_IDS.has(id));
-      const results = ids.map((id: string) => evaluateRule(id, days, today));
+      // Already over on past days, or over last year too (where they live): no alert.
+      const quiet = quietRules(ids, days, today);
+      const results = ids.filter((id: string) => !quiet.has(id)).map((id: string) => evaluateRule(id, days, today));
       const next = nextAlerts(results, user.limit_alerts_sent || {}, today);
 
       if (next.alerts.length) {

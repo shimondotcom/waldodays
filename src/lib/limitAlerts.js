@@ -8,8 +8,36 @@
 // or an old Schengen stay dropping out of the window) the rule is cleared and
 // can alert again.
 //
+// Rules whose outcome is already settled never alert (quietRules): you're past
+// the line on days already lived, so a warning can't change anything, or you
+// were over it last year too, so it's simply where you live (an Israeli
+// resident doesn't need warning about Israel's 183 days).
+//
 // No I/O: tested by node scripts/test-limit-alerts.mjs, used by
 // functions/sendLimitAlerts.
+
+import { evaluateRule } from './residencyRules.js';
+
+// Calendar-year rules, where last year's result says where you usually live.
+const YEARLY = new Set(['il-183', 'il-425', 'us-spt']);
+
+/**
+ * The followed rules not worth alerting on today.
+ * @param {string[]} ids rule ids
+ * @param {Map} days from assignDays()
+ * @param {string} today 'YYYY-MM-DD'
+ * @returns {Set<string>}
+ */
+export function quietRules(ids, days, today) {
+  const past = new Map([...days].filter(([, day]) => !day?.planned));
+  const lastYearEnd = `${Number(today.slice(0, 4)) - 1}-12-31`;
+  const quiet = new Set();
+  for (const id of ids) {
+    if (alertLevel(evaluateRule(id, past, today)) === 'over') quiet.add(id);
+    else if (YEARLY.has(id) && evaluateRule(id, past, lastYearEnd).met) quiet.add(id);
+  }
+  return quiet;
+}
 
 export const ALERT_DAYS = [30, 14, 7];
 
