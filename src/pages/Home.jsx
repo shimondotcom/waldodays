@@ -7,7 +7,7 @@ import Logo from '@/components/Logo';
 import SiteFooter from '@/components/SiteFooter';
 import { cn } from '@/lib/utils';
 import { LICENSE_NAME, LICENSOR, OPEN_SOURCE_POINTS, REPO_URL, SELF_HOSTING_GUIDE_URL } from '@/content/selfHost';
-import { BILLING_ENABLED, PRICES, TRIAL_DAYS } from '../../supabase/functions/_shared/plans.js';
+import { PRICES, TRIAL_DAYS } from '../../supabase/functions/_shared/plans.js';
 
 const SIGN_UP = '/login?mode=signup';
 const SIGN_IN = '/login';
@@ -181,7 +181,7 @@ export default function Home() {
                 <AppStoreSoon />
               </div>
               <p className="mt-5 text-sm text-gray-500">
-                {BILLING_ENABLED ? `${TRIAL_DAYS > 0 ? `${TRIAL_DAYS} days free, then ` : ''}$${PRICES.year} a year.` : 'Free while in beta.'} Works on the web today.
+                Free to share your city. Works on the web today.
               </p>
             </div>
 
@@ -473,9 +473,7 @@ export default function Home() {
                 ['Do they need Waldo?', 'No. Your signature, your profile and arrival emails work for anyone, with no app or account. Every arrival email has a one-click unsubscribe.'],
                 ['How does Waldo know where I am?', 'Your Google Calendar adds flights, hotel stays and trips, and you check new ones before they’re shared. You can also type your city in by hand. The iPhone app, coming soon, will notice when you land.'],
                 ['Does it still count my days?', 'Yes. The Days tab counts your days in every country and US state, with days left for the 183-day rule, FEIE, Schengen and other tests, and exports a record. It’s a day counter, not tax advice.'],
-                ['What does it cost?', !BILLING_ENABLED
-                  ? `Free while in beta. After that it's $${PRICES.year} a year.`
-                  : `$${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, free for the first ${TRIAL_DAYS} days` : ''}.`],
+                ['What does it cost?', `Sharing your city is free. Waldo Plus counts your days for $${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, free for the first ${TRIAL_DAYS} days` : ''}. Every account is one person; there's no team plan.`],
                 ['Is Waldo open source?', `Yes, 100%. All of it is on GitHub under the ${LICENSE_NAME}. You can read it, change it and run your own copy for free. The hosted version here is how Waldo pays for itself.`],
               ].map(([q, a]) => (
                 <AccordionItem key={q} value={q} className="border-gray-200">

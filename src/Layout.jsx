@@ -120,7 +120,6 @@ export default function Layout({ children, currentPageName }) {
         <aside className="hidden md:flex flex-col w-60 shrink-0 h-screen supports-[height:100dvh]:h-dvh sticky top-0 border-r border-gray-200/80 bg-paper">
           <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 h-20">
             <Logo className="h-8" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>
           </Link>
 
           <nav className="flex-1 px-3 space-y-1" aria-label="Main">
@@ -171,7 +170,6 @@ export default function Layout({ children, currentPageName }) {
               ) : (
                 <Link to={createPageUrl('Location')} className="flex items-center gap-2">
                   <Logo className="h-7" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-200 px-1.5 py-0.5 rounded-full">Beta</span>
                 </Link>
               )}
               {!native && (

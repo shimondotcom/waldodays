@@ -19,7 +19,7 @@ const SIGN_UP_URL = 'https://waldodays.com/login?mode=signup';
 // user, for recipients who don't use it yet. Same promise as the homepage:
 // share the city you're in, never your exact location; day counting is a bonus.
 const PITCH_HEADING = 'Let people know where you are';
-const PITCH_TEXT = "Waldo shares the city you're in, never your exact location: in your email signature, on a profile link, and in a short email like this one when you land somewhere new. It updates itself from your Google Calendar, and counts your days in each country too. Free while in beta.";
+const PITCH_TEXT = "Waldo shares the city you're in, never your exact location: in your email signature, on a profile link, and in a short email like this one when you land somewhere new. It updates itself from your Google Calendar, and counts your days in each country too. Free to start.";
 const PHOTO_PITCH_HEADING = PITCH_HEADING;
 const PHOTO_PITCH_TEXT = PITCH_TEXT;
 
@@ -86,7 +86,7 @@ export const DEFAULT_TEMPLATES = {
       eyebrow('Location sharing'),
       heading('{{inviter_first_name}} is sharing their city with you'),
       para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo, so you&rsquo;ll always know which city they&rsquo;re in. When they land somewhere new, you&rsquo;ll get a short email saying where. Just the city, never their exact location.'),
-      para('Waldo lets you share the city you&rsquo;re in with friends, family and coworkers, in your email signature, on a profile link and in emails like this one. It counts your days in each country too. It&rsquo;s free while in beta.', { muted: true, size: 14 }),
+      para('Waldo lets you share the city you&rsquo;re in with friends, family and coworkers, in your email signature, on a profile link and in emails like this one. It counts your days in each country too. It&rsquo;s free to start.', { muted: true, size: 14 }),
       button('{{signup_url}}', 'Share my city too', { variant: 'dark' }),
       INVITE_OPT_OUT,
     ].join('\n'),

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  BILLING_ENABLED, FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, PRICES, PRO_ENABLED, PRO_PRICES, TRIAL_DAYS, isPro, isSubscribed, isTrialing,
+  BILLING_ENABLED, PRICES, PRO_ENABLED, PRO_PRICES, TRIAL_DAYS, isPro, isSubscribed, isTrialing,
   openBillingPortal, planName, proVolume, startCheckout,
 } from '@/lib/billing';
 
@@ -54,10 +54,10 @@ export default function PlanCard({ user }) {
           <div className="flex items-start gap-3">
             <span className="inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-full bg-brand/10"><Sparkles className="w-4 h-4 text-brand" /></span>
             <div>
-              <p className="font-semibold text-ink">Beta</p>
+              <p className="font-semibold text-ink">Free right now</p>
               <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">
-                Everything{PRO_ENABLED ? ', Plus and Pro included,' : ', Plus included,'} is free while Waldo is in beta. After the beta, Free stays free for
-                up to {FREE_CONNECTION_LIMIT} people, and Plus is ${PRICES.year} a year or ${PRICES.month} a month
+                Everything{PRO_ENABLED ? ', Plus and Pro included,' : ', Plus included,'} is free right now. When billing is on, Free stays free,
+                and Plus is ${PRICES.year} a year or ${PRICES.month} a month
                 {TRIAL_DAYS > 0 ? `, with a ${TRIAL_DAYS}-day trial` : ''}. We'll email you before anything changes.
               </p>
               <Link to="/pricing" className="mt-2 inline-flex text-xs font-medium text-brand hover:underline">See pricing</Link>
@@ -122,7 +122,7 @@ export default function PlanCard({ user }) {
             <div>
               <p className="font-semibold text-ink">Free</p>
               <p className="text-sm text-gray-500 mt-0.5 leading-relaxed">
-                Photo updates, calendar sync and arrival emails to up to {FREE_CONNECTION_LIMIT} people.
+                Share your city, keep your trips and export them any time.
               </p>
             </div>
             <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
@@ -130,7 +130,7 @@ export default function PlanCard({ user }) {
                 {trialOffered ? `Try Waldo Plus free for ${TRIAL_DAYS} days` : 'Waldo Plus: every day, every country'}
               </p>
               <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                Days per country and US state for visas and tax, up to {MAX_CONNECTIONS} people, the delivery report and nudges.
+                Days per country and US state, the tax and visa rules with days left, and your planned trips counted ahead.
                 {trialOffered ? " You won't be charged if you cancel before the trial ends." : ''}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">

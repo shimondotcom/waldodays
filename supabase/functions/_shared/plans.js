@@ -3,17 +3,13 @@
 // price configured in the edge function secrets (see README "Billing"), so
 // keep the two in step when changing a price.
 //
-// Freemium. Free keeps the growth loop open: photo updates and arrival emails
-// go to the people you choose (up to FREE_CONNECTION_LIMIT, enough for most
-// people's whole circle), and every one of those emails introduces Waldo. The
-// paid plan (stored
-// as users.plan = 'plus' for historical reasons, shown as "Waldo Plus") is for
-// people who need the record: days per country and US state for visas and tax,
-// a bigger list, the delivery report and nudges, and the embed. It starts with
-// a trial (card up front, charged when it ends unless cancelled).
-//
-// Priced well under the dedicated day counters (Bounded Premium is $69/year)
-// while also doing the arrival emails.
+// One person, two plans (Dec 2026). Every account is one person; there is no
+// team plan. Free shares your city (signature, profile page, Slack, X, arrival
+// emails) and keeps your trips. Waldo Plus (users.plan = 'plus') counts your
+// days: per country and US state, the tax and visa rules with days left, and
+// the embed. It starts with a trial (card up front, charged when it ends
+// unless cancelled). The number of people you share with is the same on both
+// plans (MAX_CONNECTIONS); it isn't something you pay for.
 //
 // Waldo Pro (users.plan = 'pro'): a volume-priced tier above Plus. It was built
 // around sending from your own domain; that feature has been removed, so Pro is
@@ -42,13 +38,11 @@ export const TRIP_EMAILS_ENABLED = true;
 // CONTACT_EMAILS_ENABLED is false. Checked by inviteUser.
 export const INVITE_EMAILS_ENABLED = true;
 
-// The billing switch. While false (the beta), nobody is charged, everyone has
-// every feature and checkout is closed. To launch: set this to true AND turn on
-// the database side with a migration
-//   create or replace function public.waldo_billing_enabled() returns boolean
-//     language sql immutable as $$ select true $$;
-// then set up Stripe (README "Billing").
-export const BILLING_ENABLED = false;
+// The billing switch. On since the end of the beta (Dec 2026): Plus features
+// need a subscription and checkout is open. The database side is
+// waldo_billing_enabled() (20261221000001_billing_on.sql); keep the two in
+// step. Set both to false to make everything free again.
+export const BILLING_ENABLED = true;
 
 // Days of trial at checkout (card required; Stripe charges when it ends unless
 // cancelled). Set to 0 for no trial. Only one trial per account.
@@ -58,10 +52,10 @@ export const TRIAL_DAYS = 14;
 // sold at checkout. The volume pricing and billing code stay.
 export const PRO_ENABLED = false;
 
-// People a Free account can share with. Enforced by the database trigger in
-// 20261210000001_free_limit_50.sql when adding people, and when sending (only the
-// first FREE_CONNECTION_LIMIT people added get updates); keep the number in step.
-export const FREE_CONNECTION_LIMIT = 50;
+// People a Free account can share with: the same as everyone else since Dec
+// 2026 (Waldo is for one person; how many people you tell isn't a paid
+// feature). Enforced by the trigger in 20261221000001_billing_on.sql.
+export const FREE_CONNECTION_LIMIT = 500;
 
 // Hard ceiling on people per account, on every plan and whether or not billing
 // is on. Updates go to people who didn't sign up themselves, so this guards
@@ -111,7 +105,7 @@ export function proVolume(user) {
 
 /**
  * Emails a month the user's plan covers, or null for no monthly cap (Free and
- * Plus are bounded by their people limits instead; nothing is capped in beta).
+ * Plus are bounded by their people limits instead; nothing is capped while billing is off).
  */
 export function monthlyEmailQuota(user) {
   if (!BILLING_ENABLED) return null;
@@ -167,16 +161,18 @@ const PRO = new Set([]);
 export function canUse(user, feature) {
   if (PRO.has(feature) && !PRO_ENABLED) return false;
   if (!BILLING_ENABLED) return true;
+  // Admins (whoever runs this copy of Waldo) get every feature without paying.
+  if (user?.role === 'admin') return true;
   if (PRO.has(feature)) return isPro(user);
   return isSubscribed(user) || !PAID.has(feature);
 }
 
-// What each plan lists. Waldo is a days tracker now (Dec 2026): Free finds and
-// keeps your trips, Plus counts them against the rules.
+// What each plan lists: Free shares your city and keeps your trips, Plus counts
+// your days against the rules.
 export const FREE_FEATURES = [
+  'Share your current city: email signature, profile page, Slack and X',
+  'Arrival emails to the people you pick',
   'Google Calendar sync: trips found for you',
-  'Add and fix trips by hand',
-  'Share your current city: public page and X bio',
   'Export your data any time',
 ];
 
@@ -195,9 +191,9 @@ export const PRO_FEATURES = [
 
 const ALL_PLAN_FEATURES = [
   // [label, free, plus, pro]  (true / false / text)
+  ['Share your current city (signature, profile, Slack, X)', true, true, true],
+  ['Arrival emails to the people you pick', true, true, true],
   ['Google Calendar sync: trips found for you', true, true, true],
-  ['Add and fix trips by hand', true, true, true],
-  ['Share your current city (public page, X bio)', true, true, true],
   ['Export your data any time', true, true, true],
   ['Days per country and US state', false, true, true],
   ['Tax and visa rules with days left', false, true, true],

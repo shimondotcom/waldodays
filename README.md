@@ -236,51 +236,24 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
 
 ## Billing
 
-**Freemium.** Prices, trial length, limits and feature lists live in
-`supabase/functions/_shared/plans.js`.
+**One person, two plans.** Prices, trial length, limits and feature lists live in
+`supabase/functions/_shared/plans.js`. Every account is one person; there is no team plan.
 
-- **Free:** photo updates, Google Calendar sync and arrival emails to up to 50 people. This is the growth loop:
-  every arrival email introduces Waldo.
-- **Waldo Plus**, $49/year or $6/month: days per country and US state (visas, tax), up to 500
-  people, the delivery report and nudges, and the embed. It starts with a 14-day trial (card up front,
-  charged when it ends unless cancelled, one per account). In the database a Plus user has
-  `users.plan = 'plus'`.
-- **Waldo Pro** (switched off: `PRO_ENABLED = false` in `plans.js`): everything in Plus, for bigger lists.
-  `users.plan = 'pro'`. Sold in sending volumes, picked with
-  a slider on the pricing page (`PRO_VOLUMES` in `plans.js`; stored as `users.pro_monthly_emails`):
+- **Free:** share your current city (email signature, profile page, Slack, X, arrival emails to the
+  people you pick), Google Calendar sync, trips by hand, export.
+- **Waldo Plus**, $49/year or $6/month: days per country and US state, the tax and visa rules with days
+  left, planned trips counted ahead, and the embed. It starts with a 14-day trial (card up front, charged
+  when it ends unless cancelled, one per account). In the database a Plus user has `users.plan = 'plus'`.
+- **Waldo Pro** (switched off: `PRO_ENABLED = false`): an old volume tier for big email lists. The code
+  stays but nothing shows or sells it.
 
-  | Emails / month | People ceiling | Monthly | Yearly |
-  | ---: | ---: | ---: | ---: |
-  | 2,500 | 500 | $15 | $144 |
-  | 10,000 | 2,500 | $49 | $470 |
-  | 25,000 | 6,000 | $99 | $950 |
-  | 50,000 | 12,000 | $199 | $1,910 |
-  | 100,000 | 25,000 | $349 | $3,350 |
+Both plans share with up to 500 people (the trigger in `20261221000001_billing_on.sql`); how many
+people you tell isn't a paid feature. Admins (`users.role = 'admin'`) get every Plus feature without
+paying (`canUse()` in `plans.js`).
 
-  Cost basis: Resend is $0.35–0.90 per 1,000 emails (the $0.90 overage on entry plans is the worst
-  case), plus photo egress when emails are opened, so we budget $1 per 1,000. That's 70–85% gross margin
-  at the worst case and about 90% at Resend's volume rates. Update emails (updates, nudges, resends) are
-  counted per calendar month from `deliveries` (`_shared/emailQuota.ts`); past the quota the rest are
-  recorded as skipped and can be sent later with "Send to more people". Free and Plus have no monthly
-  cap: their people limits bound them. Nothing is capped while billing is off. Moving to Pro or between
-  volumes switches the existing subscription in place (prorated) in `createCheckoutSession`.
-  The whole Resend account has one monthly allowance (50,000 today), so move Resend up a plan before Pro
-  members' volumes add up to it.
-
-The 50-person limit is enforced when adding people (trigger in `20261210000001_free_limit_50.sql`) and when
-sending: on Free, updates go to the first 50 people added (`_shared/updates.ts`), so an ended
-subscription doesn't keep a big list going. The 500-person ceiling applies to everyone.
-
-**Billing is off during the beta.** `BILLING_ENABLED = false` in `plans.js`: everyone gets every
-feature at no charge and checkout is closed. The site says "free while in beta". To launch: finish
-the Stripe setup below, set `BILLING_ENABLED = true`, and add a migration that turns on the database
-side:
-
-```sql
-create or replace function public.waldo_billing_enabled() returns boolean language sql immutable as $$ select true $$;
-```
-
-Email beta members before flipping it: from then on, day counts and lists over 50 people need Plus.
+**Billing is on** (since Dec 2026). `BILLING_ENABLED = true` in `plans.js` and
+`waldo_billing_enabled()` returns true (`20261221000001_billing_on.sql`). To make everything free again,
+set both back to false and redeploy the edge functions.
 
 Setup in Stripe (do it in test mode first, then again with live keys):
 1. Create the products and prices, and the webhook endpoint:

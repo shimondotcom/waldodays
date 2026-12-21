@@ -6,7 +6,7 @@
 // Someone already subscribed who moves up to Pro or changes their Pro volume is
 // switched in place (Stripe prorates the difference); the url is then their profile.
 //
-// While billing is off (the beta), checkout is closed, except for admins when
+// While billing is off, checkout is closed, except for admins when
 // STRIPE_SECRET_KEY is a test-mode key: that lets you run a whole test-mode
 // checkout -> webhook -> users.plan round trip before launch.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
@@ -21,7 +21,7 @@ serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     if (!BILLING_ENABLED && !(user.role === 'admin' && isTestMode())) {
-      return Response.json({ error: 'Waldo is free while in beta. Paid plans launch after the beta.' }, { status: 403 });
+      return Response.json({ error: 'Checkout is closed right now.' }, { status: 403 });
     }
 
     const { interval, tier = 'plus', emails } = await req.json().catch(() => ({}));

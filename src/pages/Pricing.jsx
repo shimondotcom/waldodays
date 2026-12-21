@@ -62,8 +62,8 @@ export default function Pricing() {
     const brand = tier === 'pro' ? 'dark' : 'brand';
     if (!BILLING_ENABLED) {
       return isAuthenticated
-        ? <span className={ctaClass('muted')}>Included free during the beta</span>
-        : <Link to={SIGN_UP} className={ctaClass(brand)}>Join the beta <ArrowRight className="w-4 h-4" /></Link>;
+        ? <span className={ctaClass('muted')}>Included free right now</span>
+        : <Link to={SIGN_UP} className={ctaClass(brand)}>Get started <ArrowRight className="w-4 h-4" /></Link>;
     }
     if (!isAuthenticated) {
       return <Link to={SIGN_UP_THEN_PRICING} className={ctaClass(brand)}>{startLabel(tier)} <ArrowRight className="w-4 h-4" /></Link>;
@@ -132,13 +132,13 @@ export default function Pricing() {
             Free to keep. <em className="text-brand">Plus to count.</em>
           </h1>
           <p className="mt-6 text-lg text-gray-600 leading-relaxed">
-            Waldo finds your trips in your calendar for free. Plus counts every day per country and US state
+            Sharing your city and keeping your trips is free. Plus counts every day per country and US state
             against the tax and visa rules you follow, and tells you how many days you have left, for{' '}
             {money(PRICES.year)} a year.
           </p>
           {!BILLING_ENABLED && (
             <div className="mt-8 rounded-2xl border border-brand/25 bg-brand/[0.05] px-5 py-4 text-left sm:text-center">
-              <p className="font-semibold text-ink">Waldo is free while in beta.</p>
+              <p className="font-semibold text-ink">Waldo is free right now.</p>
               <p className="mt-1 text-sm text-gray-600 leading-relaxed">
                 Everything below{PRO_ENABLED ? ', Plus and Pro included,' : ', Plus included,'} is free for everyone right now. The prices start when Plus launches,
                 and we'll email you before then.
@@ -169,7 +169,7 @@ export default function Pricing() {
         <section className={cn('mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-2 gap-5', PRO_ENABLED ? 'max-w-6xl lg:grid-cols-3' : 'max-w-4xl')}>
           <div className="rounded-3xl border border-gray-200 bg-surface p-7 flex flex-col">
             <p className="font-semibold text-ink">Free</p>
-            <p className="mt-1 text-sm text-gray-500">Every trip, in one place.</p>
+            <p className="mt-1 text-sm text-gray-500">Let people know where you are.</p>
             <p className="mt-6 font-display text-6xl leading-none">$0</p>
             <p className="mt-2 text-sm text-gray-500">Free forever</p>
             <ul className="mt-7 space-y-3 text-sm text-gray-700 flex-1">
@@ -252,7 +252,7 @@ export default function Pricing() {
             <div>
               <p className="font-display text-3xl leading-tight">No ads. We never sell your data.</p>
               <p className="mt-2 text-stone-400 leading-relaxed">
-                Plus pays for Waldo, so where you've been stays yours. Waldo never emails anyone on your behalf.
+                Plus pays for Waldo, so where you've been stays yours. Waldo only emails the people you pick.
               </p>
             </div>
           </div>
@@ -285,11 +285,12 @@ export default function Pricing() {
           <Accordion type="single" collapsible className="mt-10">
             {[
               ...(!BILLING_ENABLED ? [['Is Waldo free right now?', "Yes. Everything on this page, Plus included, is free while Waldo is in beta. We'll email you before anything changes."]] : []),
-              ['What do I get for free?', 'Google Calendar sync that finds your trips, trips you add by hand, and a page that shows your current city if you want one. No time limit.'],
+              ['What do I get for free?', 'Your current city in your email signature, on a profile page, in Slack and on X, arrival emails to the people you pick, and Google Calendar sync that finds your trips. No time limit.'],
               ['What does Plus add?', 'Days counted per country and US state for any year or rolling window, the tax and visa rules (Israel 183 and 30 + 425, FEIE 330 full days, US substantial presence, Schengen 90/180) with days left, and your planned trips counted ahead.'],
               ['Is this tax advice?', 'No. Waldo counts days so you can plan and keep a record. Residency also depends on things like where your home and family are, so check with an advisor.'],
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `Plus is free for ${TRIAL_DAYS} days. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['What happens if I cancel Plus?', `You keep Plus until the end of the period you paid for, then move to Free. Your trips stay, and you can export them any time.`],
+              ['Is there a team plan?', 'No. Every Waldo account is one person, and Free and Plus are both priced for one person. Waldo is also open source, so a company can run its own copy for free.'],
               ['Who bills me?', 'Ageless Industries, LLC takes payment for Waldo, through Stripe. That\'s the name you\'ll see on your card statement.'],
               ['Which calendars work?', 'Google Calendar today, including several accounts. You can still add, edit or delete trips by hand.'],
             ].map(([q, a]) => (
