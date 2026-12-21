@@ -37,7 +37,16 @@ export default function LocationsTable({
     locations?.find((l) => l.start_date <= today);
   const currentId = currentTrip?.id;
   const todayDate = parseISO(today);
+  // A trip that hasn't started yet: blue where the current one is green, and
+  // when it starts under its start date ("in 3 weeks").
   const isUpcoming = (l) => l.start_date > today;
+  const startsIn = (start) => {
+    const days = differenceInDays(parseISO(start), todayDate);
+    if (days === 1) return 'tomorrow';
+    if (days < 14) return `in ${days} days`;
+    if (days < 60) return `in ${Math.round(days / 7)} weeks`;
+    return `in ${Math.round(days / 30)} months`;
+  };
 
   const formatDate = (date) => {
     if (!date) return 'Open Ended';
@@ -80,6 +89,7 @@ export default function LocationsTable({
       <div className="divide-y divide-gray-50 md:col-span-full md:grid md:grid-cols-subgrid">
         {locations.map((loc, index) => {
           const isCurrent = loc.id === currentId;
+          const upcoming = isUpcoming(loc);
           const nextLoc = locations[index + 1];
           let gapElement = null;
 
@@ -111,13 +121,16 @@ export default function LocationsTable({
               <div className="hidden md:grid col-span-full grid-cols-subgrid px-6 py-4 items-center hover:bg-gray-50 transition-colors">
                 <div className="text-sm text-gray-700">
                   {formatDate(loc.start_date)}
+                  {upcoming && <div className="text-xs text-sky-700 mt-0.5">{startsIn(loc.start_date)}</div>}
                 </div>
                 <div>
                   <Badge 
                     variant="outline" 
-                    className={"whitespace-nowrap " + (isCurrent 
-                      ? "bg-green-50 text-green-700 border-green-200" 
-                      : "bg-gray-50 text-gray-600 border-gray-200")
+                    className={"whitespace-nowrap " + (isCurrent
+                      ? "bg-green-50 text-green-700 border-green-200"
+                      : upcoming
+                        ? "bg-sky-50 text-sky-700 border-sky-200"
+                        : "bg-gray-50 text-gray-600 border-gray-200")
                     }
                   >
                     {calculateDuration(loc.start_date, loc.end_date)}
@@ -129,7 +142,6 @@ export default function LocationsTable({
                 <div className="text-sm text-gray-900 font-medium">
                   {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                   <TripSource loc={loc} />
-                  {isUpcoming(loc) && <UpcomingTag />}
                 </div>
                 <div className="text-sm text-gray-700">
                   {loc.country}
@@ -167,16 +179,16 @@ export default function LocationsTable({
               <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 items-center hover:bg-gray-50 transition-colors">
               <div className="col-span-5 flex items-stretch gap-2">
                 {/* Green line indicator for active location */}
-                <div className={`w-1 rounded-full ${isCurrent ? 'bg-green-300' : 'bg-transparent'}`} />
+                <div className={`w-1 rounded-full ${isCurrent ? 'bg-green-300' : upcoming ? 'bg-sky-300' : 'bg-transparent'}`} />
                 <div className="flex flex-col text-sm text-gray-700">
                   <span>{formatDate(loc.end_date)}</span>
                   <span>{formatDate(loc.start_date)}</span>
+                  {upcoming && <span className="text-xs text-sky-700">{startsIn(loc.start_date)}</span>}
                 </div>
               </div>
               <div className="col-span-5 text-sm text-gray-900 font-medium">
               {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                   <TripSource loc={loc} />
-                  {isUpcoming(loc) && <UpcomingTag />}
               <DeliveryBadge
                 summary={deliverySummaries[loc.id]}
                 insights={deliveryInsights}
@@ -205,15 +217,6 @@ export default function LocationsTable({
       </div>
 
     </div>
-  );
-}
-
-// A trip that hasn't started yet (planned by hand or from your calendar).
-function UpcomingTag() {
-  return (
-    <span className="ml-1.5 align-middle text-[11px] font-medium text-sky-700 bg-sky-50 border border-sky-200 rounded-full px-1.5 py-px">
-      Upcoming
-    </span>
   );
 }
 
