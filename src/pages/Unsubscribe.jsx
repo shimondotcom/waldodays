@@ -12,9 +12,11 @@ import { Button } from '@/components/ui/button';
 //    scanners in mail systems that open every link can't opt people out.
 //  - ?type=reminder&u=...&t=...: a Waldo user turns off their own Sunday
 //    "share your week" reminder (unsubscribeReminder).
+//  - ?type=limits&u=...&t=...: a Waldo user turns off day-limit alerts.
 export default function Unsubscribe() {
   const params = new URLSearchParams(window.location.search);
-  const isReminder = params.get('type') === 'reminder';
+  const type = params.get('type');
+  const isReminder = type === 'reminder' || type === 'limits';
   const token = params.get('token');
 
   // loading, confirm, working, success, error
@@ -31,10 +33,12 @@ export default function Unsubscribe() {
     const load = async () => {
       if (isReminder) {
         try {
-          const { data } = await waldo.functions.invoke('unsubscribeReminder', { u: params.get('u'), t: params.get('t') });
+          const { data } = await waldo.functions.invoke('unsubscribeReminder', { u: params.get('u'), t: params.get('t'), type });
           if (data?.error) throw new Error(data.error);
           setStatus('success');
-          setMessage("You won't get the Sunday \"How was your week?\" email any more.");
+          setMessage(type === 'limits'
+            ? "You won't get day-limit alerts any more. You can turn them back on from the Days page."
+            : "You won't get the Sunday \"How was your week?\" email any more.");
         } catch (error) {
           fail(error);
         }

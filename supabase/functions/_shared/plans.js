@@ -6,8 +6,8 @@
 // One person, two plans (Dec 2026). Every account is one person; there is no
 // team plan. Free shares your city (signature, profile page, Slack, X, arrival
 // emails) and keeps your trips. Waldo Plus (users.plan = 'plus') counts your
-// days: per country and US state, the tax and visa rules with days left, and
-// the embed. It starts with a trial (card up front, charged when it ends
+// days: per country and US state, the tax and visa rules with days left,
+// alerts before a limit, the day-by-day record for an accountant, and the embed. It starts with a trial (card up front, charged when it ends
 // unless cancelled). The number of people you share with is the same on both
 // plans (MAX_CONNECTIONS); it isn't something you pay for.
 //
@@ -150,7 +150,8 @@ export function connectionLimit(user) {
 
 /** Paid features. Everything not listed here is on Free. */
 const PAID = new Set([
-  'residency_stats', // days per country and US state
+  'residency_stats', // days per country and US state, rules, the PDF/CSV record
+  'limit_alerts', // day-limit emails (functions/sendLimitAlerts checks the plan itself)
   'delivery_insights', // delivered / seen per person, nudges
   'embed',
 ]);
@@ -181,6 +182,8 @@ export const PAID_FEATURES = [
   'Days per country and US state, any year or rolling window',
   'Tax and visa rules: Israel 183 and 425, FEIE 330, US substantial presence, Schengen',
   'Days left, counting the trips you have planned',
+  'Email alerts at 30, 14 and 7 days before a limit',
+  'A day-by-day record for your accountant (PDF or CSV)',
   'Embed your current city on your site',
 ];
 
@@ -198,6 +201,8 @@ const ALL_PLAN_FEATURES = [
   ['Days per country and US state', false, true, true],
   ['Tax and visa rules with days left', false, true, true],
   ['Planned trips counted ahead', false, true, true],
+  ['Alerts before you hit a day limit', false, true, true],
+  ['Day-by-day record for your accountant (PDF)', false, true, true],
   ['Embed your current city on your site', false, true, true],
 ];
 

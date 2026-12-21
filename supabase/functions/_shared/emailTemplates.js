@@ -345,3 +345,27 @@ export function weeklyReminderEmail({ firstName, recipientCount, lastPost, siteU
     ].filter(Boolean).join('\n'),
   };
 }
+
+/**
+ * Day-limit alert (Waldo Plus, functions/sendLimitAlerts): you're 30, 14 or 7
+ * days from a tax or visa day limit, or your trips go over it.
+ * @param {{firstName?: string, lines: string[], over: boolean, siteUrl: string}} args
+ *   lines: one per rule, from alertLine() in src/lib/limitAlerts.js.
+ */
+export function limitAlertEmail({ firstName, lines, over, siteUrl }) {
+  const site = String(siteUrl || 'https://waldodays.com').replace(/\/$/, '');
+  const hi = firstName ? `${escapeHtml(firstName)}, ` : '';
+  const first = lines[0] || '';
+  return {
+    subject: lines.length === 1 ? first : `${lines.length} of your day limits are getting close`,
+    preheader: over ? 'Your trips go over a day limit you follow.' : 'Counting the trips you have planned.',
+    html: [
+      eyebrow('Day limits'),
+      heading(over ? `${hi}your trips go over a limit` : `${hi}you're getting close to a limit`),
+      panel(lines.map((l) => `<strong>${escapeHtml(l)}</strong>`).join('<br>')),
+      para('These counts include the trips you have planned. Change a trip and the numbers change with it.', { muted: true, size: 14 }),
+      button(`${site}/Days`, 'See your days'),
+      small('Estimates to help you plan, not tax or legal advice. You get these because you follow these rules on Waldo Plus; turn them off on the Days page or with the link below.'),
+    ].join('\n'),
+  };
+}

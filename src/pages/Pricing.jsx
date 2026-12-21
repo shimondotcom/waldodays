@@ -133,7 +133,8 @@ export default function Pricing() {
           </h1>
           <p className="mt-6 text-lg text-gray-600 leading-relaxed">
             Sharing your city and keeping your trips is free. Plus counts every day per country and US state
-            against the tax and visa rules you follow, and tells you how many days you have left, for{' '}
+            against the tax and visa rules you follow, warns you before you hit a limit, and gives you a record for
+            your accountant, for{' '}
             {money(PRICES.year)} a year.
           </p>
           {!BILLING_ENABLED && (
@@ -286,7 +287,7 @@ export default function Pricing() {
             {[
               ...(!BILLING_ENABLED ? [['Is Waldo free right now?', "Yes. Everything on this page, Plus included, is free while Waldo is in beta. We'll email you before anything changes."]] : []),
               ['What do I get for free?', 'Your current city in your email signature, on a profile page, in Slack and on X, arrival emails to the people you pick, and Google Calendar sync that finds your trips. No time limit.'],
-              ['What does Plus add?', 'Days counted per country and US state for any year or rolling window, the tax and visa rules (Israel 183 and 30 + 425, FEIE 330 full days, US substantial presence, Schengen 90/180) with days left, and your planned trips counted ahead.'],
+              ['What does Plus add?', 'Days counted per country and US state for any year or rolling window, the tax and visa rules (Israel 183 and 30 + 425, FEIE 330 full days, US substantial presence, Schengen 90/180) with days left, your planned trips counted ahead, an email at 30, 14 and 7 days before you hit a limit, and a day-by-day record (PDF or CSV) to hand your accountant.'],
               ['Is this tax advice?', 'No. Waldo counts days so you can plan and keep a record. Residency also depends on things like where your home and family are, so check with an advisor.'],
               ...(TRIAL_DAYS > 0 ? [['How does the trial work?', `Plus is free for ${TRIAL_DAYS} days. We ask for a card up front and charge it when the trial ends, unless you cancel first from your profile. One trial per account.`]] : []),
               ['What happens if I cancel Plus?', `You keep Plus until the end of the period you paid for, then move to Free. Your trips stay, and you can export them any time.`],

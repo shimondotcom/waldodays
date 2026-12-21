@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
+import { Bell } from 'lucide-react';
+import { waldo } from '@/api/waldoClient';
+import { useAuth } from '@/lib/AuthContext';
 import { assignDays, localToday } from '@/lib/dayAssignments';
 import { RULES, evaluateRule, suggestRules } from '@/lib/residencyRules';
 
 // Where you stand on each tax and visa rule you follow: days so far, days your
-// planned trips add, and days left. Which rules show is kept in this browser
-// (until it moves to the profile); the first time, they're picked from the
-// countries in your trips.
+// planned trips add, and days left. Which rules show is saved on the profile
+// (users.residency_rules, also read by the day-limit alerts); until you pick,
+// they're suggested from the countries in your trips. Rules picked before they
+// moved to the profile are still read from this browser.
 const STORAGE_KEY = 'waldo.residencyRules';
 
 const readChosen = () => {
@@ -64,12 +69,16 @@ function RuleCard({ result }) {
 }
 
 export default function ResidencyRules({ locations }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const today = localToday();
   const days = useMemo(
     () => assignDays(locations || [], today, { until: `${Number(today.slice(0, 4)) + 1}-12-31` }),
     [locations, today],
   );
-  const [chosen, setChosen] = useState(readChosen);
+  const saved = Array.isArray(user?.residency_rules) ? user.residency_rules.filter((id) => RULES.some((r) => r.id === id)) : null;
+  const [chosen, setChosen] = useState(() => saved ?? readChosen());
+  const [alertsOn, setAlertsOn] = useState(user?.limit_alerts !== false);
   const [editing, setEditing] = useState(false);
   const ids = chosen ?? suggestRules(days);
 
@@ -79,6 +88,23 @@ export default function ResidencyRules({ locations }) {
     const next = ids.includes(id) ? ids.filter((x) => x !== id) : RULES.map((r) => r.id).filter((x) => x === id || ids.includes(x));
     setChosen(next);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+    save({ residency_rules: next });
+  };
+
+  const save = async (fields) => {
+    try {
+      await waldo.auth.updateMe(fields);
+      queryClient.setQueryData(['currentUser'], (u) => (u ? { ...u, ...fields } : u));
+    } catch (e) {
+      console.error('Saving rules failed', e);
+    }
+  };
+
+  const toggleAlerts = () => {
+    const on = !alertsOn;
+    setAlertsOn(on);
+    // Save the rules too, so the alerts follow what's on screen.
+    save(chosen || saved ? { limit_alerts: on } : { limit_alerts: on, residency_rules: ids });
   };
 
   if (!days.size) return null;
@@ -110,6 +136,16 @@ export default function ResidencyRules({ locations }) {
         <p className="text-sm text-gray-500 text-center py-2">Pick the rules you follow to see days left.</p>
       )}
       {results.map((r) => <RuleCard key={r.id} result={r} />)}
+
+      {results.length > 0 && (
+        <label className="flex items-start gap-3 rounded-xl border border-gray-100 bg-surface p-3 text-sm cursor-pointer">
+          <input type="checkbox" className="mt-1" checked={alertsOn} onChange={toggleAlerts} />
+          <span>
+            <span className="flex items-center gap-1.5 font-medium text-ink"><Bell className="w-3.5 h-3.5 text-brand" /> Email me before I hit a limit</span>
+            <span className="block text-xs text-gray-500">At 30, 14 and 7 days left, and if your planned trips go over. Counts your planned trips.</span>
+          </span>
+        </label>
+      )}
 
       {results.length > 0 && (
         <p className="text-[11px] text-gray-400 leading-relaxed">

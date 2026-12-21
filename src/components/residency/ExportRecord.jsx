@@ -50,8 +50,10 @@ export default function ExportRecord({ locations, user }) {
       let rules = [];
       if (period.from.slice(0, 4) === today.slice(0, 4)) {
         const days = assignDays(locations, today, { until: `${today.slice(0, 4)}-12-31` });
-        let ids = null;
-        try { ids = JSON.parse(localStorage.getItem(RULES_KEY)); } catch { /* none saved */ }
+        let ids = Array.isArray(user?.residency_rules) ? user.residency_rules : null;
+        if (!ids) {
+          try { ids = JSON.parse(localStorage.getItem(RULES_KEY)); } catch { /* none saved */ }
+        }
         rules = (Array.isArray(ids) ? ids : suggestRules(days)).map((id) => evaluateRule(id, days, today));
       }
       const doc = await dayRecordPDF({

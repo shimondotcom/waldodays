@@ -130,7 +130,7 @@ export default function PlanCard({ user }) {
                 {trialOffered ? `Try Waldo Plus free for ${TRIAL_DAYS} days` : 'Waldo Plus: every day, every country'}
               </p>
               <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                Days per country and US state, the tax and visa rules with days left, and your planned trips counted ahead.
+                Days per country and US state, the tax and visa rules with days left, alerts before you hit a limit, and a day-by-day record for your accountant.
                 {trialOffered ? " You won't be charged if you cancel before the trial ends." : ''}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">

@@ -1,0 +1,67 @@
+// Day-limit alerts (Waldo Plus): which rules to email someone about today.
+//
+// Each rule the user follows (src/lib/residencyRules.js) gets a level from how
+// many days are left, counting the trips they've planned: 30, 14 or 7 days
+// away, or 'over' when their trips go past the limit. An email goes out when
+// the level gets more serious than the last one sent for that rule, so each
+// level is sent once. When they're more than 30 days away again (a new tax year,
+// or an old Schengen stay dropping out of the window) the rule is cleared and
+// can alert again.
+//
+// No I/O: tested by node scripts/test-limit-alerts.mjs, used by
+// functions/sendLimitAlerts.
+
+export const ALERT_DAYS = [30, 14, 7];
+
+const ORDER = [null, 30, 14, 7, 'over'];
+
+/** The alert level for one evaluateRule() result: null, 30, 14, 7 or 'over'. */
+export function alertLevel(result) {
+  if (!result) return null;
+  // FEIE is a target to reach: "left" is the US or travel days you can still
+  // spend in the last 12 months. The others are lines to stay under.
+  const over = result.id === 'feie-330' ? !result.met && result.left < 0 : result.met;
+  if (over) return 'over';
+  if (result.left < 0) return null; // e.g. Israel 30 + 425 below the 30-day floor
+  for (const d of [...ALERT_DAYS].reverse()) if (result.left <= d) return d;
+  return null;
+}
+
+const rank = (level) => ORDER.indexOf(level ?? null);
+
+/**
+ * @param {object[]} results evaluateRule() results for the rules the user follows
+ * @param {Record<string, {level: number|'over', at: string}>} sent users.limit_alerts_sent
+ * @param {string} today 'YYYY-MM-DD'
+ * @returns {{alerts: {result: object, level: number|'over'}[], sent: object, changed: boolean}}
+ */
+export function nextAlerts(results, sent = {}, today) {
+  const next = { ...(sent || {}) };
+  const alerts = [];
+  let changed = false;
+  const followed = new Set(results.map((r) => r.id));
+  for (const id of Object.keys(next)) {
+    if (!followed.has(id)) { delete next[id]; changed = true; }
+  }
+  for (const result of results) {
+    const level = alertLevel(result);
+    const last = next[result.id]?.level ?? null;
+    if (level === null) {
+      if (last !== null) { delete next[result.id]; changed = true; }
+      continue;
+    }
+    if (rank(level) > rank(last)) {
+      alerts.push({ result, level });
+      next[result.id] = { level, at: today };
+      changed = true;
+    }
+  }
+  return { alerts, sent: next, changed };
+}
+
+/** One line for the email and the subject. */
+export function alertLine({ result, level }) {
+  if (level === 'over') return `${result.label}. ${result.note}`;
+  if (result.id === 'feie-330') return `${result.label} (${result.left} US or travel days left in the last 12 months)`;
+  return `${result.label} (${result.left} ${result.left === 1 ? 'day' : 'days'} left)`;
+}

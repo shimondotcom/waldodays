@@ -62,8 +62,9 @@ export default function Days() {
         </>
       ) : (
         <PlusUpsell title="Every day, every country">
-          See how many days you've spent in each country and US state this year, and where you stand on the
-          tax and visa rules you follow. Part of Waldo Plus.
+          See how many days you've spent in each country and US state this year and where you stand on the tax
+          and visa rules you follow, get an email before you hit a limit, and export a day-by-day record for your
+          accountant. Part of Waldo Plus.
         </PlusUpsell>
       )}
 

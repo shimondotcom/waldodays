@@ -242,7 +242,9 @@ used by `checkDailyArrivals`, `sendLocationNotifications` and `nudgeUnread`). Up
 - **Free:** share your current city (email signature, profile page, Slack, X, arrival emails to the
   people you pick), Google Calendar sync, trips by hand, export.
 - **Waldo Plus**, $49/year or $6/month: days per country and US state, the tax and visa rules with days
-  left, planned trips counted ahead, and the embed. It starts with a 14-day trial (card up front, charged
+  left, planned trips counted ahead, day-limit alert emails (`sendLimitAlerts`, daily at 06:30 UTC, at 30,
+  14 and 7 days left and when planned trips go over; logic in `src/lib/limitAlerts.js`), the day-by-day
+  PDF/CSV record for an accountant, and the embed. It starts with a 14-day trial (card up front, charged
   when it ends unless cancelled, one per account). In the database a Plus user has `users.plan = 'plus'`.
 - **Waldo Pro** (switched off: `PRO_ENABLED = false`): an old volume tier for big email lists. The code
   stays but nothing shows or sells it.
