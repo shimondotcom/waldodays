@@ -24,7 +24,7 @@ const footer = () => `<footer class="border-t border-gray-200 bg-paper">
 <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Product</p><ul class="mt-4 space-y-2.5 text-sm text-gray-600"><li><a href="/login?mode=signup" class="hover:text-ink">Create an account</a></li><li><a href="/login" class="hover:text-ink">Sign in</a></li><li><a href="/pricing" class="hover:text-ink">Pricing</a></li><li><a href="https://x.com/waldocommunity" class="hover:text-ink">@waldocommunity on X</a></li></ul></div>
 <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Legal</p><ul class="mt-4 space-y-2.5 text-sm text-gray-600"><li><a href="/privacy" class="hover:text-ink">Privacy Policy</a></li><li><a href="/terms" class="hover:text-ink">Terms of Service</a></li></ul></div>
 </div>
-<div class="border-t border-gray-200"><div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-xs text-gray-400">© ${new Date().getFullYear()} The Waldo Community Company</div></div>
+<div class="border-t border-gray-200"><div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-xs text-gray-400">© ${new Date().getFullYear()} Ageless Industries, LLC</div></div>
 </footer>`;
 
 // Static copy of src/components/LegalPage.jsx.

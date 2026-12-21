@@ -157,7 +157,7 @@ export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscri
     reason,
     unsubscribeUrl ? `<a href="${escapeHtml(unsubscribeUrl)}" style="${footerLink}">Unsubscribe</a> from these emails.` : '',
     `<a href="${site}/" style="${footerLink}">waldodays.com</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`,
-    `© ${year} The Waldo Community Company<br />401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103`,
+    `© ${year} Ageless Industries, LLC<br />401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103`,
   ].filter(Boolean);
 
   return `<!DOCTYPE html>

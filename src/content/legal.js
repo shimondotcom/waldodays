@@ -11,7 +11,7 @@ const envContact =
   (typeof process !== 'undefined' && process.env && process.env.VITE_CONTACT_EMAIL);
 export const CONTACT_EMAIL = envContact || 'hello@waldodays.com';
 export const COMPANY =
-  'The Waldo Community Company, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA';
+  'Ageless Industries, LLC, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA';
 export const EFFECTIVE_DATE = 'December 21, 2026';
 
 const contactSection = {
