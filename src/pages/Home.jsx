@@ -74,13 +74,13 @@ export default function Home() {
             <Logo className="h-8" loading="eager" fetchPriority="high" />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm text-gray-600" aria-label="Main">
+          <nav className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm whitespace-nowrap text-gray-600" aria-label="Main">
             {NAV.map((n) => (
               <a key={n.href} href={n.href} className="hover:text-ink transition-colors">{n.label}</a>
             ))}
           </nav>
 
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
             <a
               href={REPO_URL}
               target="_blank"
@@ -102,7 +102,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="md:hidden flex items-center gap-1 -mr-2">
+          <div className="lg:hidden flex items-center gap-1 -mr-2">
           <a
             href={REPO_URL}
             target="_blank"
@@ -124,7 +124,7 @@ export default function Home() {
         </div>
 
         {menuOpen && (
-          <div className="md:hidden border-t border-gray-200/70 px-4 pb-6 pt-2">
+          <div className="lg:hidden border-t border-gray-200/70 px-4 pb-6 pt-2">
             <nav className="flex flex-col" aria-label="Main">
               {NAV.map((n) => (
                 <a key={n.href} href={n.href} onClick={() => setMenuOpen(false)} className="py-3 text-base text-gray-700 border-b border-gray-100">
