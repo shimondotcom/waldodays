@@ -10,28 +10,12 @@ switches on when you add its keys.
 
 ## License
 
-Waldo is under the [Business Source License 1.1](LICENSE). The licensor is Ageless Industries, LLC,
-which sells the self-hosting licenses below and bills for the hosted plans.
+Waldo is under the [GNU AGPL-3.0](LICENSE). Self-hosting is free: no license to buy, no account
+limit, no time limit. If you change Waldo and let other people use your changed copy over the
+network, you have to offer them its source under the same license.
 
-| Use | Cost |
-| --- | --- |
-| Reading, changing and sharing the code | Free |
-| Development, testing, staging | Free |
-| One production copy, to try it, for 30 days | Free |
-| **Personal**: one production copy, up to 5 accounts | $39 / year |
-| **Team**: one production copy, up to 100 accounts | $299 / year |
-| **Business**: unlimited accounts, help with setup | $999 / year |
-| Each version, four years after it's published | Free (Apache 2.0) |
-
-A license covers one production deployment (one Supabase project) and includes every update and
-email support for the year. "Accounts" counts rows in `public.users`. Nonprofits, schools and
-people who contribute to Waldo can ask for a free license.
-
-To buy one, use the buttons at [waldodays.com/#open-source](https://waldodays.com/#open-source).
-
-You may not offer Waldo as a hosted service to other people or companies under any of these
-licenses; write to us if that's what you want to do. The Waldo name and logo aren't licensed: a
-public copy needs its own name.
+The Waldo name and logo aren't licensed: a public copy needs its own name. If you'd rather not run
+it yourself, use the hosted version at [waldodays.com](https://waldodays.com).
 
 ## What you need
 
@@ -174,4 +158,4 @@ Migrations only ever move forward; read the new ones before you push them.
 
 ## Help
 
-Licensed users: email the address on your license. Everyone else: open an issue on GitHub.
+Open an issue on GitHub.

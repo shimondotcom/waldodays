@@ -9,17 +9,13 @@ and you can run your own copy.
 
 ## License and self-hosting
 
-Waldo is source-available under the [Business Source License 1.1](LICENSE):
+Waldo is 100% open source under the [GNU AGPL-3.0](LICENSE). Copyright (c) 2026 Ageless Industries, LLC.
 
-- **Free:** read, change and share the code; run it for development and testing; run one copy in
-  production for 30 days to try it.
-- **Paid:** running it in production after that needs a self-hosting license from Ageless Industries, LLC
-  (Personal $39/year
-  for up to 5 accounts, Team $299/year for up to 100, Business $999/year unlimited).
-- **Later:** four years after each version is published, that version becomes Apache 2.0, with no
-  limits.
+You can use, change and self-host Waldo for free, for yourself, your family or your company. If
+you run a modified version as a service other people use, you have to share your changes under the
+same license. The hosted version at [waldodays.com](https://waldodays.com) is how Waldo pays for itself.
 
-How to set it up, and how to buy a license: [SELF_HOSTING.md](SELF_HOSTING.md).
+How to set it up: [SELF_HOSTING.md](SELF_HOSTING.md).
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The name Waldo and its logo aren't covered by the license. If you run a public copy, give it your own name.

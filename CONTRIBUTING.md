@@ -16,15 +16,12 @@ Thanks for helping. Bug reports, fixes and small improvements are all welcome.
 
 ## Your contribution's license
 
-Waldo is offered under the Business Source License and sold as self-hosting licenses, and each
-version later becomes Apache 2.0. For that to keep working, by opening a pull request you agree
-that:
+Waldo is open source under the GNU AGPL-3.0. By opening a pull request you agree that:
 
 1. the contribution is your own work, or you have the right to submit it; and
-2. you license it to Ageless Industries, LLC under the Apache License, Version 2.0, and allow
-   it to distribute it under Waldo's current and future licenses, including commercial ones.
-
-People whose contributions are merged can ask for a free Personal self-hosting license.
+2. it is licensed under the AGPL-3.0, like the rest of Waldo, and you also license it to
+   Ageless Industries, LLC under the Apache License, Version 2.0, so the hosted version and any
+   future license change can include it.
 
 ## Security
 
