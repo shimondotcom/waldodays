@@ -65,6 +65,15 @@ export default function Location() {
 
   const { data: locations = [], isLoading } = useQuery({ ...myLocationsQuery, staleTime: 0 });
 
+  // In-person events ahead on your calendar, shown in the table as proposed days
+  // (same query as GoogleCalendarCard, so it's fetched once).
+  const { data: calendarStatus } = useQuery({
+    queryKey: ['googleCalendar'],
+    queryFn: async () => (await waldo.functions.invoke('googleCalendar', { action: 'status' })).data,
+    enabled: isAuthChecked,
+    staleTime: 30_000,
+  });
+
   // Who got each trip update (badges in the table; details in DeliveryReportDialog).
   const { data: delivery } = useQuery({ ...deliverySummariesQuery, enabled: isAuthChecked, staleTime: 60_000 });
 
@@ -240,6 +249,7 @@ export default function Location() {
             deliverySummaries={delivery?.summaries}
             deliveryInsights={!!delivery?.insights}
             onOpenDelivery={setDeliveryTrip}
+            proposed={calendarStatus?.last_summary?.proposed}
           />
         )}
       </PullToRefresh>

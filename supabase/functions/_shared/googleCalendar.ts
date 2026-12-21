@@ -6,7 +6,7 @@
 // Optional: GOOGLE_CALENDAR_REDIRECT_URL (default <SITE_URL>/google/callback).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { SITE_URL } from './email.js';
-import { accountOf, addDays, buildTrips, findSignals, isHome, learnHints, prefixOf } from './calendarTrips.js';
+import { accountOf, addDays, buildTrips, findSignals, isHome, learnHints, prefixOf, proposedDays } from './calendarTrips.js';
 import { normalizePlaceCountry } from './placeCountry.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -324,6 +324,8 @@ export type SyncSummary = {
   alreadyInJournal?: number; dismissed?: number; edited?: number; upcoming?: number;
   meetings?: number; quiet?: number; pending?: number;
   extended?: number; unextended?: number; hints?: number;
+  // In-person events ahead, shown as proposed days (see proposedDays).
+  proposed?: Row[];
   // How many stays for each reason (flight, hotel, day visit, home...).
   why?: Record<string, number>;
 };
@@ -412,6 +414,8 @@ async function syncInner(
   // Your past teaches where your vague events happen (a weekly run, "Avramis").
   const hints = learnHints(events, existing, today);
   const trips = buildTrips(signals, places, user, { blocked, today, hints });
+  // In-person events ahead (a wedding at an address): shown as proposed days, never stays.
+  const proposed = proposedDays(signals, places, user, trips, { today, blocked });
   const { data: dismissedRows } = await db.from('calendar_dismissals').select('calendar_event_id').eq('user_id', user.id);
   const dismissed = new Set((dismissedRows || []).map((r: Row) => r.calendar_event_id));
 
@@ -429,6 +433,7 @@ async function syncInner(
     why: trips.reduce((acc: Record<string, number>, t: Row) => ({ ...acc, [t.why]: (acc[t.why] || 0) + 1 }), {}),
     pending,
     hints: hints.length,
+    proposed,
   };
   const matched = new Set<string>();
   const extended = new Set<string>();

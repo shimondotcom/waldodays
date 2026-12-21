@@ -15,6 +15,7 @@ export default function LocationsTable({
   deliverySummaries = {},
   deliveryInsights = false,
   onOpenDelivery,
+  proposed = [],
 }) {
 
   const calculateDuration = (start, end) => {
@@ -40,6 +41,7 @@ export default function LocationsTable({
   // A trip that hasn't started yet: blue where the current one is green, and
   // when it starts under its start date ("in 3 weeks").
   const isUpcoming = (l) => l.start_date > today;
+  const upcomingProposed = (proposed || []).filter((p) => p?.day > today).sort((a, b) => b.day.localeCompare(a.day));
   const startsIn = (start) => {
     const days = differenceInDays(parseISO(start), todayDate);
     if (days === 1) return 'tomorrow';
@@ -88,6 +90,8 @@ export default function LocationsTable({
 
       <div className="divide-y divide-gray-50 md:col-span-full md:grid md:grid-cols-subgrid">
         {locations.map((loc, index) => {
+          // Proposed days from the calendar go in date order among the trips.
+          const before = upcomingProposed.filter((p) => p.day >= loc.start_date && (index === 0 || p.day < locations[index - 1].start_date));
           const isCurrent = loc.id === currentId;
           const upcoming = isUpcoming(loc);
           const nextLoc = locations[index + 1];
@@ -117,6 +121,7 @@ export default function LocationsTable({
           
           return (
             <React.Fragment key={loc.id}>
+              {before.map((p) => <ProposedRow key={`p-${p.day}`} plan={p} startsIn={startsIn} formatDate={formatDate} />)}
               {/* Desktop Row */}
               <div className="hidden md:grid col-span-full grid-cols-subgrid px-6 py-4 items-center hover:bg-gray-50 transition-colors">
                 <div className="text-sm text-gray-700">
@@ -214,8 +219,51 @@ export default function LocationsTable({
             </React.Fragment>
           );
         })}
+        {upcomingProposed
+          .filter((p) => !locations.length || p.day < locations[locations.length - 1].start_date)
+          .map((p) => <ProposedRow key={`p-${p.day}`} plan={p} startsIn={startsIn} formatDate={formatDate} />)}
       </div>
 
+    </div>
+  );
+}
+
+// A day ahead your calendar has you somewhere in person (a wedding, a dinner at
+// an address). Scheduled, not certain: plans change, so it isn't a trip, isn't
+// counted and can't be edited. It turns into a real stay once the day comes.
+function ProposedRow({ plan, startsIn, formatDate }) {
+  const place = `${plan.city}${plan.state_code ? `, ${plan.state_code}` : (plan.state ? `, ${plan.state}` : '')}`;
+  const note = 'From an event on your Google Calendar. Not counted until the day comes.';
+  return (
+    <div className="md:col-span-full md:grid md:grid-cols-subgrid px-2 md:px-3 py-1.5" title={note}>
+      {/* Desktop */}
+      <div className="hidden md:grid col-span-full grid-cols-subgrid px-3 py-3 items-center rounded-xl border border-dashed border-gray-300 text-gray-500">
+        <div className="text-sm">
+          {formatDate(plan.day)}
+          <div className="text-xs text-gray-400 mt-0.5">{startsIn(plan.day)}</div>
+        </div>
+        <div>
+          <Badge variant="outline" className="whitespace-nowrap border-dashed border-gray-300 bg-transparent text-gray-500">Scheduled</Badge>
+        </div>
+        <div className="text-sm text-gray-400">1 day</div>
+        <div className="text-sm font-medium">
+          {place}
+          <CalendarDays className="inline w-3.5 h-3.5 ml-1.5 align-middle text-gray-400" aria-label="From Google Calendar" />
+        </div>
+        <div className="text-sm">{plan.country}</div>
+        <div className="text-xs text-gray-400 text-right whitespace-nowrap">Not certain</div>
+      </div>
+      {/* Phone */}
+      <div className="md:hidden grid grid-cols-12 gap-2 px-2 py-2.5 items-center rounded-xl border border-dashed border-gray-300 text-gray-500">
+        <div className="col-span-5 flex flex-col text-sm">
+          <span>{formatDate(plan.day)}</span>
+          <span className="text-xs text-gray-400">{startsIn(plan.day)}</span>
+        </div>
+        <div className="col-span-7 text-sm font-medium">
+          {place}
+          <span className="block text-xs font-normal text-gray-400">Scheduled, not certain</span>
+        </div>
+      </div>
     </div>
   );
 }

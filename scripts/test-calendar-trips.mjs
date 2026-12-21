@@ -1,6 +1,6 @@
 // Checks trip detection from calendar events: node scripts/test-calendar-trips.mjs
 import assert from 'node:assert/strict';
-import { findSignals, buildTrips, learnHints, accountOf, prefixOf, flightDestination, tripDestination, eventDays, physicalLocation, exactAddress } from '../supabase/functions/_shared/calendarTrips.js';
+import { findSignals, buildTrips, learnHints, proposedDays, accountOf, prefixOf, flightDestination, tripDestination, eventDays, physicalLocation, exactAddress } from '../supabase/functions/_shared/calendarTrips.js';
 
 assert.equal(flightDestination('Flight to London (BA 286)'), 'London');
 assert.equal(flightDestination('✈ Flight to Paris'), 'Paris');
@@ -236,6 +236,16 @@ const wedding = buildTrips(findSignals([
   at('dn', 'Rothschild 22, Tel Aviv', '2027-02-25T20:00:00+02:00'),
 ]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-20')], today: '2026-12-21' });
 assert.deepEqual(wedding.map((t) => [t.start, t.end, t.key]), [['2026-12-20', '2026-12-21', 'home']]);
+// ...but the wedding shows as a proposed day (the dinner too: at an address, in person).
+const weddingSigs = findSignals([
+  at('wd', 'Rothschild 22, Tel Aviv', '2027-02-18T19:00:00+02:00'),
+  at('vc', 'https://zoom.us/j/123', '2027-02-25T10:00:00+02:00'),
+]);
+const proposed = proposedDays(weddingSigs, il, tlvHome, wedding, { today: '2026-12-21', blocked: [tlvRow('2026-11-22', '2026-12-20')] });
+assert.deepEqual(proposed.map((p) => [p.day, p.city, p.key]), [['2027-02-18', 'Tel Aviv-Yafo', 'wd']]);
+// Today or before: not proposed (it counts for real). Days a trip covers: left to the trip.
+assert.deepEqual(proposedDays(weddingSigs, il, tlvHome, [], { today: '2027-02-18' }), []);
+assert.deepEqual(proposedDays(weddingSigs, il, tlvHome, [{ start: '2027-02-17', end: '2027-02-20' }], { today: '2026-12-21' }), []);
 // A flight ahead still makes a trip ahead.
 const flyLater = buildTrips(findSignals([{ id: 'fl', summary: 'Flight to Lisbon', start: { dateTime: '2027-02-18T08:00:00+02:00' }, end: { dateTime: '2027-02-18T12:00:00+00:00' } }]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-21')], today: '2026-12-21' });
 assert.deepEqual(flyLater.map((t) => [t.place.city, t.start]), [['Lisbon', '2027-02-18']]);

@@ -537,6 +537,44 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
 }
 
 /**
+ * Days ahead when your calendar has you at an address in person (a wedding, a
+ * dinner): proposed, not certain. Plans change, so these never become stays
+ * until the day comes (see planOnly in buildTrips); the Trips list shows them
+ * apart, with a dashed outline. Only meetings at an exact address the geocoder
+ * is sure of, and abroad only if the address names its city or country. Days a
+ * trip already covers (a flight, a hotel) or that you logged yourself are left
+ * to those.
+ *
+ * Returns [{ day, time, key, city, state, state_code, country, country_code }],
+ * one per day (the day's latest), sorted by day.
+ */
+export function proposedDays(signals, places, home, trips, { today = null, blocked = [] } = {}) {
+  if (!today) return [];
+  const homeGeo = homePlace(home);
+  const off = new Set();
+  for (const row of blocked) for (const d of journalDays(row, today)) off.add(d);
+  const covered = (day) => off.has(day) || (trips || []).some((t) => t.start <= day && day <= t.end);
+  const byDay = new Map();
+  for (const s of signals || []) {
+    if (s.kind !== 'meeting' || s.start <= today || covered(s.start)) continue;
+    const geo = places.get(s.place);
+    const text = String(s.text ?? s.place);
+    if (!geo?.city || !geo.country || geo.weak || !exactAddress(text, geo)) continue;
+    const abroad = homeGeo && countryOf(geo) !== homeGeo.country_code;
+    if (abroad && !namesCountry(text, geo) && !streetAndCity(text, geo)) continue;
+    const place = homeGeo && isHome(geo, home) ? homeGeo : geo;
+    const cur = byDay.get(s.start);
+    if (cur && (cur.time || '') > (s.time || '')) continue;
+    byDay.set(s.start, {
+      day: s.start, time: s.time || null, key: String(s.eventId),
+      city: place.city, state: place.state || null, state_code: place.state_code || null,
+      country: place.country, country_code: place.country_code || null,
+    });
+  }
+  return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
  * Something on your calendar in the city you're already in, a few days on,
  * means you stay there until then: a stay you logged runs on to the next
  * calendar stay in the same city, and a vague meeting there (one that can't
