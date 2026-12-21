@@ -396,7 +396,12 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
   // sure of, or a bare name near home (lookups lean towards home, so "Sarona
   // Market" is Tel Aviv; abroad a bare name could be any town).
   const weak = [];
+  // Ahead of today only travel says where you'll be (a flight, a hotel, a
+  // trip): a wedding or a dinner on your calendar is a plan, not a stay, and
+  // plans change. Meetings count once their day has come.
+  const planOnly = (s) => !!today && (s.kind === 'meeting' || s.kind === 'hint') && s.start > today;
   const located = signals
+    .filter((s) => !planOnly(s))
     .map((s) => {
       const geo = places.get(s.place) || null;
       // A meeting only places you if its location is an exact address.
@@ -408,7 +413,7 @@ export function buildTrips(signals, places, home, { maxFlightStayDays = 60, bloc
       return { ...s, geo: atHomeOr(geo) };
     })
     .filter((s) => s && s.geo && s.geo.city && s.geo.country);
-  for (const h of hints) if (h.geo?.city && h.geo.country) weak.push({ ...h, geo: atHomeOr(h.geo) });
+  for (const h of hints) if (!planOnly(h) && h.geo?.city && h.geo.country) weak.push({ ...h, geo: atHomeOr(h.geo) });
 
   const off = new Set();
   for (const row of blocked) for (const d of journalDays(row, today)) off.add(d);

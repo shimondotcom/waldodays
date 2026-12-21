@@ -220,15 +220,27 @@ const unsure = new Map([...il,
 const hanukkah = buildTrips(findSignals([
   at('dz', 'Rothschild 22, Tel Aviv', '2026-12-09T16:00:00+02:00'),
   at('yf', yafo, '2026-12-10T19:15:00+02:00'),
-]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-03')], today: '2026-12-08' });
+]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-03')], today: '2026-12-11' });
 assert.deepEqual(hanukkah.map((t) => [t.place.city, t.start, t.end, t.eventIds.join()]), [['Tel Aviv-Yafo', '2026-12-03', '2026-12-11', 'dz,yf']]);
 // An unsure address alone never puts you somewhere new.
 assert.deepEqual(buildTrips(findSignals([at('yf', yafo, '2026-12-10T19:15:00+02:00')]), unsure, tlvHome), []);
 // A meeting at home two days after your stay ends: home runs on to it, no gap.
-const nextAtHome = buildTrips(findSignals([at('m9', 'Rothschild 22, Tel Aviv', '2026-12-09T10:00:00+02:00')]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
+const nextAtHome = buildTrips(findSignals([at('m9', 'Rothschild 22, Tel Aviv', '2026-12-09T10:00:00+02:00')]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-09' });
 assert.deepEqual(nextAtHome.map((t) => [t.start, t.end, t.key]), [['2026-12-06', '2026-12-09', 'm9']]);
+// Before that day comes, the meeting is only a plan: home runs to today, no further.
+const planned = buildTrips(findSignals([at('m9', 'Rothschild 22, Tel Aviv', '2026-12-09T10:00:00+02:00')]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
+assert.deepEqual(planned.map((t) => [t.start, t.end, t.key]), [['2026-12-06', '2026-12-07', 'home']]);
+// A wedding at home weeks ahead, and dinners after it: no stay is made from them.
+const wedding = buildTrips(findSignals([
+  at('wd', 'Rothschild 22, Tel Aviv', '2027-02-18T19:00:00+02:00'),
+  at('dn', 'Rothschild 22, Tel Aviv', '2027-02-25T20:00:00+02:00'),
+]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-20')], today: '2026-12-21' });
+assert.deepEqual(wedding.map((t) => [t.start, t.end, t.key]), [['2026-12-20', '2026-12-21', 'home']]);
+// A flight ahead still makes a trip ahead.
+const flyLater = buildTrips(findSignals([{ id: 'fl', summary: 'Flight to Lisbon', start: { dateTime: '2027-02-18T08:00:00+02:00' }, end: { dateTime: '2027-02-18T12:00:00+00:00' } }]), il, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-21')], today: '2026-12-21' });
+assert.deepEqual(flyLater.map((t) => [t.place.city, t.start]), [['Lisbon', '2027-02-18']]);
 // Only an unsure address ahead: still carried on, and quiet.
-const onlyUnsure = buildTrips(findSignals([at('yf', yafo, '2026-12-09T19:15:00+02:00')]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
+const onlyUnsure = buildTrips(findSignals([at('yf', yafo, '2026-12-09T19:15:00+02:00')]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-09' });
 assert.deepEqual(onlyUnsure.map((t) => [t.start, t.end, t.key, t.quiet, t.why]), [['2026-12-06', '2026-12-10', 'yf', true, 'home']]);
 // Too far ahead (more than 8 days at home): home runs to today only.
 const farOff = buildTrips(findSignals([at('yf', yafo, '2026-12-20T19:15:00+02:00')]), unsure, tlvHome, { blocked: [tlvRow('2026-11-22', '2026-12-06')], today: '2026-12-07' });
@@ -318,11 +330,11 @@ assert.deepEqual(learnHints([...[1, 2, 3].map((i) => gym(`g${i}`, `2026-12-0${i}
 // Without today, or without a journal, nothing is learned.
 assert.deepEqual(learnHints(learnFrom, past, null), []);
 assert.deepEqual(learnHints(learnFrom, [], '2026-12-14'), []);
-// Your stay ends on the 13th; Hillel on the 17th says you're still in Tel Aviv. Quiet: a guess, never emailed.
-const untilHillel = buildTrips([], new Map(), tlvHome, { blocked: past, today: '2026-12-14', hints: hints.filter((h) => h.eventId !== 'a3') });
+// Your stay ends on the 13th; Hillel on the 17th (once that day has come) says you're still in Tel Aviv. Quiet: a guess, never emailed.
+const untilHillel = buildTrips([], new Map(), tlvHome, { blocked: past, today: '2026-12-17', hints: hints.filter((h) => h.eventId !== 'a3') });
 assert.deepEqual(untilHillel.map((t) => [t.place.city, t.start, t.end, t.key, t.quiet]), [['Tel Aviv-Yafo', '2026-12-13', '2026-12-17', 'h3', true]]);
 // ...and Avramis on the 22nd at 8pm carries it on through that night.
-const learnedStay = buildTrips([], new Map(), tlvHome, { blocked: past, today: '2026-12-14', hints });
+const learnedStay = buildTrips([], new Map(), tlvHome, { blocked: past, today: '2026-12-22', hints });
 assert.deepEqual(learnedStay.map((t) => [t.start, t.end, t.eventIds.join()]), [['2026-12-13', '2026-12-23', 'h3,a3']]);
 // A hint never puts you somewhere new: a learned Jerusalem event while you're in Tel Aviv changes nothing.
 const elsewhere = buildTrips([], new Map(), tlvHome, { blocked: past, today: '2026-12-13', hints: [{ kind: 'hint', eventId: 'j', start: '2026-12-15', end: '2026-12-15', time: '12:00', geo: jlm }] });

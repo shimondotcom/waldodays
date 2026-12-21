@@ -36,6 +36,8 @@ export default function LocationsTable({
     locations?.find(coversToday) ||
     locations?.find((l) => l.start_date <= today);
   const currentId = currentTrip?.id;
+  const todayDate = parseISO(today);
+  const isUpcoming = (l) => l.start_date > today;
 
   const formatDate = (date) => {
     if (!date) return 'Open Ended';
@@ -81,14 +83,18 @@ export default function LocationsTable({
           const nextLoc = locations[index + 1];
           let gapElement = null;
 
+          // Missing days are only missing once they've happened: a gap before a
+          // planned trip is just the time until you leave, so it's cut at today
+          // and not shown at all when it lies wholly ahead.
           if (nextLoc && nextLoc.end_date) {
              const currentStart = parseISO(loc.start_date);
              const prevEnd = parseISO(nextLoc.end_date);
              const diff = differenceInDays(currentStart, prevEnd);
-        
-             if (diff > 1) {
-                const gapStart = addDays(prevEnd, 1);
-                const gapEnd = subDays(currentStart, 1);
+             const gapStart = addDays(prevEnd, 1);
+             const lastGapDay = subDays(currentStart, 1);
+             const gapEnd = lastGapDay > todayDate ? todayDate : lastGapDay;
+
+             if (diff > 1 && gapStart <= todayDate) {
                 
                 gapElement = (
                   <div className="md:col-span-full bg-yellow-50 border-y border-yellow-100 px-6 py-2 flex items-center justify-center gap-2 text-sm text-yellow-800">
@@ -123,6 +129,7 @@ export default function LocationsTable({
                 <div className="text-sm text-gray-900 font-medium">
                   {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                   <TripSource loc={loc} />
+                  {isUpcoming(loc) && <UpcomingTag />}
                 </div>
                 <div className="text-sm text-gray-700">
                   {loc.country}
@@ -169,6 +176,7 @@ export default function LocationsTable({
               <div className="col-span-5 text-sm text-gray-900 font-medium">
               {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                   <TripSource loc={loc} />
+                  {isUpcoming(loc) && <UpcomingTag />}
               <DeliveryBadge
                 summary={deliverySummaries[loc.id]}
                 insights={deliveryInsights}
@@ -197,6 +205,15 @@ export default function LocationsTable({
       </div>
 
     </div>
+  );
+}
+
+// A trip that hasn't started yet (planned by hand or from your calendar).
+function UpcomingTag() {
+  return (
+    <span className="ml-1.5 align-middle text-[11px] font-medium text-sky-700 bg-sky-50 border border-sky-200 rounded-full px-1.5 py-px">
+      Upcoming
+    </span>
   );
 }
 
