@@ -17,7 +17,7 @@ const SAMPLE_CAPTION = 'A long weekend in Lisbon. Pastéis de nata every morning
 
 const post = (extra) => photoUpdateEmail({
   userName: 'Maya Cohen',
-  recipientName: 'Sam',
+  recipientName: 'Miguel',
   caption: SAMPLE_CAPTION,
   images: SAMPLE_PHOTOS,
   profileUrl: `${SITE}/u/maya`,
@@ -77,7 +77,7 @@ export const BUILT_IN_EMAILS = [
     build: () => ({
       ...digestEmail({
         period: 'weekly',
-        recipientName: 'Sam Lee',
+        recipientName: 'Miguel Lee',
         siteUrl: SITE,
         items: [
           { name: 'Maya Cohen', city: 'Lisbon', country: 'Portugal', start_date: '2026-06-01', end_date: '2026-06-07' },
@@ -93,7 +93,7 @@ export const BUILT_IN_EMAILS = [
     description: 'Sent to two connections who are in the same city.',
     from: 'Waldo',
     build: () => ({
-      ...proximityEmail({ recipientName: 'Sam Lee', otherName: 'Maya Cohen', city: 'Lisbon', country: 'Portugal', siteUrl: SITE }),
+      ...proximityEmail({ recipientName: 'Miguel Lee', otherName: 'Maya Cohen', city: 'Lisbon', country: 'Portugal', siteUrl: SITE }),
       reason: accountReason,
     }),
   },

@@ -35,17 +35,17 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
   // edge functions use when sending (supabase/functions/_shared/emailLayout.js).
   const getPreviewContent = () => {
     const sample = {
-      name: 'Sam Lee',
+      name: 'Miguel Lee',
       url: 'https://waldodays.com/u/example',
       sender_name: 'Maya Cohen',
-      recipient_name: 'Sam',
+      recipient_name: 'Miguel',
       user_name: 'Maya Cohen',
       first_name: 'Maya',
       inviter_name: 'Maya Cohen',
       inviter_first_name: 'Maya',
       signup_url: '#',
       requester_name: 'Maya Cohen',
-      friend_first_name: 'Sam',
+      friend_first_name: 'Miguel',
       city: 'Lisbon',
       country: 'Portugal',
       duration: '6 nights',

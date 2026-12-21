@@ -212,7 +212,7 @@ export default function Home() {
               label="Arrival emails"
               title="Your people hear when you land"
               points={[
-                'The people you add get one short email: “Sam is now in Lisbon”',
+                'The people you add get one short email: “Miguel is now in Lisbon”',
                 'Friends there know to say hi, clients know to book a meeting',
                 'One click to unsubscribe, no account needed',
               ]}
@@ -232,7 +232,7 @@ export default function Home() {
             <div className="lg:order-1 rounded-2xl border border-gray-200 bg-surface p-6 text-[15px] text-gray-700 shadow-[0_20px_60px_-30px_rgba(28,25,23,0.35)]" aria-hidden="true">
               <div className="text-xs text-gray-400 pb-3 mb-4 border-b border-gray-100">To: Dana &nbsp;·&nbsp; Subject: Coffee next week?</div>
               <p>Hi Dana, I&rsquo;m around Tuesday and Wednesday if you&rsquo;re free.</p>
-              <p className="mt-4">Best,<br />Sam</p>
+              <p className="mt-4">Best,<br />Miguel</p>
               <div className="mt-5 text-gray-400">--</div>
               <div className="mt-1.5 flex items-center gap-1.5 text-gray-500">
                 <PinEmoji />
@@ -252,7 +252,7 @@ export default function Home() {
             <div className="text-xs text-gray-400 pb-3 mb-1 border-b border-gray-100"># team-product</div>
             {[
               ['D', 'Dana Cohen', '🇮🇱 Tel Aviv, Israel', 'Pushed the new onboarding to staging.'],
-              ['S', 'Sam Rivera', '🇵🇹 Lisbon, Portugal', 'Landed. Anyone around for lunch tomorrow?'],
+              ['M', 'Miguel Rivera', '🇵🇹 Lisbon, Portugal', 'Landed. Anyone around for lunch tomorrow?'],
               ['M', 'Maya Patel', '🇺🇸 New York, US', 'Nice! I’m there in March.'],
             ].map(([initial, name, status, text]) => (
               <div key={name} className="flex gap-3 py-3">
@@ -497,7 +497,7 @@ function ProfilePhone() {
     <div className="relative w-full max-w-[22rem] mx-auto animate-fade-up [animation-delay:150ms]" aria-hidden="true">
       <div className="rounded-[2.75rem] border-[10px] border-ink bg-paper shadow-[0_40px_90px_-30px_rgba(28,25,23,0.45)] overflow-hidden">
         <div className="h-6 flex justify-center pt-1.5"><span className="w-20 h-4 rounded-full bg-ink" /></div>
-        <div className="mx-auto mt-1 w-fit rounded-full bg-gray-100 px-3 py-1 text-[11px] text-gray-500">waldodays.com/u/sam</div>
+        <div className="mx-auto mt-1 w-fit rounded-full bg-gray-100 px-3 py-1 text-[11px] text-gray-500">waldodays.com/u/miguel</div>
 
         {/* Mirrors the real /u/ page (PublicProfile.jsx): header, avatar, name,
             current city, and the subscribe card. */}
@@ -508,16 +508,16 @@ function ProfilePhone() {
 
         <div className="px-4 pt-7 pb-8">
           <div className="text-center">
-            <span className="mx-auto flex w-16 h-16 items-center justify-center rounded-full bg-brand text-white text-2xl border-4 border-surface shadow-md">S</span>
-            <p className="mt-3 font-display text-3xl text-ink leading-tight">Sam Rivera</p>
+            <span className="mx-auto flex w-16 h-16 items-center justify-center rounded-full bg-brand text-white text-2xl border-4 border-surface shadow-md">M</span>
+            <p className="mt-3 font-display text-3xl text-ink leading-tight">Miguel Rivera</p>
             <p className="mt-1.5 flex items-center justify-center gap-1 text-xs font-medium text-brand">
               <MapPin className="w-3.5 h-3.5" /> Currently in Lisbon, Portugal
             </p>
           </div>
 
           <div className="mt-6 rounded-2xl bg-surface border border-gray-200 shadow-sm p-4">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-900"><Bell className="w-3.5 h-3.5 text-brand" />Get Sam&rsquo;s updates</p>
-            <p className="mt-1 text-[11px] leading-snug text-gray-400">An email when Sam arrives somewhere new. Unsubscribe anytime.</p>
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-900"><Bell className="w-3.5 h-3.5 text-brand" />Get Miguel&rsquo;s updates</p>
+            <p className="mt-1 text-[11px] leading-snug text-gray-400">An email when Miguel arrives somewhere new. Unsubscribe anytime.</p>
             <div className="mt-3 flex gap-2">
               <span className="flex-1 h-8 rounded-md border border-gray-200 px-2.5 text-[11px] text-gray-400 flex items-center">your@email.com</span>
               <span className="h-8 px-3 rounded-md bg-brand text-white text-[11px] font-medium flex items-center">Subscribe</span>
@@ -527,8 +527,8 @@ function ProfilePhone() {
       </div>
 
       <div className="absolute -top-5 -right-2 sm:-right-16 w-56 rounded-2xl bg-ink text-paper shadow-xl px-4 py-3 animate-float">
-        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60"><Mail className="w-3 h-3" />Email to Sam&rsquo;s people</p>
-        <p className="mt-1 text-sm leading-snug">Sam is now in Lisbon ✈️</p>
+        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-60"><Mail className="w-3 h-3" />Email to Miguel&rsquo;s people</p>
+        <p className="mt-1 text-sm leading-snug">Miguel is now in Lisbon ✈️</p>
       </div>
       <div className="absolute -bottom-6 -left-2 sm:-left-14 rounded-2xl bg-surface border border-gray-200 shadow-xl px-4 py-3 text-xs text-gray-500">
         <p className="text-gray-400">--</p>
