@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 
 // The top of the Location page: the city people see right now, and where they
@@ -28,33 +28,43 @@ export default function RightNowCard({ locations, isLoading }) {
   const peopleCount = connections?.length ?? 0;
   const where = place ? [place.city, place.country].filter(Boolean).join(', ') : null;
 
+  const linkClass = 'font-medium text-ink underline decoration-gray-300 underline-offset-2 hover:decoration-ink transition-colors';
+  const signatureLink = <Link to="/Share" className={linkClass}>signature and profile link</Link>;
+  const peopleLink = (
+    <Link to="/Connections" className={linkClass}>
+      {peopleCount === 1 ? '1 person' : `${peopleCount} people`}
+    </Link>
+  );
+
   return (
-    <section className="rounded-3xl border border-gray-200 bg-surface p-5 md:p-6">
-      <div className="flex items-start gap-4">
-        <span className="inline-flex w-11 h-11 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-          <MapPin className="w-5 h-5" />
-        </span>
+    <section className="rounded-2xl border border-gray-200 bg-surface px-4 py-3.5 md:px-5 md:py-4">
+      <div className="flex items-start gap-3">
+        <MapPin className="mt-1 w-5 h-5 shrink-0 text-brand" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-            {place ? (isCurrent ? 'People see you in' : 'People see you last in') : 'Where are you?'}
+          <p className="text-lg leading-snug text-gray-500">
+            {place ? (
+              <>
+                {isCurrent ? 'People see you in' : 'People last saw you in'}{' '}
+                <span className="font-semibold text-ink">{where}</span>
+              </>
+            ) : (
+              <span className="font-semibold text-ink">Where are you?</span>
+            )}
           </p>
-          <p className="mt-1 font-display text-3xl md:text-4xl leading-tight text-ink truncate">
-            {where || 'Add your city below'}
-          </p>
-          <p className="mt-2 text-sm text-gray-600">
-            {place
-              ? <>Your city only, never your exact location. It shows in your email signature and on your profile link{peopleCount > 0 ? <>, and {peopleCount === 1 ? 'the 1 person' : `the ${peopleCount} people`} in People get an email when you land somewhere new</> : ''}.</>
-              : 'Post where you are, or connect Google Calendar, and your signature, profile and people stay up to date.'}
+          <p className="mt-1 text-sm text-gray-500">
+            {place ? (
+              <>
+                Shown in your {signatureLink}
+                {peopleCount > 0
+                  ? <> and emailed to {peopleLink} when you land somewhere new</>
+                  : <>. <Link to="/Connections" className={linkClass}>Add people</Link> to email them when you land somewhere new</>}
+                . City only, never your exact location.
+              </>
+            ) : (
+              <>Post where you are below, or connect Google Calendar, and your {signatureLink} stays up to date.</>
+            )}
           </p>
         </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2 md:pl-[3.75rem]">
-        <Link to="/Share" className="group inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-3.5 py-1.5 text-sm font-medium text-ink hover:bg-gray-50 transition-colors">
-          Signature and profile link <ArrowRight className="w-3.5 h-3.5 text-gray-400 transition-transform group-hover:translate-x-0.5" />
-        </Link>
-        <Link to="/Connections" className="group inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-3.5 py-1.5 text-sm font-medium text-ink hover:bg-gray-50 transition-colors">
-          {peopleCount > 0 ? 'Who gets arrival emails' : 'Add people'} <ArrowRight className="w-3.5 h-3.5 text-gray-400 transition-transform group-hover:translate-x-0.5" />
-        </Link>
       </div>
     </section>
   );
