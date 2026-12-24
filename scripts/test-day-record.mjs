@@ -43,6 +43,11 @@ assert.deepEqual(groupStays(rows).map((s) => [s.from, s.to, s.days, s.city, s.as
   ['2026-03-11', '2026-03-11', 1, '', 0, 0],
 ]);
 assert.equal(groupStays(rows).reduce((n, s) => n + s.days, 0), rows.length);
+// Days backed up by a photo say so; a photo somewhere else that day doesn't count.
+const proven = buildDayRecord([...trips, { city: 'Rome', country: 'Italy', start_date: '2026-03-01', end_date: '2026-03-01', source: 'iphone_photos' }],
+  '2026-03-07', { from: '2026-03-01', to: '2026-03-05' },
+  [{ date: '2026-03-01', region: 'IT' }, { date: '2026-03-02', region: 'IL' }, { date: '2026-03-03', region: 'JO' }, { date: '2026-03-05', region: 'US-NY' }]);
+assert.deepEqual(proven.map((r) => r.source), ['iPhone photos', 'Google Calendar, photo', 'Google Calendar', 'Google Calendar', 'Added by hand, photo']);
 
 const csv = dayRecordCSV(rows);
 assert.equal(csv.split('\r\n')[0], '"Date","Country","Country code","US state","City","Source","Basis"');

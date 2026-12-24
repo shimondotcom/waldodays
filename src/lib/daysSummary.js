@@ -31,7 +31,7 @@ export function daysSummary(locations, today = localToday()) {
 // (signature, profile): today's confirmed stay, else the most recent past one.
 // Calendar trips still waiting for review don't count.
 export function currentPlace(locations, today = localToday()) {
-  const confirmed = (locations || []).filter((e) => !e.needs_review && e.start_date);
+  const confirmed = (locations || []).filter((e) => !e.needs_review && e.start_date && e.source !== 'iphone_photos');
   const current = confirmed
     .filter((e) => e.start_date <= today && (!e.end_date || e.end_date >= today))
     .sort((a, b) => (b.start_date > a.start_date ? 1 : -1))[0];

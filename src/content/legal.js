@@ -96,6 +96,19 @@ export const privacy = {
       ],
     },
     {
+      id: 'phone-photos',
+      heading: 'Photos on your iPhone',
+      paragraphs: [
+        'The Waldo iPhone app can check your days against your photos, to find places you have not logged. It does this only when you start it and allow Waldo to access your photos.',
+      ],
+      items: [
+        'What it reads: the date and the saved location of your photos and videos. It does not open, copy or upload the photos themselves.',
+        'What stays on your phone: your photos, their exact locations and times, and anything found that you did not confirm. Locations are matched to countries, states and cities on the phone, and are not sent to Waldo, Apple or anyone else for this.',
+        'What Waldo stores, after you have seen it and tapped Save: the stays you confirmed (city, state, country and dates), and the days a photo backs up (the date and the country or US state). These stays are private: nobody is emailed about them, and they do not change the city people see. If you show your travel history on your profile, their countries and US states appear there.',
+        'How to stop: turn off Photos for Waldo in your iPhone\'s settings. You can delete saved stays like any other trip, and all of this is deleted when you delete your account.',
+      ],
+    },
+    {
       id: 'payments',
       heading: 'Payments',
       paragraphs: [

@@ -12,6 +12,7 @@ const SOURCE_LABELS = {
   google_calendar: 'Google Calendar',
   iphone: 'Phone check-in',
   phone: 'Phone check-in',
+  iphone_photos: 'iPhone photos',
 };
 
 export const sourceLabel = (loc) => SOURCE_LABELS[loc?.source] || 'Added by hand';
@@ -27,10 +28,13 @@ export const BASIS = {
  * @param {object[]} locations location_events rows
  * @param {string} today 'YYYY-MM-DD'
  * @param {{from: string, to: string}} period inclusive
+ * @param {Array<{date: string, region: string}>} [photoDays] days a photo backs up (the iPhone
+ *   app's photo check), noted in the source
  * @returns {{date, country, countryCode, state, city, source, basis}[]} one row per day
  */
-export function buildDayRecord(locations, today, { from, to }) {
+export function buildDayRecord(locations, today, { from, to }, photoDays = []) {
   const days = assignDays(locations || [], today, { until: to });
+  const photos = new Set(photoDays.map((p) => `${p.date} ${p.region}`));
   const rows = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const day = days.get(d);
@@ -41,13 +45,14 @@ export function buildDayRecord(locations, today, { from, to }) {
     const { loc } = day;
     const code = regionFor(loc, 'global');
     const usRegion = code === 'US' ? regionFor(loc, 'us') : '';
+    const backedUp = photos.has(`${d} ${code}`) || photos.has(`${d} ${usRegion}`);
     rows.push({
       date: d,
       country: loc.country || '',
       countryCode: code === 'NA' ? '' : code,
       state: usRegion && usRegion !== 'US-Unknown' ? usRegion.slice(3) : (loc.state_code || ''),
       city: loc.city || '',
-      source: sourceLabel(loc),
+      source: `${sourceLabel(loc)}${loc.source !== 'iphone_photos' && backedUp ? ', photo' : ''}`,
       basis: day.planned ? BASIS.planned : day.assumed ? BASIS.assumed : BASIS.logged,
     });
   }

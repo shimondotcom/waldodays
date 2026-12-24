@@ -43,7 +43,11 @@ const basisLabel = ({ days, assumed, planned, country }) => {
 };
 // Short names, so a stay logged in more than one way fits on its line.
 const SHORT_SOURCES = { 'Google Calendar': 'Calendar', 'Phone check-in': 'Phone', 'Added by hand': 'By hand' };
-const sourcesLabel = (sources) => (sources.length > 1 ? sources.map((s) => SHORT_SOURCES[s] || s).join(', ') : sources[0]);
+// A source can carry a note ('Added by hand, photo'), so a stay's sources are split up and each part named once.
+const sourcesLabel = (sources) => {
+  const parts = [...new Set(sources.flatMap((s) => s.split(', ')))];
+  return parts.length > 1 ? parts.map((s) => SHORT_SOURCES[s] || s).join(', ') : parts[0];
+};
 const placeName = (c) => c.name || 'Not logged';
 const idOf = (c) => c.code || c.name; // a few places have no code
 

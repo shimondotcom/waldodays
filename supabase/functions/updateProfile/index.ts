@@ -32,6 +32,10 @@ serve(async (req) => {
             const { error: contactsError } = await db.from('saved_contacts').delete().eq('user_id', user.id);
             if (contactsError) throw new Error(contactsError.message);
 
+            // Delete the days backed up by photos
+            const { error: photoDaysError } = await db.from('photo_days').delete().eq('user_id', user.id);
+            if (photoDaysError) throw new Error(photoDaysError.message);
+
             // Mark user as deleted
             await base44.asServiceRole.entities.User.update(user.id, { 
                 display_name: 'Deleted User', 

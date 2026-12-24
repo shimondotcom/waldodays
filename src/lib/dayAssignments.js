@@ -1,6 +1,8 @@
 // Which logged place each day belongs to, for the per-country day counts.
 //
 // Logged trips come first: when two overlap, the one that started later wins.
+// A stay you confirmed from your photos (the iPhone app's photo check) wins over
+// both, since you were asked about those very days.
 // A short gap with no trip (up to MAX_ASSUMED_GAP days) is counted where you
 // last were (you were in Jerusalem on Friday and logged nothing for the
 // weekend, so you were most likely still there) and marked `assumed`. A longer
@@ -20,6 +22,7 @@ const DAY = 86400000;
 
 // The longest run of unlogged days that is filled in from the day before.
 export const MAX_ASSUMED_GAP = 7;
+const fromPhotos = (l) => (l.source === 'iphone_photos' ? 1 : 0);
 const toTime = (d) => Date.parse(`${d}T00:00:00Z`);
 const toDate = (t) => new Date(t).toISOString().slice(0, 10);
 
@@ -44,7 +47,7 @@ export function assignDays(locations, today, { until } = {}) {
   const logged = new Map();
   const byNewest = (locations || [])
     .filter((l) => l?.start_date && l.start_date.slice(0, 10) <= horizon)
-    .sort((a, b) => b.start_date.localeCompare(a.start_date));
+    .sort((a, b) => fromPhotos(b) - fromPhotos(a) || b.start_date.localeCompare(a.start_date));
 
   for (const loc of byNewest) {
     const start = loc.start_date.slice(0, 10);

@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Download, FileText, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { photoDaysQuery } from '@/lib/photoDaysQuery';
 import { addDays, assignDays, localToday } from '@/lib/dayAssignments';
 import { buildDayRecord, dayRecordCSV } from '@/lib/dayRecord';
 import { loadPdfAssets } from '@/lib/dayRecordAssets';
@@ -39,7 +41,8 @@ export default function ExportRecord({ locations, user }) {
   const period = options.find((p) => p.id === periodId) || options[0];
   const filename = (ext) => `waldo-days-${period.from}-to-${period.to}.${ext}`;
 
-  const rows = () => buildDayRecord(locations, today, period);
+  const { data: photoDays } = useQuery(photoDaysQuery);
+  const rows = () => buildDayRecord(locations, today, period, photoDays);
 
   const csv = () => {
     download(new Blob([dayRecordCSV(rows())], { type: 'text/csv;charset=utf-8' }), filename('csv'));
