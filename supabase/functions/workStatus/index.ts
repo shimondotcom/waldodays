@@ -140,7 +140,7 @@ serve(async (req) => {
       const conn = await one(body.id);
       if (!conn) return Response.json({ success: true });
       await clearStatus(db, conn);
-      await revoke(conn);
+      await revoke(db, conn);
       await db.from('status_connections').delete().eq('id', conn.id);
       return Response.json({ success: true });
     }

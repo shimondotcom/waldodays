@@ -27,6 +27,11 @@ const ROAM_TTL_SECONDS = 86400;
 const ROAM_REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
 const ROAM_MAX_TEXT = 20;
 
+// A GitHub access token lasts 8 hours and its refresh token 6 months, and
+// GitHub is only called when the city changes. Someone who stays put that long
+// would be cut off, so the hourly job renews tokens unused for this long.
+const GITHUB_RENEW_AFTER_MS = 60 * 24 * 60 * 60 * 1000;
+
 export function redirectUrl(): string {
   return Deno.env.get('WORK_STATUS_REDIRECT_URL') || `${SITE_URL}/status/callback`;
 }
@@ -173,14 +178,15 @@ export async function exchangeCode(provider: Provider, code: string, codeVerifie
 }
 
 /** Lets the person's token go when they disconnect. Never throws. */
-export async function revoke(conn: Row) {
+export async function revoke(db: SupabaseClient, conn: Row) {
   try {
     if (conn.provider === 'github') {
       const { id, secret } = credentials('github');
+      const token = await githubToken(db, conn);
       const res = await fetch(`https://api.github.com/applications/${id}/grant`, {
         method: 'DELETE',
         headers: { ...GITHUB_HEADERS, Authorization: `Basic ${btoa(`${id}:${secret}`)}` },
-        body: JSON.stringify({ access_token: conn.access_token }),
+        body: JSON.stringify({ access_token: token }),
       });
       if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
     }
@@ -320,10 +326,17 @@ async function githubTokenRequest(params: Record<string, string>) {
   // GitHub answers 200 with an "error" when it refuses.
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.access_token) {
-    throw new Error(`GitHub didn't accept the sign-in (${data.error || res.status}).`);
+    const err = new Error(`GitHub didn't accept the sign-in (${data.error || res.status}).`);
+    // deno-lint-ignore no-explicit-any
+    (err as any).code = data.error === 'bad_refresh_token' ? 'invalid_grant' : (data.error || `http_${res.status}`);
+    throw err;
   }
-  // An OAuth app's token has no expiry, so there's nothing to refresh.
-  return { access_token: data.access_token as string, refresh_token: null, token_expires_at: null };
+  return {
+    access_token: data.access_token as string,
+    // Neither is sent when the app has expiring tokens turned off.
+    refresh_token: (data.refresh_token || null) as string | null,
+    token_expires_at: data.expires_in ? new Date(Date.now() + data.expires_in * 1000).toISOString() : null,
+  };
 }
 
 async function githubApi(token: string, method: 'GET' | 'PATCH', path: string, body?: Row) {
@@ -342,6 +355,26 @@ async function githubApi(token: string, method: 'GET' | 'PATCH', path: string, b
   return data;
 }
 
+/** A working access token. Each refresh token works once, so the new one is saved first. */
+async function githubToken(db: SupabaseClient, conn: Row): Promise<string> {
+  const fresh = (c: Row) => !c.token_expires_at || Date.parse(c.token_expires_at) - Date.now() > 5 * 60 * 1000;
+  if (fresh(conn) || !conn.refresh_token) return conn.access_token;
+  try {
+    const update = await githubTokenRequest({ grant_type: 'refresh_token', refresh_token: conn.refresh_token });
+    const { error } = await db.from('status_connections').update(update).eq('id', conn.id);
+    if (error) throw new Error(error.message);
+    Object.assign(conn, update);
+  } catch (error) {
+    // deno-lint-ignore no-explicit-any
+    if ((error as any).code !== 'invalid_grant') throw error;
+    // Another run (a trip change during the hourly job) may have just used it.
+    const { data: latest } = await db.from('status_connections').select('*').eq('id', conn.id).maybeSingle();
+    if (!latest || latest.refresh_token === conn.refresh_token || !fresh(latest)) throw error;
+    Object.assign(conn, latest);
+  }
+  return conn.access_token;
+}
+
 // ---- Sync ----------------------------------------------------------------
 
 /**
@@ -357,7 +390,9 @@ export async function syncConnection(db: SupabaseClient, conn: Row, place: Place
 
   const fresh = conn.last_synced_at && Date.now() - Date.parse(conn.last_synced_at) < ROAM_REFRESH_AFTER_MS;
   const unchanged = conn.last_synced_status === wanted.key && conn.status === 'active';
-  if (!force && unchanged && (provider !== 'roam' || fresh)) {
+  const renew = provider === 'github' && conn.refresh_token && conn.token_expires_at
+    && Date.now() - Date.parse(conn.token_expires_at) > GITHUB_RENEW_AFTER_MS;
+  if (!force && unchanged && !renew && (provider !== 'roam' || fresh)) {
     return { status: 'unchanged' as const, text: wanted.text };
   }
 
@@ -371,7 +406,7 @@ export async function syncConnection(db: SupabaseClient, conn: Row, place: Place
       }
       key = result.key;
     } else if (provider === 'github') {
-      await githubApi(conn.access_token, 'PATCH', '/user', { location: wanted.text });
+      await githubApi(await githubToken(db, conn), 'PATCH', '/user', { location: wanted.text });
     } else {
       const token = await roamToken(db, conn);
       await roamApi(token, 'POST', '/user.statusBubble.set', {

@@ -11,7 +11,9 @@ even with the Profile permission. An OAuth app has nothing to install.)
 1. Create an OAuth app at <https://github.com/settings/applications/new>:
    - Application name: `Waldo Days`
    - Homepage URL: `https://waldodays.com`
-   - Authorization callback URL: `https://waldodays.com/status/callback`
+   - Redirect URI: `https://waldodays.com/status/callback`, with **Allow wildcard
+     matching** off
+   - Expire user access tokens: on (Waldo renews them)
 2. On the app's page, copy the **Client ID** and generate a client secret.
 3. Set them as Supabase function secrets `GITHUB_CLIENT_ID` and
    `GITHUB_CLIENT_SECRET`.
