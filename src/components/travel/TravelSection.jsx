@@ -66,7 +66,7 @@ function OwnTravel({ user }) {
       <Suspense fallback={null}>
         {editing
           ? <TravelHistory {...everything} hidden={hidden} onToggle={toggle} />
-          : <TravelHistory {...travelHistory(trips, { hidden })} />}
+          : <TravelHistory {...travelHistory(trips, { hidden })} canShare />}
       </Suspense>
     </div>
   );
