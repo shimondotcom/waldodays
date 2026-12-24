@@ -6,6 +6,7 @@ import { waldo } from '@/api/waldoClient';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { t, tn } from '@/lib/i18n';
 
 // Sends an update that already went out to people who haven't had it yet:
 // people added since, people left out, or people whose email failed.
@@ -39,33 +40,33 @@ export default function SendToMoreDialog({ post, open, onOpenChange }) {
       connectionIds: [...picked],
     })).data,
     onSuccess: (res) => {
-      toast.success(`Sending to ${res.recipients} more ${res.recipients === 1 ? 'person' : 'people'}`);
+      toast.success(tn(res.recipients, 'Sending to {n} more person', 'Sending to {n} more people'));
       queryClient.invalidateQueries({ queryKey: ['feed'] });
       queryClient.invalidateQueries({ queryKey: ['deliverySummaries'] });
       queryClient.invalidateQueries({ queryKey: ['deliveryReport'] });
       queryClient.invalidateQueries({ queryKey: ['updateNewRecipients'] });
       onOpenChange(false);
     },
-    onError: (err) => toast.error(err.message || "Couldn't send"),
+    onError: (err) => toast.error(err.message || t('Couldn\'t send')),
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Send to more people</DialogTitle>
+          <DialogTitle>{t('Send to more people')}</DialogTitle>
           <DialogDescription>
-            Everyone here hasn't got this update yet. People who already have it aren't listed.
+            {t('Everyone here hasn\'t got this update yet. People who already have it aren\'t listed.')}
           </DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
           <div className="py-8 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>
         ) : error ? (
-          <p className="py-4 text-sm text-red-600">{error.message || "Couldn't load your people."}</p>
+          <p className="py-4 text-sm text-red-600">{error.message || t('Couldn\'t load your people.')}</p>
         ) : people.length === 0 ? (
           <p className="py-4 text-sm text-gray-500">
-            Everyone on your list already has this update. Add people on the Connections page, then come back here to send it to them.
+            {t('Everyone on your list already has this update. Add people on the Connections page, then come back here to send it to them.')}
           </p>
         ) : (
           <>
@@ -74,7 +75,7 @@ export default function SendToMoreDialog({ post, open, onOpenChange }) {
                 checked={allPicked}
                 onCheckedChange={() => setPicked(allPicked ? new Set() : new Set(people.map((p) => p.id)))}
               />
-              Select all ({people.length})
+              {t('Select all ({n})', { n: people.length })}
             </label>
             <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 border-t border-gray-100">
               {people.map((p) => (
@@ -84,7 +85,7 @@ export default function SendToMoreDialog({ post, open, onOpenChange }) {
                     <span className="min-w-0">
                       <span className="block text-sm text-ink truncate">
                         {p.name}
-                        {p.retry && <span className="ml-2 text-xs text-amber-700">Didn't go through last time</span>}
+                        {p.retry && <span className="ms-2 text-xs text-amber-700">{t('Didn\'t go through last time')}</span>}
                       </span>
                       {p.name !== p.email && <span className="block text-xs text-gray-500 truncate">{p.email}</span>}
                     </span>
@@ -100,7 +101,7 @@ export default function SendToMoreDialog({ post, open, onOpenChange }) {
               >
                 {send.isPending
                   ? <Loader2 className="w-4 h-4 animate-spin" />
-                  : <><Send className="w-4 h-4 mr-2" />Send to {picked.size || ''} {picked.size === 1 ? 'person' : 'people'}</>}
+                  : <><Send className="w-4 h-4 me-2" />{picked.size ? tn(picked.size, 'Send to {n} person', 'Send to {n} people') : t('Send')}</>}
               </Button>
             </div>
           </>

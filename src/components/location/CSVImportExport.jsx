@@ -14,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { placeCountry, t, tn } from '@/lib/i18n';
 
 export default function CSVImportExport({ locations, onImport, isImporting }) {
   const [showPreview, setShowPreview] = useState(false);
@@ -121,7 +122,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
         const lines = text.split('\n').filter(line => line.trim());
         
         if (lines.length < 2) {
-          setParseError('CSV file must have a header row and at least one data row');
+          setParseError(t('CSV file must have a header row and at least one data row'));
           return;
         }
 
@@ -135,7 +136,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
         const countryIdx = header.findIndex(h => h.includes('country'));
 
         if (startDateIdx === -1 || cityIdx === -1 || countryIdx === -1) {
-          setParseError('CSV must have Start Date, City, and Country columns');
+          setParseError(t('CSV must have Start Date, City, and Country columns'));
           return;
         }
 
@@ -172,7 +173,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
         }
 
         if (data.length === 0) {
-          setParseError('No valid location data found in CSV');
+          setParseError(t('No valid location data found in CSV'));
           return;
         }
 
@@ -181,7 +182,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
         setShowPreview(true);
         performAutoMatch(data); // Start matching immediately
       } catch (err) {
-        setParseError('Failed to parse CSV file');
+        setParseError(t('Failed to parse CSV file'));
       }
     };
     reader.readAsText(file);
@@ -292,12 +293,12 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
-            <Upload className="h-4 w-4 mr-2" />
-            Import CSV
+            <Upload className="h-4 w-4 me-2" />
+            {t('Import CSV')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={exportToCSV}>
-            <Download className="h-4 w-4 mr-2" />
-            Export CSV
+            <Download className="h-4 w-4 me-2" />
+            {t('Export CSV')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -305,7 +306,7 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
       <Dialog open={showPreview} onOpenChange={setShowPreview}>
         <DialogContent className="max-w-2xl max-h-[80dvh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>Import Locations</DialogTitle>
+            <DialogTitle>{t('Import Locations')}</DialogTitle>
           </DialogHeader>
           
           {parseError ? (
@@ -314,12 +315,12 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
             <>
               <div className="flex justify-between items-center">
                 <p className="text-sm text-gray-500">
-                  Found {parsedData.length} location{parsedData.length !== 1 ? 's' : ''} to import:
+                  {tn(parsedData.length, 'Found {n} location to import:', 'Found {n} locations to import:')}
                 </p>
                 {isMatching && (
                   <div className="flex items-center gap-2 text-xs text-blue-600">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    Matching {matchProgress.current}/{matchProgress.total}...
+                    {t('Matching {current}/{total}...', { current: matchProgress.current, total: matchProgress.total })}
                   </div>
                 )}
               </div>
@@ -328,10 +329,10 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 sticky top-0">
                     <tr>
-                      <th className="px-3 py-2 text-left font-medium text-gray-600">Dates</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-600">Location</th>
-                      <th className="px-3 py-2 text-left font-medium text-gray-600">Match Status</th>
-                      <th className="px-3 py-2 text-right font-medium text-gray-600">Action</th>
+                      <th className="px-3 py-2 text-start font-medium text-gray-600">{t('Dates')}</th>
+                      <th className="px-3 py-2 text-start font-medium text-gray-600">{t('Location')}</th>
+                      <th className="px-3 py-2 text-start font-medium text-gray-600">{t('Match Status')}</th>
+                      <th className="px-3 py-2 text-end font-medium text-gray-600">{t('Action')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -344,33 +345,33 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                           <tr className={!hasMatch ? "bg-yellow-50/30" : ""}>
                             <td className="px-3 py-2 whitespace-nowrap">
                               <div>{loc.start_date}</div>
-                              <div className="text-xs text-gray-400">{loc.end_date || 'Ongoing'}</div>
+                              <div className="text-xs text-gray-400">{loc.end_date || t('Ongoing')}</div>
                             </td>
                             <td className="px-3 py-2">
                                 <div className="font-medium">
                                     {loc.city}
                                     {loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                                 </div>
-                                <div className="text-xs text-gray-500">{loc.country}</div>
+                                <div className="text-xs text-gray-500">{placeCountry(loc)}</div>
                                 {loc.original && (
                                     <div className="text-[10px] text-gray-400 mt-1">
-                                        Original: {loc.original.city}, {loc.original.country}
+                                        {t('Original: {city}, {country}', { city: loc.original.city, country: loc.original.country })}
                                     </div>
                                 )}
                             </td>
                             <td className="px-3 py-2">
                                 {hasMatch ? (
                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                                        <Check className="w-3 h-3 mr-1" />
-                                        Verified
+                                        <Check className="w-3 h-3 me-1" />
+                                        {t('Verified')}
                                     </span>
                                 ) : (
                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
-                                        Review
+                                        {t('Review')}
                                     </span>
                                 )}
                             </td>
-                            <td className="px-3 py-2 text-right">
+                            <td className="px-3 py-2 text-end">
                                 <Button 
                                     variant="ghost" 
                                     size="sm"
@@ -385,11 +386,11 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                             <tr>
                                 <td colSpan={4} className="px-3 py-2 bg-gray-50 border-b">
                                     <div className="space-y-2">
-                                        <div className="text-xs font-medium text-gray-500">Select the correct location:</div>
+                                        <div className="text-xs font-medium text-gray-500">{t('Select the correct location:')}</div>
                                         {isResolving ? (
                                             <div className="flex items-center gap-2 text-sm text-gray-500 py-2">
                                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                                Searching...
+                                                {t('Searching...')}
                                             </div>
                                         ) : resolutionOptions.length > 0 ? (
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -397,18 +398,18 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
                                                     <button
                                                         key={i}
                                                         onClick={() => applyResolution(idx, opt)}
-                                                        className="flex flex-col items-start p-2 text-left bg-surface border rounded hover:bg-blue-50 hover:border-blue-200 transition-colors"
+                                                        className="flex flex-col items-start p-2 text-start bg-surface border rounded hover:bg-blue-50 hover:border-blue-200 transition-colors"
                                                     >
                                                         <div className="font-medium text-sm">
                                                             {opt.city}
                                                             {opt.state_code ? `, ${opt.state_code}` : (opt.state ? `, ${opt.state}` : '')}
                                                         </div>
-                                                        <div className="text-xs text-gray-500">{opt.country}</div>
+                                                        <div className="text-xs text-gray-500">{placeCountry(opt)}</div>
                                                     </button>
                                                 ))}
                                             </div>
                                         ) : (
-                                            <div className="text-sm text-gray-500 py-2">No suggestions found.</div>
+                                            <div className="text-sm text-gray-500 py-2">{t('No suggestions found.')}</div>
                                         )}
                                     </div>
                                 </td>
@@ -423,14 +424,14 @@ export default function CSVImportExport({ locations, onImport, isImporting }) {
 
               <div className="flex justify-end gap-2 pt-4">
                 <Button variant="outline" onClick={() => setShowPreview(false)}>
-                  Cancel
+                  {t('Cancel')}
                 </Button>
                 <Button 
                   onClick={handleImport}
                   disabled={isImporting || isMatching}
                   className="bg-brand hover:bg-brand-dark"
                 >
-                  {isImporting ? 'Importing...' : `Import ${parsedData.length} Locations`}
+                  {isImporting ? t('Importing...') : tn(parsedData.length, 'Import {n} Location', 'Import {n} Locations')}
                 </Button>
               </div>
             </>

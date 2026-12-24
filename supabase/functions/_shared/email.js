@@ -2,7 +2,8 @@
 // Base44's built-in Core.SendEmail). The design lives in emailLayout.js and
 // the wording in emailTemplates.js.
 import { fillTemplate, htmlToText, renderLayout } from './emailLayout.js';
-import { DEFAULT_TEMPLATES } from './emailTemplates.js';
+import { DEFAULT_TEMPLATES, emailTemplates } from './emailTemplates.js';
+import { ENGLISH } from './translate.js';
 
 export const SITE_URL = (Deno.env.get('SITE_URL') || 'https://waldodays.com').replace(/\/$/, '');
 export const LOGO_URL = `${SITE_URL}/waldo-logo.png`;
@@ -18,11 +19,15 @@ export function wrapWithTemplate(html, opts = {}) {
 /**
  * Loads an editable template (table email_templates) and fills it in, falling
  * back to the built-in copy in emailTemplates.js when the row is missing.
+ * Admins edit the English; with a `translator` for another language, the
+ * translated built-in copy is used.
  * `entities` is base44.asServiceRole.entities (or a user client allowed to read templates).
  */
-export async function renderStoredTemplate(entities, name, vars) {
+export async function renderStoredTemplate(entities, name, vars, translator) {
     let template = null;
-    try {
+    if (translator && translator.language !== ENGLISH) {
+        template = emailTemplates(translator)[name];
+    } else try {
         const rows = await entities.EmailTemplate.filter({ name });
         template = rows.length > 0 ? rows[0] : null;
     } catch (e) {
@@ -75,8 +80,8 @@ export function tagLinks(html, campaign) {
     });
 }
 
-function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, oneClickUrl, reason, replyTo, campaign } = {}) {
-    const fullHtml = tagLinks(wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason }) : html, campaign);
+function buildPayload(to, subject, html, fromName, { wrap = true, preheader, unsubscribeUrl, oneClickUrl, reason, replyTo, campaign, translator } = {}) {
+    const fullHtml = tagLinks(wrap ? wrapWithTemplate(html, { preheader, unsubscribeUrl, reason, translator }) : html, campaign);
     const payload = {
         from: `${String(fromName || 'Waldo').replace(/[<>"\r\n]/g, '')} <${FROM_ADDRESS}>`,
         to: [to],
@@ -132,12 +137,13 @@ async function postToResend(path, body) {
  *    (List-Unsubscribe-Post, RFC 8058).
  *  - reason: a line in the footer saying why the recipient got this.
  *  - replyTo: reply-to address.
+ *  - translator: from emailTranslator.js, for the layout's own words.
  *  - campaign: tags links to this site with utm_campaign=<campaign> (see tagLinks).
  * @param {string} to
  * @param {string} subject
  * @param {string} html
  * @param {string} [fromName]
- * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, oneClickUrl?: string, reason?: string, replyTo?: string, campaign?: string}} [options]
+ * @param {{wrap?: boolean, preheader?: string, unsubscribeUrl?: string, oneClickUrl?: string, reason?: string, replyTo?: string, campaign?: string, translator?: object}} [options]
  */
 export async function sendEmail(to, subject, html, fromName = 'Waldo', options = {}) {
     return await postToResend('/emails', buildPayload(to, subject, html, fromName, options));

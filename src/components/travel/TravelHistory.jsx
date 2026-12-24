@@ -2,7 +2,8 @@ import { Eye, EyeOff } from 'lucide-react';
 import shapes from '@/content/travelShapes.json';
 import { cn } from '@/lib/utils';
 import ShareImageButton from './ShareImageButton';
-import { byName, CONTINENT_RADIUS, countContinents, countryName, NAME_RADIUS, PATCHES, pick, plural, stampFor, stateName } from './stampDesign';
+import { byName, CONTINENT_RADIUS, countContinents, countOf, countryName, NAME_RADIUS, PATCHES, pick, stampFor, stateName } from './stampDesign';
+import { t } from '@/lib/i18n';
 
 // Where someone has stayed: a world map and a passport stamp per country, a US
 // map and a patch per state. Takes only codes (see src/lib/travelHistory.js);
@@ -73,9 +74,9 @@ function Place({ name, hidden, onToggle, children }) {
   const Icon = hidden ? EyeOff : Eye;
   return (
     <li>
-      <button type="button" onClick={onToggle} aria-pressed={!hidden} aria-label={`${name}: ${hidden ? 'hidden' : 'shown'}`} className="relative block w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 focus-visible:ring-offset-surface">
+      <button type="button" onClick={onToggle} aria-pressed={!hidden} aria-label={`${name}: ${hidden ? t('hidden') : t('shown')}`} className="relative block w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 focus-visible:ring-offset-surface">
         <span className={cn('block transition-opacity', hidden && 'opacity-25 grayscale')}>{children}</span>
-        <span className={cn('absolute -top-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border shadow-sm', hidden ? 'bg-ink text-paper border-ink' : 'bg-surface text-gray-500 border-gray-200')}>
+        <span className={cn('absolute -top-1 -end-1 flex h-7 w-7 items-center justify-center rounded-full border shadow-sm', hidden ? 'bg-ink text-paper border-ink' : 'bg-surface text-gray-500 border-gray-200')}>
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       </button>
@@ -112,8 +113,8 @@ export default function TravelHistory({ countries: countryCodes, states: stateCo
 
   return (
     <div className="space-y-5">
-      <section className={CARD} aria-label="Countries">
-        <Heading title={plural(shownCountries.length, 'country', 'countries')} note={plural(countContinents(shownCountries), 'continent', 'continents')}>
+      <section className={CARD} aria-label={t('Countries')}>
+        <Heading title={countOf.countries(shownCountries.length)} note={countOf.continents(countContinents(shownCountries))}>
           {canShare && shownCountries.length > 0 && <ShareImageButton kind="countries" codes={shownCountries} />}
         </Heading>
         <div className="mt-4 -mx-2 sm:mx-0">
@@ -121,7 +122,7 @@ export default function TravelHistory({ countries: countryCodes, states: stateCo
             map={shapes.world.countries}
             visited={shownCountries}
             dots={shapes.world.dots}
-            label={{ box: `0 0 ${shapes.world.size.join(' ')}`, line: 0.6, other: shapes.world.other, text: `World map with ${shownCountries.map(countryName).join(', ')} filled in` }}
+            label={{ box: `0 0 ${shapes.world.size.join(' ')}`, line: 0.6, other: shapes.world.other, text: t('World map with {places} filled in', { places: shownCountries.map(countryName).join(', ') }) }}
           />
         </div>
         <ul className="mt-6 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-x-4 gap-y-5 sm:gap-x-6">
@@ -135,10 +136,10 @@ export default function TravelHistory({ countries: countryCodes, states: stateCo
       </section>
 
       {states.length > 0 && !usHidden && (
-        <section className={CARD} aria-label="US states">
+        <section className={CARD} aria-label={t('US states')}>
           <Heading
-            title={plural(shownStates.length, 'US state', 'US states')}
-            note={shownStates.includes('DC') ? 'counting Washington, DC' : `${50 - shownStates.length} to go`}
+            title={countOf.states(shownStates.length)}
+            note={shownStates.includes('DC') ? t('counting Washington, DC') : t('{n} to go', { n: 50 - shownStates.length })}
           >
             {canShare && shownStates.length > 0 && <ShareImageButton kind="states" codes={shownStates} />}
           </Heading>
@@ -146,14 +147,14 @@ export default function TravelHistory({ countries: countryCodes, states: stateCo
             <PlaceMap
               map={shapes.us.states}
               visited={shownStates}
-              label={{ box: `0 0 ${shapes.us.size.join(' ')}`, line: 1.5, text: `US map with ${shownStates.map((s) => shapes.states[s].name).join(', ')} filled in` }}
+              label={{ box: `0 0 ${shapes.us.size.join(' ')}`, line: 1.5, text: t('US map with {places} filled in', { places: shownStates.map(stateName).join(', ') }) }}
             />
           </div>
           <ul className="mt-6 grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-3 gap-y-4 sm:gap-x-5">
             {states.map((code, i) => (
-              <Place key={code} name={shapes.states[code].name} hidden={isHidden(`US-${code}`)} onToggle={onToggle && (() => onToggle(`US-${code}`))}>
+              <Place key={code} name={stateName(code)} hidden={isHidden(`US-${code}`)} onToggle={onToggle && (() => onToggle(`US-${code}`))}>
                 <Patch code={code} index={i} />
-                <span className="mt-1.5 block text-center text-[11px] leading-tight text-gray-600">{shapes.states[code].name}</span>
+                <span className="mt-1.5 block text-center text-[11px] leading-tight text-gray-600">{stateName(code)}</span>
               </Place>
             ))}
           </ul>

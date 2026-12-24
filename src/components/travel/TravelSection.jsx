@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { myLocationsQuery } from '@/lib/locationsQuery';
 import { travelHistory } from '@/lib/travelHistory';
 import OwnerControls from './OwnerControls';
+import { t } from '@/lib/i18n';
 
 const TravelHistory = lazy(() => import('./TravelHistory'));
 
@@ -62,7 +63,7 @@ function OwnTravel({ user }) {
   return (
     <div className="space-y-5">
       <OwnerControls isPublic={isPublic} editing={editing} onEdit={setEditing} onSave={savePublic} />
-      {failed && <p role="alert" className="text-sm text-red-600">That place didn&rsquo;t save. Please try again.</p>}
+      {failed && <p role="alert" className="text-sm text-red-600">{t('That place didn’t save. Please try again.')}</p>}
       <Suspense fallback={null}>
         {editing
           ? <TravelHistory {...everything} hidden={hidden} onToggle={toggle} />

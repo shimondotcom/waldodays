@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 export default function PullToRefresh({ onRefresh, children, pullingEnabled = true }) {
   const [pullingDistance, setPullingDistance] = useState(0);
@@ -72,7 +73,7 @@ export default function PullToRefresh({ onRefresh, children, pullingEnabled = tr
         }}
       >
         <div className="text-gray-400 text-sm">
-          {pullingDistance > 80 ? '🔄 Release to refresh' : '⬇️ Pull to refresh'}
+          {pullingDistance > 80 ? t('🔄 Release to refresh') : t('⬇️ Pull to refresh')}
         </div>
       </div>
       

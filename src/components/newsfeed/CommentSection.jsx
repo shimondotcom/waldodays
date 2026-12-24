@@ -60,7 +60,7 @@ export default function CommentSection({ locationEventId, currentUser }) {
                   </span>
                   <p className="text-sm text-gray-700">{comment.text}</p>
                 </div>
-                <span className="text-xs text-gray-400 ml-2">
+                <span className="text-xs text-gray-400 ms-2">
                   {formatDistanceToNow(parseISO(comment.created_date), { addSuffix: true })}
                 </span>
               </div>

@@ -4,6 +4,7 @@ import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { supabase, waldo } from '@/api/waldoClient';
 import { describeSync } from '@/components/location/GoogleCalendarCard';
 import { APP_SIGNIN_KEY, APP_SIGNIN_RETURN, CALENDAR_NEXT_KEY } from '@/lib/googleConnect';
+import { t } from '@/lib/i18n';
 
 // Google sends people back here (see googleCalendarConnect):
 //  - signing up / in with Google: the server finds or creates the account,
@@ -49,15 +50,15 @@ export default function GoogleCallback() {
     if (params.get('error') || !code || !state) {
       setStatus('error');
       setMessage(params.get('error') === 'access_denied'
-        ? "You didn't give Waldo access, so nothing was connected."
-        : 'Google didn\'t finish connecting. Please try again.');
+        ? t('You didn\'t give Waldo access, so nothing was connected.')
+        : t('Google didn\'t finish connecting. Please try again.'));
       return;
     }
     // Keep the code out of the browser history.
     window.history.replaceState(null, '', window.location.pathname);
 
     const describe = (data) => (data.sync_error
-      ? "Your calendar is connected. The first check didn't finish; Waldo will try again shortly."
+      ? t('Your calendar is connected. The first check didn\'t finish; Waldo will try again shortly.')
       : describeSync(data.summary));
 
     if (contactsImport) {
@@ -69,7 +70,7 @@ export default function GoogleCallback() {
         })
         .catch((err) => {
           setStatus('error');
-          setMessage(err.status === 401 ? 'Please sign in to Waldo, then try the import again.' : err.message);
+          setMessage(err.status === 401 ? t('Please sign in to Waldo, then try the import again.') : err.message);
         });
       return;
     }
@@ -96,7 +97,7 @@ export default function GoogleCallback() {
         })
         .catch((err) => {
           setStatus('error');
-          setMessage(err.message || 'Something went wrong. Please try again.');
+          setMessage(err.message || t('Something went wrong. Please try again.'));
         });
       return;
     }
@@ -109,7 +110,7 @@ export default function GoogleCallback() {
       })
       .catch((err) => {
         setStatus('error');
-        setMessage(err.status === 401 ? 'Please sign in to Waldo, then connect your calendar again.' : err.message);
+        setMessage(err.status === 401 ? t('Please sign in to Waldo, then connect your calendar again.') : err.message);
       });
   }, []);
 
@@ -120,7 +121,7 @@ export default function GoogleCallback() {
           <>
             <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto" />
             <p className="text-gray-600">
-              {isContacts ? 'Importing your Google contacts…' : isSignIn ? 'Signing you in…' : 'Connecting your calendar and looking for trips…'}
+              {isContacts ? t('Importing your Google contacts…') : isSignIn ? t('Signing you in…') : t('Connecting your calendar and looking for trips…')}
             </p>
           </>
         )}
@@ -128,19 +129,19 @@ export default function GoogleCallback() {
           <>
             <CheckCircle className="w-8 h-8 text-green-500 mx-auto" />
             <p className="font-semibold text-gray-900">
-              {isSignIn ? (isNew ? 'Welcome to Waldo' : 'Welcome back') : 'Google Calendar connected'}
+              {isSignIn ? (isNew ? t('Welcome to Waldo') : t('Welcome back')) : t('Google Calendar connected')}
             </p>
             {message && <p className="text-sm text-gray-500">{message}</p>}
-            {!isSignIn && <p className="text-xs text-gray-400">You can change how trips are shared any time in Settings.</p>}
-            <p className="text-xs text-gray-400">{isSignIn ? 'Taking you in…' : calendarNext === '/Location' ? 'Taking you to your trips…' : 'Taking you back…'}</p>
+            {!isSignIn && <p className="text-xs text-gray-400">{t('You can change how trips are shared any time in Settings.')}</p>}
+            <p className="text-xs text-gray-400">{isSignIn ? t('Taking you in…') : calendarNext === '/Location' ? t('Taking you to your trips…') : t('Taking you back…')}</p>
           </>
         )}
         {status === 'error' && (
           <>
             <XCircle className="w-8 h-8 text-red-500 mx-auto" />
-            <p className="font-semibold text-gray-900">{isContacts ? "Couldn't import contacts" : isSignIn ? "Couldn't sign you in" : 'Calendar not connected'}</p>
+            <p className="font-semibold text-gray-900">{isContacts ? t('Couldn\'t import contacts') : isSignIn ? t('Couldn\'t sign you in') : t('Calendar not connected')}</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <Link to={isContacts ? '/Connections' : isSignIn ? '/login?mode=signup' : calendarNext} className="inline-block text-sm text-brand hover:underline">Try again</Link>
+            <Link to={isContacts ? '/Connections' : isSignIn ? '/login?mode=signup' : calendarNext} className="inline-block text-sm text-brand hover:underline">{t('Try again')}</Link>
           </>
         )}
       </div>

@@ -34,6 +34,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Trash2 } from "lucide-react";
+import { placeCountry, t } from '@/lib/i18n';
+import { tx } from '@/lib/i18nRich';
 
 // Trips: add, import and edit where you've been. The city people see you in,
 // days per country and rules are on the Dashboard (Dashboard.jsx). The iPhone app
@@ -237,7 +239,7 @@ export default function Location() {
         }}
       >
         {isLoading ? (
-          <div className="text-center py-12 text-gray-500">Loading...</div>
+          <div className="text-center py-12 text-gray-500">{t('Loading...')}</div>
         ) : (
           <LocationsTable
             locations={locations}
@@ -261,11 +263,11 @@ export default function Location() {
       <Dialog open={!!editingLocation} onOpenChange={() => setEditingLocation(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Location</DialogTitle>
+            <DialogTitle>{t('Edit Location')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
-              <Label>Location</Label>
+              <Label>{t('Location')}</Label>
               <LocationSearchInput
                 defaultValue={`${editForm.city || ''}, ${editForm.country || ''}`}
                 onSelect={(loc) => setEditForm({ 
@@ -283,7 +285,7 @@ export default function Location() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Start Date</Label>
+                <Label>{t('Start Date')}</Label>
                 <Input
                   type="date"
                   value={editForm.start_date || ''}
@@ -291,7 +293,7 @@ export default function Location() {
                 />
               </div>
               <div>
-                <Label>End Date</Label>
+                <Label>{t('End Date')}</Label>
                 <Input
                   type="date"
                   value={editForm.end_date || ''}
@@ -306,18 +308,18 @@ export default function Location() {
                 className="text-red-500 hover:text-red-600 hover:bg-red-50"
                 onClick={() => setDeleteConfirm(true)}
               >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete
+                <Trash2 className="w-4 h-4 me-2" />
+                {t('Delete')}
               </Button>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setEditingLocation(null)}>
-                  Cancel
+                  {t('Cancel')}
                 </Button>
                 <Button 
                   onClick={handleSaveEdit}
                   className="bg-brand hover:bg-brand-dark"
                 >
-                  Save Changes
+                  {t('Save Changes')}
                 </Button>
               </div>
             </div>
@@ -329,14 +331,13 @@ export default function Location() {
       <AlertDialog open={!!overlapError} onOpenChange={() => setOverlapError(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Date Overlap Detected</AlertDialogTitle>
+            <AlertDialogTitle>{t('Date Overlap Detected')}</AlertDialogTitle>
             <AlertDialogDescription>
-              These dates overlap with your existing trip to <strong>{overlapError?.city}, {overlapError?.country}</strong> ({overlapError?.start_date} – {overlapError?.end_date || 'present'}).{'\n\n'}
-              Please update the end date of that trip before adding a new one.
+              {tx('These dates overlap with your existing trip to <0>{place}</0> ({start} – {end}). Please update the end date of that trip before adding a new one.', { place: `${overlapError?.city}, ${placeCountry(overlapError)}`, start: overlapError?.start_date, end: overlapError?.end_date || t('present') }, [<strong />])}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel onClick={() => setOverlapError(null)}>Dismiss</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setOverlapError(null)}>{t('Dismiss')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-brand hover:bg-brand-dark"
               onClick={() => {
@@ -345,7 +346,7 @@ export default function Location() {
                 handleEdit(conflict);
               }}
             >
-              Edit "{overlapError?.city}" end date
+              {t('Edit "{city}" end date', { city: overlapError?.city })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -355,13 +356,13 @@ export default function Location() {
       <AlertDialog open={deleteConfirm} onOpenChange={setDeleteConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Location</AlertDialogTitle>
+            <AlertDialogTitle>{t('Delete Location')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete {editingLocation?.city}, {editingLocation?.country}? This action cannot be undone.
+              {t('Are you sure you want to delete {place}? This action cannot be undone.', { place: `${editingLocation?.city}, ${placeCountry(editingLocation)}` })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (editingLocation) {
@@ -372,7 +373,7 @@ export default function Location() {
               }}
               className="bg-[#ef4444] hover:bg-[#dc2626]"
             >
-              Delete
+              {t('Delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

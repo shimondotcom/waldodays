@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/api/waldoClient';
+import { t } from '@/lib/i18n';
 
 // Landing page for the password reset email: the link signs the user in for
 // this one purpose, and here they choose a new password.
@@ -33,23 +34,23 @@ export default function ResetPassword() {
   };
 
   return (
-    <AuthLayout icon={KeyRound} title="Choose a new password"
-      footer={<a className="underline" href="/login">Back to sign in</a>}>
+    <AuthLayout icon={KeyRound} title={t('Choose a new password')}
+      footer={<a className="underline" href="/login">{t('Back to sign in')}</a>}>
       {!ready ? (
         <p className="text-sm text-muted-foreground text-center">
-          Open this page from the link in your password reset email. Links expire after an hour.
+          {t('Open this page from the link in your password reset email. Links expire after an hour.')}
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="password">New password</Label>
+            <Label htmlFor="password">{t('New password')}</Label>
             <Input id="password" className="h-11" type="password" autoComplete="new-password" minLength={8} required
               value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
           <Button type="submit" disabled={busy} className="w-full h-11 rounded-full bg-brand hover:bg-brand-dark text-white">
-            {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            Save password
+            {busy && <Loader2 className="w-4 h-4 me-2 animate-spin" />}
+            {t('Save password')}
           </Button>
         </form>
       )}

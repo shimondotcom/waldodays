@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { placeCounts } from '@/lib/daysSummary';
 import { cn } from '@/lib/utils';
+import { t, tn } from '@/lib/i18n';
 
 // One bar per year, stacked by country (or US state), so several years of
 // where you were can be read at a glance. Tap a bar to see that year's days
@@ -41,9 +42,9 @@ export default function DaysByYear({ data, view, selected, onSelect }) {
       years.push({ y, rows: placed, unlogged, total: placed.reduce((s, r) => s + r.days, 0) });
       for (const r of placed) {
         if (r.code === 'OUT') continue;
-        const t = totals.get(r.code) || { code: r.code, name: r.name, days: 0 };
-        t.days += r.days;
-        totals.set(r.code, t);
+        const sum = totals.get(r.code) || { code: r.code, name: r.name, days: 0 };
+        sum.days += r.days;
+        totals.set(r.code, sum);
       }
     }
     // Colour follows the place, ranked by days over all years, so a country
@@ -53,8 +54,8 @@ export default function DaysByYear({ data, view, selected, onSelect }) {
     const legend = ranked.slice(0, SLOTS.length).map((r) => ({ key: r.code, name: r.name, cls: `dby-${slotOf.get(r.code)}` }));
     const hasOther = ranked.length > SLOTS.length;
     const hasOut = years.some((x) => x.rows.some((r) => r.code === 'OUT'));
-    if (hasOther) legend.push({ key: 'OTHER', name: view === 'us' ? 'Other states' : 'Other countries', cls: 'dby-g' });
-    else if (hasOut) legend.push({ key: 'OUT', name: 'Outside the US', cls: 'dby-g' });
+    if (hasOther) legend.push({ key: 'OTHER', name: view === 'us' ? t('Other states') : t('Other countries'), cls: 'dby-g' });
+    else if (hasOut) legend.push({ key: 'OUT', name: t('Outside the US'), cls: 'dby-g' });
 
     // Stack each year: biggest slot first at the bottom, grey on top.
     for (const yr of years) {
@@ -62,7 +63,7 @@ export default function DaysByYear({ data, view, selected, onSelect }) {
       for (const r of yr.rows) {
         const slot = slotOf.get(r.code);
         const key = slot === undefined ? 'GREY' : r.code;
-        const s = segs.get(key) || { key, name: slot === undefined ? (r.code === 'OUT' ? 'Outside the US' : 'Other') : r.name, cls: slot === undefined ? 'dby-g' : `dby-${slot}`, order: slot ?? 99, days: 0 };
+        const s = segs.get(key) || { key, name: slot === undefined ? (r.code === 'OUT' ? t('Outside the US') : t('Other')) : r.name, cls: slot === undefined ? 'dby-g' : `dby-${slot}`, order: slot ?? 99, days: 0 };
         s.days += r.days;
         segs.set(key, s);
       }
@@ -74,8 +75,8 @@ export default function DaysByYear({ data, view, selected, onSelect }) {
   if (!years.some((x) => x.total > 0)) return null;
   const idOf = (y) => (y === year ? 'year' : String(y));
   const caption = hover
-    ? `${hover.y}: ${hover.name}, ${hover.days} day${hover.days === 1 ? '' : 's'}`
-    : 'Tap a year to see its days per country.';
+    ? tn(hover.days, '{year}: {name}, {n} day', '{year}: {name}, {n} days', { year: hover.y, name: hover.name })
+    : t('Tap a year to see its days per country.');
 
   return (
     <div className="mb-4 bg-surface rounded-2xl border border-gray-200 px-5 pt-4 pb-3">
@@ -98,7 +99,7 @@ export default function DaysByYear({ data, view, selected, onSelect }) {
               type="button"
               onClick={() => onSelect(idOf(yr.y))}
               aria-pressed={active}
-              aria-label={`${yr.y}: ${yr.segs.map((s) => `${s.name} ${s.days} days`).join(', ')}${yr.unlogged ? `, not logged ${yr.unlogged} days` : ''}`}
+              aria-label={`${yr.y}: ${yr.segs.map((s) => `${s.name} ${tn(s.days, '{n} day', '{n} days')}`).join(', ')}${yr.unlogged ? `, ${t('Not logged')} ${tn(yr.unlogged, '{n} day', '{n} days')}` : ''}`}
               className="flex-1 min-w-0 max-w-[56px] min-[1100px]:max-w-[80px] h-full flex flex-col justify-end items-stretch group"
             >
               <span className="text-[10px] tabular-nums text-gray-500 text-center mb-1">{yr.total || ''}</span>

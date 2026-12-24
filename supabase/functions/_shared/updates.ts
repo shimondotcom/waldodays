@@ -9,6 +9,7 @@
 import { getServiceClient } from './compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from './email.js';
 import { formatDateRange, formatDuration, greetingName, photoUpdateEmail } from './emailTemplates.js';
+import { contactTranslator, emailTranslator } from './emailTranslator.js';
 import { CONTACT_EMAILS_ENABLED, TRIP_EMAILS_ENABLED, connectionLimit } from './plans.js';
 import { isSendingPaused } from './sendingHealth.ts';
 import { emailUsage, QUOTA_MESSAGE } from './emailQuota.ts';
@@ -35,13 +36,12 @@ async function patch(id: string | null, fields: Row) {
   if (error) console.error('[updates] could not update delivery:', error.message);
 }
 
-/** The connected user's digest preference ('daily' / 'weekly'), or null for instant. */
-async function digestPreference(entities: Row, connection: Row): Promise<string | null> {
+/** The connected person's users row, or null when they don't use Waldo. */
+async function connectedUser(entities: Row, connection: Row): Promise<Row | null> {
   if (!connection.connected_user_id) return null;
   try {
     const rows = await entities.User.filter({ id: connection.connected_user_id });
-    const freq = rows[0]?.notification_frequency;
-    return freq && freq !== 'instant' ? freq : null;
+    return rows[0] ?? null;
   } catch {
     return null;
   }
@@ -63,9 +63,11 @@ async function deliver(
     kind: 'update' | 'nudge';
     enabled: boolean;
     useDigest: boolean;
-    reason: string;
+    /** Only in English so far (photo updates). */
+    englishOnly?: boolean;
+    reason: (translator: Row) => string;
     delayMs?: number;
-    render: (recipientName: string, unsubscribeUrl: string, connection: Row) => Promise<Message> | Message;
+    render: (recipientName: string, unsubscribeUrl: string, connection: Row, translator: Row) => Promise<Message> | Message;
   },
 ): Promise<SendSummary> {
   const summary: SendSummary = { sent: 0, failed: 0, digest: 0, skipped: 0 };
@@ -129,9 +131,11 @@ async function deliver(
       continue;
     }
 
+    const recipient = await connectedUser(entities, connection);
     if (opts.kind === 'update' && opts.useDigest) {
-      const freq = await digestPreference(entities, connection);
-      if (freq) {
+      // Their digest preference: 'daily' / 'weekly'.
+      const freq = recipient?.notification_frequency;
+      if (freq && freq !== 'instant') {
         await record({ ...base, status: 'digest', error: `Gets a ${freq} digest` });
         summary.digest++;
         continue;
@@ -146,17 +150,19 @@ async function deliver(
     const unsubscribeUrl = `${SITE_URL}/Unsubscribe?token=${token}`;
     const oneClickUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/unsubscribeConnection?token=${token}`;
 
+    const translator = opts.englishOnly ? emailTranslator('en') : contactTranslator(recipient, owner);
     const deliveryId = await record({ ...base, status: 'queued' });
     try {
-      const message = await opts.render(recipientName, unsubscribeUrl, connection);
+      const message = await opts.render(recipientName, unsubscribeUrl, connection, translator);
       // Sent in the poster's name with replies going to them: it reads as a
       // personal note (better inbox placement) and replies reach the friend.
-      const result = await sendEmail(recipientEmail, message.subject, message.html, `${userName} via Waldo`, {
+      const result = await sendEmail(recipientEmail, message.subject, message.html, translator.t('{name} via Waldo', { name: userName }), {
+        translator,
         replyTo: owner.email,
         preheader: message.preheader,
         unsubscribeUrl,
         oneClickUrl,
-        reason: opts.reason,
+        reason: opts.reason(translator),
         campaign: `${opts.subject.post_id ? 'photo_update' : 'trip_update'}${opts.kind === 'nudge' ? '_nudge' : ''}`,
       });
       await patch(deliveryId, { status: 'sent', provider_id: result?.id ?? null, sent_at: new Date().toISOString() });
@@ -192,8 +198,6 @@ export async function sendTripUpdate(
 ): Promise<SendSummary> {
   const kind = opts.kind ?? 'update';
   const userName = owner.display_name || owner.full_name || owner.email;
-  const duration = formatDuration(event.start_date, event.end_date);
-  const dateRange = formatDateRange(event.start_date, event.end_date);
   const profileUrl = owner.username ? `${SITE_URL}/u/${encodeURIComponent(owner.username)}` : SITE_URL;
   const primaryImage = event.images?.length ? event.images[0] : (event.image_url || '');
 
@@ -204,21 +208,24 @@ export async function sendTripUpdate(
     enabled: kind === 'nudge' ? CONTACT_EMAILS_ENABLED : TRIP_EMAILS_ENABLED,
     useDigest: true,
     delayMs: opts.delayMs,
-    reason: `You're getting this because ${escapeHtml(userName)} shares their travels with you on Waldo.`,
-    render: async (recipientName, unsubscribeUrl) => {
+    reason: ({ t }) => t("You're getting this because {name} shares their travels with you on Waldo.", { name: escapeHtml(userName) }),
+    render: async (recipientName, unsubscribeUrl, _connection, translator) => {
+      const { t } = translator;
+      const duration = formatDuration(event.start_date, event.end_date, translator);
+      const dateRange = formatDateRange(event.start_date, event.end_date, translator);
       const rendered = await renderStoredTemplate(entities, 'location_update_email', {
-        recipient_name: recipientName || 'there',
+        recipient_name: recipientName || t('there'),
         user_name: userName,
         city: event.city || '',
-        country: event.country || '',
+        country: translator.countryName(event.country_code, event.country || ''),
         url: profileUrl,
         unsubscribe_url: unsubscribeUrl,
         duration,
         date_range: dateRange,
         image_url: primaryImage,
-      });
+      }, translator);
       return {
-        subject: kind === 'nudge' ? `In case you missed it: ${rendered.subject}` : rendered.subject,
+        subject: kind === 'nudge' ? t('In case you missed it: {subject}', { subject: rendered.subject }) : rendered.subject,
         html: rendered.html,
         preheader: `${dateRange}${duration ? ' · ' + duration : ''}`,
       };
@@ -253,8 +260,9 @@ export async function sendPhotoUpdate(
     kind,
     enabled: CONTACT_EMAILS_ENABLED,
     useDigest: false,
+    englishOnly: true,
     delayMs: opts.delayMs,
-    reason: `You're getting this because ${escapeHtml(userName)} shares updates with you on Waldo.`,
+    reason: () => `You're getting this because ${escapeHtml(userName)} shares updates with you on Waldo.`,
     render: (recipientName, _unsubscribeUrl, connection) => photoUpdateEmail({
       userName,
       recipientName,

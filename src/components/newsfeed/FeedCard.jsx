@@ -83,7 +83,7 @@ export default function FeedCard({
                         <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full backdrop-blur-sm">
+                  <div className="absolute bottom-3 end-3 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full backdrop-blur-sm">
                     {currentImageIndex + 1} / {images.length}
                   </div>
                 </>
@@ -110,7 +110,7 @@ export default function FeedCard({
                 <h3 className="text-sm font-medium text-gray-900">
                     {count === 1 ? 'Connected with a new friend' : `Added ${count} new connections`}
                 </h3>
-                <div className="flex items-center mt-2 -space-x-2 overflow-hidden">
+                <div className="flex items-center mt-2 -space-x-2 rtl:space-x-reverse rtl:space-x-reverse overflow-hidden">
                     {firstFew.map(conn => (
                        <a key={conn.id} href={createPageUrl('UserProfile') + `?userId=${conn.connected_user_email}`}>
                            <Avatar className="inline-block w-6 h-6 ring-2 ring-surface hover:scale-110 transition-transform">
@@ -161,7 +161,7 @@ export default function FeedCard({
             </a>
             <div className="text-xs text-gray-500 mt-0.5">
               {getTimestamp()}
-              {type === 'location' && data.is_edited && <span className="ml-1.5 text-gray-400">• Edited</span>}
+              {type === 'location' && data.is_edited && <span className="ms-1.5 text-gray-400">• Edited</span>}
             </div>
           </div>
         </div>
@@ -172,7 +172,7 @@ export default function FeedCard({
               variant="ghost"
               size="icon"
               onClick={() => onDismiss()}
-              className="h-8 w-8 text-gray-300 hover:text-gray-500 -mr-2"
+              className="h-8 w-8 text-gray-300 hover:text-gray-500 -me-2"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -190,7 +190,7 @@ export default function FeedCard({
                   <DialogHeader>
                       <DialogTitle>New Connections</DialogTitle>
                   </DialogHeader>
-                  <div className="max-h-[60vh] overflow-y-auto pr-2 space-y-3 mt-2">
+                  <div className="max-h-[60vh] overflow-y-auto pe-2 space-y-3 mt-2">
                       {data.connections.map(conn => (
                           <div key={conn.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-gray-50">
                               <div className="flex items-center gap-3">

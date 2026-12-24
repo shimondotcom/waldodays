@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils';
 import { isNativeApp } from '@/lib/native';
 import { connectGoogleCalendar, pickContacts } from '@/lib/googleConnect';
 import { CONTACT_EMAILS_ENABLED } from '../../../supabase/functions/_shared/plans.js';
-
-const WORDS = ['', 'One', 'Two', 'Three'];
+import { t, tn } from '@/lib/i18n';
+import { rich, tx } from '@/lib/i18nRich';
 
 // Shown on Updates until someone sends their first update: connect Google
 // Calendar (if they didn't tick it at sign-up; shown done if they did), add
@@ -50,7 +50,7 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
     },
     onSuccess: (data) => {
       if (data?.unreachable) toast.warning(data.message);
-      else toast.success(`Added ${name.trim() || email.trim()}`);
+      else toast.success(t('Added {name}', { name: name.trim() || email.trim() }));
       setName('');
       setEmail('');
       queryClient.invalidateQueries({ queryKey: ['myConnections'] });
@@ -59,7 +59,7 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
     onError: (err) => {
       if (isPlanLimitError(err)) planLimitToast();
       else if (isMaxConnectionsError(err)) maxConnectionsToast(err);
-      else toast.error(err.message || "Couldn't add them");
+      else toast.error(err.message || t('Couldn\'t add them'));
     },
   });
 
@@ -70,12 +70,12 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
     try {
       const result = await pickContacts();
       if (result?.denied) {
-        toast.error('Waldo needs access to your contacts.', { description: "Turn on Contacts for Waldo in your phone's Settings." });
+        toast.error(t('Waldo needs access to your contacts.'), { description: t('Turn on Contacts for Waldo in your phone\'s Settings.') });
         setGoogleLoading(false);
       }
     } catch (err) {
       setGoogleLoading(false);
-      toast.error(err.message || "Couldn't reach Google. Please try again.");
+      toast.error(err.message || t('Couldn\'t reach Google. Please try again.'));
     }
   };
 
@@ -90,7 +90,7 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
       }
     } catch (err) {
       setCalendarLoading(false);
-      toast.error(err.message || "Couldn't reach Google. Please try again.");
+      toast.error(err.message || t('Couldn\'t reach Google. Please try again.'));
     }
   };
 
@@ -98,12 +98,12 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
     <div className="rounded-3xl border border-brand/30 bg-brand/5 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand">Get started</p>
-          <h2 className="mt-1 font-display text-2xl text-ink">{WORDS[stepCount]} steps to your first update</h2>
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand">{t('Get started')}</p>
+          <h2 className="mt-1 font-display text-2xl text-ink">{tn(stepCount, '{n} step to your first update', '{n} steps to your first update')}</h2>
         </div>
         {onTour && (
           <button type="button" onClick={onTour} className="shrink-0 mt-1 text-xs text-gray-500 underline underline-offset-2 hover:text-ink">
-            Show me around
+            {t('Show me around')}
           </button>
         )}
       </div>
@@ -113,20 +113,19 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
           <li className="flex gap-3" data-tour="calendar">
             <StepMark n={1} done={calendarDone} />
             <div className="min-w-0 flex-1">
-              <p className="font-medium text-ink">Connect your Google Calendar</p>
+              <p className="font-medium text-ink">{t('Connect your Google Calendar')}</p>
               {calendarDone ? (
                 <p className="mt-1 text-sm text-gray-600">
-                  Connected. Waldo adds trips it finds to your <Link to="/Location" className="underline underline-offset-2 hover:text-ink">trips</Link> and
-                  tells your people the day you arrive.
+                  {tx('Connected. Waldo adds trips it finds to your <0>trips</0> and tells your people the day you arrive.', null, [<Link to="/Location" className="underline underline-offset-2 hover:text-ink" />])}
                 </p>
               ) : (
                 <>
                   <p className="mt-1 text-sm text-gray-600">
-                    Waldo spots your trips (flights, hotels, time blocked out) and tells your people the day you land. Only the city and dates are shared.
+                    {t('Waldo spots your trips (flights, hotels, time blocked out) and tells your people the day you land. Only the city and dates are shared.')}
                   </p>
                   <Button type="button" variant="outline" className="mt-3 rounded-full bg-surface" disabled={calendarLoading} onClick={connectCalendar}>
-                    {calendarLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CalendarDays className="w-4 h-4 mr-2" />}
-                    {calendar.connected ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}
+                    {calendarLoading ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <CalendarDays className="w-4 h-4 me-2" />}
+                    {calendar.connected ? t('Reconnect Google Calendar') : t('Connect Google Calendar')}
                   </Button>
                   {calendarNote && <p className="mt-2 text-xs text-gray-500">{calendarNote}</p>}
                 </>
@@ -138,26 +137,23 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
         <li className="flex gap-3" data-tour="people">
           <StepMark n={n(1)} done={hasPeople} />
           <div className="min-w-0 flex-1">
-            <p className="font-medium text-ink">Add the people you want to keep up with</p>
+            <p className="font-medium text-ink">{t('Add the people you want to keep up with')}</p>
             {hasPeople ? (
               <p className="mt-1 text-sm text-gray-600">
-                {peopleCount} {peopleCount === 1 ? 'person' : 'people'} added.{' '}
-                <button type="button" onClick={() => setShowForm((v) => !v)} className="underline underline-offset-2 hover:text-ink">Add someone</button>
-                {' or '}
-                <Link to="/Connections" className="underline underline-offset-2 hover:text-ink">see everyone</Link>.
+                {rich(tn(peopleCount, '{n} person added. <0>Add someone</0> or <1>see everyone</1>.', '{n} people added. <0>Add someone</0> or <1>see everyone</1>.'), [<button type="button" onClick={() => setShowForm((v) => !v)} className="underline underline-offset-2 hover:text-ink" />, <Link to="/Connections" className="underline underline-offset-2 hover:text-ink" />])}
               </p>
             ) : (
               <>
                 <p className="mt-1 text-sm text-gray-600">
-                  Friends, family, the people you keep meaning to write to. They don&rsquo;t need an account.
+                  {t('Friends, family, the people you keep meaning to write to. They don’t need an account.')}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button type="button" variant="outline" className="rounded-full bg-surface" disabled={googleLoading} onClick={importGoogle}>
-                    {googleLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <UserPlus className="w-4 h-4 mr-2" />}
-                    {isNativeApp() ? 'Pick from your contacts' : 'Pick from Google contacts'}
+                    {googleLoading ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <UserPlus className="w-4 h-4 me-2" />}
+                    {isNativeApp() ? t('Pick from your contacts') : t('Pick from Google contacts')}
                   </Button>
                   <Button type="button" variant="outline" className="rounded-full bg-surface" onClick={() => setShowForm((v) => !v)}>
-                    <Mail className="w-4 h-4 mr-2" />Add by email
+                    <Mail className="w-4 h-4 me-2" />{t('Add by email')}
                   </Button>
                 </div>
               </>
@@ -168,15 +164,15 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
                 className="mt-3 flex flex-col sm:flex-row gap-2"
                 onSubmit={(e) => { e.preventDefault(); if (email.trim()) add.mutate(); }}
               >
-                <Input name="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" autoComplete="name" className="bg-surface sm:w-40" />
-                <Input name="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" className="bg-surface flex-1" />
+                <Input name="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name')} autoComplete="name" className="bg-surface sm:w-40" />
+                <Input name="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('Email')} autoComplete="email" className="bg-surface flex-1" />
                 <Button type="submit" disabled={add.isPending || !email.trim()} className="rounded-full bg-ink hover:bg-ink/90 text-paper">
-                  {add.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add'}
+                  {add.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : t('Add')}
                 </Button>
               </form>
             )}
             {CONTACT_EMAILS_ENABLED && (showForm || !hasPeople) && (
-              <p className="mt-2 text-xs text-gray-500">Each person gets a short email saying you added them, with a one-click unsubscribe.</p>
+              <p className="mt-2 text-xs text-gray-500">{t('Each person gets a short email saying you added them, with a one-click unsubscribe.')}</p>
             )}
           </div>
         </li>
@@ -184,15 +180,15 @@ export default function GetStarted({ peopleCount, calendar, onCompose, onTour })
         <li className="flex gap-3" data-tour="first-update">
           <StepMark n={n(2)} done={false} />
           <div className="min-w-0 flex-1">
-            <p className={cn('font-medium', hasPeople ? 'text-ink' : 'text-gray-500')}>Share a few photos from your week</p>
+            <p className={cn('font-medium', hasPeople ? 'text-ink' : 'text-gray-500')}>{t('Share a few photos from your week')}</p>
             <p className="mt-1 text-sm text-gray-600">
               {hasPeople
-                ? 'Tap + to add a few photos and a line or two. Everyone you added gets it in their inbox.'
-                : 'Once you’ve added someone, a few photos and a line or two is all it takes.'}
+                ? t('Tap + to add a few photos and a line or two. Everyone you added gets it in their inbox.')
+                : t('Once you’ve added someone, a few photos and a line or two is all it takes.')}
             </p>
             {hasPeople && onCompose && (
               <Button type="button" onClick={onCompose} className="mt-3 rounded-full bg-brand hover:bg-brand-dark">
-                <Plus className="w-4 h-4 mr-1.5" />New update
+                <Plus className="w-4 h-4 me-1.5" />{t('New update')}
               </Button>
             )}
           </div>

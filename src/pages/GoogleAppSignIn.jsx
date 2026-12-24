@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, XCircle } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import { APP_SIGNIN_KEY } from '@/lib/googleConnect';
+import { t } from '@/lib/i18n';
 
 // Google sign-in for the Waldo iPhone app (mobile/).
 // Google blocks its sign-in page inside apps, so the app opens this page in
@@ -22,7 +23,7 @@ export default function GoogleAppSignIn() {
       .then(({ data }) => window.location.replace(data.auth_url))
       .catch((err) => {
         sessionStorage.removeItem(APP_SIGNIN_KEY);
-        setError(err.message || 'Something went wrong. Please try again.');
+        setError(err.message || t('Something went wrong. Please try again.'));
       });
   }, []);
 
@@ -32,13 +33,13 @@ export default function GoogleAppSignIn() {
         {error ? (
           <>
             <XCircle className="w-8 h-8 text-red-500 mx-auto" />
-            <p className="font-semibold text-gray-900">Couldn't start Google sign-in</p>
+            <p className="font-semibold text-gray-900">{t('Couldn\'t start Google sign-in')}</p>
             <p className="text-sm text-gray-500">{error}</p>
           </>
         ) : (
           <>
             <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto" />
-            <p className="text-gray-600">Opening Google…</p>
+            <p className="text-gray-600">{t('Opening Google…')}</p>
           </>
         )}
       </div>

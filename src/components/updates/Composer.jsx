@@ -11,6 +11,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { CONTACT_EMAILS_ENABLED } from '../../../supabase/functions/_shared/plans.js';
+import { t, tn } from '@/lib/i18n';
+import { tx } from '@/lib/i18nRich';
 
 const MAX_PHOTOS = 10;
 const MAX_CAPTION = 2000;
@@ -24,7 +26,7 @@ async function toEmailJpeg(file) {
     const img = await new Promise((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error(`Couldn't read ${file.name}. Try a JPEG or PNG.`));
+      el.onerror = () => reject(new Error(t('Couldn\'t read {name}. Try a JPEG or PNG.', { name: file.name })));
       el.src = url;
     });
     const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
@@ -33,7 +35,7 @@ async function toEmailJpeg(file) {
     canvas.height = Math.round(img.naturalHeight * scale);
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-    if (!blob) throw new Error(`Couldn't prepare ${file.name}.`);
+    if (!blob) throw new Error(t('Couldn\'t prepare {name}.', { name: file.name }));
     return new File([blob], `${(file.name || 'photo').replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
   } finally {
     URL.revokeObjectURL(url);
@@ -72,7 +74,7 @@ export default function Composer({ open, onOpenChange }) {
         const { file_url } = await waldo.integrations.Core.UploadFile({ file: jpeg });
         setPhotos((prev) => prev.map((x) => (x.id === p.id ? { ...x, url: file_url } : x)));
       } catch (err) {
-        toast.error(err.message || 'Upload failed');
+        toast.error(err.message || t('Upload failed'));
         setPhotos((prev) => prev.filter((x) => x.id !== p.id));
       }
     }));
@@ -89,7 +91,7 @@ export default function Composer({ open, onOpenChange }) {
       connectionIds: emailTo === 'everyone' ? undefined : emailTo === 'choose' ? [...picked] : [],
     })).data,
     onSuccess: (res) => {
-      toast.success(`Sending to ${res.recipients} ${res.recipients === 1 ? 'person' : 'people'}`);
+      toast.success(tn(res.recipients, 'Sending to {n} person', 'Sending to {n} people'));
       setCaption('');
       setPhotos([]);
       setEmailTo(CONTACT_EMAILS_ENABLED ? 'everyone' : 'none');
@@ -98,7 +100,7 @@ export default function Composer({ open, onOpenChange }) {
       queryClient.invalidateQueries({ queryKey: ['hasPosted'] });
       queryClient.invalidateQueries({ queryKey: ['deliverySummaries'] });
     },
-    onError: (err) => toast.error(err.message || "Couldn't send your update"),
+    onError: (err) => toast.error(err.message || t('Couldn\'t send your update')),
   });
 
   const canSend = (caption.trim() || photos.length) && !uploading && recipientCount > 0
@@ -113,21 +115,21 @@ export default function Composer({ open, onOpenChange }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl rounded-3xl bg-surface p-5 sm:p-6 gap-5">
-        <DialogHeader className="text-left">
-          <DialogTitle className="font-display text-2xl font-normal text-ink">New update</DialogTitle>
-          <DialogDescription>Photos and a few lines, emailed from you to the people you pick.</DialogDescription>
+        <DialogHeader className="text-start">
+          <DialogTitle className="font-display text-2xl font-normal text-ink">{t('New update')}</DialogTitle>
+          <DialogDescription>{t('Photos and a few lines, emailed from you to the people you pick.')}</DialogDescription>
         </DialogHeader>
 
         {user?.sending_paused_at && (
           <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            Sending is paused on your account. {user.sending_paused_reason}
+            {t('Sending is paused on your account. {sending_paused_reason}', { sending_paused_reason: user.sending_paused_reason })}
           </p>
         )}
 
         <Textarea
           value={caption}
           onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
-          placeholder="What happened this week?"
+          placeholder={t('What happened this week?')}
           className="min-h-[110px] text-base resize-y bg-paper"
         />
 
@@ -139,8 +141,8 @@ export default function Composer({ open, onOpenChange }) {
               <button
                 type="button"
                 onClick={() => removePhoto(p.id)}
-                className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center"
-                aria-label="Remove photo"
+                className="absolute top-1 end-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center"
+                aria-label={t('Remove photo')}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -153,7 +155,7 @@ export default function Composer({ open, onOpenChange }) {
               className="aspect-square rounded-xl border-2 border-dashed border-gray-300 text-gray-500 hover:border-brand hover:text-brand flex flex-col items-center justify-center gap-1 text-xs transition-colors"
             >
               <ImagePlus className="w-5 h-5" />
-              Add photos
+              {t('Add photos')}
             </button>
           )}
           <input
@@ -170,16 +172,16 @@ export default function Composer({ open, onOpenChange }) {
         {CONTACT_EMAILS_ENABLED && (
         <div className="rounded-2xl border border-gray-200 bg-paper p-4">
           <div className="flex items-center gap-2 text-sm font-medium text-ink">
-            <Users className="w-4 h-4 text-brand" /> Email it to
+            <Users className="w-4 h-4 text-brand" />{' '}{t('Email it to')}
           </div>
           {reachable.length === 0 ? (
             <p className="mt-2 text-sm text-gray-600">
-              You haven't added anyone yet. <Link to="/Connections" onClick={() => onOpenChange(false)} className="text-brand font-medium hover:underline">Add your people</Link> and they'll get your updates by email.
+              {tx('You haven\'t added anyone yet. <0>Add your people</0> and they\'ll get your updates by email.', null, [<Link to="/Connections" onClick={() => onOpenChange(false)} className="text-brand font-medium hover:underline" />])}
             </p>
           ) : (
             <>
               <div className="mt-3 flex gap-2">
-                {[['everyone', `Everyone (${reachable.length})`], ['choose', 'Choose people']].map(([value, label]) => (
+                {[['everyone', t('Everyone ({reachable})', { reachable: reachable.length })], ['choose', t('Choose people')]].map(([value, label]) => (
                   <button
                     key={label}
                     type="button"
@@ -218,16 +220,16 @@ export default function Composer({ open, onOpenChange }) {
 
         {!CONTACT_EMAILS_ENABLED && (
           <p className="rounded-2xl border border-gray-200 bg-paper p-4 text-sm text-gray-600">
-            Waldo doesn&rsquo;t email updates to your people anymore.
+            {t('Waldo doesn’t email updates to your people anymore.')}
           </p>
         )}
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-gray-500">
-            {uploading ? 'Uploading photos…' : recipientCount > 0 ? `Emails ${recipientCount} ${recipientCount === 1 ? 'person' : 'people'}, from you.` : ' '}
+            {uploading ? t('Uploading photos…') : recipientCount > 0 ? tn(recipientCount, 'Emails {n} person, from you.', 'Emails {n} people, from you.') : ' '}
           </p>
           <Button onClick={() => send.mutate()} disabled={!canSend} className="bg-brand hover:bg-brand-dark rounded-full px-6 shrink-0">
-            {send.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4 mr-2" />Send</>}
+            {send.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4 me-2" />{t('Send')}</>}
           </Button>
         </div>
       </DialogContent>

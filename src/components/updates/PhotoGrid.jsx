@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 // Photos on an Updates card, laid out so every photo (or a "+N" count) is
 // visible at once: no sideways scrolling, which was easy to miss on desktop.
@@ -19,7 +20,7 @@ export default function PhotoGrid({ images, alt = '' }) {
       type="button"
       onClick={() => setOpen(i)}
       className={cn('relative block overflow-hidden bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand', className)}
-      aria-label={`Open photo ${i + 1} of ${images.length}`}
+      aria-label={t('Open photo {value} of {images}', { value: i + 1, images: images.length })}
     >
       <img src={src} alt={alt} loading="lazy" className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
       {i === shown.length - 1 && extra > 0 && (
@@ -81,25 +82,25 @@ function PhotoViewer({ images, index, onIndexChange }) {
           touchX.current = null;
         }}
       >
-        <DialogTitle className="sr-only">Photo {(index ?? 0) + 1} of {count}</DialogTitle>
+        <DialogTitle className="sr-only">{t('Photo {value} of {count}', { value: (index ?? 0) + 1, count })}</DialogTitle>
         {isOpen && <img src={images[index]} alt="" className="w-full h-full object-contain select-none" />}
         <button
           type="button"
           onClick={() => onIndexChange(null)}
-          className="absolute right-4 w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20"
+          className="absolute end-4 w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20"
           style={{ top: 'calc(env(safe-area-inset-top) + 1rem)' }}
-          aria-label="Close"
+          aria-label={t('Close')}
         >
           <X className="w-5 h-5" />
         </button>
         {count > 1 && (
           <>
-            <button type="button" onClick={() => go(-1)} aria-label="Previous photo"
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20">
+            <button type="button" onClick={() => go(-1)} aria-label={t('Previous photo')}
+              className="absolute start-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20">
               <ChevronLeft className="w-6 h-6" />
             </button>
-            <button type="button" onClick={() => go(1)} aria-label="Next photo"
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20">
+            <button type="button" onClick={() => go(1)} aria-label={t('Next photo')}
+              className="absolute end-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20">
               <ChevronRight className="w-6 h-6" />
             </button>
             <p className="absolute left-1/2 -translate-x-1/2 text-sm text-white/80 tabular-nums" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 1.25rem)' }}>

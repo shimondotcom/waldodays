@@ -53,6 +53,10 @@ const auth = {
     const me = await auth.me();
     return entities.User.update(me.id, data);
   },
+  /** Saves the language on the account: for Waldo's emails, and in Supabase Auth for the sign-in ones. */
+  async saveLanguage(language) {
+    await Promise.all([auth.updateMe({ language }), supabase.auth.updateUser({ data: { language } })]);
+  },
   async logout(redirectUrl) {
     // Signing out makes Layout see a signed-out visitor on a private page and
     // send them to /login?next=<that page>. When we're leaving on purpose that

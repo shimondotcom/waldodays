@@ -16,11 +16,13 @@ import DeletePostDialog from '@/components/updates/DeletePostDialog';
 import { deliverySummariesQuery, feedQuery } from '@/lib/updatesQuery';
 import { cn } from '@/lib/utils';
 import { CONTACT_EMAILS_ENABLED } from '../../supabase/functions/_shared/plans.js';
+import { t } from '@/lib/i18n';
+import { tx } from '@/lib/i18nRich';
 
 const FILTERS = [
-  ['all', 'All'],
-  ['received', 'From your people'],
-  ['mine', 'From you'],
+  ['all', t('All')],
+  ['received', t('From your people')],
+  ['mine', t('From you')],
 ];
 
 // Updates: photo updates and trips, yours and your connections', newest first,
@@ -97,19 +99,19 @@ export default function Updates() {
   const calendarConnected = !!calendar.data?.connected && calendar.data.status !== 'revoked';
   const tourSteps = [
     {
-      title: 'Welcome to Waldo',
-      body: 'Waldo keeps the people you care about up to date: where you’re headed and a few photos from your week. Setting up takes a minute. Here’s how.',
+      title: t('Welcome to Waldo'),
+      body: t('Waldo keeps the people you care about up to date: where you’re headed and a few photos from your week. Setting up takes a minute. Here’s how.'),
     },
     {
       target: '[data-tour="calendar"]',
-      title: calendarConnected ? 'Your calendar is connected' : 'Connect your calendar',
+      title: calendarConnected ? t('Your calendar is connected') : t('Connect your calendar'),
       body: calendarConnected
-        ? 'Waldo finds trips in your Google Calendar and tells your people the day you arrive. Only the city and dates are shared, never event names.'
-        : 'Waldo finds trips in your Google Calendar and tells your people the day you arrive. Only the city and dates are shared, never event names..',
+        ? t('Waldo finds trips in your Google Calendar and tells your people the day you arrive. Only the city and dates are shared, never event names.')
+        : t('Waldo finds trips in your Google Calendar and tells your people the day you arrive. Only the city and dates are shared, never event names.'),
       action: calendarConnected
         ? undefined
         : {
-          label: 'Connect calendar',
+          label: t('Connect calendar'),
           run: async () => {
             await waldo.auth.updateMe({ has_seen_tutorial: true }).catch(() => {});
             const result = await connectGoogleCalendar({ returnTo: '/Updates' });
@@ -119,31 +121,31 @@ export default function Updates() {
     },
     {
       target: '[data-tour="people"]',
-      title: 'Add your people',
-      body: 'Pick friends and family from your contacts, or add them by email. They don’t need an account, and can unsubscribe in one click.',
+      title: t('Add your people'),
+      body: t('Pick friends and family from your contacts, or add them by email. They don’t need an account, and can unsubscribe in one click.'),
       action: reachableCount > 0 ? undefined : {
-        label: 'Pick contacts',
+        label: t('Pick contacts'),
         run: async () => {
           await waldo.auth.updateMe({ has_seen_tutorial: true }).catch(() => {});
           const result = await pickContacts();
-          if (result?.denied) throw new Error("Turn on Contacts for Waldo in your phone's Settings, then try again.");
+          if (result?.denied) throw new Error(t('Turn on Contacts for Waldo in your phone\'s Settings, then try again.'));
         },
       },
     },
     ...(CONTACT_EMAILS_ENABLED ? [{
       target: '[data-tour="new-update"]',
-      title: 'Share an update',
-      body: 'Tap here to send a few photos and a line or two. Everyone you’ve added gets it in their inbox.',
+      title: t('Share an update'),
+      body: t('Tap here to send a few photos and a line or two. Everyone you’ve added gets it in their inbox.'),
     }] : []),
     {
       target: '[data-tour="nav-Location"]',
-      title: 'Your journal',
-      body: 'Every trip lives here, from your calendar or added by hand, along with how many days you’ve spent in each place.',
+      title: t('Your journal'),
+      body: t('Every trip lives here, from your calendar or added by hand, along with how many days you’ve spent in each place.'),
     },
     {
       target: '[data-tour="nav-Connections"]',
-      title: 'Your people',
-      body: 'See everyone you’ve added and ask where they are.',
+      title: t('Your people'),
+      body: t('See everyone you’ve added and ask where they are.'),
     },
   ];
 
@@ -153,8 +155,8 @@ export default function Updates() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl text-ink">Updates</h1>
-          <p className="mt-2 text-gray-600">Photos and trips from you and your people, newest first.</p>
+          <h1 className="font-display text-4xl text-ink">{t('Updates')}</h1>
+          <p className="mt-2 text-gray-600">{t('Photos and trips from you and your people, newest first.')}</p>
         </div>
         {CONTACT_EMAILS_ENABLED && (
         <Button
@@ -162,17 +164,16 @@ export default function Updates() {
           data-tour="new-update"
           className="hidden md:inline-flex bg-brand hover:bg-brand-dark rounded-full px-5 shrink-0"
         >
-          <Plus className="w-4 h-4 mr-1.5" />New update
+          <Plus className="w-4 h-4 me-1.5" />{t('New update')}
         </Button>
         )}
       </div>
 
       {user?.sending_paused_at && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-medium">Sending is paused on your account</p>
+          <p className="font-medium">{t('Sending is paused on your account')}</p>
           <p className="mt-1">
-            {user.sending_paused_reason} Check the addresses on your <Link to="/Connections" className="underline">Connections</Link> page
-            and remove anyone who wouldn&rsquo;t expect to hear from you, then reply to the email we sent you and we&rsquo;ll turn it back on.
+            {tx('{sending_paused_reason} Check the addresses on your <0>Connections</0> page and remove anyone who wouldn’t expect to hear from you, then reply to the email we sent you and we’ll turn it back on.', { sending_paused_reason: user.sending_paused_reason }, [<Link to="/Connections" className="underline" />])}
           </p>
         </div>
       )}
@@ -209,7 +210,7 @@ export default function Updates() {
       {feed.isLoading ? (
         <div className="py-10 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-gray-400" /></div>
       ) : feed.isError ? (
-        <p className="text-sm text-gray-500">Couldn&rsquo;t load your updates. Pull down to try again.</p>
+        <p className="text-sm text-gray-500">{t('Couldn’t load your updates. Pull down to try again.')}</p>
       ) : shown.length === 0 ? (
         <EmptyFeed filter={filter} onCompose={CONTACT_EMAILS_ENABLED ? () => setComposing(true) : null} />
       ) : (
@@ -233,7 +234,7 @@ export default function Updates() {
       {feed.hasNextPage && (
         <div className="flex justify-center">
           <Button variant="outline" className="rounded-full" disabled={feed.isFetchingNextPage} onClick={() => feed.fetchNextPage()}>
-            {feed.isFetchingNextPage ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Show older'}
+            {feed.isFetchingNextPage ? <Loader2 className="w-4 h-4 animate-spin" /> : t('Show older')}
           </Button>
         </div>
       )}
@@ -243,9 +244,9 @@ export default function Updates() {
       <button
         type="button"
         onClick={() => setComposing(true)}
-        aria-label="New update"
+        aria-label={t('New update')}
         data-tour="new-update"
-        className="md:hidden fixed right-5 z-40 w-14 h-14 rounded-full bg-brand text-white shadow-lg shadow-brand/30 flex items-center justify-center active:scale-95 transition-transform"
+        className="md:hidden fixed end-5 z-40 w-14 h-14 rounded-full bg-brand text-white shadow-lg shadow-brand/30 flex items-center justify-center active:scale-95 transition-transform"
         style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
       >
         <Plus className="w-7 h-7" strokeWidth={2.25} />
@@ -269,17 +270,17 @@ function EmptyFeed({ filter, onCompose }) {
   if (filter === 'received') {
     return (
       <p className="py-6 text-sm text-gray-500">
-        When people you&rsquo;re connected with share a trip or an update with you, it shows up here.
+        {t('When people you’re connected with share a trip or an update with you, it shows up here.')}
       </p>
     );
   }
   return (
     <div className="rounded-3xl border border-dashed border-gray-300 p-8 text-center">
-      <p className="text-ink font-medium">Nothing here yet</p>
-      <p className="mt-1 text-sm text-gray-600">Your updates and trips, and the ones your people share with you, will show up here.</p>
+      <p className="text-ink font-medium">{t('Nothing here yet')}</p>
+      <p className="mt-1 text-sm text-gray-600">{t('Your updates and trips, and the ones your people share with you, will show up here.')}</p>
       {onCompose && (
         <Button onClick={onCompose} className="mt-4 bg-brand hover:bg-brand-dark rounded-full px-5">
-          <Plus className="w-4 h-4 mr-1.5" />New update
+          <Plus className="w-4 h-4 me-1.5" />{t('New update')}
         </Button>
       )}
     </div>

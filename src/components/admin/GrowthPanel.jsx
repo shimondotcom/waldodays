@@ -35,7 +35,7 @@ function Funnel({ steps }) {
               <span className="text-gray-700">{step.label}</span>
               <span className="tabular-nums text-ink">
                 {fmt(step.value)}
-                {prev !== null && <span className="ml-2 text-xs text-gray-500">{pct(step.value, prev)}</span>}
+                {prev !== null && <span className="ms-2 text-xs text-gray-500">{pct(step.value, prev)}</span>}
               </span>
             </div>
             <div className="mt-1 h-2 rounded-full bg-gray-100">
@@ -140,13 +140,13 @@ function GrowthBody({ data, days }) {
 
         <Section title="Network" className="lg:col-span-2 min-[1800px]:col-span-1">
           <dl className="grid grid-cols-2 lg:grid-cols-4 min-[1800px]:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <dt className="text-gray-600">People added</dt><dd className="text-right tabular-nums text-ink">{fmt(network.connections)}</dd>
-            <dt className="text-gray-600">Added in the last {days} days</dt><dd className="text-right tabular-nums text-ink">{fmt(network.added_in_period)}</dd>
-            <dt className="text-gray-600">Of those, on Waldo</dt><dd className="text-right tabular-nums text-ink">{fmt(network.connections_on_waldo)}</dd>
-            <dt className="text-gray-600">Bad addresses</dt><dd className="text-right tabular-nums text-ink">{fmt(network.bad_addresses)}</dd>
-            <dt className="text-gray-600">Imported contacts not added yet</dt><dd className="text-right tabular-nums text-ink">{fmt(network.imported_not_added)} <span className="text-gray-500">of {fmt(network.imported_contacts)}</span></dd>
-            <dt className="text-gray-600">Calendars connected</dt><dd className="text-right tabular-nums text-ink">{fmt(users.calendar_connected)}</dd>
-            <dt className="text-gray-600">Waldo Plus</dt><dd className="text-right tabular-nums text-ink">{fmt(users.plus)}</dd>
+            <dt className="text-gray-600">People added</dt><dd className="text-end tabular-nums text-ink">{fmt(network.connections)}</dd>
+            <dt className="text-gray-600">Added in the last {days} days</dt><dd className="text-end tabular-nums text-ink">{fmt(network.added_in_period)}</dd>
+            <dt className="text-gray-600">Of those, on Waldo</dt><dd className="text-end tabular-nums text-ink">{fmt(network.connections_on_waldo)}</dd>
+            <dt className="text-gray-600">Bad addresses</dt><dd className="text-end tabular-nums text-ink">{fmt(network.bad_addresses)}</dd>
+            <dt className="text-gray-600">Imported contacts not added yet</dt><dd className="text-end tabular-nums text-ink">{fmt(network.imported_not_added)} <span className="text-gray-500">of {fmt(network.imported_contacts)}</span></dd>
+            <dt className="text-gray-600">Calendars connected</dt><dd className="text-end tabular-nums text-ink">{fmt(users.calendar_connected)}</dd>
+            <dt className="text-gray-600">Waldo Plus</dt><dd className="text-end tabular-nums text-ink">{fmt(users.plus)}</dd>
           </dl>
         </Section>
       </div>
@@ -155,23 +155,23 @@ function GrowthBody({ data, days }) {
         {senders.length === 0 ? <p className="text-sm text-gray-500">Nobody has added people yet.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-gray-500">
+              <thead><tr className="text-start text-xs text-gray-500">
                 <th className="font-medium py-1">Person</th>
-                <th className="font-medium py-1 text-right">People</th>
-                <th className="font-medium py-1 text-right">Updates</th>
-                <th className="font-medium py-1 text-right">Emails</th>
-                <th className="font-medium py-1 text-right">Opened</th>
-                <th className="font-medium py-1 text-right">Last update</th>
+                <th className="font-medium py-1 text-end">People</th>
+                <th className="font-medium py-1 text-end">Updates</th>
+                <th className="font-medium py-1 text-end">Emails</th>
+                <th className="font-medium py-1 text-end">Opened</th>
+                <th className="font-medium py-1 text-end">Last update</th>
               </tr></thead>
               <tbody>
                 {senders.map((s, i) => (
                   <tr key={`${s.name}-${i}`} className="border-t border-gray-100">
                     <td className="py-1.5 text-gray-700">{s.name}</td>
-                    <td className="py-1.5 text-right tabular-nums text-ink">{fmt(s.people)}</td>
-                    <td className="py-1.5 text-right tabular-nums text-ink">{fmt(s.posts)}</td>
-                    <td className="py-1.5 text-right tabular-nums text-ink">{fmt(s.emails)}</td>
-                    <td className="py-1.5 text-right tabular-nums text-ink">{s.emails ? `${fmt(s.opened)} (${pct(s.opened, s.emails)})` : '–'}</td>
-                    <td className="py-1.5 text-right text-gray-600">{s.last_post ? new Date(s.last_post).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '–'}</td>
+                    <td className="py-1.5 text-end tabular-nums text-ink">{fmt(s.people)}</td>
+                    <td className="py-1.5 text-end tabular-nums text-ink">{fmt(s.posts)}</td>
+                    <td className="py-1.5 text-end tabular-nums text-ink">{fmt(s.emails)}</td>
+                    <td className="py-1.5 text-end tabular-nums text-ink">{s.emails ? `${fmt(s.opened)} (${pct(s.opened, s.emails)})` : '–'}</td>
+                    <td className="py-1.5 text-end text-gray-600">{s.last_post ? new Date(s.last_post).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '–'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -183,23 +183,23 @@ function GrowthBody({ data, days }) {
       <Section title="Day by day" hint="Sign-up attempts include unconfirmed ones.">
         <div className="overflow-x-auto max-h-80">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-surface"><tr className="text-left text-xs text-gray-500">
+            <thead className="sticky top-0 bg-surface"><tr className="text-start text-xs text-gray-500">
               <th className="font-medium py-1">Day</th>
-              <th className="font-medium py-1 text-right">Sign-up attempts</th>
-              <th className="font-medium py-1 text-right">Confirmed</th>
-              <th className="font-medium py-1 text-right">Updates</th>
-              <th className="font-medium py-1 text-right">Emails</th>
-              <th className="font-medium py-1 text-right">Opened</th>
+              <th className="font-medium py-1 text-end">Sign-up attempts</th>
+              <th className="font-medium py-1 text-end">Confirmed</th>
+              <th className="font-medium py-1 text-end">Updates</th>
+              <th className="font-medium py-1 text-end">Emails</th>
+              <th className="font-medium py-1 text-end">Opened</th>
             </tr></thead>
             <tbody>
               {[...daily].reverse().map((d) => (
                 <tr key={d.day} className="border-t border-gray-100">
                   <td className="py-1.5 text-gray-700">{new Date(`${d.day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</td>
-                  <td className="py-1.5 text-right tabular-nums text-ink">{fmt(d.signup_attempts)}</td>
-                  <td className="py-1.5 text-right tabular-nums text-ink">{fmt(d.signups)}</td>
-                  <td className="py-1.5 text-right tabular-nums text-ink">{fmt(d.posts)}</td>
-                  <td className="py-1.5 text-right tabular-nums text-ink">{fmt(d.emails)}</td>
-                  <td className="py-1.5 text-right tabular-nums text-ink">{fmt(d.opened)}</td>
+                  <td className="py-1.5 text-end tabular-nums text-ink">{fmt(d.signup_attempts)}</td>
+                  <td className="py-1.5 text-end tabular-nums text-ink">{fmt(d.signups)}</td>
+                  <td className="py-1.5 text-end tabular-nums text-ink">{fmt(d.posts)}</td>
+                  <td className="py-1.5 text-end tabular-nums text-ink">{fmt(d.emails)}</td>
+                  <td className="py-1.5 text-end tabular-nums text-ink">{fmt(d.opened)}</td>
                 </tr>
               ))}
             </tbody>

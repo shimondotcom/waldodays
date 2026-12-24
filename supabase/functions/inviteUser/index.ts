@@ -1,7 +1,7 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { escapeHtml, renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
 import { greetingName } from '../_shared/emailTemplates.js';
-
+import { contactTranslator } from '../_shared/emailTranslator.js';
 import { INVITE_EMAILS_ENABLED } from '../_shared/plans.js';
 
 serve(async (req) => {
@@ -117,24 +117,28 @@ serve(async (req) => {
                     const inviterName = user.display_name || user.full_name || user.email;
                     const inviterFirst = String(user.display_name || user.full_name || '').trim().split(/\s+/)[0] || inviterName;
 
+                    const translator = contactTranslator(existingUser, user);
+                    const { t } = translator;
+
                     const rendered = await renderStoredTemplate(base44.asServiceRole.entities, 'invite_email', {
                         inviter_name: inviterName,
                         inviter_first_name: inviterFirst,
-                        recipient_name: greetingName(firstName, email) || 'there',
+                        recipient_name: greetingName(firstName, email) || t('there'),
                         unsubscribe_url: unsubscribeUrl,
                         email,
                         app_url: origin,
                         signup_url: `${origin}/login?mode=signup`,
-                    });
+                    }, translator);
                     const { subject, html } = rendered;
 
                     console.log(`Sending invite email to ${email} from ${inviterName}`);
-                    await sendEmail(email, subject, html, `${inviterName} via Waldo`, {
+                    await sendEmail(email, subject, html, t('{name} via Waldo', { name: inviterName }), {
+                        translator,
                         campaign: 'invite',
                         replyTo: user.email,
-                        preheader: `Just the city, never an exact location.`,
+                        preheader: t('Just the city, never an exact location.'),
                         unsubscribeUrl,
-                        reason: `You're getting this because ${escapeHtml(inviterName)} added you as a connection on Waldo.`,
+                        reason: t("You're getting this because {name} added you as a connection on Waldo.", { name: escapeHtml(inviterName) }),
                     });
 
                     console.log("Email sent successfully");
@@ -154,7 +158,7 @@ serve(async (req) => {
             emailFailureMessage: emailFailureMessage,
             unreachable,
             message: emailSent ? "User invited successfully"
-                : !CONTACT_EMAILS_ENABLED ? "Added"
+                : !INVITE_EMAILS_ENABLED ? "Added"
                 : unreachable ? `Added, but Waldo can't email them: ${emailFailureMessage}`
                 : `Connection added, but invite email failed to send: ${emailFailureMessage || 'Unknown error'}`
         });

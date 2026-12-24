@@ -8,10 +8,17 @@
 // fillTemplate() in emailLayout.js, which escapes the values.
 //
 // The other emails are built in code because they contain lists or logic.
+//
+// Emails people can get today take a translator (emailTranslator.js) and go out
+// in the reader's language; t() looks the English up in emailLocales/<code>.js.
+// The digests, photo updates and Sunday reminder are switched off and only in English.
 import {
   button, checklist, divider, escapeHtml, eyebrow, heading, panel, para, personRow, personTable,
   photo, placeCard, placeImage, small, subheading,
 } from './emailLayout.js';
+import { createTranslator, ENGLISH } from './translate.js';
+
+const english = createTranslator(ENGLISH);
 
 const SIGN_UP_URL = 'https://waldodays.com/login?mode=signup';
 
@@ -25,70 +32,73 @@ const PHOTO_PITCH_TEXT = PITCH_TEXT;
 
 // The end of the invite email: a plain way to say "no thanks". Kept as its own
 // block so the migration that adds it to the stored template uses the same HTML.
-export const INVITE_OPT_OUT = small("Rather not get these? <a href=\"{{unsubscribe_url}}\" style=\"color:inherit;\">Opt out</a> and {{inviter_first_name}} won't be able to add you again.");
+const inviteOptOut = (t) => small(t("Rather not get these? <a href=\"{{unsubscribe_url}}\" style=\"color:inherit;\">Opt out</a> and {{inviter_first_name}} won't be able to add you again."));
+export const INVITE_OPT_OUT = inviteOptOut(english.t);
 
-export const DEFAULT_TEMPLATES = {
+/** The editable templates, by name. */
+export const emailTemplates = ({ t }) => ({
   location_update_email: {
-    subject: '{{user_name}} is now in {{city}} ✈️',
+    subject: t('{{user_name}} is now in {{city}} ✈️'),
     description: 'Sent to connections when someone arrives in a new city.',
     variables: ['recipient_name', 'user_name', 'city', 'country', 'date_range', 'duration', 'url', 'image_url'],
     body: [
-      eyebrow('Location update'),
-      heading('{{user_name}} is in {{city}}'),
-      para('Hi {{recipient_name}}, {{user_name}} just shared a new stop on Waldo.'),
+      eyebrow(t('Location update')),
+      heading(t('{{user_name}} is in {{city}}')),
+      para(t('Hi {{recipient_name}}, {{user_name}} just shared a new stop on Waldo.')),
       placeCard({
+        label: t('Now in'),
         city: '{{city}}',
         country: '{{country}}',
         meta: '{{date_range}}{{#duration}} &nbsp;·&nbsp; {{duration}}{{/duration}}',
         imageHtml: `{{#image_url}}${placeImage('{{image_url}}')}{{/image_url}}`,
       }),
-      para('Nearby, or know someone who is? Reply to this email and it goes straight to {{user_name}}.'),
-      button('{{url}}', "See {{user_name}}'s profile"),
+      para(t('Nearby, or know someone who is? Reply to this email and it goes straight to {{user_name}}.')),
+      button('{{url}}', t("See {{user_name}}'s profile")),
       divider(),
-      subheading(PITCH_HEADING),
-      para(PITCH_TEXT, { muted: true, size: 14 }),
-      button(SIGN_UP_URL, 'Try Waldo', { variant: 'dark' }),
+      subheading(t(PITCH_HEADING)),
+      para(t(PITCH_TEXT), { muted: true, size: 14 }),
+      button(SIGN_UP_URL, t('Try Waldo'), { variant: 'dark' }),
     ].join('\n'),
   },
 
   location_expiry_reminder: {
-    subject: 'Your stay in {{city}} ends today. Where next?',
+    subject: t('Your stay in {{city}} ends today. Where next?'),
     description: "Sent on the last day of a stay when there's no next location yet.",
     variables: ['first_name', 'user_name', 'city', 'url'],
     body: [
-      eyebrow('Reminder'),
-      heading('Where to next, {{first_name}}?'),
-      para('Your stay in <strong>{{city}}</strong> ends today. Add your next stop so your signature, your profile and your people show the right city.'),
-      button('{{url}}', 'Add my next location'),
-      small('Staying a little longer? Open the trip and change its end date.'),
+      eyebrow(t('Reminder')),
+      heading(t('Where to next, {{first_name}}?')),
+      para(t('Your stay in <strong>{{city}}</strong> ends today. Add your next stop so your signature, your profile and your people show the right city.')),
+      button('{{url}}', t('Add my next location')),
+      small(t('Staying a little longer? Open the trip and change its end date.')),
     ].join('\n'),
   },
 
   location_followup_reminder: {
-    subject: 'Still in {{city}}?',
+    subject: t('Still in {{city}}?'),
     description: "Sent 3 days after a stay ends when there's still no newer location.",
     variables: ['first_name', 'user_name', 'city', 'end_date', 'url', 'calendar_tip'],
     body: [
-      eyebrow('Reminder'),
-      heading('Where are you now, {{first_name}}?'),
-      para('Your stay in <strong>{{city}}</strong> ended on {{end_date}}, and Waldo hasn\'t heard where you went next. Add where you are so your signature, your profile and your people show the right city.'),
-      button('{{url}}', 'Add where I am'),
-      small('Still in {{city}}? Open the trip and change its end date.'),
-      '{{#calendar_tip}}' + small('Connect Google Calendar and Waldo picks up your trips by itself, so your city stays current.') + '{{/calendar_tip}}',
+      eyebrow(t('Reminder')),
+      heading(t('Where are you now, {{first_name}}?')),
+      para(t('Your stay in <strong>{{city}}</strong> ended on {{end_date}}, and Waldo hasn’t heard where you went next. Add where you are so your signature, your profile and your people show the right city.')),
+      button('{{url}}', t('Add where I am')),
+      small(t('Still in {{city}}? Open the trip and change its end date.')),
+      '{{#calendar_tip}}' + small(t('Connect Google Calendar and Waldo picks up your trips by itself, so your city stays current.')) + '{{/calendar_tip}}',
     ].join('\n'),
   },
 
   invite_email: {
-    subject: '{{inviter_first_name}} is sharing their city with you',
+    subject: t('{{inviter_first_name}} is sharing their city with you'),
     description: 'Sent when someone adds a person in People. Short, like a location-sharing invite, city-level only: they added you, you will hear when they arrive in a new city, and one line on what Waldo is (sharing your city; day counting as a bonus).',
     variables: ['inviter_name', 'inviter_first_name', 'recipient_name', 'email', 'app_url', 'signup_url', 'unsubscribe_url'],
     body: [
-      eyebrow('Location sharing'),
-      heading('{{inviter_first_name}} is sharing their city with you'),
-      para('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo, so you&rsquo;ll always know which city they&rsquo;re in. When they land somewhere new, you&rsquo;ll get a short email saying where. Just the city, never their exact location.'),
-      para('Waldo lets you share the city you&rsquo;re in with friends, family and coworkers, in your email signature, on a profile link and in emails like this one. It counts your days in each country too. It&rsquo;s free to start.', { muted: true, size: 14 }),
-      button('{{signup_url}}', 'Share my city too', { variant: 'dark' }),
-      INVITE_OPT_OUT,
+      eyebrow(t('Location sharing')),
+      heading(t('{{inviter_first_name}} is sharing their city with you')),
+      para(t('Hi {{recipient_name}}, <strong>{{inviter_name}}</strong> added you on Waldo, so you’ll always know which city they’re in. When they land somewhere new, you’ll get a short email saying where. Just the city, never their exact location.')),
+      para(t('Waldo lets you share the city you’re in with friends, family and coworkers, in your email signature, on a profile link and in emails like this one. It counts your days in each country too. It’s free to start.'), { muted: true, size: 14 }),
+      button('{{signup_url}}', t('Share my city too'), { variant: 'dark' }),
+      inviteOptOut(t),
     ].join('\n'),
   },
 
@@ -130,7 +140,9 @@ export const DEFAULT_TEMPLATES = {
       small("One answer, one time: your city only, no tracking and no account. A short stay drops off their map by itself when it ends. Rather not say? Just ignore this email and nothing happens."),
     ].join('\n'),
   },
-};
+});
+
+export const DEFAULT_TEMPLATES = emailTemplates(english);
 
 // ---------------------------------------------------------------------------
 // Emails built in code. All arguments are raw text; escaping happens here.
@@ -153,19 +165,19 @@ export function greetingName(name, email = '') {
 }
 
 /** "Mar 4 – Mar 9", "From Mar 4", or "" for missing dates. */
-export function formatDateRange(start, end) {
-  const fmt = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+export function formatDateRange(start, end, { t, formatDate } = english) {
+  const fmt = (d) => formatDate(d, 'day', 'UTC');
   if (!start) return '';
-  if (!end) return `From ${fmt(start)}`;
+  if (!end) return t('From {date}', { date: fmt(start) });
   return `${fmt(start)} – ${fmt(end)}`;
 }
 
 /** "3 nights", "1 night", "1 day", or "" when the stay has no end date. */
-export function formatDuration(start, end) {
+export function formatDuration(start, end, { tn } = english) {
   if (!start || !end) return '';
   const nights = Math.round((Date.parse(end) - Date.parse(start)) / 86400000);
-  if (nights <= 0) return '1 day';
-  return nights === 1 ? '1 night' : `${nights} nights`;
+  if (nights <= 0) return tn(1, '{n} day', '{n} days');
+  return tn(nights, '{n} night', '{n} nights');
 }
 
 /**
@@ -200,55 +212,61 @@ export function digestEmail({ period, recipientName, items, siteUrl }) {
 }
 
 /** Sent to both people when two connections are in the same city. */
-export function proximityEmail({ recipientName, otherName, city, country, siteUrl }) {
-  const other = escapeHtml(otherName || 'a friend');
+export function proximityEmail({ recipientName, otherName, city, country, siteUrl, translator = english }) {
+  const { t } = translator;
+  const other = otherName || t('a friend');
+  const name = escapeHtml(firstWord(recipientName));
+  const both = { other: `<strong>${escapeHtml(other)}</strong>` };
   return {
-    subject: `You and ${otherName || 'a friend'} are both in ${city}! 🌍`,
-    preheader: `Small world. Time for a coffee?`,
+    subject: t('You and {other} are both in {city}! 🌍', { other, city }),
+    preheader: t('Small world. Time for a coffee?'),
     html: [
-      eyebrow('Small world'),
-      heading(`You're both in ${escapeHtml(city)}`),
-      para(`Hi ${escapeHtml(firstWord(recipientName) || 'there')}, you and <strong>${other}</strong> are in the same city right now.`),
-      placeCard({ label: 'Right now', city: escapeHtml(city), country: escapeHtml(country || '') }),
-      para('Why not reach out and grab a coffee? ☕'),
-      button(`${siteUrl}/map`, 'See who else is nearby'),
+      eyebrow(t('Small world')),
+      heading(t("You're both in {city}", { city: escapeHtml(city) })),
+      para(name
+        ? t('Hi {name}, you and {other} are in the same city right now.', { name, ...both })
+        : t('You and {other} are in the same city right now.', both)),
+      placeCard({ label: t('Right now'), city: escapeHtml(city), country: escapeHtml(country || '') }),
+      para(t('Why not reach out and grab a coffee? ☕')),
+      button(`${siteUrl}/map`, t('See who else is nearby')),
     ].join('\n'),
   };
 }
 
 /** Double opt-in: sent when someone asks to follow a public profile. */
-export function confirmFollowEmail({ ownerName, confirmUrl }) {
+export function confirmFollowEmail({ ownerName, confirmUrl, translator = english }) {
+  const { t } = translator;
   const owner = escapeHtml(ownerName);
   return {
-    subject: `Confirm: follow ${ownerName} on Waldo`,
-    preheader: `One click and you'll get an email when ${firstWord(ownerName)} arrives somewhere new.`,
+    subject: t('Confirm: follow {name} on Waldo', { name: ownerName }),
+    preheader: t("One click and you'll get an email when {name} arrives somewhere new.", { name: firstWord(ownerName) }),
     html: [
-      eyebrow('Please confirm'),
-      heading(`Follow ${owner}'s travels?`),
-      para(`Someone (hopefully you) asked for an email from Waldo whenever ${owner} arrives somewhere new. Confirm below and we'll ask ${owner} to approve you.`),
-      button(escapeHtml(confirmUrl), `Yes, follow ${owner}`),
+      eyebrow(t('Please confirm')),
+      heading(t("Follow {name}'s travels?", { name: owner })),
+      para(t("Someone (hopefully you) asked for an email from Waldo whenever {name} arrives somewhere new. Confirm below and we'll ask {name} to approve you.", { name: owner })),
+      button(escapeHtml(confirmUrl), t('Yes, follow {name}', { name: owner })),
       panel(checklist([
-        'City-level updates only, never GPS',
-        'No account or app needed',
-        'Unsubscribe with one click from any email',
+        t('City-level updates only, never GPS'),
+        t('No account or app needed'),
+        t('Unsubscribe with one click from any email'),
       ])),
-      small("Didn't ask for this? Ignore this email and you won't hear from us. The link expires in 7 days."),
+      small(t("Didn't ask for this? Ignore this email and you won't hear from us. The link expires in 7 days.")),
     ].join('\n'),
   };
 }
 
 /** Sent to a Waldo user when someone asks to follow their public profile. Nothing is shared until they approve. */
-export function followRequestEmail({ subscriberEmail, approveUrl }) {
-  const who = escapeHtml(subscriberEmail);
+export function followRequestEmail({ subscriberEmail, approveUrl, translator = english }) {
+  const { t } = translator;
   return {
-    subject: `${subscriberEmail} wants to follow your travels`,
-    preheader: 'Approve or decline. Nothing is shared until you approve.',
+    subject: t('{email} wants to follow your travels', { email: subscriberEmail }),
+    preheader: t('Approve or decline. Nothing is shared until you approve.'),
     html: [
-      eyebrow('Follow request'),
-      heading('Someone wants to follow your travels'),
-      para(`<strong>${who}</strong> asked on your public profile for an email when you arrive somewhere new, and confirmed their address. Nothing is shared with them unless you approve.`),
-      button(escapeHtml(approveUrl), 'Approve or decline'),
-      small("Don't know them? Decline, or just ignore this email: the request expires in 30 days. Only trips you've shared are ever sent, city only."),
+      eyebrow(t('Follow request')),
+      heading(t('Someone wants to follow your travels')),
+      para(t('{email} asked on your public profile for an email when you arrive somewhere new, and confirmed their address. Nothing is shared with them unless you approve.', { email: `<strong>${escapeHtml(subscriberEmail)}</strong>` })),
+      button(escapeHtml(approveUrl), t('Approve or decline')),
+      small(t("Don't know them? Decline, or just ignore this email: the request expires in 30 days. Only trips you've shared are ever sent, city only.")),
     ].join('\n'),
   };
 }
@@ -350,22 +368,26 @@ export function weeklyReminderEmail({ firstName, recipientCount, lastPost, siteU
  * Day-limit alert (Waldo Plus, functions/sendLimitAlerts): you're 30, 14 or 7
  * days from a tax or visa day limit, or your trips go over it.
  * @param {{firstName?: string, lines: string[], over: boolean, siteUrl: string}} args
- *   lines: one per rule, from alertLine() in src/lib/limitAlerts.js.
+ *   lines: one per rule, from alertLine() in src/lib/limitAlerts.js, already in the reader's language.
  */
-export function limitAlertEmail({ firstName, lines, over, siteUrl }) {
+export function limitAlertEmail({ firstName, lines, over, siteUrl, translator = english }) {
+  const { t, tn } = translator;
   const site = String(siteUrl || 'https://waldodays.com').replace(/\/$/, '');
-  const hi = firstName ? `${escapeHtml(firstName)}, ` : '';
-  const first = lines[0] || '';
+  const name = escapeHtml(firstName);
+  const title = () => {
+    if (over) return name ? t('{name}, your trips go over a limit', { name }) : t('Your trips go over a limit');
+    return name ? t("{name}, you're getting close to a limit", { name }) : t("You're getting close to a limit");
+  };
   return {
-    subject: lines.length === 1 ? first : `${lines.length} of your day limits are getting close`,
-    preheader: over ? 'Your trips go over a day limit you follow.' : 'Counting the trips you have planned.',
+    subject: lines.length === 1 ? lines[0] : tn(lines.length, '{n} of your day limits is getting close', '{n} of your day limits are getting close'),
+    preheader: over ? t('Your trips go over a day limit you follow.') : t('Counting the trips you have planned.'),
     html: [
-      eyebrow('Day limits'),
-      heading(over ? `${hi}your trips go over a limit` : `${hi}you're getting close to a limit`),
+      eyebrow(t('Day limits')),
+      heading(title()),
       panel(lines.map((l) => `<strong>${escapeHtml(l)}</strong>`).join('<br>')),
-      para('These counts include the trips you have planned. Change a trip and the numbers change with it.', { muted: true, size: 14 }),
-      button(`${site}/Dashboard`, 'See your days'),
-      small('Estimates to help you plan, not tax or legal advice. You get these because you follow these rules on Waldo Plus; turn them off on your Dashboard or with the link below.'),
+      para(t('These counts include the trips you have planned. Change a trip and the numbers change with it.'), { muted: true, size: 14 }),
+      button(`${site}/Dashboard`, t('See your days')),
+      small(t('Estimates to help you plan, not tax or legal advice. You get these because you follow these rules on Waldo Plus; turn them off on your Dashboard or with the link below.')),
     ].join('\n'),
   };
 }

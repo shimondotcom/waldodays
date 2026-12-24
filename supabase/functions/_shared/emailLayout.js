@@ -7,6 +7,8 @@
 // headings use Georgia (the closest web-safe match to the site's serif) and
 // there are no SVGs or web fonts.
 
+import { createTranslator, ENGLISH } from './translate.js';
+
 export const COLORS = {
   paper: '#F7F4EF',
   surface: '#FFFFFF',
@@ -90,7 +92,7 @@ export const checklist = (items) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0;">${items
     .map(
       (item) =>
-        `<tr><td valign="top" style="padding:3px 10px 3px 0;font-family:${SANS};font-size:14px;color:${COLORS.brand};">&#10003;</td><td style="padding:3px 0;font-family:${SANS};font-size:14px;line-height:1.55;color:${COLORS.body};">${item}</td></tr>`
+        `<tr><td valign="top" style="padding:3px 5px;font-family:${SANS};font-size:14px;color:${COLORS.brand};">&#10003;</td><td style="padding:3px 5px;font-family:${SANS};font-size:14px;line-height:1.55;color:${COLORS.body};">${item}</td></tr>`
     )
     .join('')}</table>`;
 
@@ -147,21 +149,24 @@ export const personTable = (rows) =>
  * @param {string} [opts.preheader]       Inbox preview text (plain text).
  * @param {string} [opts.unsubscribeUrl]  Adds an unsubscribe link to the footer.
  * @param {string} [opts.reason]          "You're getting this because..." (trusted HTML).
+ * @param {object} [opts.translator]      From emailTranslator.js, for an email that isn't in English.
  */
-export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscribeUrl, reason } = {}) {
+export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscribeUrl, reason, translator = createTranslator(ENGLISH) } = {}) {
+  const { t, language } = translator;
+  const dir = language.rtl ? 'rtl' : 'ltr';
   const site = String(siteUrl || 'https://waldodays.com').replace(/\/$/, '');
   const logo = logoUrl || `${site}/waldo-logo.png`;
   const year = new Date().getFullYear();
   const footerLink = `color:${COLORS.muted};text-decoration:underline;`;
   const footerLines = [
     reason,
-    unsubscribeUrl ? `<a href="${escapeHtml(unsubscribeUrl)}" style="${footerLink}">Unsubscribe</a> from these emails.` : '',
-    `<a href="${site}/" style="${footerLink}">waldodays.com</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">Privacy</a>`,
-    `© ${year} Ageless Industries, LLC<br />401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103`,
+    unsubscribeUrl ? t('{link} from these emails.', { link: `<a href="${escapeHtml(unsubscribeUrl)}" style="${footerLink}">${t('Unsubscribe')}</a>` }) : '',
+    `<a href="${site}/" style="${footerLink}">waldodays.com</a> &nbsp;·&nbsp; <a href="https://x.com/waldocommunity" style="${footerLink}">@waldocommunity</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="${footerLink}">${t('Privacy')}</a>`,
+    `<span dir="ltr">© ${year} Ageless Industries, LLC</span><br /><span dir="ltr">401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103</span>`,
   ].filter(Boolean);
 
-  return `<!DOCTYPE html>
-<html lang="en">
+  const page = `<!DOCTYPE html>
+<html lang="${language.code}" dir="${dir}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -176,11 +181,11 @@ export function renderLayout(html, { siteUrl, logoUrl, preheader = '', unsubscri
   a { color: ${COLORS.brand}; }
 </style>
 </head>
-<body style="margin:0;padding:0;background:${COLORS.paper};-webkit-text-size-adjust:100%;">
+<body dir="${dir}" style="margin:0;padding:0;background:${COLORS.paper};-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(preheader)}${'&#847;&zwnj;&nbsp;'.repeat(preheader ? 40 : 0)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.paper};">
+<table role="presentation" dir="${dir}" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.paper};">
 <tr><td align="center" class="w-outer" style="padding:32px 16px 48px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:${language.rtl ? 'right' : 'left'};">
 <tr><td style="padding:0 4px 20px;">
 <a href="${site}/" target="_blank"><img src="${logo}" alt="Waldo" height="28" style="display:block;height:28px;width:auto;border:0;" /></a>
 </td></tr>
@@ -195,6 +200,8 @@ ${footerLines.map((l) => `<p style="margin:0 0 8px;">${l}</p>`).join('\n')}
 </table>
 </body>
 </html>`;
+  // Letter-spacing pulls joined Arabic letters apart.
+  return language.code === 'ar' ? page.replace(/letter-spacing:[^;"]+;/g, '') : page;
 }
 
 // Named entities the templates use (&rsquo; and friends); numeric ones are decoded generally.

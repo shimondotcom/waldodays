@@ -14,17 +14,24 @@ const getFont = async (file) => {
   return s;
 };
 
-export async function loadPdfAssets({ hebrew = false } = {}) {
-  const [sans, semibold, serif, hebrewFont, logo, shapes] = await Promise.all([
+const SCRIPT_FONTS = {
+  hebrew: 'NotoSansHebrew-Regular.ttf',
+  arabic: 'NotoSansArabic-Regular.ttf',
+  chinese: 'NotoSansSC-Regular.ttf',
+};
+
+/** @param {string[]} scripts from scriptsNeeded in dayRecordPdf.js */
+export async function loadPdfAssets(scripts = []) {
+  const [sans, semibold, serif, scriptFonts, logo, shapes] = await Promise.all([
     getFont('Inter-Regular.ttf'),
     getFont('Inter-SemiBold.ttf'),
     getFont('InstrumentSerif-Regular.ttf'),
-    hebrew ? getFont('NotoSansHebrew-Regular.ttf') : null,
+    Promise.all(scripts.map(async (script) => [script, await getFont(SCRIPT_FONTS[script])])),
     get('/waldo-logo.png'),
     import('@/content/travelShapes.json'),
   ]);
   return {
-    fonts: { sans, semibold, serif, ...(hebrewFont && { hebrew: hebrewFont }) },
+    fonts: { sans, semibold, serif, ...Object.fromEntries(scriptFonts) },
     logo: { data: logo, ratio: 930 / 283 },
     shapes: shapes.default,
   };

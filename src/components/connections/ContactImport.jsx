@@ -13,19 +13,18 @@ import {
 import { parseContactsFile } from '@/lib/contactsFile';
 import { isNativeApp } from '@/lib/native';
 import { syncPhoneContacts } from '@/lib/deviceContacts';
+import { formatDate, t, tn } from '@/lib/i18n';
 
 // The Contact Picker API: Chrome on Android (Safari only behind a flag).
 const hasContactPicker = () => typeof navigator !== 'undefined' && 'contacts' in navigator && 'select' in navigator.contacts;
 
-const SOURCE_LABELS = { phone: 'Phone', google: 'Google', android: 'Picked on phone', file: 'Files' };
+const SOURCE_LABELS = { phone: t('Phone'), google: 'Google', android: t('Picked on phone'), file: t('Files') };
 
 const ADD = '+add';
 
-const dayMonth = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '');
+const dayMonth = (iso) => (iso ? formatDate(iso, 'day') : '');
 
-const shortDate = (iso) => (iso
-  ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-  : '');
+const shortDate = (iso) => (iso ? formatDate(iso) : '');
 
 // Step 1 of 2: bring contacts into Waldo. Importing only saves them (names and
 // email addresses); nobody is added or contacted. Step 2 is ContactPicker
@@ -57,13 +56,13 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
       const contacts = picked.flatMap((p) => (p.email || []).map((email) => ({ name: p.name?.[0] || '', email })));
       if (!picked.length) return; // closed without choosing
       if (!contacts.length) {
-        toast.info('None of those contacts have an email address.');
+        toast.info(t('None of those contacts have an email address.'));
         return;
       }
       const { data } = await waldo.functions.invoke('googleContacts', { action: 'save', source: 'android', contacts });
       onImported(data.imported ?? contacts.length);
     } catch (err) {
-      toast.error(err.message || "Couldn't read your contacts. Please try again.");
+      toast.error(err.message || t('Couldn\'t read your contacts. Please try again.'));
     } finally {
       setIsPhoneLoading(false);
     }
@@ -75,14 +74,14 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
     try {
       const result = await syncPhoneContacts({ ask: true });
       if (result.denied) {
-        toast.error('Waldo needs access to your contacts.', {
-          description: 'Turn on Contacts for Waldo in your phone\'s Settings, then try again.',
+        toast.error(t('Waldo needs access to your contacts.'), {
+          description: t('Turn on Contacts for Waldo in your phone\'s Settings, then try again.'),
         });
         return;
       }
       onImported(result.imported);
     } catch (err) {
-      toast.error(err.message || "Couldn't read your contacts. Please try again.");
+      toast.error(err.message || t('Couldn\'t read your contacts. Please try again.'));
     } finally {
       setIsPhoneLoading(false);
     }
@@ -96,13 +95,13 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
     try {
       const parsed = parseContactsFile(await f.text(), f.name);
       if (!parsed.length) {
-        toast.info('No email addresses were found in that file.');
+        toast.info(t('No email addresses were found in that file.'));
         return;
       }
       const { data } = await waldo.functions.invoke('googleContacts', { action: 'save', contacts: parsed });
       onImported(data.imported ?? parsed.length);
     } catch (err) {
-      toast.error(err.message || "Couldn't import that file. Please try again.");
+      toast.error(err.message || t('Couldn\'t import that file. Please try again.'));
     } finally {
       setIsUploading(false);
     }
@@ -120,7 +119,7 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
       window.location.href = data.auth_url;
     } catch (err) {
       setGoogleBusy(undefined);
-      toast.error(err.message || "Couldn't reach Google. Please try again.");
+      toast.error(err.message || t('Couldn\'t reach Google. Please try again.'));
     }
   };
 
@@ -129,9 +128,9 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
     try {
       await waldo.functions.invoke('googleContacts', { action: 'clear', google_account: account || '' });
       onImported(null);
-      toast.success(account ? `Contacts from ${account} were removed from Waldo.` : 'Those Google contacts were removed from Waldo.');
+      toast.success(account ? t('Contacts from {account} were removed from Waldo.', { account }) : t('Those Google contacts were removed from Waldo.'));
     } catch (err) {
-      toast.error(err.message || "Couldn't remove them. Please try again.");
+      toast.error(err.message || t('Couldn\'t remove them. Please try again.'));
     } finally {
       setRemovingAccount(undefined);
     }
@@ -142,9 +141,9 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
     try {
       await waldo.functions.invoke('googleContacts', { action: 'clear' });
       onImported(null);
-      toast.success('Your imported contacts were removed from Waldo.');
+      toast.success(t('Your imported contacts were removed from Waldo.'));
     } catch (err) {
-      toast.error(err.message || "Couldn't remove them. Please try again.");
+      toast.error(err.message || t('Couldn\'t remove them. Please try again.'));
     } finally {
       setIsClearing(false);
     }
@@ -154,23 +153,23 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Import contacts</DialogTitle>
+          <DialogTitle>{t('Import contacts')}</DialogTitle>
           <DialogDescription>
-            Bring your contacts into Waldo. Nobody is added or contacted: you choose who to add afterwards, and can come back for more anytime.
+            {t('Bring your contacts into Waldo. Nobody is added or contacted: you choose who to add afterwards, and can come back for more anytime.')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
           {saved === undefined && (
             <div className="flex items-center gap-2 text-sm text-gray-500 px-1">
-              <Loader2 className="w-4 h-4 animate-spin" /> Checking your imported contacts…
+              <Loader2 className="w-4 h-4 animate-spin" />{' '}{t('Checking your imported contacts…')}
             </div>
           )}
 
           {total > 0 && (
             <div className="rounded-lg border bg-gray-50 p-4 space-y-3">
               <div>
-                <div className="font-medium text-sm">{total} contact{total === 1 ? '' : 's'} imported</div>
+                <div className="font-medium text-sm">{tn(total, '{n} contact imported', '{n} contacts imported')}</div>
                 <div className="text-xs text-gray-500 mt-0.5">
                   {Object.entries(SOURCE_LABELS)
                     .filter(([key]) => saved?.imports?.[key])
@@ -179,7 +178,7 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
                 </div>
               </div>
               <Button onClick={onChooseContacts} className="w-full gap-2 bg-brand hover:bg-brand-dark">
-                Choose people to add <ArrowRight className="w-4 h-4" />
+                {t('Choose people to add')}{' '}<ArrowRight className="w-4 h-4" />
               </Button>
             </div>
           )}
@@ -195,9 +194,9 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
                 <div className="w-8 h-8 shrink-0 bg-green-50 rounded-full flex items-center justify-center border">
                   {isPhoneLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Smartphone className="w-4 h-4 text-green-600" />}
                 </div>
-                <div className="text-left min-w-0">
-                  <div className="font-medium">Choose from this phone</div>
-                  <div className="text-xs text-gray-500">Pick people from your phone's contacts</div>
+                <div className="text-start min-w-0">
+                  <div className="font-medium">{t('Choose from this phone')}</div>
+                  <div className="text-xs text-gray-500">{t('Pick people from your phone\'s contacts')}</div>
                 </div>
               </Button>
             )}
@@ -212,10 +211,10 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
                   {isPhoneLoading ? <Loader2 className="w-4 h-4 animate-spin" />
                     : phone ? <RefreshCw className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
                 </div>
-                <div className="text-left min-w-0">
-                  <div className="font-medium">{phone ? 'Refresh phone contacts' : 'Sync phone contacts'}</div>
+                <div className="text-start min-w-0">
+                  <div className="font-medium">{phone ? t('Refresh phone contacts') : t('Sync phone contacts')}</div>
                   <div className="text-xs opacity-80">
-                    {phone ? `Synced ${shortDate(phone.imported_at)} · stays up to date` : 'Your address book, kept up to date'}
+                    {phone ? t('Synced {date} · stays up to date', { date: shortDate(phone.imported_at) }) : t('Your address book, kept up to date')}
                   </div>
                 </div>
               </Button>
@@ -226,22 +225,22 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
                 {googleAccounts.map((a) => {
                   const key = a.account || '';
                   return (
-                    <div key={key} className="flex items-center gap-2 p-2.5 pl-3">
+                    <div key={key} className="flex items-center gap-2 p-2.5 ps-3">
                       <div className="w-8 h-8 shrink-0 bg-surface rounded-full flex items-center justify-center border">
                         <Mail className="w-4 h-4 text-red-500" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="font-medium text-sm truncate">{a.account || 'Google'}</div>
                         <div className="text-xs text-gray-500 whitespace-nowrap">
-                          {a.count} contact{a.count === 1 ? '' : 's'} · {dayMonth(a.imported_at)}
+                          {`${tn(a.count, '{n} contact', '{n} contacts')} · ${dayMonth(a.imported_at)}`}
                         </div>
                       </div>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="shrink-0 h-8 w-8"
-                        title="Get the latest contacts from this account"
-                        aria-label={`Refresh ${a.account || 'Google'} contacts`}
+                        title={t('Get the latest contacts from this account')}
+                        aria-label={t('Refresh {account} contacts', { account: a.account || 'Google' })}
                         onClick={() => handleGoogleImport(a.account, key)}
                         disabled={googleBusy !== undefined}
                       >
@@ -251,8 +250,8 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
                         variant="ghost"
                         size="icon"
                         className="shrink-0 h-8 w-8 text-gray-500 hover:text-red-600"
-                        title="Remove this account's contacts from Waldo"
-                        aria-label={`Remove ${a.account || 'Google'} contacts`}
+                        title={t('Remove this account\'s contacts from Waldo')}
+                        aria-label={t('Remove {account} contacts', { account: a.account || 'Google' })}
                         onClick={() => removeGoogleAccount(a.account)}
                         disabled={removingAccount !== undefined}
                       >
@@ -276,10 +275,10 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
                   : googleAccounts.length ? <Plus className="w-4 h-4 text-red-500" />
                   : <Mail className="w-4 h-4 text-red-500" />}
               </div>
-              <div className="text-left min-w-0">
-                <div className="font-medium">{googleAccounts.length ? 'Add another Google account' : 'Import from Google Contacts'}</div>
+              <div className="text-start min-w-0">
+                <div className="font-medium">{googleAccounts.length ? t('Add another Google account') : t('Import from Google Contacts')}</div>
                 <div className="text-xs text-gray-500">
-                  {googleAccounts.length ? 'Work and personal contacts add up' : "Your contacts and people you've emailed"}
+                  {googleAccounts.length ? t('Work and personal contacts add up') : t('Your contacts and people you\'ve emailed')}
                 </div>
               </div>
             </Button>
@@ -294,9 +293,9 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
               <div className="w-8 h-8 shrink-0 bg-gray-100 rounded-full flex items-center justify-center">
                 {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 text-gray-600" />}
               </div>
-              <div className="text-left min-w-0">
-                <div className="font-medium">Import from a file</div>
-                <div className="text-xs text-gray-500">vCard (.vcf), CSV or text file with email addresses</div>
+              <div className="text-start min-w-0">
+                <div className="font-medium">{t('Import from a file')}</div>
+                <div className="text-xs text-gray-500">{t('vCard (.vcf), CSV or text file with email addresses')}</div>
               </div>
             </Button>
 
@@ -315,7 +314,7 @@ export default function ContactImport({ open, onOpenChange, saved, onImported, o
               disabled={isClearing}
               className="text-xs text-gray-500 hover:text-red-600 hover:underline disabled:opacity-50"
             >
-              {isClearing ? 'Removing…' : 'Remove imported contacts from Waldo'}
+              {isClearing ? t('Removing…') : t('Remove imported contacts from Waldo')}
             </button>
           )}
         </div>

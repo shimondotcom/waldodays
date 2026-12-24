@@ -47,6 +47,20 @@ npm run dev
 
 
 
+## Languages
+
+Waldo is in English, German, Spanish, Portuguese (Brazil), Hebrew, Arabic and Simplified Chinese.
+The 🌐 menu picks one; without a choice it follows the browser. English is written in the code
+and doubles as the key: `t('Sign in')`, `tn(n, '{n} day', '{n} days')`, and `tx()` when the text has
+links or bold in it (`src/lib/i18n.js`, `src/lib/i18nRich.js`). Translations are in
+`src/locales/<code>.json` for the website and PDF, and `supabase/functions/_shared/emailLocales/<code>.js`
+for the emails. After changing any text run `npm run i18n:check`: it lists what's missing or no longer used.
+
+Hebrew and Arabic run right to left, so use `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`/`text-start` instead
+of left and right. The legal pages, the admin page and the emails that are switched off are English only.
+Emails go out in the language on the account (`users.language`), and to someone without an account in the
+sender's. The sign-in emails are sent by Supabase: `node scripts/auth-emails.mjs` prints their settings.
+
 ## Google Calendar sync
 
 Google Calendar is optional. New accounts are made with email (a sign-up link from `supabase.auth.signInWithOtp`; the profile is created by `waldo_link_auth_user` once the address is confirmed) or with "Sign up with Google" (`googleCalendarConnect` `signin_start`/`signin_finish`), which asks only for name, email and photo, as a one-off grant with no refresh token. Ticking "Also find my trips in Google Calendar" on the sign-up page (`calendar: true`) asks for the calendar in the same step. Otherwise it's connected later from the journal's calendar card (`start`/`finish`). If a Google sign-in comes back with calendar access, the calendar is connected; if not, an existing connection is left alone. New accounts land on `/Updates`. Once connected, Waldo adds your trips by itself. The trip emails

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { Bell } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 import { useAuth } from '@/lib/AuthContext';
 import { assignDays, localToday } from '@/lib/dayAssignments';
-import { RULES, evaluateRule, suggestRules } from '@/lib/residencyRules';
+import { RULES, evaluateRule, ruleNote, suggestRules } from '@/lib/residencyRules';
+import { formatDate, t, tn, translator } from '@/lib/i18n';
 
 // Where you stand on each tax and visa rule you follow: days so far, days your
 // planned trips add, and days left. Which rules show is saved on the profile
@@ -23,10 +24,10 @@ const readChosen = () => {
   }
 };
 
-const nice = (d) => format(parseISO(d), 'MMM d, yyyy');
+const nice = (d) => formatDate(parseISO(d));
 
 function RuleCard({ result }) {
-  const { used, planned, limit, left, met, note, lastSafeDay, assumed, about, label, id } = result;
+  const { used, planned, limit, left, met, lastSafeDay, assumed, about, label, id } = result;
   const plannedPct = id === 'feie-330' ? 0 : Math.min(100 - Math.round((used / limit) * 100), Math.round((planned / limit) * 100));
   // FEIE is a target to reach; the others are lines to stay under.
   const good = id === 'feie-330' ? met : !met;
@@ -36,12 +37,12 @@ function RuleCard({ result }) {
     <div className="rounded-xl border border-gray-100 bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-ink">{label}</p>
-          <p className="text-xs text-gray-500 mt-0.5" title={about}>{result.short}</p>
+          <p className="text-sm font-semibold text-ink">{t(label)}</p>
+          <p className="text-xs text-gray-500 mt-0.5" title={t(about)}>{t(result.short)}</p>
         </div>
-        <div className="text-right shrink-0">
+        <div className="text-end shrink-0">
           <p className="font-display text-3xl leading-none text-ink">{big}<span className="text-base text-gray-400"> / {limit}</span></p>
-          {planned > 0 && id !== 'feie-330' && <p className="text-[11px] text-gray-400 mt-1">{used} so far + {planned} planned</p>}
+          {planned > 0 && id !== 'feie-330' && <p className="text-[11px] text-gray-400 mt-1">{t('{used} so far + {planned} planned', { used, planned })}</p>}
         </div>
       </div>
 
@@ -51,17 +52,17 @@ function RuleCard({ result }) {
       </div>
 
       <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs">
-        <span className={good ? 'text-gray-600' : 'text-red-600 font-medium'}>{note}</span>
+        <span className={good ? 'text-gray-600' : 'text-red-600 font-medium'}>{ruleNote(result, translator())}</span>
         {id === 'feie-330' && (
           <span className="text-gray-500">
-            {left >= 0 ? `${left} US or travel days left in the last 12 months` : `${-left} US or travel days over in the last 12 months`}
+            {left >= 0 ? t('{n} US or travel days left in the last 12 months', { n: left }) : t('{n} US or travel days over in the last 12 months', { n: -left })}
           </span>
         )}
-        {lastSafeDay && <span className="text-gray-500">Last safe day if you stay: {nice(lastSafeDay)}</span>}
+        {lastSafeDay && <span className="text-gray-500">{t('Last safe day if you stay: {date}', { date: nice(lastSafeDay) })}</span>}
       </div>
       {assumed > 0 && (
-        <p className="mt-1 text-[11px] text-gray-400" title="Days with no trip logged count where you last were.">
-          Includes {assumed} assumed {assumed === 1 ? 'day' : 'days'}.
+        <p className="mt-1 text-[11px] text-gray-400" title={t('Days with no trip logged count where you last were.')}>
+          {tn(assumed, 'Includes {n} assumed day.', 'Includes {n} assumed days.')}
         </p>
       )}
     </div>
@@ -112,9 +113,9 @@ export default function ResidencyRules({ locations }) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">Your rules</h3>
+        <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">{t('Your rules')}</h3>
         <button onClick={() => setEditing((e) => !e)} className="text-xs font-medium text-brand hover:underline">
-          {editing ? 'Done' : 'Edit'}
+          {editing ? t('Done') : t('Edit')}
         </button>
       </div>
 
@@ -124,8 +125,8 @@ export default function ResidencyRules({ locations }) {
             <label key={r.id} className="flex items-start gap-3 text-sm cursor-pointer">
               <input type="checkbox" className="mt-1" checked={ids.includes(r.id)} onChange={() => toggle(r.id)} />
               <span>
-                <span className="font-medium text-ink">{r.label}</span>
-                <span className="block text-xs text-gray-500">{r.about}</span>
+                <span className="font-medium text-ink">{t(r.label)}</span>
+                <span className="block text-xs text-gray-500">{t(r.about)}</span>
               </span>
             </label>
           ))}
@@ -133,7 +134,7 @@ export default function ResidencyRules({ locations }) {
       )}
 
       {results.length === 0 && !editing && (
-        <p className="text-sm text-gray-500 text-center py-2">Pick the rules you follow to see days left.</p>
+        <p className="text-sm text-gray-500 text-center py-2">{t('Pick the rules you follow to see days left.')}</p>
       )}
       {results.map((r) => <RuleCard key={r.id} result={r} />)}
 
@@ -141,16 +142,15 @@ export default function ResidencyRules({ locations }) {
         <label className="flex items-start gap-3 rounded-xl border border-gray-100 bg-surface p-3 text-sm cursor-pointer">
           <input type="checkbox" className="mt-1" checked={alertsOn} onChange={toggleAlerts} />
           <span>
-            <span className="flex items-center gap-1.5 font-medium text-ink"><Bell className="w-3.5 h-3.5 text-brand" /> Email me before I hit a limit</span>
-            <span className="block text-xs text-gray-500">At 30, 14 and 7 days left, and if your planned trips go over. Counts your planned trips.</span>
+            <span className="flex items-center gap-1.5 font-medium text-ink"><Bell className="w-3.5 h-3.5 text-brand" />{' '}{t('Email me before I hit a limit')}</span>
+            <span className="block text-xs text-gray-500">{t('At 30, 14 and 7 days left, and if your planned trips go over. Counts your planned trips.')}</span>
           </span>
         </label>
       )}
 
       {results.length > 0 && (
         <p className="text-[11px] text-gray-400 leading-relaxed">
-          Counts come from your trips and calendar, including trips you've planned. They're estimates to help you plan,
-          not tax or legal advice. Check with an advisor before you rely on them.
+          {t('Counts come from your trips and calendar, including trips you\'ve planned. They\'re estimates to help you plan, not tax or legal advice. Check with an advisor before you rely on them.')}
         </p>
       )}
     </section>

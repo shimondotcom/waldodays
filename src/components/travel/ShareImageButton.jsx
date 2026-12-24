@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckCircle, Copy, Share } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { travelImage } from './shareImage';
+import { t } from '@/lib/i18n';
 
 const FILE = { countries: 'countries.png', states: 'us-states.png' };
 
@@ -48,18 +49,18 @@ export default function ShareImageButton({ kind, codes }) {
           // Safari only allows this straight from the click, so it gets the
           // picture as a promise rather than after waiting for it.
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]);
-          say('Copied');
+          say(t('Copied'));
           return;
         } catch (e) {
           console.warn('Copying the image was refused, saving it instead', e);
         }
       }
       download(await image, FILE[kind]);
-      say('Saved');
+      say(t('Saved'));
     } catch (e) {
       if (e?.name === 'AbortError') return; // closed the share menu
       console.error('Sharing the image failed', e);
-      say('Didn’t work, try again');
+      say(t('Didn’t work, try again'));
     } finally {
       setBusy(false);
     }
@@ -69,7 +70,7 @@ export default function ShareImageButton({ kind, codes }) {
   return (
     <Button variant="outline" size="sm" onClick={run} disabled={busy} className="shrink-0 gap-1.5">
       <span aria-live="polite" className="contents">
-        {done ? <>{(done === 'Copied' || done === 'Saved') && <CheckCircle className="w-4 h-4" />} {done}</> : <><Icon className="w-4 h-4" /> {share ? 'Share image' : 'Copy image'}</>}
+        {done ? <>{(done === t('Copied') || done === t('Saved')) && <CheckCircle className="w-4 h-4" />} {done}</> : <><Icon className="w-4 h-4" /> {share ? t('Share image') : t('Copy image')}</>}
       </span>
     </Button>
   );

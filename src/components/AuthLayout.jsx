@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
+import LanguageMenu from "@/components/LanguageMenu";
 import Logo from "@/components/Logo";
+import { t } from '@/lib/i18n';
 
 // Shared frame for sign-in, sign-up, password reset and other one-card pages.
 export default function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
@@ -9,8 +11,9 @@ export default function AuthLayout({ icon: Icon, title, subtitle, footer, childr
         className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_top,black_10%,transparent_65%)] pointer-events-none"
         aria-hidden="true"
       />
-      <header className="relative px-4 sm:px-6 h-16 flex items-center" style={{ marginTop: 'env(safe-area-inset-top)' }}>
-        <Link to="/" aria-label="Waldo home"><Logo className="h-8" /></Link>
+      <header className="relative px-4 sm:px-6 h-16 flex items-center justify-between" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <Link to="/" aria-label={t('Waldo home')}><Logo className="h-8" /></Link>
+        <LanguageMenu showName />
       </header>
 
       <main className="relative flex-1 flex items-start sm:items-center justify-center px-4 py-10">
@@ -34,8 +37,8 @@ export default function AuthLayout({ icon: Icon, title, subtitle, footer, childr
       </main>
 
       <footer className="relative px-6 py-6 flex justify-center gap-5 text-xs text-gray-500">
-        <a href="/privacy" className="hover:text-ink">Privacy</a>
-        <a href="/terms" className="hover:text-ink">Terms</a>
+        <a href="/privacy" className="hover:text-ink">{t('Privacy')}</a>
+        <a href="/terms" className="hover:text-ink">{t('Terms')}</a>
       </footer>
     </div>
   );

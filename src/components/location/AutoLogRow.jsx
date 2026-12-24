@@ -1,7 +1,7 @@
-import { formatDistanceToNow } from 'date-fns';
 import { Loader2, Navigation } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { useWaldoApp } from '@/lib/waldoApp';
+import { t, timeAgo } from '@/lib/i18n';
 
 // Only inside the Waldo iPhone app (src/lib/waldoApp.js): turn automatic
 // logging on or off. The app logs your city in the background. Shown on the
@@ -16,13 +16,13 @@ export default function AutoLogRow() {
       <label className="flex items-center gap-3 cursor-pointer">
         <Navigation className="w-5 h-5 text-brand shrink-0" />
         <span className="flex-1 min-w-0">
-          <span className="block font-medium text-ink">Log automatically</span>
+          <span className="block font-medium text-ink">{t('Log automatically')}</span>
           <span className="block text-sm text-gray-500 truncate">
             {app.autoCheckIn
               ? (last?.city
-                ? `Last: ${last.city}${last.at ? ` · ${formatDistanceToNow(new Date(last.at), { addSuffix: true })}` : ''}`
-                : 'On. Your city is logged each day.')
-              : 'Logs your city each day, even when Waldo is closed.'}
+                ? `${t('Last: {city}', { city: last.city })}${last.at ? ` · ${timeAgo(last.at)}` : ''}`
+                : t('On. Your city is logged each day.'))
+              : t('Logs your city each day, even when Waldo is closed.')}
           </span>
         </span>
         {app.busy

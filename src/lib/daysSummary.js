@@ -3,6 +3,7 @@
 // (mobile/src/days.js on the ios-app branch); keep the two in step.
 import { assignDays, addDays, localToday } from '@/lib/dayAssignments';
 import { regionFor } from '@/lib/regions';
+import { placeCountry, t } from '@/lib/i18n';
 
 export function flagOf(code) {
   if (!code || code.length !== 2) return '🌍';
@@ -88,10 +89,10 @@ export function placeCounts(days, start, end, view = 'global') {
     if (day?.planned) continue;
     if (!day?.loc) { unlogged += 1; continue; }
     let code = regionFor(day.loc, view);
-    let name = day.loc.country || code;
+    let name = placeCountry(day.loc) || code;
     if (view === 'us') {
-      if (code.startsWith('US-')) name = code === 'US-Unknown' ? 'US, state unknown' : (day.loc.state || code.slice(3));
-      else { code = 'OUT'; name = 'Outside the US'; }
+      if (code.startsWith('US-')) name = code === 'US-Unknown' ? t('US, state unknown') : t(day.loc.state || code.slice(3));
+      else { code = 'OUT'; name = t('Outside the US'); }
     }
     const row = counts.get(code) || { code, name, days: 0 };
     row.days += 1;
@@ -100,6 +101,6 @@ export function placeCounts(days, start, end, view = 'global') {
   }
   const rows = [...counts.values()].sort((x, y) => (x.code === 'OUT') - (y.code === 'OUT') || y.days - x.days);
   // Days with nothing logged are shown as such, never given to a country.
-  if (unlogged > 0) rows.push({ code: 'NONE', name: 'Not logged', days: unlogged });
+  if (unlogged > 0) rows.push({ code: 'NONE', name: t('Not logged'), days: unlogged });
   return { rows, assumedDays };
 }

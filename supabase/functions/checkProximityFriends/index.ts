@@ -1,6 +1,7 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
 import { sendEmail, SITE_URL } from '../_shared/email.js';
 import { proximityEmail } from '../_shared/emailTemplates.js';
+import { contactTranslator } from '../_shared/emailTranslator.js';
 
 serve(async (req) => {
   try {
@@ -83,25 +84,29 @@ serve(async (req) => {
       let connEmail = connInfo.email;
       let connName = connInfo.name;
 
+      const connUserRes = await base44.asServiceRole.entities.User.filter({ id: connUserId });
       if (!connEmail || !connName) {
-        const connUserRes = await base44.asServiceRole.entities.User.filter({ id: connUserId });
         if (!connUserRes.length) continue;
         connEmail = connUserRes[0].email;
         connName = connUserRes[0].full_name;
       }
 
       const userName = user.display_name || user.full_name || user.email;
-      const send = (to: string, recipientName: string, otherName: string) => {
-        const { subject, html, preheader } = proximityEmail({ recipientName, otherName, city, country, siteUrl: SITE_URL });
+      const send = (to: string, recipientName: string, otherName: string, recipient: { language?: string } | undefined) => {
+        const translator = contactTranslator(recipient, user);
+        const { subject, html, preheader } = proximityEmail({
+          recipientName, otherName, city, country: translator.countryName(countryCode, country), siteUrl: SITE_URL, translator,
+        });
         return sendEmail(to, subject, html, 'Waldo', {
+          translator,
           preheader,
-          reason: "You're getting this because you and a connection shared the same city on Waldo.",
+          reason: translator.t("You're getting this because you and a connection shared the same city on Waldo."),
         });
       };
 
       // Notify both users
-      await send(user.email, userName, connName);
-      await send(connEmail, connName, userName);
+      await send(user.email, userName, connName, user);
+      await send(connEmail, connName, userName, connUserRes[0]);
 
       notifiedCount++;
       console.log(`Proximity alert sent: ${userName} + ${connName} in ${city}`);

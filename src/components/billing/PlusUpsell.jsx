@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 /** A card in place of a Plus feature, linking to the pricing page. */
 export default function PlusUpsell({ title, children, className }) {
@@ -15,7 +16,7 @@ export default function PlusUpsell({ title, children, className }) {
         to="/pricing"
         className="mt-6 inline-flex items-center justify-center h-10 px-6 rounded-full bg-brand hover:bg-brand-dark text-white text-sm font-medium transition-colors"
       >
-        See Waldo Plus
+        {t('See Waldo Plus')}
       </Link>
     </div>
   );

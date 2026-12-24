@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { isNativeApp } from '@/lib/native';
+import { t } from '@/lib/i18n';
 
 // Cloudflare Turnstile, the bot check on sign-up forms.
 // Renders nothing until VITE_TURNSTILE_SITE_KEY is set, so forms keep working
@@ -20,7 +21,7 @@ function loadScript() {
       script.src = SCRIPT_SRC;
       script.async = true;
       script.onload = () => resolve(window.turnstile);
-      script.onerror = () => { scriptPromise = null; reject(new Error('Could not load the bot check')); };
+      script.onerror = () => { scriptPromise = null; reject(new Error(t('Could not load the bot check'))); };
       document.head.appendChild(script);
     });
   }
@@ -63,7 +64,7 @@ export function Honeypot({ value, onChange }) {
   return (
     <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
       <label>
-        Website
+        {t('Website')}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
       </label>
     </div>

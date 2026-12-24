@@ -9,6 +9,7 @@ import { format } from "date-fns";
 import { Calendar as CalendarIcon, MapPin } from "lucide-react";
 import { waldo } from '@/api/waldoClient';
 import { cn } from "@/lib/utils";
+import { placeCountry, t } from '@/lib/i18n';
 export default function LocationPostForm({ onSubmit, isLoading, className }) {
   const [location, setLocation] = useState('');
   const [selectedSuggestion, setSelectedSuggestion] = useState(null);
@@ -130,7 +131,7 @@ export default function LocationPostForm({ onSubmit, isLoading, className }) {
       <div className="relative min-w-0 flex-1 md:flex-none">
         <Input
           ref={inputRef}
-          placeholder="Where are you?"
+          placeholder={t('Where are you?')}
           value={location}
           onChange={(e) => {
             setLocation(e.target.value);
@@ -145,20 +146,20 @@ export default function LocationPostForm({ onSubmit, isLoading, className }) {
         {showSuggestions && suggestions.length > 0 && (
           <div 
             ref={suggestionsRef}
-            className="absolute top-full left-0 right-0 mt-1 bg-surface border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden"
+            className="absolute top-full start-0 end-0 mt-1 bg-surface border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden"
           >
             {suggestions.map((suggestion, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSelectSuggestion(suggestion)}
-                className="w-full flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 text-left text-sm transition-colors"
+                className="w-full flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 text-start text-sm transition-colors"
               >
                 <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
                 <span className="text-gray-900">
                   {suggestion.city}
                   {suggestion.state_code ? `, ${suggestion.state_code}` : (suggestion.state ? `, ${suggestion.state}` : '')}
                 </span>
-                <span className="text-gray-500">{suggestion.country}</span>
+                <span className="text-gray-500">{placeCountry(suggestion)}</span>
               </button>
             ))}
           </div>
@@ -198,7 +199,7 @@ export default function LocationPostForm({ onSubmit, isLoading, className }) {
         disabled={isLoading || !location.trim() || !dateRange.from || !dateRange.to}
         className="shrink-0 bg-brand hover:bg-brand-dark text-white rounded-full px-3 md:px-6 h-10"
       >
-        Post
+        {t('Post')}
       </Button>
     </div>
   );

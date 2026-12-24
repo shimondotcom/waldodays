@@ -5,8 +5,10 @@ import { MapPin, Bell, CheckCircle, Loader2, User } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import LanguageMenu from '@/components/LanguageMenu';
 import Logo from '@/components/Logo';
 import TravelSection from '@/components/travel/TravelSection';
+import { placeCountry, language, t } from '@/lib/i18n';
 
 // A person's public page, where their email signature links. Trips are
 // private, so it shows only where they are now (or were last) and lets
@@ -54,17 +56,18 @@ export default function PublicProfile() {
         try {
             const res = await waldo.functions.invoke('subscribeToProfile', {
                 profile_id: profileId,
-                subscriberEmail: subscriberEmail.trim()
+                subscriberEmail: subscriberEmail.trim(),
+                language: language().code,
             });
             if (res.data?.success) {
                 setSubscribeStatus('success');
-                setSubscribeMessage("Almost done! Check your inbox and click the link to confirm.");
+                setSubscribeMessage(t('Almost done! Check your inbox and click the link to confirm.'));
             } else {
-                throw new Error(res.data?.error || 'Subscription failed');
+                throw new Error(res.data?.error || t('Subscription failed'));
             }
         } catch (err) {
             setSubscribeStatus('error');
-            setSubscribeMessage(err.message || 'Something went wrong. Please try again.');
+            setSubscribeMessage(err.message || t('Something went wrong. Please try again.'));
         }
     };
 
@@ -80,21 +83,26 @@ export default function PublicProfile() {
         return (
             <div className="min-h-screen bg-paper flex flex-col items-center justify-center text-center px-6">
                 <MapPin className="w-10 h-10 text-gray-300 mb-4" />
-                <h2 className="text-xl font-semibold text-gray-700">Profile not found</h2>
-                <p className="text-gray-400 mt-2">This profile doesn't exist.</p>
+                <h2 className="text-xl font-semibold text-gray-700">{t('Profile not found')}</h2>
+                <p className="text-gray-400 mt-2">{t('This profile doesn\'t exist.')}</p>
             </div>
         );
     }
+
+    const firstName = ownerName.split(' ')[0];
 
     return (
         <div className="min-h-screen bg-paper">
             {/* Header */}
             <header className="border-b border-gray-200 px-4 sm:px-6">
                 <div className="max-w-4xl mx-auto h-16 flex items-center justify-between">
-                    <a href="/" aria-label="Waldo home"><Logo className="h-8" /></a>
-                    <a href="/login?mode=signup" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">
-                        Start your own
-                    </a>
+                    <a href="/" aria-label={t('Waldo home')}><Logo className="h-8" /></a>
+                    <div className="flex items-center gap-2">
+                        <LanguageMenu />
+                        <a href="/login?mode=signup" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">
+                            {t('Start your own')}
+                        </a>
+                    </div>
                 </div>
             </header>
 
@@ -112,7 +120,7 @@ export default function PublicProfile() {
                         <div className="flex items-center justify-center gap-1.5 mt-2 text-brand">
                             <MapPin className="w-4 h-4" />
                             <span className="text-sm font-medium">
-                                {current.is_current ? 'Currently in' : 'Last seen in'} {[current.city, current.country].filter(Boolean).join(', ')}
+                                {t(current.is_current ? 'Currently in {place}' : 'Last seen in {place}', { place: [current.city, placeCountry(current)].filter(Boolean).join(', ') })}
                             </span>
                         </div>
                     )}
@@ -122,9 +130,9 @@ export default function PublicProfile() {
                 <div className="max-w-2xl mx-auto bg-surface rounded-2xl border border-gray-200 shadow-sm p-6">
                     <div className="flex items-center gap-2 mb-1">
                         <Bell className="w-4 h-4 text-brand" />
-                        <h2 className="font-semibold text-gray-900 text-sm">Get {ownerName.split(' ')[0] || 'their'}{ownerName.split(' ')[0] ? '\u2019s' : ''} updates</h2>
+                        <h2 className="font-semibold text-gray-900 text-sm">{firstName ? t('Get {name}’s updates', { name: firstName }) : t('Get their updates')}</h2>
                     </div>
-                    <p className="text-sm text-gray-400 mb-4">An email when {ownerName.split(' ')[0] || 'they'} arrives somewhere new. Unsubscribe anytime.</p>
+                    <p className="text-sm text-gray-400 mb-4">{firstName ? t('An email when {name} arrives somewhere new. Unsubscribe anytime.', { name: firstName }) : t('An email when they arrive somewhere new. Unsubscribe anytime.')}</p>
 
                     {subscribeStatus === 'success' ? (
                         <div className="flex items-center gap-2 text-green-600 text-sm">
@@ -148,7 +156,7 @@ export default function PublicProfile() {
                                 disabled={subscribeStatus === 'loading'}
                                 className="bg-brand hover:bg-brand-dark text-white"
                             >
-                                {subscribeStatus === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Subscribe'}
+                                {subscribeStatus === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : t('Subscribe')}
                             </Button>
                         </form>
                     )}

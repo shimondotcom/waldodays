@@ -16,6 +16,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { countryLabel, t } from '@/lib/i18n';
+import { tx } from '@/lib/i18nRich';
 
 export default function HomeBaseSection({ user, onUpdate, compact = false }) {
   const hasHomeBase = !!user?.home_city;
@@ -38,7 +40,7 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
     setOpen(false);
     setSelected(null);
     onUpdate?.();
-    toast.success('Home base updated');
+    toast.success(t('Home base updated'));
   };
 
   if (compact) {
@@ -58,8 +60,8 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
             </TooltipTrigger>
             <TooltipContent>
               {hasHomeBase
-                ? `Home base: ${user.home_city}, ${user.home_country}`
-                : 'Set home base'}
+                ? t('Home base: {place}', { place: `${user.home_city}, ${countryLabel(user.home_country)}` })
+                : t('Set home base')}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -67,15 +69,15 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="max-w-sm">
             <DialogHeader>
-              <DialogTitle>{hasHomeBase ? 'Update home base' : 'Set your home base'}</DialogTitle>
+              <DialogTitle>{hasHomeBase ? t('Update home base') : t('Set your home base')}</DialogTitle>
             </DialogHeader>
             {hasHomeBase && (
               <p className="text-sm text-gray-500 -mt-2">
-                Currently: <span className="font-medium text-gray-700">{user.home_city}, {user.home_country}</span>
+                {tx('Currently: <0>{place}</0>', { place: `${user.home_city}, ${countryLabel(user.home_country)}` }, [<span className="font-medium text-gray-700" />])}
               </p>
             )}
             <LocationSearchInput
-              placeholder="Search for your home city..."
+              placeholder={t('Search for your home city...')}
               onSelect={setSelected}
             />
             <Button
@@ -83,8 +85,8 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
               disabled={!selected || saving}
               className="bg-brand hover:bg-brand-dark w-full"
             >
-              <Check className="w-3.5 h-3.5 mr-1.5" />
-              {saving ? 'Saving...' : 'Set Home Base'}
+              <Check className="w-3.5 h-3.5 me-1.5" />
+              {saving ? t('Saving...') : t('Set Home Base')}
             </Button>
           </DialogContent>
         </Dialog>
@@ -101,8 +103,8 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
       >
         <MapPin className="w-4 h-4 text-amber-600 flex-shrink-0" />
         <div>
-          <p className="text-sm font-semibold text-amber-800">Set your home base</p>
-          <p className="text-xs text-amber-600">Your default location when you're not on a trip</p>
+          <p className="text-sm font-semibold text-amber-800">{t('Set your home base')}</p>
+          <p className="text-xs text-amber-600">{t('Your default location when you\'re not on a trip')}</p>
         </div>
       </div>
     );
@@ -113,13 +115,13 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
       <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-100">
         <MapPin className="w-4 h-4 text-brand flex-shrink-0" />
         <span className="text-sm text-gray-700">
-          Home base: <span className="font-semibold">{user.home_city}{user.home_country ? `, ${user.home_country}` : ''}</span>
+          {tx('Home base: <0>{place}</0>', { place: [user.home_city, countryLabel(user.home_country)].filter(Boolean).join(', ') }, [<span className="font-semibold" />])}
         </span>
         <button
           onClick={() => setOpen(true)}
-          className="ml-auto text-xs text-gray-400 hover:text-gray-600 underline"
+          className="ms-auto text-xs text-gray-400 hover:text-gray-600 underline"
         >
-          Edit
+          {t('Edit')}
         </button>
       </div>
     );
@@ -128,22 +130,22 @@ export default function HomeBaseSection({ user, onUpdate, compact = false }) {
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
       <p className="text-sm font-semibold text-amber-800">
-        {hasHomeBase ? 'Update home base' : 'Set your home base'}
+        {hasHomeBase ? t('Update home base') : t('Set your home base')}
       </p>
       <LocationSearchInput
-        placeholder="Search for your home city..."
+        placeholder={t('Search for your home city...')}
         onSelect={setSelected}
       />
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
+        <Button variant="outline" size="sm" onClick={() => setOpen(false)}>{t('Cancel')}</Button>
         <Button
           size="sm"
           onClick={handleSave}
           disabled={!selected || saving}
           className="bg-brand hover:bg-brand-dark"
         >
-          <Check className="w-3.5 h-3.5 mr-1.5" />
-          {saving ? 'Saving...' : 'Set Home Base'}
+          <Check className="w-3.5 h-3.5 me-1.5" />
+          {saving ? t('Saving...') : t('Set Home Base')}
         </Button>
       </div>
     </div>

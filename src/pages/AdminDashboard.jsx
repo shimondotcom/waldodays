@@ -212,7 +212,7 @@ export default function AdminDashboard() {
                 <button
                   key={item.id}
                   onClick={() => setSelectedPanel(item.id)}
-                  className={`w-full flex items-center gap-3 text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                  className={`w-full flex items-center gap-3 text-start px-3 py-2.5 rounded-lg text-sm transition-colors ${
                     selectedPanel === item.id
                       ? 'bg-red-50 text-brand font-medium'
                       : 'text-gray-600 hover:bg-gray-50'
@@ -367,7 +367,7 @@ export default function AdminDashboard() {
                         <button
                           key={template.id}
                           onClick={() => { setSelectedTemplate(template); setSelectedBuiltIn(null); }}
-                          className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                          className={`w-full text-start px-3 py-2.5 rounded-lg text-sm transition-colors ${
                             !selectedBuiltIn && selectedTemplate?.id === template.id
                               ? 'bg-red-50 text-brand font-medium'
                               : 'text-gray-600 hover:bg-gray-50'
@@ -387,7 +387,7 @@ export default function AdminDashboard() {
                       <button
                         key={email.id}
                         onClick={() => setSelectedBuiltIn(email)}
-                        className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                        className={`w-full text-start px-3 py-2.5 rounded-lg text-sm transition-colors ${
                           selectedBuiltIn?.id === email.id
                             ? 'bg-red-50 text-brand font-medium'
                             : 'text-gray-600 hover:bg-gray-50'

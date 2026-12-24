@@ -10,6 +10,7 @@
 import { getServiceClient, serve } from '../_shared/compat.ts';
 import { sendEmail, SITE_URL } from '../_shared/email.js';
 import { limitAlertEmail } from '../_shared/emailTemplates.js';
+import { emailTranslator } from '../_shared/emailTranslator.js';
 import { reminderUnsubscribeUrl } from '../_shared/reminderToken.ts';
 import { assignDays } from '../../../src/lib/dayAssignments.js';
 import { RULES, evaluateRule, suggestRules } from '../../../src/lib/residencyRules.js';
@@ -30,7 +31,7 @@ serve(async () => {
   const db = getServiceClient();
   const { data: users, error } = await db
     .from('users')
-    .select('id, email, full_name, display_name, role, plan, timezone, residency_rules, limit_alerts, limit_alerts_sent, disabled, deleted')
+    .select('id, email, full_name, display_name, role, plan, timezone, language, residency_rules, limit_alerts, limit_alerts_sent, disabled, deleted')
     .eq('limit_alerts', true)
     .or('plan.in.(plus,pro),role.eq.admin');
   if (error) return Response.json({ error: error.message }, { status: 500 });
@@ -59,17 +60,20 @@ serve(async () => {
 
       if (next.alerts.length) {
         const name = String(user.display_name || user.full_name || '').trim();
+        const translator = emailTranslator(user.language);
         const message = limitAlertEmail({
           firstName: name.split(/\s+/)[0] || '',
-          lines: next.alerts.map(alertLine),
+          lines: next.alerts.map((a) => alertLine(a, translator)),
           over: next.alerts.some((a) => a.level === 'over'),
           siteUrl: SITE_URL,
+          translator,
         });
         await sendEmail(user.email, message.subject, message.html, 'Waldo', {
+          translator,
           campaign: 'limit_alert',
           preheader: message.preheader,
           unsubscribeUrl: await reminderUnsubscribeUrl(user.id, 'limits'),
-          reason: "You're getting this because you follow day limits on Waldo Plus.",
+          reason: translator.t("You're getting this because you follow day limits on Waldo Plus."),
         });
         sent++;
       }

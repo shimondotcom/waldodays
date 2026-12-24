@@ -129,12 +129,20 @@ const yearOf = (d) => Number(d.slice(0, 4));
  * @param {string} id a rule id from RULES
  * @param {Map} days from assignDays(locations, today, { until })
  * @param {string} today 'YYYY-MM-DD'
- * @returns {{id, label, used, planned, limit, left, assumed, met, note, lastSafeDay?, window?}}
+ * @returns {{id, label, used, planned, limit, left, assumed, met, note, say, lastSafeDay?, window?}}
  *   used: days counted up to today; planned: days your planned trips add;
  *   limit: the line; left: days you can still add before reaching it (may be negative);
- *   met: whether the test is met on what's known (past + planned).
+ *   met: whether the test is met on what's known (past + planned);
+ *   note: where that leaves you, in English; say: the same as { text, vars }, for t().
  */
 export function evaluateRule(id, days, today) {
+  const { say, ...result } = evaluate(id, days, today);
+  return { ...result, say, note: say.text.replace(/\{(\w+)\}/g, (_, k) => say.vars[k]) };
+}
+
+const msg = (text, vars = {}) => ({ text, vars });
+
+function evaluate(id, days, today) {
   const rule = ruleById(id);
   if (!rule) throw new Error(`Unknown rule ${id}`);
   const year = yearOf(today);
@@ -146,7 +154,7 @@ export function evaluateRule(id, days, today) {
     const limit = 183;
     const total = t.past + t.planned;
     return { ...base, used: t.past, planned: t.planned, assumed: t.assumed, limit, left: limit - 1 - total, met: total >= limit,
-      note: total >= limit ? 'Presumed resident this year' : `${limit - 1 - total} more days in Israel this year stays under 183` };
+      say: total >= limit ? msg('Presumed resident this year') : msg('{days} more days in Israel this year stays under 183', { days: limit - 1 - total }) };
   }
 
   if (id === 'il-425') {
@@ -156,12 +164,12 @@ export function evaluateRule(id, days, today) {
     const thisTotal = thisYear.past + thisYear.planned;
     const limit = 425;
     const met = thisTotal >= 30 && total >= limit;
-    let note;
-    if (met) note = 'Presumed resident this year';
-    else if (thisTotal < 30) note = `Under 30 days this year (${thisTotal}), so this test isn't met`;
-    else note = `${limit - 1 - total} more days in Israel this year stays under 425`;
+    let say;
+    if (met) say = msg('Presumed resident this year');
+    else if (thisTotal < 30) say = msg('Under 30 days this year ({days}), so this test isn\'t met', { days: thisTotal });
+    else say = msg('{days} more days in Israel this year stays under 425', { days: limit - 1 - total });
     return { ...base, used: thisYear.past + prior.past, planned: thisYear.planned, assumed: thisYear.assumed + prior.assumed,
-      limit, left: limit - 1 - total, met, note, breakdown: { thisYear: thisTotal, priorYears: prior.past } };
+      limit, left: limit - 1 - total, met, say, breakdown: { thisYear: thisTotal, priorYears: prior.past } };
   }
 
   if (id === 'us-spt') {
@@ -175,7 +183,7 @@ export function evaluateRule(id, days, today) {
     const met = thisTotal >= 31 && weighted >= limit;
     return { ...base, used: y0.past + Math.floor(y1 / 3) + Math.floor(y2 / 6), planned: y0.planned, assumed: y0.assumed, limit,
       left: limit - 1 - weighted, met,
-      note: met ? 'Substantial presence met this year' : `${limit - 1 - weighted} more days in the US this year stays under the test`,
+      say: met ? msg('Substantial presence met this year') : msg('{days} more days in the US this year stays under the test', { days: limit - 1 - weighted }),
       breakdown: { thisYear: thisTotal, lastYear: y1, yearBefore: y2 } };
   }
 
@@ -201,7 +209,7 @@ export function evaluateRule(id, days, today) {
     }
     return { ...base, used: t.past, planned: worst - t.past, assumed: t.assumed, limit, left: limit - t.past, met: worst > limit,
       lastSafeDay, window: { from: addDays(worstEnd, -179), to: worstEnd },
-      note: worst > limit ? `Your plans go over 90 days in the 180 ending ${worstEnd}` : `${limit - t.past} days left right now` };
+      say: worst > limit ? msg('Your plans go over 90 days in the 180 ending {date}', { date: worstEnd }) : msg('{days} days left right now', { days: limit - t.past }) };
   }
 
   if (id === 'feie-330') {
@@ -224,9 +232,9 @@ export function evaluateRule(id, days, today) {
     const bestTotal = best.past + best.planned;
     return { ...base, used: current.past, planned: 0, assumed: current.assumed, limit, left: allowance - nonQualifying,
       met: bestTotal >= limit, window: { from: best.from, to: best.to, days: bestTotal },
-      note: bestTotal >= limit
-        ? `Met: ${bestTotal} full days abroad from ${best.from} to ${best.to}`
-        : `Best 12 months so far: ${bestTotal} full days abroad (${best.from} to ${best.to})`,
+      say: bestTotal >= limit
+        ? msg('Met: {days} full days abroad from {from} to {to}', { days: bestTotal, from: best.from, to: best.to })
+        : msg('Best 12 months so far: {days} full days abroad ({from} to {to})', { days: bestTotal, from: best.from, to: best.to }),
       breakdown: { usOrTravelDays: nonQualifying, allowance } };
   }
 
@@ -243,4 +251,11 @@ function shiftYear(d, n) {
 
 function dayCount(from, to) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+}
+
+/** Where a rule leaves you, in the translator's language (see translate.js). */
+export function ruleNote({ say, note }, { t, formatDate }) {
+  if (!say) return note || '';
+  const vars = Object.entries(say.vars || {}).map(([k, v]) => [k, /^\d{4}-\d\d-\d\d$/.test(v) ? formatDate(v, 'date', 'UTC') : v]);
+  return t(say.text, Object.fromEntries(vars));
 }

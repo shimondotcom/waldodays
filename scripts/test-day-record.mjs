@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { buildDayRecord, dayRecordCSV, groupStays, summarize } from '../src/lib/dayRecord.js';
-import { dayRecordPDF, needsHebrew } from '../src/lib/dayRecordPdf.js';
+import { dayRecordPDF, scriptsNeeded } from '../src/lib/dayRecordPdf.js';
 
 const trips = [
   { city: 'Tel Aviv-Yafo', country: 'Israel', start_date: '2026-03-01', end_date: '2026-03-03', source: 'google_calendar' },
@@ -71,7 +71,8 @@ if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, Buffer.from(doc.outp
 // One day with nothing logged still makes a report, and a Hebrew name gets its own font.
 const empty = buildDayRecord([], '2026-01-01', { from: '2026-01-01', to: '2026-01-01' });
 assert.equal((await dayRecordPDF({ rows: empty, from: '2026-01-01', to: '2026-01-01', assets })).getNumberOfPages(), 2);
-assert.equal(needsHebrew(empty, 'דנה כהן'), true);
-assert.equal(needsHebrew(rows, 'Dana Cohen'), false);
+assert.deepEqual(scriptsNeeded(empty, 'דנה כהן'), ['hebrew']);
+assert.deepEqual(scriptsNeeded(rows, 'Dana Cohen'), []);
+assert.deepEqual(scriptsNeeded(rows, 'Dana Cohen', 'zh'), ['chinese']);
 
 console.log('day record: ok');

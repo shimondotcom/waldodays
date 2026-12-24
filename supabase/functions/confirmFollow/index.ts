@@ -1,6 +1,7 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { sendEmail, SITE_URL } from '../_shared/email.js';
 import { followRequestEmail } from '../_shared/emailTemplates.js';
+import { emailTranslator } from '../_shared/emailTranslator.js';
 
 // "Follow this traveler", steps 2 and 3:
 //   { token }                                   the follower clicked the link in the
@@ -67,10 +68,12 @@ serve(async (req) => {
 
         try {
             const approveUrl = `${SITE_URL}/follow/confirm?approve=${approveToken}`;
-            const { subject, html, preheader } = followRequestEmail({ subscriberEmail: request.email, approveUrl });
+            const translator = emailTranslator(owner.language);
+            const { subject, html, preheader } = followRequestEmail({ subscriberEmail: request.email, approveUrl, translator });
             await sendEmail(owner.email, subject, html, 'Waldo', {
+                translator,
                 preheader,
-                reason: "You're getting this because you have a public profile on Waldo.",
+                reason: translator.t("You're getting this because you have a public profile on Waldo."),
             });
         } catch (emailError) {
             console.warn('Owner approval email failed:', emailError.message);

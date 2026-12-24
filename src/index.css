@@ -155,3 +155,16 @@ body:has(.modal-overlay) .bottom-nav {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Right-to-left languages (Hebrew, Arabic): arrows point the other way. */
+[dir='rtl'] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left) {
+  scale: -1 1;
+}
+/* These scripts have no italics; slanted letters are only a browser's imitation. */
+:is([lang='he'], [lang='ar'], [lang='zh']) em {
+  font-style: normal;
+}
+/* Letter-spacing breaks up joined Arabic letters. */
+[lang='ar'] * {
+  letter-spacing: 0 !important;
+}

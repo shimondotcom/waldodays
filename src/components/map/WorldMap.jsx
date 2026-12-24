@@ -398,7 +398,7 @@ export default function WorldMap({ locations, users, connections, currentUser, m
                   <div className="text-sm text-gray-500 mt-1">
                     {group.users.length} {group.users.length === 1 ? 'person' : 'people'}
                   </div>
-                  <div className="flex -space-x-2 mt-2">
+                  <div className="flex -space-x-2 rtl:space-x-reverse mt-2">
                     {group.users.slice(0, 5).map((user, i) => (
                       <Avatar key={i} className="w-8 h-8 border-2 border-surface">
                         <AvatarImage src={user.avatar} />

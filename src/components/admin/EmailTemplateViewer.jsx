@@ -76,7 +76,7 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
             onClick={() => setEditedTemplate(template)}
             disabled={!hasChanges}
           >
-            <Undo className="w-4 h-4 mr-2" />
+            <Undo className="w-4 h-4 me-2" />
             Reset
           </Button>
           <Button 
@@ -84,7 +84,7 @@ export default function EmailTemplateViewer({ template, onSave, isSaving }) {
             disabled={!hasChanges || isSaving}
             className="bg-brand hover:bg-brand-dark"
           >
-            <Save className="w-4 h-4 mr-2" />
+            <Save className="w-4 h-4 me-2" />
             Save Changes
           </Button>
         </div>

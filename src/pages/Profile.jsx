@@ -25,14 +25,16 @@ import {
 import { toast } from "sonner";
 import HomeBaseSection from '@/components/location/HomeBaseSection';
 import PlanCard from '@/components/billing/PlanCard';
+import LanguageMenu from '@/components/LanguageMenu';
 import GoogleCalendarCard from '@/components/location/GoogleCalendarCard';
 import { squareAvatar } from '@/lib/avatarImage';
 import { PAGE_WIDTH } from '@/lib/pageWidth';
+import { t } from '@/lib/i18n';
 
 const THEME_OPTIONS = [
-  { value: 'system', label: 'System', icon: Monitor },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: t('System'), icon: Monitor },
+  { value: 'light', label: t('Light'), icon: Sun },
+  { value: 'dark', label: t('Dark'), icon: Moon },
 ];
 
 export default function Profile() {
@@ -64,7 +66,7 @@ export default function Profile() {
     mutationFn: (data) => waldo.functions.invoke('updateProfile', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-      toast.success('Profile updated successfully');
+      toast.success(t('Profile updated successfully'));
     },
   });
 
@@ -79,9 +81,9 @@ export default function Profile() {
     },
     onError: (_err, _on, context) => {
       queryClient.setQueryData(['currentUser'], context?.previous);
-      toast.error("Couldn't save that. Please try again.");
+      toast.error(t('Couldn\'t save that. Please try again.'));
     },
-    onSuccess: (_data, on) => toast.success(on ? 'Sunday reminder on' : 'Sunday reminder off'),
+    onSuccess: (_data, on) => toast.success(on ? t('Sunday reminder on') : t('Sunday reminder off')),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['currentUser'] }),
   });
 
@@ -93,13 +95,13 @@ export default function Profile() {
 
   const handleSave = () => {
     if (formData.username && formData.username.length < 3) {
-      setUsernameError('Username must be at least 3 characters');
+      setUsernameError(t('Username must be at least 3 characters'));
       return;
     }
     updateMutation.mutate(formData, {
       onError: (err) => {
-        const msg = err?.response?.data?.error || err?.message || 'Failed to save';
-        if (msg.includes('taken')) setUsernameError('Username is already taken');
+        const msg = err?.response?.data?.error || err?.message || t('Failed to save');
+        if (msg.includes('taken')) setUsernameError(t('Username is already taken'));
       }
     });
   };
@@ -113,10 +115,10 @@ export default function Profile() {
       const { file_url } = await waldo.integrations.Core.UploadFile({ file: await squareAvatar(file) });
       await waldo.functions.invoke('updateProfile', { avatar: file_url });
       await queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-      toast.success('Profile picture updated');
+      toast.success(t('Profile picture updated'));
     } catch (error) {
       console.error('Upload failed:', error);
-      toast.error('Failed to upload profile picture');
+      toast.error(t('Failed to upload profile picture'));
     } finally {
       setIsUploading(false);
     }
@@ -131,14 +133,14 @@ export default function Profile() {
       await waldo.functions.invoke('updateProfile', { delete_account: true });
       waldo.auth.logout('/');
     } catch (err) {
-      toast.error('Failed to delete account. Please contact support.');
+      toast.error(t('Failed to delete account. Please contact support.'));
     }
   };
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500">Loading...</div>
+        <div className="text-gray-500">{t('Loading...')}</div>
       </div>
     );
   }
@@ -162,7 +164,7 @@ export default function Profile() {
               <button 
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="absolute bottom-0 right-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center border-2 border-surface shadow hover:bg-gray-200 transition-colors"
+                className="absolute bottom-0 end-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center border-2 border-surface shadow hover:bg-gray-200 transition-colors"
               >
                 {isUploading ? (
                   <Loader2 className="w-4 h-4 text-gray-600 animate-spin" />
@@ -180,7 +182,7 @@ export default function Profile() {
             </div>
             
             <div className="min-w-0">
-              <h2 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">{user?.display_name || user?.full_name || 'User'}</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">{user?.display_name || user?.full_name || t('User')}</h2>
               <p className="text-gray-500 text-sm truncate">{user?.email}</p>
             </div>
           </div>
@@ -193,11 +195,11 @@ export default function Profile() {
       {/* Settings */}
       <Card>
         <CardHeader>
-          <CardTitle>Settings</CardTitle>
+          <CardTitle>{t('Settings')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div>
-            <Label>Display Name</Label>
+            <Label>{t('Display Name')}</Label>
             <Input
               value={formData.display_name}
               onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
@@ -206,18 +208,18 @@ export default function Profile() {
           </div>
 
           <div>
-            <Label>Username</Label>
-            <p className="text-xs text-gray-400 mb-1">Only lowercase letters, numbers, - and _</p>
+            <Label>{t('Username')}</Label>
+            <p className="text-xs text-gray-400 mb-1">{t('Only lowercase letters, numbers, - and _')}</p>
             <div className="mt-1 border border-input rounded-md overflow-hidden focus-within:ring-1 focus-within:ring-ring">
               <div className="flex items-center border-b border-input bg-gray-50 px-3 py-1.5">
-                <span className="text-gray-400 text-xs">waldodays.com/u/</span>
+                <span dir="ltr" className="text-gray-400 text-xs">waldodays.com/u/</span>
                 {formData.username && (
                   <a
                     href={`/u/${formData.username}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ml-auto text-gray-400 hover:text-brand transition-colors"
-                    title="Preview profile URL"
+                    className="ms-auto text-gray-400 hover:text-brand transition-colors"
+                    title={t('Preview profile URL')}
                   >
                     <Link className="w-3.5 h-3.5" />
                   </a>
@@ -227,7 +229,7 @@ export default function Profile() {
                 type="text"
                 value={formData.username}
                 onChange={(e) => handleUsernameChange(e.target.value)}
-                placeholder="yourname"
+                placeholder={t('yourname')}
                 className="w-full px-3 py-2 text-sm outline-none bg-surface"
               />
             </div>
@@ -239,8 +241,8 @@ export default function Profile() {
             disabled={updateMutation.isPending}
             className="bg-brand hover:bg-brand-dark"
           >
-            <Save className="w-4 h-4 mr-2" />
-            Save Changes
+            <Save className="w-4 h-4 me-2" />
+            {t('Save Changes')}
           </Button>
         </CardContent>
       </Card>
@@ -251,14 +253,14 @@ export default function Profile() {
       {/* Emails */}
       <Card>
         <CardHeader>
-          <CardTitle>Emails</CardTitle>
+          <CardTitle>{t('Emails')}</CardTitle>
         </CardHeader>
         <CardContent>
           <label className="flex items-start justify-between gap-4 cursor-pointer">
             <span>
-              <span className="block text-sm font-medium text-ink">Sunday reminder</span>
+              <span className="block text-sm font-medium text-ink">{t('Sunday reminder')}</span>
               <span className="block text-sm text-gray-500 mt-0.5">
-                A short &ldquo;How was your week?&rdquo; email on Sunday evening, only if you haven&rsquo;t shared an update that week.
+                {t('A short “How was your week?” email on Sunday evening, only if you haven’t shared an update that week.')}
               </span>
             </span>
             <Switch
@@ -276,13 +278,24 @@ export default function Profile() {
       {/* Google Calendar */}
       <GoogleCalendarCard placement="settings" />
 
+      {/* Language */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('Language')}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex items-center justify-between gap-4">
+          <p className="text-sm text-gray-500">{t('For this site, your PDF reports and the emails Waldo sends for you.')}</p>
+          <LanguageMenu showName className="border border-gray-200 px-4" />
+        </CardContent>
+      </Card>
+
       {/* Appearance */}
       <Card>
         <CardHeader>
-          <CardTitle>Appearance</CardTitle>
+          <CardTitle>{t('Appearance')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
+          <div role="radiogroup" aria-label={t('Theme')} className="grid grid-cols-3 gap-2">
             {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
               <button
                 key={value}
@@ -313,32 +326,33 @@ export default function Profile() {
             onClick={handleLogout}
             className="w-full text-red-500 border-red-200 hover:bg-red-50"
           >
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign Out
+            <LogOut className="w-4 h-4 me-2" />
+            {t('Sign Out')}
           </Button>
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" className="w-full text-gray-400 hover:text-red-600 hover:bg-red-50 text-sm">
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete Account
+                <Trash2 className="w-4 h-4 me-2" />
+                {t('Delete Account')}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                <AlertDialogTitle>{t('Delete your account?')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete your account and all your data including trips, connections, and photos.
-                  {isSubscribed(user) ? ` ${planName(user)} ends right away, with no refund for the time left.` : ''} This action cannot be undone.
+                  {t('This will permanently delete your account and all your data including trips, connections, and photos.')}{' '}
+                  {isSubscribed(user) && <>{t('{plan} ends right away, with no refund for the time left.', { plan: planName(user) })} </>}
+                  {t('This action cannot be undone.')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleDeleteAccount}
                   className="bg-[#dc2626] hover:bg-[#b91c1c] text-white"
                 >
-                  Yes, delete my account
+                  {t('Yes, delete my account')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

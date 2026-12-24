@@ -16,7 +16,8 @@
 // No I/O: tested by node scripts/test-limit-alerts.mjs, used by
 // functions/sendLimitAlerts.
 
-import { evaluateRule } from './residencyRules.js';
+import { createTranslator, ENGLISH } from '../../supabase/functions/_shared/translate.js';
+import { evaluateRule, ruleNote } from './residencyRules.js';
 
 // Calendar-year rules, where last year's result says where you usually live.
 const YEARLY = new Set(['il-183', 'il-425', 'us-spt']);
@@ -87,9 +88,13 @@ export function nextAlerts(results, sent = {}, today) {
   return { alerts, sent: next, changed };
 }
 
-/** One line for the email and the subject. */
-export function alertLine({ result, level }) {
-  if (level === 'over') return `${result.label}. ${result.note}`;
-  if (result.id === 'feie-330') return `${result.label} (${result.left} US or travel days left in the last 12 months)`;
-  return `${result.label} (${result.left} ${result.left === 1 ? 'day' : 'days'} left)`;
+/** One line for the email and the subject, in the translator's language. */
+export function alertLine({ result, level }, translator = createTranslator(ENGLISH)) {
+  const { t, tn } = translator;
+  const label = t(result.label);
+  if (level === 'over') return `${label}. ${ruleNote(result, translator)}`;
+  if (result.id === 'feie-330') {
+    return tn(result.left, '{label} ({n} US or travel day left in the last 12 months)', '{label} ({n} US or travel days left in the last 12 months)', { label });
+  }
+  return tn(result.left, '{label} ({n} day left)', '{label} ({n} days left)', { label });
 }

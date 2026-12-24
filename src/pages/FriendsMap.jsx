@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/lib/ThemeProvider';
 import { MapPin, Loader2, Clock, Users } from 'lucide-react';
 import { differenceInDays } from 'date-fns';
+import { placeCountry, t, tn } from '@/lib/i18n';
+import { tx } from '@/lib/i18nRich';
 
 // Ring colours on the map: people you're connected with, and you.
 const RING = { connection: '#16A34A', you: '#10B981' };
@@ -140,7 +142,7 @@ export default function FriendsMap() {
       all.push({
         lat: userLocations.coordinates.lat,
         lng: userLocations.coordinates.lng,
-        friend_name: 'You',
+        friend_name: t('You'),
         city: userLocations.city,
         state: userLocations.state,
         country: userLocations.country,
@@ -268,7 +270,7 @@ export default function FriendsMap() {
           transition:transform 0.15s ease;
           ${isFading ? 'filter:grayscale(50%);' : ''}
         `;
-        avatar.textContent = isUser ? 'You' : initials;
+        avatar.textContent = isUser ? t('You') : initials;
         avatar.addEventListener('mouseenter', () => { avatar.style.transform = 'scale(1.1)'; });
         avatar.addEventListener('mouseleave', () => { avatar.style.transform = 'scale(1)'; });
 
@@ -325,13 +327,13 @@ export default function FriendsMap() {
       {/* Header */}
       <div className="flex items-center justify-between pt-6">
         <div>
-          <h1 className="font-display text-4xl leading-tight text-ink">Where's everyone?</h1>
+          <h1 className="font-display text-4xl leading-tight text-ink">{t('Where\'s everyone?')}</h1>
           <p className="text-sm text-gray-400 mt-0.5">
             {isLoading
-              ? 'Loading...'
+              ? t('Loading...')
               : people.length > 0
-                ? `${people.length} ${people.length !== 1 ? 'people' : 'person'} sharing their city`
-                : 'No locations yet'}
+                ? tn(people.length, '{n} person sharing their city', '{n} people sharing their city')
+                : t('No locations yet')}
           </p>
         </div>
 
@@ -351,9 +353,9 @@ export default function FriendsMap() {
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div className="bg-surface/90 backdrop-blur-sm rounded-2xl px-6 py-5 shadow-lg text-center max-w-xs mx-4">
               <Users className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-              <p className="text-sm font-medium text-gray-700">No locations yet</p>
+              <p className="text-sm font-medium text-gray-700">{t('No locations yet')}</p>
               <p className="text-xs text-gray-400 mt-1">
-                Ask people where they are on the <strong>People</strong> tab
+                {tx('Ask people where they are on the <0>People</0> tab', null, [<strong />])}
               </p>
             </div>
           </div>
@@ -361,11 +363,11 @@ export default function FriendsMap() {
 
         {/* Selected location popup overlay */}
         {selectedLocation && (
-          <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-72">
+          <div className="absolute bottom-4 start-4 end-4 md:start-auto md:end-4 md:w-72">
             <div className="bg-surface rounded-2xl shadow-xl border border-gray-100 p-4 relative">
               <button
                 onClick={() => setSelectedLocation(null)}
-                className="absolute top-3 right-3 text-gray-300 hover:text-gray-500 text-lg leading-none"
+                className="absolute top-3 end-3 text-gray-300 hover:text-gray-500 text-lg leading-none"
               >×</button>
               <div className="flex items-center gap-3">
                 <div
@@ -376,11 +378,11 @@ export default function FriendsMap() {
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-gray-900 text-sm truncate">
-                    {selectedLocation.is_user ? 'Your Location' : (selectedLocation.friend_name || selectedLocation.friend_email)}
+                    {selectedLocation.is_user ? t('Your Location') : (selectedLocation.friend_name || selectedLocation.friend_email)}
                   </p>
                   <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
                     <MapPin className="w-3 h-3 flex-shrink-0 text-brand" />
-                    {selectedLocation.city}{selectedLocation.state ? `, ${selectedLocation.state}` : ''}{selectedLocation.country ? `, ${selectedLocation.country}` : ''}
+                    {selectedLocation.city}{selectedLocation.state ? `, ${selectedLocation.state}` : ''}{selectedLocation.country ? `, ${placeCountry(selectedLocation)}` : ''}
                   </p>
                 </div>
               </div>
@@ -390,7 +392,7 @@ export default function FriendsMap() {
                 return (
                   <div className={`mt-3 text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${d <= 2 ? 'bg-amber-50 text-amber-600' : 'bg-gray-50 text-gray-400'}`}>
                     <Clock className="w-3 h-3" />
-                    {d > 0 ? `Sharing for ${d} more day${d !== 1 ? 's' : ''}` : 'Expires today'}
+                    {d > 0 ? tn(d, 'Sharing for {n} more day', 'Sharing for {n} more days') : t('Expires today')}
                   </div>
                 );
               })()}
@@ -433,7 +435,7 @@ export default function FriendsMap() {
                   }
                 }}
                 style={{ opacity }}
-                className={`bg-surface rounded-2xl border text-left p-4 flex items-center gap-3 transition-all hover:shadow-md ${
+                className={`bg-surface rounded-2xl border text-start p-4 flex items-center gap-3 transition-all hover:shadow-md ${
                   isSelected ? 'border-gray-300 shadow-md' : 'border-gray-100 hover:border-gray-200'
                 }`}
               >
@@ -447,7 +449,7 @@ export default function FriendsMap() {
                   <p className="font-semibold text-gray-900 text-sm truncate">{name}</p>
                   <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5 truncate">
                     <MapPin className="w-3 h-3 flex-shrink-0 text-brand" />
-                    {loc.city}{loc.state ? `, ${loc.state}` : ''}{loc.country ? `, ${loc.country}` : ''}
+                    {loc.city}{loc.state ? `, ${loc.state}` : ''}{loc.country ? `, ${placeCountry(loc)}` : ''}
                   </p>
                 </div>
                 {daysLeft !== null && (
@@ -455,7 +457,7 @@ export default function FriendsMap() {
                     isExpiringSoon ? 'bg-amber-50 text-amber-600' : 'bg-gray-50 text-gray-400'
                   }`}>
                     <Clock className="w-3 h-3" />
-                    {daysLeft > 0 ? `${daysLeft}d` : 'today'}
+                    {daysLeft > 0 ? t('{n}d', { n: daysLeft }) : t('today')}
                   </div>
                 )}
               </button>

@@ -1,14 +1,19 @@
 // How the stamps and patches look, shared by the profile page (TravelHistory.jsx,
 // drawn as SVG) and the picture people copy (shareImage.js, drawn on a canvas).
 import shapes from '@/content/travelShapes.json';
+import { countryName as localName, t, tn } from '@/lib/i18n';
 
 const NAMES = { HK: 'Hong Kong', MO: 'Macao', PS: 'Palestine', XK: 'Kosovo', TR: 'Turkey' };
 const regionNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
 
-export const countryName = (code) => NAMES[code] || regionNames?.of(code) || code;
-export const stateName = (code) => shapes.states[code].name;
+export const countryName = (code) => localName(code, NAMES[code] || regionNames?.of(code) || code);
+export const stateName = (code) => t(shapes.states[code].name);
 export const byName = (codes, name) => [...codes].sort((a, b) => name(a).localeCompare(name(b)));
-export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export const countOf = {
+  countries: (n) => tn(n, '{n} country', '{n} countries'),
+  continents: (n) => tn(n, '{n} continent', '{n} continents'),
+  states: (n) => tn(n, '{n} US state', '{n} US states'),
+};
 export const countContinents = (codes) => new Set(codes.map((c) => shapes.continent[c]).filter(Boolean)).size;
 
 export const pick = (list, i) => list[i % list.length];
@@ -65,7 +70,7 @@ export function stampFor(code, index) {
   const frame = pick(FRAME_ORDER, index);
   const round = frame === 'circle';
   const name = countryName(code).toUpperCase();
-  const continent = (shapes.continent[code] || '').toUpperCase();
+  const continent = t(shapes.continent[code] || '').toUpperCase();
   const words = WORDS[frame];
   return {
     ink: pick(INKS, index),

@@ -21,19 +21,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from '@/hooks/use-mobile';
 import { inWaldoApp } from '@/lib/waldoApp';
 import { cn } from '@/lib/utils';
+import { formatNumber, t } from '@/lib/i18n';
 
 // What to call someone: their name, else however they were added.
 function nameOf(connection) {
   if (connection.name) return connection.name;
   if (connection.first_name) return [connection.first_name, connection.last_name].filter(Boolean).join(' ');
-  return connection.connected_user_name || connection.email || connection.connected_user_email || connection.phone || connection.mobile_phone || "Unknown";
+  return connection.connected_user_name || connection.email || connection.connected_user_email || connection.phone || connection.mobile_phone || t('Unknown');
 }
 
 // People who added you, but whom you haven't added. That connection is theirs,
 // so there's nothing here for you to edit or delete.
 const isTheirs = (connection) => String(connection.id).startsWith('incoming_');
 
-const THEIRS_NOTE = 'They share their city with you. You haven’t added them, so there’s nothing to edit or delete.';
+const THEIRS_NOTE = t('They share their city with you. You haven’t added them, so there’s nothing to edit or delete.');
 
 export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, showStatus = true }) {
   const isMobile = useIsMobile();
@@ -58,7 +59,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
 
   const formatDistance = (miles) => {
     if (!miles) return null;
-    return `${miles.toLocaleString()} mi`;
+    return t('{n} mi', { n: formatNumber(miles) });
   };
 
   if (isLoading) {
@@ -83,7 +84,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
   if (!connections || connections.length === 0) {
     return (
       <div className="text-center py-12 text-gray-500">
-        No connections yet. Add people to see them here!
+        {t('No connections yet. Add people to see them here!')}
       </div>
     );
   }
@@ -104,7 +105,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
         const displayEmail = connection.email || connection.connected_user_email;
         const displayPhone = connection.phone || connection.mobile_phone;
 
-        const initials = displayName === "Unknown" ? "?" : displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+        const initials = displayName === t('Unknown') ? "?" : displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
         // Status Icons
         const SharingIcon = () => {
@@ -112,12 +113,12 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
             if (connection.sharing_with_me) {
                 const expiresAt = connection.current_location?.expires_at;
                 const tooltip = expiresAt
-                    ? `Sharing location with each other (their share expires ${expiresAt})`
-                    : "Sharing location with each other";
+                    ? t('Sharing location with each other (their share expires {expiresAt})', { expiresAt })
+                    : t('Sharing location with each other');
                 return <div className="bg-green-50 border border-green-200 rounded-full p-1.5" title={tooltip}><ArrowLeftRight className="w-4 h-4 text-green-600" /></div>;
             }
             if (connection.sharing_with_them) {
-                return <div className="bg-blue-50 border border-blue-200 rounded-full p-1.5" title="You are sharing your location with them"><ArrowRight className="w-4 h-4 text-blue-500" /></div>;
+                return <div className="bg-blue-50 border border-blue-200 rounded-full p-1.5" title={t('You are sharing your location with them')}><ArrowRight className="w-4 h-4 text-blue-500" /></div>;
             }
             return null;
         };
@@ -136,7 +137,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     </AvatarFallback>
                   </Avatar>
                   {showStatus && (connection.sharing_with_them || connection.sharing_with_me) && (
-                      <div className="absolute -bottom-2 -right-2 shadow-sm z-10">
+                      <div className="absolute -bottom-2 -end-2 shadow-sm z-10">
                           <SharingIcon />
                       </div>
                   )}
@@ -154,8 +155,8 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                 {['bounced', 'complained'].includes((connection.connection_obj || connection).email_status) && (
                   <div className="text-xs text-amber-700 mb-0.5">
                     {(connection.connection_obj || connection).email_status === 'bounced'
-                      ? 'Emails to this address bounce. Edit it to start sending again.'
-                      : 'This address reported Waldo emails as spam, so it no longer gets them.'}
+                      ? t('Emails to this address bounce. Edit it to start sending again.')
+                      : t('This address reported Waldo emails as spam, so it no longer gets them.')}
                   </div>
                 )}
                 {displayPhone && (
@@ -175,7 +176,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                     </span>
                   </div>
                 ) : connection.sharing_with_me ? (
-                  <div className="text-xs md:text-sm text-gray-400 mt-0.5">No location yet</div>
+                  <div className="text-xs md:text-sm text-gray-400 mt-0.5">{t('No location yet')}</div>
                 ) : null}
               </div>
             </div>
@@ -189,7 +190,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                   onClick={() => onInvite && onInvite(connection)}
                 >
                   <Mail className="w-4 h-4" />
-                  <span className="hidden md:inline">Invite</span>
+                  <span className="hidden md:inline">{t('Invite')}</span>
                 </Button>
               )}
               {distance && (
@@ -204,7 +205,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                   variant="ghost"
                   size="icon"
                   className="h-9 w-9 text-gray-400 hover:text-gray-600"
-                  aria-label={`Options for ${displayName}`}
+                  aria-label={t('Options for {displayName}', { displayName })}
                   onClick={() => { setSheetFor(connection); setSheetOpen(true); }}
                 >
                   <Settings className="w-5 h-5" />
@@ -212,7 +213,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
               ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-9 w-9 text-gray-400 hover:text-gray-600" aria-label={`Options for ${displayName}`}>
+                    <Button variant="ghost" size="icon" className="h-9 w-9 text-gray-400 hover:text-gray-600" aria-label={t('Options for {displayName}', { displayName })}>
                       <Settings className="w-4 h-4" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -225,15 +226,15 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                           onClick={() => onEdit && onEdit(connection)}
                           className="min-h-[36px]"
                         >
-                          <Pencil className="w-4 h-4 mr-2" />
-                          Edit Connection
+                          <Pencil className="w-4 h-4 me-2" />
+                          {t('Edit Connection')}
                         </DropdownMenuItem>
                         <DropdownMenuItem 
                           className="text-red-600 focus:text-red-600 focus:bg-red-50 min-h-[36px]"
                           onClick={() => onDelete && onDelete(connection.id)}
                         >
-                          <Trash2 className="w-4 h-4 mr-2" />
-                          Delete Connection
+                          <Trash2 className="w-4 h-4 me-2" />
+                          {t('Delete Connection')}
                         </DropdownMenuItem>
                       </>
                     )}
@@ -252,10 +253,10 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
             // The iPhone app draws its tab bar over the bottom of the page.
             className={cn('rounded-t-2xl px-4 pt-5', inWaldoApp() ? 'pb-28' : 'pb-[max(1rem,env(safe-area-inset-bottom))]')}
           >
-            <SheetHeader className="px-2 pr-8 text-left">
+            <SheetHeader className="px-2 pe-8 text-start">
               <SheetTitle className="text-base truncate">{nameOf(sheetFor)}</SheetTitle>
               <SheetDescription className={isTheirs(sheetFor) ? undefined : 'sr-only'}>
-                {isTheirs(sheetFor) ? THEIRS_NOTE : 'Edit or delete this connection.'}
+                {isTheirs(sheetFor) ? THEIRS_NOTE : t('Edit or delete this connection.')}
               </SheetDescription>
             </SheetHeader>
             {!isTheirs(sheetFor) && (
@@ -266,7 +267,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                   onClick={() => { setSheetOpen(false); onEdit?.(sheetFor); }}
                 >
                   <Pencil className="w-4 h-4" />
-                  Edit Connection
+                  {t('Edit Connection')}
                 </button>
                 <button
                   type="button"
@@ -274,12 +275,12 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                   onClick={() => { setSheetOpen(false); onDelete?.(sheetFor.id); }}
                 >
                   <Trash2 className="w-4 h-4" />
-                  Delete Connection
+                  {t('Delete Connection')}
                 </button>
               </div>
             )}
             <SheetClose asChild>
-              <Button variant="outline" className="mt-2 w-full h-11">Close</Button>
+              <Button variant="outline" className="mt-2 w-full h-11">{t('Close')}</Button>
             </SheetClose>
           </SheetContent>
         )}

@@ -1,6 +1,7 @@
 import { waldo } from '@/api/waldoClient';
 import { isNativeApp, SITE_URL } from '@/lib/native';
 import { syncPhoneContacts } from '@/lib/deviceContacts';
+import { t } from '@/lib/i18n';
 
 // The two Google hand-offs used by onboarding (Get started card and the
 // first-run tour): connect Google Calendar, and pick people from contacts.
@@ -20,7 +21,7 @@ export async function connectGoogleCalendar({ returnTo = '/Location', autoShare 
   // Google blocks its sign-in inside apps: connect on the website instead.
   if (isNativeApp()) {
     window.open(`${SITE_URL}${returnTo}`, '_blank');
-    return { message: 'Connect your calendar on waldodays.com in Safari (sign in there if asked), then come back.' };
+    return { message: t('Connect your calendar on waldodays.com in Safari (sign in there if asked), then come back.') };
   }
   sessionStorage.setItem(CALENDAR_NEXT_KEY, returnTo);
   const { data } = await waldo.functions.invoke('googleCalendarConnect', { action: 'start', auto_share: autoShare });

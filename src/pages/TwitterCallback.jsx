@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
+import { t } from '@/lib/i18n';
 
 // X sends people back here after "Connect X" on the Share page
 // (see functions/twitterOAuthStart and twitterOAuthCallback).
@@ -20,8 +21,8 @@ export default function TwitterCallback() {
     if (!code || !state) {
       setStatus('error');
       setMessage(params.get('error') === 'access_denied'
-        ? "You didn't give Waldo access, so X wasn't connected."
-        : "X didn't finish connecting. Please try again.");
+        ? t('You didn\'t give Waldo access, so X wasn\'t connected.')
+        : t('X didn\'t finish connecting. Please try again.'));
       return;
     }
     // Keep the code out of the browser history.
@@ -31,15 +32,15 @@ export default function TwitterCallback() {
       .then(({ data }) => {
         setStatus('success');
         setMessage(data.sync_error
-          ? `Connected as @${data.twitter_username}. Setting your location didn't work yet (${data.sync_error}).`
-          : data.synced?.status === 'synced' ? `@${data.twitter_username} now shows “${data.synced.location}”.`
-          : data.synced?.status === 'no_location' ? 'Add a trip and Waldo will show that city.'
-          : `Connected as @${data.twitter_username}.`);
+          ? t('Connected as @{twitter_username}. Setting your location didn\'t work yet ({sync_error}).', { twitter_username: data.twitter_username, sync_error: data.sync_error })
+          : data.synced?.status === 'synced' ? t('@{twitter_username} now shows “{location}”.', { twitter_username: data.twitter_username, location: data.synced.location })
+          : data.synced?.status === 'no_location' ? t('Add a trip and Waldo will show that city.')
+          : t('Connected as @{twitter_username}.', { twitter_username: data.twitter_username }));
         setTimeout(() => window.location.replace('/Share'), data.sync_error ? 8000 : 3500);
       })
       .catch((err) => {
         setStatus('error');
-        setMessage(err.message || 'Something went wrong.');
+        setMessage(err.message || t('Something went wrong.'));
       });
   }, []);
 
@@ -49,23 +50,23 @@ export default function TwitterCallback() {
         {status === 'loading' && (
           <>
             <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto" />
-            <p className="text-gray-600">Connecting X…</p>
+            <p className="text-gray-600">{t('Connecting X…')}</p>
           </>
         )}
         {status === 'success' && (
           <>
             <CheckCircle className="w-8 h-8 text-green-500 mx-auto" />
-            <p className="font-semibold text-gray-900">X connected</p>
+            <p className="font-semibold text-gray-900">{t('X connected')}</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <p className="text-xs text-gray-400">Taking you back…</p>
+            <p className="text-xs text-gray-400">{t('Taking you back…')}</p>
           </>
         )}
         {status === 'error' && (
           <>
             <XCircle className="w-8 h-8 text-red-500 mx-auto" />
-            <p className="font-semibold text-gray-900">X not connected</p>
+            <p className="font-semibold text-gray-900">{t('X not connected')}</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <Link to="/Share" className="inline-block text-sm text-brand hover:underline">Try again</Link>
+            <Link to="/Share" className="inline-block text-sm text-brand hover:underline">{t('Try again')}</Link>
           </>
         )}
       </div>

@@ -79,7 +79,7 @@ export default function LocationPhotosDialog({ location, open, onOpenChange, onU
               <img src={url} alt={`Location photo ${index + 1}`} className="w-full h-full object-cover" />
               <button
                 onClick={() => handleDelete(index)}
-                className="absolute top-2 right-2 p-1.5 bg-surface/90 hover:bg-surface text-red-500 rounded-full [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shadow-sm"
+                className="absolute top-2 end-2 p-1.5 bg-surface/90 hover:bg-surface text-red-500 rounded-full [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shadow-sm"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

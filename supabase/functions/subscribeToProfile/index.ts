@@ -1,6 +1,7 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { sendEmail, SITE_URL } from '../_shared/email.js';
 import { confirmFollowEmail } from '../_shared/emailTemplates.js';
+import { emailTranslator } from '../_shared/emailTranslator.js';
 
 // "Follow this traveler" on a public profile, step 1 of 2.
 // Nothing is added yet: we store a pending request and email a confirmation link
@@ -75,12 +76,16 @@ serve(async (req) => {
         const { error: insertError } = await db.from('follow_requests').insert({ owner_id: owner.id, email: subEmail, token, ip });
         if (insertError) throw new Error(insertError.message);
 
-        const ownerName = owner.display_name || owner.full_name || 'a Waldo traveler';
+        // The language the profile page was read in.
+        const translator = emailTranslator(body.language);
+        const { t } = translator;
+        const ownerName = owner.display_name || owner.full_name || t('a Waldo traveler');
         const confirmUrl = `${SITE_URL}/follow/confirm?token=${token}`;
-        const { subject, html, preheader } = confirmFollowEmail({ ownerName, confirmUrl });
+        const { subject, html, preheader } = confirmFollowEmail({ ownerName, confirmUrl, translator });
         await sendEmail(subEmail, subject, html, 'Waldo', {
+            translator,
             preheader,
-            reason: "You're getting this because someone entered this address on a Waldo profile.",
+            reason: t("You're getting this because someone entered this address on a Waldo profile."),
         });
 
         return Response.json(PENDING);

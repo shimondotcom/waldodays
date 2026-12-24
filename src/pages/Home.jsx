@@ -8,6 +8,8 @@ import { FaqList, FeatureCard, SectionTitle, SignUpBand, SignUpButton } from '@/
 import { ProfilePhone } from '@/components/marketing/illustrations';
 import { HOME_FEATURES } from '@/content/features';
 import { PRICES, TRIAL_DAYS } from '../../supabase/functions/_shared/plans.js';
+import { t } from '@/lib/i18n';
+import { tx } from '@/lib/i18nRich';
 
 // Kept short on purpose: what Waldo is, the four things it does, privacy and a
 // few questions. The detail lives on the feature pages (src/content/features.js).
@@ -24,11 +26,13 @@ const hasStoredSession = () => {
 };
 
 const FAQ = [
-  ['Can people see exactly where I am?', 'No. Waldo only ever shares the city and country, never your street, your building or a live dot on a map. Waldo doesn’t keep a precise location to share.'],
-  ['How does Waldo know where I am?', 'Your Google Calendar adds flights, hotel stays and trips, and you check new ones before they’re shared. You can also type your city in by hand. The iPhone app, coming soon, will notice when you land.'],
-  ['Where can Waldo keep my city up to date?', 'In your email signature, your Waldo profile link, your Slack status, your GitHub profile and, with Waldo Plus, your X profile. You turn on only the ones you want.'],
-  ['Who gets an email when I arrive?', 'Only the people you choose. They get one short email, like “Miguel is now in Lisbon”, and can unsubscribe with one click. They don’t need the app or an account.'],
-  ['What does it cost?', `Sharing your city is free. Waldo Plus adds day counting and X for $${PRICES.year} a year or $${PRICES.month} a month${TRIAL_DAYS > 0 ? `, free for the first ${TRIAL_DAYS} days` : ''}.`],
+  [t('Can people see exactly where I am?'), t('No. Waldo only ever shares the city and country, never your street, your building or a live dot on a map. Waldo doesn’t keep a precise location to share.')],
+  [t('How does Waldo know where I am?'), t('Your Google Calendar adds flights, hotel stays and trips, and you check new ones before they’re shared. You can also type your city in by hand. The iPhone app, coming soon, will notice when you land.')],
+  [t('Where can Waldo keep my city up to date?'), t('In your email signature, your Waldo profile link, your Slack status, your GitHub profile and, with Waldo Plus, your X profile. You turn on only the ones you want.')],
+  [t('Who gets an email when I arrive?'), t('Only the people you choose. They get one short email, like “Miguel is now in Lisbon”, and can unsubscribe with one click. They don’t need the app or an account.')],
+  [t('What does it cost?'), TRIAL_DAYS > 0
+    ? t('Sharing your city is free. Waldo Plus adds day counting and X for ${year} a year or ${month} a month, free for the first {days} days.', { year: PRICES.year, month: PRICES.month, days: TRIAL_DAYS })
+    : t('Sharing your city is free. Waldo Plus adds day counting and X for ${year} a year or ${month} a month.', { year: PRICES.year, month: PRICES.month })],
 ];
 
 export default function Home() {
@@ -37,7 +41,7 @@ export default function Home() {
   const [holdForAuth] = useState(hasStoredSession);
 
   useEffect(() => {
-    document.title = 'Waldo – let people know which city you’re in, never your exact location.';
+    document.title = t('Waldo – let people know which city you’re in, never your exact location.');
     return () => { document.title = 'Waldo'; };
   }, []);
 
@@ -62,22 +66,21 @@ export default function Home() {
               <div>
                 <Link to="/what-people-see" className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-surface/70 px-3 py-1 text-xs font-medium text-gray-600 hover:border-gray-300 transition-colors">
                   <MapPin className="w-3.5 h-3.5 text-brand" />
-                  Your city, never your exact location
+                  {t('Your city, never your exact location')}
                 </Link>
               </div>
               <h1 className="font-display text-[3.1rem] leading-[1.02] sm:text-6xl lg:text-[4.1rem] mt-6 text-ink">
-                Let people know where you are.
+                {t('Let people know where you are.')}
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                When you land somewhere new, Waldo emails the people you choose. It also keeps your city up to
-                date in your email signature, your Slack status and your profiles.
+                {t('When you land somewhere new, Waldo emails the people you choose. It also keeps your city up to date in your email signature, your Slack status and your profiles.')}
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <SignUpButton />
                 <AppStoreSoon />
               </div>
               <p className="mt-5 text-sm text-gray-500">
-                Free to share your city. Updates itself from your Google Calendar.
+                {t('Free to share your city. Updates itself from your Google Calendar.')}
               </p>
             </div>
 
@@ -88,7 +91,7 @@ export default function Home() {
         {/* What it does */}
         <section id="features" className="scroll-mt-16 border-t border-gray-200 bg-surface/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 md:py-24">
-            <SectionTitle>Set it up once. <em>It changes when you do.</em></SectionTitle>
+            <SectionTitle>{tx('Set it up once. <0>It changes when you do.</0>', null, [<em />])}</SectionTitle>
             <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {HOME_FEATURES.map((f) => <FeatureCard key={f.path} feature={f} />)}
             </div>
@@ -98,15 +101,14 @@ export default function Home() {
         {/* Privacy */}
         <section className="border-t border-gray-200">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 md:py-24 grid md:grid-cols-2 gap-6 md:gap-14 md:items-end">
-            <SectionTitle>Your city, <em>not your blue dot.</em></SectionTitle>
+            <SectionTitle>{tx('Your city, <0>not your blue dot.</0>', null, [<em />])}</SectionTitle>
             <div>
               <p className="text-lg text-gray-600 leading-relaxed">
-                Coworkers, clients and friends see which city you&rsquo;re in and nothing more. Your trips, your
-                calendar and your exact location stay with you.
+                {t('Coworkers, clients and friends see which city you’re in and nothing more. Your trips, your calendar and your exact location stay with you.')}
               </p>
               <Link to="/what-people-see" className="group mt-4 inline-flex items-center gap-1.5 font-medium text-brand">
-                What people see
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                {t('What people see')}
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
               </Link>
             </div>
           </div>
@@ -115,7 +117,7 @@ export default function Home() {
         {/* FAQ */}
         <section id="faq" className="scroll-mt-16 border-t border-gray-200">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 md:py-24">
-            <SectionTitle>Questions</SectionTitle>
+            <SectionTitle>{t('Questions')}</SectionTitle>
             <div className="mt-6"><FaqList items={FAQ} /></div>
           </div>
         </section>
@@ -133,9 +135,9 @@ function AppStoreSoon() {
   return (
     <span className="inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-full border border-gray-300 text-gray-700 cursor-default select-none">
       <Smartphone className="w-5 h-5" />
-      <span className="text-left leading-tight">
-        <span className="block text-[10px] uppercase tracking-wider text-gray-500">Coming soon</span>
-        <span className="block text-sm font-medium">iPhone app</span>
+      <span className="text-start leading-tight">
+        <span className="block text-[10px] uppercase tracking-wider text-gray-500">{t('Coming soon')}</span>
+        <span className="block text-sm font-medium">{t('iPhone app')}</span>
       </span>
     </span>
   );

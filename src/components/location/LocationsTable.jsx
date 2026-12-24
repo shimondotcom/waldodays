@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DeliveryBadge } from "@/components/delivery/DeliveryReport";
+import { formatDate, placeCountry, t, tn } from '@/lib/i18n';
+import { tx } from '@/lib/i18nRich';
 
 
 export default function LocationsTable({ 
@@ -21,11 +23,11 @@ export default function LocationsTable({
   const calculateDuration = (start, end) => {
     if (!end) {
       const days = differenceInDays(new Date(), parseISO(start)) + 1;
-      return `${days} days`;
+      return tn(days, '{n} day', '{n} days');
     }
     const nights = differenceInDays(parseISO(end), parseISO(start));
-    if (nights <= 0) return '1 day';
-    return nights === 1 ? '1 night' : `${nights} nights`;
+    if (nights <= 0) return tn(1, '{n} day', '{n} days');
+    return tn(nights, '{n} night', '{n} nights');
   };
 
   // The trip you're on: the one covering today (end day included). If today
@@ -44,21 +46,21 @@ export default function LocationsTable({
   const upcomingProposed = (proposed || []).filter((p) => p?.day > today).sort((a, b) => b.day.localeCompare(a.day));
   const startsIn = (start) => {
     const days = differenceInDays(parseISO(start), todayDate);
-    if (days === 1) return 'tomorrow';
-    if (days < 14) return `in ${days} days`;
-    if (days < 60) return `in ${Math.round(days / 7)} weeks`;
-    return `in ${Math.round(days / 30)} months`;
+    if (days === 1) return t('tomorrow');
+    if (days < 14) return tn(days, 'in {n} day', 'in {n} days');
+    if (days < 60) return tn(Math.round(days / 7), 'in {n} week', 'in {n} weeks');
+    return tn(Math.round(days / 30), 'in {n} month', 'in {n} months');
   };
 
-  const formatDate = (date) => {
-    if (!date) return 'Open Ended';
-    return format(parseISO(date), "dd MMM ''yy");
+  const niceDate = (date) => {
+    if (!date) return t('Open Ended');
+    return formatDate(parseISO(date));
   };
 
   if (!locations || locations.length === 0) {
     return (
       <div className="text-center py-12 text-gray-500">
-        No locations posted yet. Start by posting where you are!
+        {t('No locations posted yet. Start by posting where you are!')}
       </div>
     );
   }
@@ -70,19 +72,19 @@ export default function LocationsTable({
     <div className="bg-surface rounded-2xl overflow-hidden border border-gray-200 shadow-sm md:grid md:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1.1fr)_auto] md:gap-x-6">
       {/* Desktop Header */}
       <div className="hidden md:grid col-span-full grid-cols-subgrid px-6 py-3 bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
-        <div>Start</div>
-        <div>Duration</div>
-        <div>End</div>
-        <div>City</div>
-        <div>Country</div>
+        <div>{t('Start')}</div>
+        <div>{t('Duration')}</div>
+        <div>{t('End')}</div>
+        <div>{t('City')}</div>
+        <div>{t('Country')}</div>
         {/* No title: this column holds the "Sent to N" badge, when there is one, and the edit button. A header made the pencils look like a "Sent to" list. */}
         <div aria-hidden="true" />
       </div>
 
       {/* Mobile Header */}
       <div className="md:hidden grid grid-cols-12 gap-2 px-4 py-3 bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
-        <div className="col-span-5">Dates</div>
-        <div className="col-span-7">City</div>
+        <div className="col-span-5">{t('Dates')}</div>
+        <div className="col-span-7">{t('City')}</div>
       </div>
 
       {/* Rows */}
@@ -113,7 +115,7 @@ export default function LocationsTable({
                 gapElement = (
                   <div className="md:col-span-full bg-yellow-50 border-y border-yellow-100 px-6 py-2 flex items-center justify-center gap-2 text-sm text-yellow-800">
                     <AlertTriangle className="w-4 h-4 text-yellow-600" />
-                    <span>Missing location data between <strong>{format(gapStart, "d MMM")}</strong> and <strong>{format(gapEnd, "d MMM")}</strong></span>
+                    <span>{tx('Missing location data between <0>{gapStart}</0> and <1>{gapEnd}</1>', { gapStart: formatDate(gapStart, 'day'), gapEnd: formatDate(gapEnd, 'day') }, [<strong />, <strong />])}</span>
                   </div>
                 );
              }
@@ -121,11 +123,11 @@ export default function LocationsTable({
           
           return (
             <React.Fragment key={loc.id}>
-              {before.map((p) => <ProposedRow key={`p-${p.day}`} plan={p} startsIn={startsIn} formatDate={formatDate} />)}
+              {before.map((p) => <ProposedRow key={`p-${p.day}`} plan={p} startsIn={startsIn} niceDate={niceDate} />)}
               {/* Desktop Row */}
               <div className="hidden md:grid col-span-full grid-cols-subgrid px-6 py-4 items-center hover:bg-gray-50 transition-colors">
                 <div className="text-sm text-gray-700">
-                  {formatDate(loc.start_date)}
+                  {niceDate(loc.start_date)}
                   {upcoming && <div className="text-xs text-sky-700 mt-0.5">{startsIn(loc.start_date)}</div>}
                 </div>
                 <div>
@@ -142,14 +144,14 @@ export default function LocationsTable({
                   </Badge>
                 </div>
                 <div className="text-sm text-gray-700">
-                  {formatDate(loc.end_date)}
+                  {niceDate(loc.end_date)}
                 </div>
                 <div className="text-sm text-gray-900 font-medium">
                   {loc.city}{loc.state_code ? `, ${loc.state_code}` : (loc.state ? `, ${loc.state}` : '')}
                   <TripSource loc={loc} />
                 </div>
                 <div className="text-sm text-gray-700">
-                  {loc.country}
+                  {placeCountry(loc)}
                 </div>
                 <div className="flex items-center justify-end gap-2">
                   <DeliveryBadge
@@ -158,7 +160,7 @@ export default function LocationsTable({
                     onClick={() => onOpenDelivery?.(loc)}
                   />
                   {showSharedWith && loc.shared_with?.length > 0 && (
-                    <div className="flex -space-x-2 mr-2">
+                    <div className="flex -space-x-2 rtl:space-x-reverse rtl:space-x-reverse me-2">
                       {loc.shared_with.slice(0, 3).map((userId, i) => (
                         <Avatar key={i} className="w-6 h-6 border-2 border-surface">
                           <AvatarFallback className="text-xs bg-gray-100">
@@ -186,8 +188,8 @@ export default function LocationsTable({
                 {/* Green line indicator for active location */}
                 <div className={`w-1 rounded-full ${isCurrent ? 'bg-green-300' : upcoming ? 'bg-sky-300' : 'bg-transparent'}`} />
                 <div className="flex flex-col text-sm text-gray-700">
-                  <span>{formatDate(loc.end_date)}</span>
-                  <span>{formatDate(loc.start_date)}</span>
+                  <span>{niceDate(loc.end_date)}</span>
+                  <span>{niceDate(loc.start_date)}</span>
                   {upcoming && <span className="text-xs text-sky-700">{startsIn(loc.start_date)}</span>}
                 </div>
               </div>
@@ -221,7 +223,7 @@ export default function LocationsTable({
         })}
         {upcomingProposed
           .filter((p) => !locations.length || p.day < locations[locations.length - 1].start_date)
-          .map((p) => <ProposedRow key={`p-${p.day}`} plan={p} startsIn={startsIn} formatDate={formatDate} />)}
+          .map((p) => <ProposedRow key={`p-${p.day}`} plan={p} startsIn={startsIn} niceDate={niceDate} />)}
       </div>
 
     </div>
@@ -231,37 +233,37 @@ export default function LocationsTable({
 // A day ahead your calendar has you somewhere in person (a wedding, a dinner at
 // an address). Scheduled, not certain: plans change, so it isn't a trip, isn't
 // counted and can't be edited. It turns into a real stay once the day comes.
-function ProposedRow({ plan, startsIn, formatDate }) {
+function ProposedRow({ plan, startsIn, niceDate }) {
   const place = `${plan.city}${plan.state_code ? `, ${plan.state_code}` : (plan.state ? `, ${plan.state}` : '')}`;
-  const note = 'From an event on your Google Calendar. Not counted until the day comes.';
+  const note = t('From an event on your Google Calendar. Not counted until the day comes.');
   return (
     <div className="md:col-span-full md:grid md:grid-cols-subgrid px-2 md:px-3 py-1.5" title={note}>
       {/* Desktop */}
       <div className="hidden md:grid col-span-full grid-cols-subgrid px-3 py-3 items-center rounded-xl border border-dashed border-gray-300 text-gray-500">
         <div className="text-sm">
-          {formatDate(plan.day)}
+          {niceDate(plan.day)}
           <div className="text-xs text-gray-400 mt-0.5">{startsIn(plan.day)}</div>
         </div>
         <div>
-          <Badge variant="outline" className="whitespace-nowrap border-dashed border-gray-300 bg-transparent text-gray-500">Scheduled</Badge>
+          <Badge variant="outline" className="whitespace-nowrap border-dashed border-gray-300 bg-transparent text-gray-500">{t('Scheduled')}</Badge>
         </div>
-        <div className="text-sm text-gray-400">1 day</div>
+        <div className="text-sm text-gray-400">{tn(1, '{n} day', '{n} days')}</div>
         <div className="text-sm font-medium">
           {place}
-          <CalendarDays className="inline w-3.5 h-3.5 ml-1.5 align-middle text-gray-400" aria-label="From Google Calendar" />
+          <CalendarDays className="inline w-3.5 h-3.5 ms-1.5 align-middle text-gray-400" aria-label={t('From Google Calendar')} />
         </div>
-        <div className="text-sm">{plan.country}</div>
-        <div className="text-xs text-gray-400 text-right whitespace-nowrap">Not certain</div>
+        <div className="text-sm">{placeCountry(plan)}</div>
+        <div className="text-xs text-gray-400 text-end whitespace-nowrap">{t('Not certain')}</div>
       </div>
       {/* Phone */}
       <div className="md:hidden grid grid-cols-12 gap-2 px-2 py-2.5 items-center rounded-xl border border-dashed border-gray-300 text-gray-500">
         <div className="col-span-5 flex flex-col text-sm">
-          <span>{formatDate(plan.day)}</span>
+          <span>{niceDate(plan.day)}</span>
           <span className="text-xs text-gray-400">{startsIn(plan.day)}</span>
         </div>
         <div className="col-span-7 text-sm font-medium">
           {place}
-          <span className="block text-xs font-normal text-gray-400">Scheduled, not certain</span>
+          <span className="block text-xs font-normal text-gray-400">{t('Scheduled, not certain')}</span>
         </div>
       </div>
     </div>
@@ -272,13 +274,13 @@ function ProposedRow({ plan, startsIn, formatDate }) {
 function TripSource({ loc }) {
   if (loc.source !== 'google_calendar') return null;
   return (
-    <span className="inline-flex items-center gap-1 ml-1.5 align-middle">
-      <CalendarDays className="w-3.5 h-3.5 text-gray-400" aria-label="From Google Calendar">
-        <title>From Google Calendar</title>
+    <span className="inline-flex items-center gap-1 ms-1.5 align-middle">
+      <CalendarDays className="w-3.5 h-3.5 text-gray-400" aria-label={t('From Google Calendar')}>
+        <title>{t('From Google Calendar')}</title>
       </CalendarDays>
       {loc.needs_review && (
         <span className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-1.5 py-px">
-          People not told yet
+          {t('People not told yet')}
         </span>
       )}
     </span>

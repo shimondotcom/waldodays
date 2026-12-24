@@ -97,7 +97,7 @@ module.exports = {
   	extend: {
   		fontFamily: {
   			sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-  			display: ['"Instrument Serif"', 'ui-serif', 'Georgia', 'serif']
+  			display: ['var(--font-headline, "Instrument Serif")', '"Instrument Serif"', 'ui-serif', 'Georgia', 'serif']
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

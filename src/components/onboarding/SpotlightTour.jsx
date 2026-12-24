@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 // A step-by-step tour that dims the page and cuts a hole around one element
 // at a time, with a short card next to it.
@@ -90,7 +91,7 @@ export default function SpotlightTour({ steps: allSteps, onClose }) {
       await step.action.run();
       onClose('action');
     } catch (err) {
-      setError(err?.message || 'Something went wrong. Please try again.');
+      setError(err?.message || t('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -138,16 +139,16 @@ export default function SpotlightTour({ steps: allSteps, onClose }) {
         <button
           type="button"
           onClick={() => onClose('skip')}
-          aria-label="Close tour"
-          className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
+          aria-label={t('Close tour')}
+          className="absolute top-3 end-3 text-gray-400 hover:text-gray-600"
         >
           <X className="w-4 h-4" />
         </button>
 
         <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
-          {steps.length > 1 ? `${index + 1} of ${steps.length}` : 'Tip'}
+          {steps.length > 1 ? t('{n} of {total}', { n: index + 1, total: steps.length }) : t('Tip')}
         </p>
-        <h2 id="tour-title" className="mt-1 pr-6 font-display text-xl text-ink">{step.title}</h2>
+        <h2 id="tour-title" className="mt-1 pe-6 font-display text-xl text-ink">{step.title}</h2>
         <p className="mt-1.5 text-sm text-gray-600 leading-relaxed">{step.body}</p>
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
@@ -156,29 +157,29 @@ export default function SpotlightTour({ steps: allSteps, onClose }) {
             <button
               type="button"
               onClick={() => setIndex((i) => i - 1)}
-              className="flex items-center text-sm text-gray-500 hover:text-ink mr-auto"
+              className="flex items-center text-sm text-gray-500 hover:text-ink me-auto"
             >
-              <ChevronLeft className="w-4 h-4" />Back
+              <ChevronLeft className="w-4 h-4" />{t('Back')}
             </button>
           ) : (
-            <button type="button" onClick={() => onClose('skip')} className="text-sm text-gray-500 hover:text-ink mr-auto">
-              Skip tour
+            <button type="button" onClick={() => onClose('skip')} className="text-sm text-gray-500 hover:text-ink me-auto">
+              {t('Skip tour')}
             </button>
           )}
 
           {step.action ? (
             <>
               <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={() => (isLast ? onClose('done') : setIndex((i) => i + 1))}>
-                {isLast ? 'Later' : 'Not now'}
+                {isLast ? t('Later') : t('Not now')}
               </Button>
               <Button type="button" size="sm" disabled={busy} onClick={runAction} className="rounded-full bg-brand hover:bg-brand-dark">
-                {busy && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}
+                {busy && <Loader2 className="w-4 h-4 me-1.5 animate-spin" />}
                 {step.action.label}
               </Button>
             </>
           ) : (
             <Button type="button" size="sm" onClick={() => (isLast ? onClose('done') : setIndex((i) => i + 1))} className="rounded-full bg-brand hover:bg-brand-dark">
-              {isLast ? 'Got it' : index === 0 ? 'Show me' : 'Next'}
+              {isLast ? t('Got it') : index === 0 ? t('Show me') : t('Next')}
             </Button>
           )}
         </div>

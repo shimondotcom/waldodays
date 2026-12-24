@@ -3,7 +3,8 @@
 // It gets only the codes on screen, so hidden places are never in it, and it
 // carries no name, dates or cities.
 import shapes from '@/content/travelShapes.json';
-import { CONTINENT_RADIUS, countContinents, NAME_RADIUS, PATCHES, pick, plural, stampFor } from './stampDesign';
+import { CONTINENT_RADIUS, countContinents, NAME_RADIUS, PATCHES, pick, countOf, stampFor } from './stampDesign';
+import { t } from '@/lib/i18n';
 
 const WIDTH = 1600;
 const HEIGHT = 1200;
@@ -163,12 +164,12 @@ export async function travelImage(kind, codes) {
   const inner = WIDTH - MARGIN * 2;
   ctx.fillStyle = INK;
   ctx.font = `104px ${SERIF}`;
-  ctx.fillText(world ? plural(codes.length, 'country', 'countries') : plural(codes.length, 'US state', 'US states'), MARGIN, 150);
+  ctx.fillText(world ? countOf.countries(codes.length) : countOf.states(codes.length), MARGIN, 150);
   if (world) {
     ctx.fillStyle = MUTED;
     ctx.font = `500 30px ${SANS}`;
     ctx.textAlign = 'right';
-    ctx.fillText(plural(countContinents(codes), 'continent', 'continents'), WIDTH - MARGIN, 146);
+    ctx.fillText(countOf.continents(countContinents(codes)), WIDTH - MARGIN, 146);
   }
 
   const map = world
@@ -184,6 +185,6 @@ export async function travelImage(kind, codes) {
   if (logo) ctx.drawImage(logo, MARGIN, 1108, (logo.width / logo.height) * 50, 50);
 
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not draw the image'))), 'image/png');
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t('Could not draw the image')))), 'image/png');
   });
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CheckCircle, ChevronDown, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/i18n';
 
 export const CARD = 'bg-surface rounded-2xl border border-gray-200';
 
@@ -18,7 +19,7 @@ export function CardHeading({ icon: Icon, title, children }) {
 }
 
 /** A copy button that says "Copied" for two seconds. onCopy does the copying. */
-export function CopyButton({ onCopy, label = 'Copy', ...props }) {
+export function CopyButton({ onCopy, label = t('Copy'), ...props }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await onCopy();
@@ -27,7 +28,7 @@ export function CopyButton({ onCopy, label = 'Copy', ...props }) {
   };
   return (
     <Button onClick={copy} {...props} className={cn('shrink-0 gap-1.5', props.className)}>
-      {copied ? <><CheckCircle className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> {label}</>}
+      {copied ? <><CheckCircle className="w-4 h-4" />{' '}{t('Copied')}</> : <><Copy className="w-4 h-4" /> {label}</>}
     </Button>
   );
 }

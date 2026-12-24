@@ -26,6 +26,8 @@ import { Switch } from "@/components/ui/switch";
 import { Link } from 'react-router-dom';
 import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, connectionLimit, peopleCeiling, isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
 import { TABLE_PAGE_WIDTH } from '@/lib/pageWidth';
+import { formatNumber, t, tn } from '@/lib/i18n';
+import { rich, tx } from '@/lib/i18nRich';
 
 
 export default function Connections() {
@@ -39,7 +41,7 @@ export default function Connections() {
   const openPickerAfterImport = (count) => {
     setShowImportDialog(false);
     if (!count) {
-      toast.info('No contacts with email addresses were found.');
+      toast.info(t('No contacts with email addresses were found.'));
       return;
     }
     setJustImported(count);
@@ -162,17 +164,17 @@ export default function Connections() {
       setReceivesSms(false);
       
       if (data.emailSent) {
-        toast.success("User invited successfully");
+        toast.success(t('User invited successfully'));
       } else if (data.emailsOff) {
-        toast.success("Added");
+        toast.success(t('Added'));
       } else {
-        toast.warning(data.message || "Connection added, but invite email failed to send");
+        toast.warning(data.message || t('Connection added, but invite email failed to send'));
       }
     },
     onError: (error) => {
         if (isPlanLimitError(error)) planLimitToast();
         else if (isMaxConnectionsError(error)) maxConnectionsToast(error);
-        else toast.error(error.message || "Failed to invite user");
+        else toast.error(error.message || t('Failed to invite user'));
     }
   });
 
@@ -199,12 +201,14 @@ export default function Connections() {
   };
 
   const reportInvites = ({ sent, emailFailed, unreachable = 0, failed, total, emailsOff = false }) => {
-    if (total === 0) return toast.info('Those contacts are already in your connections.');
-    if (failed === 0 && emailFailed === 0 && unreachable === 0) return toast.success(`Added ${emailsOff ? '' : 'and invited '}${sent} ${sent === 1 ? 'person' : 'people'}`);
-    const parts = [`Added ${total - failed} of ${total}`];
-    if (emailFailed) parts.push(`${emailFailed} invite email${emailFailed === 1 ? '' : 's'} failed to send`);
-    if (unreachable) parts.push(`${unreachable} can't be emailed (bounced before)`);
-    if (failed) parts.push(`${failed} couldn't be added`);
+    if (total === 0) return toast.info(t('Those contacts are already in your connections.'));
+    if (failed === 0 && emailFailed === 0 && unreachable === 0) return toast.success(emailsOff
+      ? tn(sent, 'Added {n} person', 'Added {n} people')
+      : tn(sent, 'Added and invited {n} person', 'Added and invited {n} people'));
+    const parts = [t('Added {n} of {total}', { n: total - failed, total })];
+    if (emailFailed) parts.push(tn(emailFailed, '{n} invite email failed to send', '{n} invite emails failed to send'));
+    if (unreachable) parts.push(t('{n} can\'t be emailed (bounced before)', { n: unreachable }));
+    if (failed) parts.push(t('{n} couldn\'t be added', { n: failed }));
     toast.warning(parts.join(' · '));
   };
 
@@ -234,7 +238,7 @@ export default function Connections() {
       const hardRoom = Math.max(0, ceiling - ownConnectionCount);
       if (newContacts.length > hardRoom) {
         if (hardRoom === 0) throw new Error(`You can share with up to ${ceiling} people.`);
-        toast.info(`Added the first ${hardRoom}. You can share with up to ${ceiling.toLocaleString()} people.`);
+        toast.info(t('Added the first {hardRoom}. You can share with up to {ceiling} people.', { hardRoom, ceiling: formatNumber(ceiling) }));
         newContacts = newContacts.slice(0, hardRoom);
       }
       // ...and, once billing is on, under the Free plan's limit.
@@ -243,7 +247,7 @@ export default function Connections() {
         const room = Math.max(0, limit - ownConnectionCount);
         if (newContacts.length > room) {
           if (room === 0) throw Object.assign(new Error('Free plan includes up to'), { planLimit: true });
-          toast.info(`Added the first ${room}. The Free plan includes up to ${limit} people.`);
+          toast.info(t('Added the first {room}. The Free plan includes up to {limit} people.', { room, limit }));
           newContacts = newContacts.slice(0, room);
         }
       }
@@ -261,7 +265,7 @@ export default function Connections() {
       queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       if (isPlanLimitError(error)) planLimitToast();
       else if (isMaxConnectionsError(error)) maxConnectionsToast(error);
-      else toast.error(error.message || "Failed to import contacts");
+      else toast.error(error.message || t('Failed to import contacts'));
     }
   });
 
@@ -297,7 +301,7 @@ export default function Connections() {
       queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       if (isPlanLimitError(error)) planLimitToast();
       else if (isMaxConnectionsError(error)) maxConnectionsToast(error);
-      else toast.error(error.message || "Failed to send invites");
+      else toast.error(error.message || t('Failed to send invites'));
     }
   });
 
@@ -316,11 +320,11 @@ export default function Connections() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
       queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
-      toast.success("Connection removed");
+      toast.success(t('Connection removed'));
     },
     onError: (error, variables, context) => {
       queryClient.setQueryData(['connectionsWithStatus'], context.previous);
-      toast.error(error.message || "Failed to remove connection");
+      toast.error(error.message || t('Failed to remove connection'));
     }
   });
 
@@ -340,11 +344,11 @@ export default function Connections() {
       queryClient.invalidateQueries({ queryKey: ['connectionsWithStatus'] });
       queryClient.invalidateQueries({ queryKey: ['pendingCount'] });
       setEditingConnection(null);
-      toast.success("Connection updated");
+      toast.success(t('Connection updated'));
     },
     onError: (error, variables, context) => {
       queryClient.setQueryData(['connectionsWithStatus'], context.previous);
-      toast.error(error.message || "Failed to update connection");
+      toast.error(error.message || t('Failed to update connection'));
     }
   });
 
@@ -373,17 +377,17 @@ export default function Connections() {
       <div className="mb-4 flex flex-wrap items-center justify-end gap-x-2 gap-y-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="h-10 gap-1.5 rounded-full pl-4 pr-3.5 bg-brand hover:bg-brand-dark">
+            <Button className="h-10 gap-1.5 rounded-full ps-4 pe-3.5 bg-brand hover:bg-brand-dark">
               <Plus className="w-4 h-4" />
-              Add
+              {t('Add')}
               <ChevronDown className="w-4 h-4 opacity-80" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64 p-1.5">
-            <AddMenuItem icon={UserPlus} title="Add a person" hint="Type in a name and email" onSelect={() => setShowAddDialog(true)} />
-            <AddMenuItem icon={Upload} title="Import contacts" hint="From Google, your phone or a file" onSelect={() => setShowImportDialog(true)} />
+            <AddMenuItem icon={UserPlus} title={t('Add a person')} hint={t('Type in a name and email')} onSelect={() => setShowAddDialog(true)} />
+            <AddMenuItem icon={Upload} title={t('Import contacts')} hint={t('From Google, your phone or a file')} onSelect={() => setShowImportDialog(true)} />
             {importedContacts.length > 0 && (
-              <AddMenuItem icon={Users} title="Add from contacts" hint={`Choose from ${importedContacts.length} imported`} onSelect={() => { setJustImported(null); setShowPicker(true); }} />
+              <AddMenuItem icon={Users} title={t('Add from contacts')} hint={t('Choose from {n} imported', { n: importedContacts.length })} onSelect={() => { setJustImported(null); setShowPicker(true); }} />
             )}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -397,7 +401,7 @@ export default function Connections() {
                 onClick={() => sendPendingInvitesMutation.mutate()}
               >
                 {sendPendingInvitesMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-                Send {pendingCount} pending invite{pendingCount === 1 ? '' : 's'}
+                {tn(pendingCount, 'Send {n} pending invite', 'Send {n} pending invites')}
               </Button>
             )}
           </div>
@@ -405,7 +409,7 @@ export default function Connections() {
       </div>
       {user && connectionLimit(user) < MAX_CONNECTIONS && ownConnectionCount >= FREE_CONNECTION_LIMIT * 0.7 && (
         <Link to="/pricing" className="mb-4 block text-xs text-gray-500 hover:text-ink">
-          {Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT)} of {FREE_CONNECTION_LIMIT} people on Free · <span className="text-brand font-medium">Share with up to {MAX_CONNECTIONS} on Plus</span>
+          {tx('{n} of {limit} people on Free · <0>Share with up to {max} on Plus</0>', { n: Math.min(ownConnectionCount, FREE_CONNECTION_LIMIT), limit: FREE_CONNECTION_LIMIT, max: MAX_CONNECTIONS }, [<span className="text-brand font-medium" />])}
         </Link>
       )}
       {CONTACT_EMAILS_ENABLED && !hasPosted && ownConnectionCount > 0 && (
@@ -414,10 +418,10 @@ export default function Connections() {
           className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm hover:bg-brand/10 transition-colors"
         >
           <span>
-            <span className="font-medium text-ink">Next: share your first update.</span>{' '}
-            <span className="text-gray-600">A few photos and a line or two, to all {ownConnectionCount} {ownConnectionCount === 1 ? 'person' : 'people'} you&rsquo;ve added.</span>
+            <span className="font-medium text-ink">{t('Next: share your first update.')}</span>{' '}
+            <span className="text-gray-600">{tn(ownConnectionCount, 'A few photos and a line or two, to the {n} person you’ve added.', 'A few photos and a line or two, to all {n} people you’ve added.')}</span>
           </span>
-          <span className="shrink-0 font-medium text-brand">New update &rarr;</span>
+          <span className="shrink-0 font-medium text-brand">{t('New update →')}</span>
         </Link>
       )}
           {/* Suggestions */}
@@ -425,11 +429,11 @@ export default function Connections() {
               <div className="mb-8 animate-in fade-in slide-in-from-top-4 duration-500">
                   <div className="flex items-center gap-2 mb-3 text-sm font-semibold text-gray-600 uppercase tracking-wider">
                       <Sparkles className="w-4 h-4 text-brand" />
-                      Suggested for you
+                      {t('Suggested for you')}
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {suggestions.map((person) => (
-                          <Card key={person.email} className="overflow-hidden border-l-4 border-l-brand">
+                          <Card key={person.email} className="overflow-hidden border-s-4 border-s-brand">
                               <CardContent className="p-4 flex items-center justify-between">
                                   <div className="flex items-center gap-3">
                                       <Avatar>
@@ -440,7 +444,7 @@ export default function Connections() {
                                           <div className="font-medium text-gray-900">{person.name}</div>
                                           {person.mutual_count > 0 && (
                                               <div className="text-xs text-gray-500">
-                                                  {person.mutual_count} mutual friends including {person.mutual_friends_names[0]}
+                                                  {t('{n} mutual friends including {name}', { n: person.mutual_count, name: person.mutual_friends_names[0] })}
                                               </div>
                                           )}
                                       </div>
@@ -478,13 +482,14 @@ export default function Connections() {
             {unreachableCount > 0 && (
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
                 <p className="text-amber-900">
-                  <span className="font-medium">
-                    Waldo can&rsquo;t email {unreachableCount} {unreachableCount === 1 ? 'person' : 'people'} on your list.
-                  </span>{' '}
-                  Earlier emails to {unreachableCount === 1 ? 'this address' : 'these addresses'} bounced or were reported as spam. Fix the address or remove them.
+                  {rich(tn(
+                    unreachableCount,
+                    '<0>Waldo can’t email {n} person on your list.</0> Earlier emails to this address bounced or were reported as spam. Fix the address or remove them.',
+                    '<0>Waldo can’t email {n} people on your list.</0> Earlier emails to these addresses bounced or were reported as spam. Fix the address or remove them.',
+                  ), [<span className="font-medium" />])}
                 </p>
                 <Button size="sm" variant="outline" className="shrink-0 bg-surface" onClick={() => setOnlyUnreachable((v) => !v)}>
-                  {onlyUnreachable ? 'Show everyone' : `Show ${unreachableCount === 1 ? 'them' : `these ${unreachableCount}`}`}
+                  {onlyUnreachable ? t('Show everyone') : tn(unreachableCount, 'Show them', 'Show these {n}')}
                 </Button>
               </div>
             )}
@@ -503,7 +508,7 @@ export default function Connections() {
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Connection</DialogTitle>
+            <DialogTitle>{t('Add Connection')}</DialogTitle>
           </DialogHeader>
           {/* A real form with autocomplete names, so the browser can fill the
               fields from a contact (on iPhone: the contact suggestion above the keyboard). */}
@@ -516,33 +521,33 @@ export default function Connections() {
           >
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="firstName">First Name</Label>
+                <Label htmlFor="firstName">{t('First Name')}</Label>
                 <Input
                   id="firstName"
                   name="given-name"
                   autoComplete="given-name"
-                  placeholder="John"
+                  placeholder={t('John')}
                   value={newConnectionFirstName}
                   onChange={(e) => setNewConnectionFirstName(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name</Label>
+                <Label htmlFor="lastName">{t('Last Name')}</Label>
                 <Input
                   id="lastName"
                   name="family-name"
                   autoComplete="family-name"
-                  placeholder="Doe"
+                  placeholder={t('Doe')}
                   value={newConnectionLastName}
                   onChange={(e) => setNewConnectionLastName(e.target.value)}
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">Contact Methods (provide at least one)</Label>
+              <Label className="text-sm font-medium text-gray-700">{t('Contact Methods (provide at least one)')}</Label>
               <div className="space-y-3 bg-gray-50 p-3 rounded-lg border border-gray-100">
                 <div>
-                  <Label htmlFor="email" className="text-xs text-gray-500">Email address</Label>
+                  <Label htmlFor="email" className="text-xs text-gray-500">{t('Email address')}</Label>
                   <Input
                     id="email"
                     name="email"
@@ -555,7 +560,7 @@ export default function Connections() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="phone" className="text-xs text-gray-500">Mobile Phone</Label>
+                  <Label htmlFor="phone" className="text-xs text-gray-500">{t('Mobile Phone')}</Label>
                   <Input
                     id="phone"
                     name="tel"
@@ -570,13 +575,13 @@ export default function Connections() {
               </div>
             </div>
             
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <Switch
                 id="sms-updates"
                 checked={receivesSms}
                 onCheckedChange={setReceivesSms}
               />
-              <Label htmlFor="sms-updates">Receive text message updates</Label>
+              <Label htmlFor="sms-updates">{t('Receive text message updates')}</Label>
             </div>
 
 
@@ -586,7 +591,7 @@ export default function Connections() {
               disabled={(!newConnectionEmail && !newConnectionPhone) || addConnectionMutation.isPending}
               className="w-full bg-brand hover:bg-brand-dark"
             >
-              Add Contact
+              {t('Add Contact')}
             </Button>
           </form>
         </DialogContent>
@@ -596,12 +601,12 @@ export default function Connections() {
       <Dialog open={!!editingConnection} onOpenChange={(open) => !open && setEditingConnection(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Edit Connection</DialogTitle>
+            <DialogTitle>{t('Edit Connection')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-firstName">First Name</Label>
+                <Label htmlFor="edit-firstName">{t('First Name')}</Label>
                 <Input
                   id="edit-firstName"
                   value={editForm.first_name}
@@ -609,7 +614,7 @@ export default function Connections() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-lastName">Last Name</Label>
+                <Label htmlFor="edit-lastName">{t('Last Name')}</Label>
                 <Input
                   id="edit-lastName"
                   value={editForm.last_name}
@@ -619,7 +624,7 @@ export default function Connections() {
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="edit-email">Email Address</Label>
+              <Label htmlFor="edit-email">{t('Email Address')}</Label>
               <Input
                 id="edit-email"
                 value={editForm.connected_user_email}
@@ -628,7 +633,7 @@ export default function Connections() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-phone">Mobile Phone</Label>
+              <Label htmlFor="edit-phone">{t('Mobile Phone')}</Label>
               <Input
                 id="edit-phone"
                 value={editForm.mobile_phone}
@@ -636,23 +641,23 @@ export default function Connections() {
               />
             </div>
             
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <Switch
                 id="edit-sms-updates"
                 checked={editForm.receives_sms_updates}
                 onCheckedChange={(checked) => setEditForm({...editForm, receives_sms_updates: checked})}
               />
-              <Label htmlFor="edit-sms-updates">Receive text message updates</Label>
+              <Label htmlFor="edit-sms-updates">{t('Receive text message updates')}</Label>
             </div>
 
             <div className="flex justify-end gap-2 pt-4">
-              <Button variant="outline" onClick={() => setEditingConnection(null)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setEditingConnection(null)}>{t('Cancel')}</Button>
               <Button
                 onClick={() => updateConnectionMutation.mutate({ id: editingConnection.id, data: editForm })}
                 disabled={updateConnectionMutation.isPending}
                 className="bg-brand hover:bg-brand-dark"
               >
-                Save Changes
+                {t('Save Changes')}
               </Button>
             </div>
           </div>

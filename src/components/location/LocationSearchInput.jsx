@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Input } from "@/components/ui/input";
 import { MapPin, Loader2 } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
+import { placeCountry, t } from '@/lib/i18n';
 
-export default function LocationSearchInput({ onSelect, placeholder = "Search a location", className, defaultValue = "" }) {
+export default function LocationSearchInput({ onSelect, placeholder = t('Search a location'), className, defaultValue = "" }) {
   const [query, setQuery] = useState(defaultValue);
 
   useEffect(() => {
@@ -83,7 +84,7 @@ export default function LocationSearchInput({ onSelect, placeholder = "Search a 
           className={className}
         />
         {isSearching && (
-          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+          <div className="absolute end-3 top-1/2 -translate-y-1/2">
             <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
           </div>
         )}
@@ -92,13 +93,13 @@ export default function LocationSearchInput({ onSelect, placeholder = "Search a 
       {showSuggestions && suggestions.length > 0 && (
         <div 
           ref={suggestionsRef}
-          className="absolute top-full left-0 right-0 mt-1 bg-surface border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden max-h-64 overflow-y-auto"
+          className="absolute top-full start-0 end-0 mt-1 bg-surface border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden max-h-64 overflow-y-auto"
         >
           {suggestions.map((suggestion, idx) => (
             <button
               key={idx}
               onClick={() => handleSelect(suggestion)}
-              className="w-full flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 text-left text-sm transition-colors"
+              className="w-full flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 text-start text-sm transition-colors"
             >
               <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
               <div>
@@ -106,7 +107,7 @@ export default function LocationSearchInput({ onSelect, placeholder = "Search a 
                   {suggestion.city}
                   {suggestion.state_code ? `, ${suggestion.state_code}` : (suggestion.state ? `, ${suggestion.state}` : '')}
                 </div>
-                <div className="text-gray-500 text-xs">{suggestion.country}</div>
+                <div className="text-gray-500 text-xs">{placeCountry(suggestion)}</div>
               </div>
             </button>
           ))}

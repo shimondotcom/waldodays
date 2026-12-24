@@ -5,6 +5,7 @@
 // synced, and if the next trip turns up there the email is skipped.
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
 import { renderStoredTemplate, sendEmail, SITE_URL } from '../_shared/email.js';
+import { emailTranslator } from '../_shared/emailTranslator.js';
 import { syncConnection } from '../_shared/googleCalendar.ts';
 
 const FOLLOW_UP_AFTER_DAYS = 3;
@@ -17,9 +18,6 @@ const dayStr = (offsetDays: number) => {
     d.setUTCDate(d.getUTCDate() + offsetDays);
     return d.toISOString().split('T')[0];
 };
-
-const formatDay = (date: string) =>
-    new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 serve(async (req) => {
     try {
@@ -73,7 +71,7 @@ serve(async (req) => {
         };
 
         const nameOf = (user, email) => user?.display_name || user?.full_name || email;
-        const firstNameOf = (user) => String(user?.display_name || user?.full_name || '').trim().split(/\s+/)[0] || 'traveller';
+        const firstNameOf = (user) => String(user?.display_name || user?.full_name || '').trim().split(/\s+/)[0];
         const usable = (user) => !user || (!user.deleted && !user.disabled);
 
         // 1. Stays ending today ------------------------------------------------
@@ -100,15 +98,18 @@ serve(async (req) => {
                 continue;
             }
 
+            const translator = emailTranslator(user?.language);
+            const { t } = translator;
             const { subject, html } = await renderStoredTemplate(entities, 'location_expiry_reminder', {
                 user_name: nameOf(user, userEmail),
-                first_name: firstNameOf(user),
+                first_name: firstNameOf(user) || t('traveller'),
                 city: event.city || '',
                 url: `${SITE_URL}/Location`,
-            });
+            }, translator);
             await sendEmail(userEmail, subject, html, 'Waldo', {
-                preheader: 'Add your next stop so your people know where you are.',
-                reason: "You're getting this because you have a Waldo account.",
+                translator,
+                preheader: t('Add your next stop so your people know where you are.'),
+                reason: t("You're getting this because you have a Waldo account."),
             });
             await entities.LocationEvent.update(event.id, { reminder_sent: true });
             remindersSent++;
@@ -141,17 +142,20 @@ serve(async (req) => {
             if (!usable(user) || await findNextTrip(event, user)) { await markDone(); continue; }
 
             const calendar = await connectionFor(user);
+            const translator = emailTranslator(user?.language);
+            const { t } = translator;
             const { subject, html } = await renderStoredTemplate(entities, 'location_followup_reminder', {
                 user_name: nameOf(user, userEmail),
-                first_name: firstNameOf(user),
+                first_name: firstNameOf(user) || t('traveller'),
                 city: event.city || '',
-                end_date: formatDay(event.end_date),
+                end_date: translator.formatDate(event.end_date, 'longDay', 'UTC'),
                 url: `${SITE_URL}/Location`,
                 calendar_tip: calendar?.conn ? '' : 'yes',
-            });
+            }, translator);
             await sendEmail(userEmail, subject, html, 'Waldo', {
-                preheader: 'Add where you are so your people can find you.',
-                reason: "You're getting this because you have a Waldo account.",
+                translator,
+                preheader: t('Add where you are so your people can find you.'),
+                reason: t("You're getting this because you have a Waldo account."),
             });
             await markDone();
             followUpsSent++;
