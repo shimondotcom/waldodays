@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Download, FileText, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { addDays, assignDays, localToday } from '@/lib/dayAssignments';
-import { buildDayRecord, dayRecordCSV, dayRecordPDF } from '@/lib/dayRecord';
+import { buildDayRecord, dayRecordCSV } from '@/lib/dayRecord';
+import { loadPdfAssets } from '@/lib/dayRecordAssets';
+import { dayRecordPDF, needsHebrew } from '@/lib/dayRecordPdf';
 import { evaluateRule, suggestRules } from '@/lib/residencyRules';
 
 // "Export your record": a PDF report (summary, rules, every day) or a CSV with
@@ -56,9 +58,11 @@ export default function ExportRecord({ locations, user }) {
         }
         rules = (Array.isArray(ids) ? ids : suggestRules(days)).map((id) => evaluateRule(id, days, today));
       }
+      const record = rows();
+      const name = user?.display_name || user?.full_name || '';
+      const assets = await loadPdfAssets({ hebrew: needsHebrew(record, name) });
       const doc = await dayRecordPDF({
-        rows: rows(), from: period.from, to: period.to, rules, generated: today,
-        name: user?.display_name || user?.full_name || '',
+        rows: record, from: period.from, to: period.to, rules, generated: today, name, assets,
       });
       doc.save(filename('pdf'));
     } catch (e) {

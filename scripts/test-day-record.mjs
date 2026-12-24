@@ -1,6 +1,8 @@
 // Checks the day-by-day export: node scripts/test-day-record.mjs
 import assert from 'node:assert/strict';
-import { buildDayRecord, dayRecordCSV, dayRecordPDF, summarize } from '../src/lib/dayRecord.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { buildDayRecord, dayRecordCSV, summarize } from '../src/lib/dayRecord.js';
+import { dayRecordPDF, needsHebrew } from '../src/lib/dayRecordPdf.js';
 
 const trips = [
   { city: 'Tel Aviv-Yafo', country: 'Israel', start_date: '2026-03-01', end_date: '2026-03-03', source: 'google_calendar' },
@@ -26,16 +28,35 @@ const { countries, states } = summarize(rows);
 assert.deepEqual(countries.map((c) => [c.code, c.days]), [['IL', 4], ['US', 4], ['FR', 2], ['', 2]]);
 assert.deepEqual(states, [{ state: 'NY', days: 4 }]);
 
+// A place with no code is still a place, not a day that wasn't logged.
+assert.deepEqual(
+  summarize([{ country: '', countryCode: '' }, { country: '', countryCode: '' }, { country: 'Atlantis', countryCode: '' }]).countries.map((c) => [c.name, c.days]),
+  [['Atlantis', 1], ['', 2]],
+);
+
 const csv = dayRecordCSV(rows);
 assert.equal(csv.split('\r\n')[0], '"Date","Country","Country code","US state","City","Source","Basis"');
 assert.equal(csv.split('\r\n')[2], '"2026-03-01","Israel","IL","","Tel Aviv-Yafo","Google Calendar","Logged"');
 assert.equal(dayRecordCSV([{ date: '2026-01-01', city: 'Say "hi"', basis: 'Logged' }]).split('\r\n')[1], '"2026-01-01","","","","Say ""hi""","","Logged"');
 
 // The PDF builds, across several pages for a full year.
+const file = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
+const font = (name) => file(`public/fonts/${name}.ttf`).toString('binary');
+const assets = {
+  fonts: { sans: font('Inter-Regular'), semibold: font('Inter-SemiBold'), serif: font('InstrumentSerif-Regular'), hebrew: font('NotoSansHebrew-Regular') },
+  logo: { data: new Uint8Array(file('public/waldo-logo.png')), ratio: 930 / 283 },
+  shapes: JSON.parse(file('src/content/travelShapes.json')),
+};
 const year = buildDayRecord(trips, '2026-03-07', { from: '2026-01-01', to: '2026-12-31' });
-const doc = await dayRecordPDF({ rows: year, from: '2026-01-01', to: '2026-12-31', name: 'Test', generated: '2026-03-07',
+const doc = await dayRecordPDF({ rows: year, from: '2026-01-01', to: '2026-12-31', name: 'Test', generated: '2026-03-07', assets,
   rules: [{ id: 'il-183', label: 'Israel: 183 days', used: 4, planned: 0, limit: 183, note: '178 more days in Israel this year stays under 183' }] });
-assert.ok(doc.getNumberOfPages() >= 6);
-if (process.env.PDF_OUT) (await import('node:fs')).writeFileSync(process.env.PDF_OUT, Buffer.from(doc.output('arraybuffer')));
+assert.equal(doc.getNumberOfPages(), 8); // cover, month by month, two months a page
+if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, Buffer.from(doc.output('arraybuffer')));
+
+// One day with nothing logged still makes a report, and a Hebrew name gets its own font.
+const empty = buildDayRecord([], '2026-01-01', { from: '2026-01-01', to: '2026-01-01' });
+assert.equal((await dayRecordPDF({ rows: empty, from: '2026-01-01', to: '2026-01-01', assets })).getNumberOfPages(), 3);
+assert.equal(needsHebrew(empty, 'דנה כהן'), true);
+assert.equal(needsHebrew(rows, 'Dana Cohen'), false);
 
 console.log('day record: ok');
