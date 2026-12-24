@@ -1,12 +1,16 @@
 # Waldo
 
-> Waldo counts every day you spend in each country and US state, from your Google Calendar, and shows how many days you have left before tax and visa thresholds such as Israel's 183- and 425-day tests, the FEIE 330-day test, the US substantial presence test and Schengen 90/180, including the trips you have planned.
-
-It is for anyone who lives in more than one place: dual citizens, digital nomads, frequent business travelers and people who split the year between homes.
+> Waldo shares the city you're in, never your exact location: in your email signature, your Slack status, your GitHub and X profiles, a profile link, and a short email to the people you pick when you land somewhere new. It updates itself from your Google Calendar. Waldo Plus also counts your days in each country and US state against tax and visa rules.
 
 ## Links
 
-- [Waldo](https://waldodays.com/): what it does and how it works.
+- [Waldo](https://waldodays.com/): what it is.
+- [Email signature](https://waldodays.com/email-signature)
+- [Slack, GitHub and X](https://waldodays.com/city-sync)
+- [Profile link and arrival emails](https://waldodays.com/arrival-emails)
+- [Day counting](https://waldodays.com/day-counting): Israel's 183- and 425-day tests, the FEIE 330-day test, the US substantial presence test and Schengen 90/180.
+- [What people see](https://waldodays.com/what-people-see): privacy in plain words.
+- [Open source](https://waldodays.com/open-source)
 - [Pricing](https://waldodays.com/pricing)
 - [Privacy Policy](https://waldodays.com/privacy)
 - [Terms of Service](https://waldodays.com/terms)

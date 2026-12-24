@@ -51,6 +51,30 @@
       "destination": "/terms.html"
     },
     {
+      "source": "/email-signature",
+      "destination": "/email-signature.html"
+    },
+    {
+      "source": "/city-sync",
+      "destination": "/city-sync.html"
+    },
+    {
+      "source": "/arrival-emails",
+      "destination": "/arrival-emails.html"
+    },
+    {
+      "source": "/day-counting",
+      "destination": "/day-counting.html"
+    },
+    {
+      "source": "/what-people-see",
+      "destination": "/what-people-see.html"
+    },
+    {
+      "source": "/open-source",
+      "destination": "/open-source.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

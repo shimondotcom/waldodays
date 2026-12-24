@@ -172,7 +172,7 @@ export function canUse(user, feature) {
 // What each plan lists: Free shares your city and keeps your trips, Plus counts
 // your days against the rules.
 export const FREE_FEATURES = [
-  'Share your current city: email signature, profile page and Slack',
+  'Share your current city: email signature, profile page, Slack and GitHub',
   'Arrival emails to the people you pick',
   'Google Calendar sync: trips found for you',
   'Export your data any time',
@@ -196,7 +196,7 @@ export const PRO_FEATURES = [
 
 const ALL_PLAN_FEATURES = [
   // [label, free, plus, pro]  (true / false / text)
-  ['Share your current city (signature, profile, Slack)', true, true, true],
+  ['Share your current city (signature, profile, Slack, GitHub)', true, true, true],
   ['Arrival emails to the people you pick', true, true, true],
   ['Google Calendar sync: trips found for you', true, true, true],
   ['Export your data any time', true, true, true],

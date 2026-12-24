@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { legalPages, EFFECTIVE_DATE } from '../src/content/legal.js';
+import { FEATURES } from '../src/content/features.js';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const template = readFileSync(`${dist}index.html`, 'utf8');
@@ -19,8 +20,9 @@ const para = (text, margin) => `<p class="${margin} ${P}">${esc(text)}</p>`;
 
 // Static copy of src/components/SiteFooter.jsx.
 const footer = () => `<footer class="border-t border-gray-200 bg-paper">
-<div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid gap-10 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
 <div><a href="/" aria-label="Waldo home"><img src="/waldo-logo.png" alt="Waldo" class="h-7"></a><p class="mt-4 text-sm text-gray-500 max-w-xs leading-relaxed">Your calendar knows where you’ll be. Waldo lets your people know too.</p></div>
+<div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Features</p><ul class="mt-4 space-y-2.5 text-sm text-gray-600">${FEATURES.map((f) => `<li><a href="${f.path}" class="hover:text-ink">${esc(f.name)}</a></li>`).join('')}</ul></div>
 <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Product</p><ul class="mt-4 space-y-2.5 text-sm text-gray-600"><li><a href="/login?mode=signup" class="hover:text-ink">Create an account</a></li><li><a href="/login" class="hover:text-ink">Sign in</a></li><li><a href="/pricing" class="hover:text-ink">Pricing</a></li><li><a href="https://x.com/waldocommunity" class="hover:text-ink">@waldocommunity on X</a></li></ul></div>
 <div><p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Legal</p><ul class="mt-4 space-y-2.5 text-sm text-gray-600"><li><a href="/privacy" class="hover:text-ink">Privacy Policy</a></li><li><a href="/terms" class="hover:text-ink">Terms of Service</a></li></ul></div>
 </div>

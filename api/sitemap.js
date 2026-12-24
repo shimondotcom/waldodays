@@ -1,9 +1,12 @@
 // /sitemap.xml (rewritten here in vercel.json): the public pages.
+import { FEATURES } from '../src/content/features.js';
+
 const SITE = 'https://waldodays.com';
 
 export async function GET() {
   const urls = [
     { loc: `${SITE}/`, changefreq: 'monthly' },
+    ...FEATURES.map((f) => ({ loc: `${SITE}${f.path}`, changefreq: 'monthly' })),
     { loc: `${SITE}/pricing`, changefreq: 'monthly' },
     { loc: `${SITE}/privacy`, changefreq: 'yearly' },
     { loc: `${SITE}/terms`, changefreq: 'yearly' },
