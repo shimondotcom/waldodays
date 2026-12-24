@@ -12,7 +12,7 @@ const envContact =
 export const CONTACT_EMAIL = envContact || 'hello@waldodays.com';
 export const COMPANY =
   'Ageless Industries, LLC, 401 E 8th Street, STE 214-7921, Sioux Falls, SD 57103, USA';
-export const EFFECTIVE_DATE = 'December 21, 2026';
+export const EFFECTIVE_DATE = 'December 24, 2026';
 
 const contactSection = {
   id: 'contact',
@@ -26,9 +26,9 @@ export const privacy = {
   path: '/privacy',
   title: 'Privacy Policy',
   description:
-    'How Waldo collects, uses, stores, shares and deletes your information, including data received from Google Sign-In, Google Calendar and Google Contacts.',
+    'How Waldo collects, uses, stores, shares and deletes your information, including data from Google, accounts you connect such as Slack, X and GitHub, and the Waldo iPhone app.',
   intro: [
-    'Waldo lets you share updates with the people you choose: photos and a few lines, emailed to them from your name. If you connect your Google Calendar, it also finds your trips in your calendar, keeps a record of the cities you were in and when, and on the day you arrive somewhere it lets the people you choose know. You can also add and edit trips yourself. This policy explains what information we collect, how we use it, who can see it, and the choices you have.',
+    'Waldo lets people know which city you are in. It keeps a record of the cities you were in and when, from your Google Calendar if you connect it, from the iPhone app if you turn on automatic logging, and from trips you add yourself. On the day you arrive somewhere, it emails the people you choose. If you connect them, it also keeps your city up to date in Slack, on X and on GitHub. This policy explains what information we collect, how we use it, who can see it, and the choices you have.',
   ],
   sections: [
     {
@@ -65,13 +65,52 @@ export const privacy = {
       ],
     },
     {
+      id: 'connected-accounts',
+      heading: 'Slack, X and GitHub',
+      paragraphs: [
+        'You can connect Slack, X or GitHub so that Waldo keeps your city up to date there. This is optional, and Waldo does nothing on these services until you connect them.',
+      ],
+      items: [
+        'What we send: only the city and country you are in now, or were in last. In Slack, Waldo sets your status to it, with the country\'s flag. On X and GitHub, it replaces the location on your profile. We never send your trips, dates, calendar or exact location.',
+        'What we read: in Slack, your current status, so that we leave a status you typed yourself alone; we do not keep a status you typed. On X, your account ID, username and display name. On GitHub, your account ID and username. GitHub\'s permission for this would also let an app read and change other parts of your profile; Waldo uses it only for what is described here. It does not give Waldo access to your code.',
+        'What we store: which account you connected (its ID and username or, in Slack, your user ID and the workspace\'s ID and name), the access tokens the service gives us, the last city we set, and any error from the last update. The tokens are in tables only our servers can read.',
+        'Who can see it: everyone in your Slack workspace can see your status. Your X and GitHub profiles are public.',
+        'How to stop: turn updates off or disconnect at any time from Share. When you disconnect, we ask the service to cancel Waldo\'s access and delete the tokens and account details we stored. In Slack, we also clear the status Waldo set. X and GitHub keep the last city until you change it there.',
+      ],
+      after: [
+        'What these services do with your status or profile is covered by their own privacy policies.',
+      ],
+    },
+    {
+      id: 'phone-location',
+      heading: 'Location from the Waldo iPhone app',
+      paragraphs: [
+        'The Waldo website does not use your device\'s location. The Waldo iPhone app can log which city you are in automatically, but only if you turn this on and allow it in your iPhone\'s settings.',
+      ],
+      items: [
+        'When it checks: when you open the app, when you move about 5 km from the last check, and a few times a day in the background, even when the app is closed. It does not follow your location continuously.',
+        'What stays on your phone: the exact position from the last check, and any checks waiting to be sent. They are used to work out where you spent the night, and are not sent to Waldo.',
+        'What Apple receives: the app uses Apple\'s location services to turn a position into a city name, so Apple receives that position.',
+        'What Waldo stores: the city, state or region, country and dates of places where you spend the night, with coordinates rounded to about 1 km. When you first turn logging on, the city you are in that day is saved too, unless you already have a trip for it. These trips get your default visibility setting, or are private if you have not set one. Cities you only pass through are not saved.',
+        'How to stop: turn automatic logging off in the app, or turn off location for Waldo in your iPhone\'s settings. Trips already logged stay until you delete them.',
+      ],
+    },
+    {
+      id: 'payments',
+      heading: 'Payments',
+      paragraphs: [
+        'Payments for Waldo Plus are handled by Stripe. When you start checkout, we send Stripe your email address, your name and your Waldo account ID. You enter your card details on Stripe\'s page: Waldo never receives or stores your card number. We store your Stripe customer and subscription IDs, your plan, whether it is active, whether you pay monthly or yearly, when it renews or ends, and whether you have cancelled.',
+        'Stripe also uses some information for its own purposes, such as preventing fraud and meeting legal requirements, as described in its privacy policy (stripe.com/privacy).',
+      ],
+    },
+    {
       id: 'information-you-give-us',
       heading: 'Information you give us',
       items: [
         'Account details: your email address and name, and a password if you choose one (stored only in hashed form). If you sign in with Google, see the sections above.',
         'Profile details: display name, username, profile photo, home city and its approximate coordinates, time zone, default visibility and notification preferences.',
         'Updates: the photos and text you post, when you sent each one, and who you sent it to.',
-        'Trips: the cities and countries you add, the dates and length of each stay, approximate map coordinates (or precise ones if you choose), notes and descriptions, photos, and who each trip is visible to.',
+        'Trips: the cities and countries you add, the dates and length of each stay, approximate map coordinates (or precise ones if you choose), notes and descriptions, photos, and who each trip is visible to. If you use day counting, also the tax and visa rules you follow and your alert settings.',
         'Connections and followers: the names, email addresses and, if you add them, phone numbers and home cities of people you add as connections; and the names and email addresses of contacts you import from Google (see Google user data above) or from a contacts file you upload, which are kept, visible only to you, so you can choose who to add. Imported contacts are not contacted unless you add them, and you can remove them at any time from Connections → Import; and the email addresses of people who choose to follow your public profile for updates.',
         'Comments you post and messages you send through Waldo.',
         'Phone contacts (optional, Waldo app for iPhone and Android, or Chrome\'s contact picker on Android): only after you allow Waldo to access your contacts, Waldo reads each contact\'s name and email addresses (not phone numbers, addresses, photos, notes or anything else) and keeps them, visible only to you, so you can choose who to add. In the app, the list is refreshed from your phone when you open Waldo, at most about twice a day, so it stays current; each refresh replaces the previous one. Nobody on it is added or contacted unless you pick them. You can stop this at any time by turning off Contacts for Waldo in your phone\'s settings, delete the list from Connections → Import → "Remove imported contacts from Waldo", and it is deleted when you delete your account.',
@@ -88,7 +127,7 @@ export const privacy = {
       id: 'automatic',
       heading: 'Information collected automatically',
       paragraphs: [
-        "Waldo does not track your device's location; it only shows places you enter yourself. Our hosting and infrastructure providers keep standard technical logs (such as IP address, browser type and the time of a request) to operate and secure the service. Waldo stores a sign-in session in your browser's local storage so you stay signed in. We do not use advertising cookies or third-party advertising trackers.",
+        "The Waldo website does not read your device's location. The iPhone app does only if you turn on automatic logging (see above). Our hosting and infrastructure providers keep standard technical logs (such as IP address, browser type and the time of a request) to operate and secure the service. Waldo stores a sign-in session in your browser's local storage so you stay signed in. We use Vercel Web Analytics to count visits to the website: it records things like the page, the referring site, approximate location, browser and device type, without third-party cookies. We do not use advertising cookies or third-party advertising trackers.",
       ],
     },
     {
@@ -98,6 +137,9 @@ export const privacy = {
         'To run Waldo: show your trips, map and timeline, and share them with the people and audiences you choose.',
         'To send emails you or other users have asked for, such as arrival updates to connections and followers, trip reminders, digests, invitations, "you\'re both in the same city" alerts, sign-in links and password resets.',
         'To look up places when you search for a city, and to display maps.',
+        'To count your days per country and state, and email you before a limit you follow, if you use Waldo Plus.',
+        'To keep your city up to date in Slack, on X and on GitHub, if you connect them.',
+        'To take payment for Waldo Plus and manage your subscription.',
         'To keep Waldo secure, prevent abuse, fix problems, and comply with the law.',
       ],
       after: [
@@ -114,6 +156,7 @@ export const privacy = {
         'Your People: the connections you add, and people whose request to follow you, you approve, get an email on the day you arrive somewhere new, naming the city.',
         'Your profile page (waldodays.com/u/your-username), email signature and embed widget show only the city and country you are in now, or were in last. Anyone with the link or the image can see that line. They never show your past or upcoming trips.',
         'Embed widget: if you add the Waldo embed code to another website, that site shows that same current-location line to its visitors. You can remove the embed at any time.',
+        'Accounts you connect: people who can see your Slack status, or your X or GitHub profile, see the city Waldo sets there.',
       ],
       after: [
         'Your display name and profile photo may be shown to your connections and on your public profile. Waldo staff can access account data only when needed to operate the service, provide support or comply with the law.',
@@ -127,10 +170,15 @@ export const privacy = {
       ],
       items: [
         'Supabase: database, sign-in (authentication), file and photo storage and server functions. Data is stored in the European Union (Frankfurt region).',
-        'Vercel: website hosting.',
+        'Vercel: website hosting and website analytics.',
         'Resend: sending email notifications, sign-in links and password resets.',
         'Mapbox: maps and city search (receives the place names you search for and the locations of your calendar events, to find the city each is in).',
         'Google: sign-in with Google and, if you choose them, read-only access to Google Calendar and Google Contacts.',
+        'Stripe: payments and subscriptions for Waldo Plus.',
+        'Apple: turning your position into a city name in the iPhone app, if you turn on automatic logging.',
+      ],
+      after: [
+        'Slack, X and GitHub receive your city only if you connect them (see above).',
       ],
     },
     {
@@ -138,14 +186,14 @@ export const privacy = {
       heading: 'Deleting your account, and how long we keep information',
       paragraphs: [
         'We keep your information while your account is active. You can delete your account at any time from your profile page in Waldo (Profile → Delete Account).',
-        `When you delete your account, we immediately delete your trips, your connections and any contacts you imported, and remove your display name, username and photo from your profile. If you connected Google Calendar, we also revoke Waldo's access and delete your calendar tokens. We keep a minimal record (your email address and the name from sign-in) to prevent misuse, unless you ask us to remove it: email ${CONTACT_EMAIL} and we will delete everything within 30 days. Deleted data is removed from our backups within 30 days. Information about people you added as connections is deleted when you remove them or delete your account. Server logs kept by our providers are deleted on their standard schedules, normally within 30 days.`,
+        `When you delete your account, we immediately delete your trips, your connections and any contacts you imported, and remove your display name, username and photo from your profile. If you connected Google Calendar, we also revoke Waldo's access and delete your calendar tokens. If you connected Slack or GitHub, we do the same for them. Before you delete your account, disconnect X from Share and cancel Waldo Plus from your profile: deleting your account does not do either for you. We keep a minimal record (your email address and the name from sign-in) to prevent misuse, unless you ask us to remove it: email ${CONTACT_EMAIL} and we will delete everything within 30 days. Deleted data is removed from our backups within 30 days. Information about people you added as connections is deleted when you remove them or delete your account. Stripe keeps its own payment records after your account is deleted, as described in its privacy policy. Server logs kept by our providers are deleted on their standard schedules, normally within 30 days.`,
       ],
     },
     {
       id: 'your-rights',
       heading: 'Your choices and rights',
       paragraphs: [
-        "You can view and edit your profile and trips, export your trips as a CSV file, remove connections, disconnect Google Calendar and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
+        "You can view and edit your profile and trips, export your trips as a CSV file, remove connections, disconnect Google Calendar, Slack, X and GitHub, and delete your account at any time in the app. Depending on where you live (for example in the European Economic Area, the United Kingdom or California), you may also have the right to access, correct, delete or receive a copy of your personal information, to object to or restrict certain processing, and to complain to your local data protection authority. To exercise these rights, contact us using the details below.",
       ],
     },
     {
@@ -240,14 +288,14 @@ export const terms = {
       id: 'location',
       heading: 'Location information',
       paragraphs: [
-        'Waldo shows locations you enter yourself; it does not track your device. Locations, dates and maps on Waldo may be approximate or out of date. Do not rely on Waldo for safety, emergency or navigation purposes. Think carefully before making your current location public.',
+        'Waldo shows locations from trips you add, from your calendar if you connect it and, if you turn on automatic logging in the iPhone app, from your phone. It shows cities, not live positions. Locations, dates and maps on Waldo may be approximate or out of date. Do not rely on Waldo for safety, emergency or navigation purposes. Think carefully before making your current location public.',
       ],
     },
     {
       id: 'third-party',
       heading: 'Third-party services',
       paragraphs: [
-        'Waldo uses third-party services such as Google sign-in and Mapbox maps. Your use of those services is also governed by their own terms, and we are not responsible for them.',
+        'Waldo uses third-party services such as Google sign-in, Mapbox maps and Stripe payments, and can update your Slack, X and GitHub accounts if you connect them. Your use of those services is also governed by their own terms, and we are not responsible for them.',
       ],
     },
     {
