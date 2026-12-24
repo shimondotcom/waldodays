@@ -27,6 +27,7 @@ import HomeBaseSection from '@/components/location/HomeBaseSection';
 import PlanCard from '@/components/billing/PlanCard';
 import GoogleCalendarCard from '@/components/location/GoogleCalendarCard';
 import { squareAvatar } from '@/lib/avatarImage';
+import { PAGE_WIDTH } from '@/lib/pageWidth';
 
 const THEME_OPTIONS = [
   { value: 'system', label: 'System', icon: Monitor },
@@ -143,7 +144,10 @@ export default function Profile() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    // On a wide screen: who you are and your plan on the left, how Waldo works
+    // for you on the right. One column, in the same order, everywhere else.
+    <div className={cn(PAGE_WIDTH, 'grid gap-6 items-start min-[1100px]:grid-cols-2')}>
+      <div className="min-w-0 space-y-6">
       {/* Profile Header */}
       <Card>
         <CardContent className="pt-6">
@@ -241,6 +245,9 @@ export default function Profile() {
         </CardContent>
       </Card>
 
+      </div>
+
+      <div className="min-w-0 space-y-6">
       {/* Emails */}
       <Card>
         <CardHeader>
@@ -338,6 +345,7 @@ export default function Profile() {
           </AlertDialog>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

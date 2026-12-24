@@ -5,6 +5,7 @@ import SignatureCard from '@/components/share/SignatureCard';
 import ProfileLinkCard from '@/components/share/ProfileLinkCard';
 import ConnectedAccounts, { useConnectedAccounts } from '@/components/share/ConnectedAccounts';
 import EmbedCard from '@/components/share/EmbedCard';
+import { PAGE_WIDTH } from '@/lib/pageWidth';
 import { createPageUrl } from '../utils';
 
 function generateProfileId() {
@@ -44,7 +45,7 @@ export default function Share() {
   const showAccounts = accounts.isLoading || accounts.any;
 
   return (
-    <div className={cn('max-w-2xl mx-auto space-y-5', showAccounts && 'min-[1100px]:max-w-5xl')}>
+    <div className={cn('space-y-5', showAccounts ? PAGE_WIDTH : 'max-w-2xl mx-auto')}>
       <div className={cn('grid gap-5 items-start', showAccounts && 'min-[1100px]:grid-cols-2')}>
         <div className="min-w-0 space-y-5">
           <SignatureCard

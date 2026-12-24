@@ -5,6 +5,7 @@ import { myLocationsQuery } from '@/lib/locationsQuery';
 import { daysSummary, flagOf, placeCounts } from '@/lib/daysSummary';
 import { addDays } from '@/lib/dayAssignments';
 import { cn } from '@/lib/utils';
+import { PAGE_WIDTH } from '@/lib/pageWidth';
 import { canUse } from '@/lib/billing';
 import ResidencyRules from '@/components/residency/ResidencyRules';
 import DaysByYear from '@/components/residency/DaysByYear';
@@ -28,17 +29,21 @@ export default function Dashboard() {
   const stats = canUse(user, 'residency_stats');
 
   return (
-    <div className="max-w-2xl mx-auto space-y-7">
+    <div className={cn(PAGE_WIDTH, 'space-y-7')}>
       <CityCard locations={locations} data={data} isLoading={isLoading} />
 
       {stats ? (
-        <>
+        // On a wide screen: the counts and the export on the left, your rules on
+        // the right (across both rows).
+        <div className="grid gap-7 items-start min-[1100px]:grid-cols-[minmax(0,1fr)_24rem] min-[1100px]:grid-rows-[auto_1fr] min-[1100px]:gap-6 2xl:grid-cols-[minmax(0,1fr)_27rem]">
           <PlaceCounts data={data} loading={isLoading} />
-
-          <ResidencyRules locations={locations} />
-
-          <ExportRecord locations={locations} user={user} />
-        </>
+          <div className="min-w-0 empty:hidden min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:row-span-2">
+            <ResidencyRules locations={locations} />
+          </div>
+          <div className="min-w-0 empty:hidden min-[1100px]:col-start-1">
+            <ExportRecord locations={locations} user={user} />
+          </div>
+        </div>
       ) : (
         <PlusUpsell title="Every day, every country">
           See how many days you've spent in each country and US state this year and where you stand on the tax
@@ -71,7 +76,7 @@ function PlaceCounts({ data, loading }) {
   const muted = (code) => code === 'OUT' || code === 'NONE';
 
   return (
-    <section>
+    <section className="min-w-0">
       <div className="flex items-center justify-between px-1 mb-2">
         <SectionTitle>{view === 'us' ? 'US states' : 'Days per country'}</SectionTitle>
         <div className="inline-flex rounded-full bg-gray-100 p-0.5 text-xs font-medium -mt-2">
@@ -88,7 +93,7 @@ function PlaceCounts({ data, loading }) {
         </div>
       </div>
       <DaysByYear data={data} view={view} selected={p.id} onSelect={setPeriod} />
-      <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none]">
+      <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
         {periods.map((x) => (
           <button
             key={x.id}

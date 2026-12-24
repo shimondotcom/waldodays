@@ -89,7 +89,9 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
   }
 
   return (
-    <div className="bg-surface rounded-xl border border-gray-100 divide-y divide-gray-50">
+    // One list; on a wide screen, cards in columns, so a name and its options
+    // stay close together.
+    <div className="bg-surface rounded-xl border border-gray-100 divide-y divide-gray-50 min-[1100px]:grid min-[1100px]:grid-cols-2 min-[1800px]:grid-cols-3 min-[1100px]:gap-3 min-[1100px]:divide-y-0 min-[1100px]:border-0 min-[1100px]:bg-transparent">
       {connections.map((connection) => {
         const distance = calculateDistance(
           currentUserLocation?.lat,
@@ -123,9 +125,9 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
         return (
           <div 
             key={connection.id}
-            className="flex items-center justify-between px-4 py-4 md:px-6 hover:bg-gray-50 transition-colors"
+            className="flex items-center justify-between px-4 py-4 md:px-6 hover:bg-gray-50 transition-colors min-[1100px]:min-w-0 min-[1100px]:px-5 min-[1100px]:rounded-xl min-[1100px]:border min-[1100px]:border-gray-200 min-[1100px]:bg-surface min-[1100px]:hover:bg-gray-50"
           >
-            <div className="flex items-center gap-3 md:gap-4 relative">
+            <div className="flex items-center gap-3 md:gap-4 relative min-[1100px]:min-w-0">
               <div className="relative">
                   <Avatar className="w-10 h-10 md:w-12 md:h-12">
                     <AvatarImage src={connection.connected_user_avatar || connection.avatar} />

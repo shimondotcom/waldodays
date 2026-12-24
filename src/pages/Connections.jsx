@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Link } from 'react-router-dom';
 import { FREE_CONNECTION_LIMIT, MAX_CONNECTIONS, connectionLimit, peopleCeiling, isMaxConnectionsError, isPlanLimitError, maxConnectionsToast, planLimitToast } from '@/lib/billing';
+import { TABLE_PAGE_WIDTH } from '@/lib/pageWidth';
 
 
 export default function Connections() {
@@ -366,7 +367,7 @@ export default function Connections() {
 
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className={TABLE_PAGE_WIDTH}>
       {/* Toolbar: Add, a menu of the ways to add people, on the right. No
           "People" title: the nav already says where you are. */}
       <div className="mb-4 flex flex-wrap items-center justify-end gap-x-2 gap-y-3">

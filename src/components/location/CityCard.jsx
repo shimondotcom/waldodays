@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
+import { CalendarClock, Link2, Lock, Mail, MapPin } from 'lucide-react';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 import { cityCard, flagOf } from '@/lib/daysSummary';
 import AutoLogRow from '@/components/location/AutoLogRow';
@@ -21,43 +22,60 @@ export default function CityCard({ locations, data, isLoading }) {
 
   return (
     <section className="bg-surface rounded-2xl border border-gray-200 overflow-hidden">
-      <div className="flex items-center gap-4 px-5 pt-5 pb-4">
-        <span className="text-5xl leading-none" aria-hidden>{flagOf(code)}</span>
-        <div className="min-w-0">
-          <p className="text-sm text-gray-500">
-            {isLoading ? 'People see you in' : !place ? 'No trips yet' : isCurrent ? 'People see you in' : 'People last saw you in'}
-          </p>
-          <p className="font-display text-3xl text-ink truncate">
-            {isLoading ? '…' : place ? place.city : 'Where are you?'}
-          </p>
-          {!isLoading && place && (
-            <p className="text-sm text-gray-500 truncate">
-              {place.country}{since && ` · since ${nice(since)}`}
+      {/* The city on the left, where people see it on the right; stacked on a
+          phone, with the notes lined up under the city's name. */}
+      <div className="px-5 py-5 md:px-6 md:py-6 grid gap-5 md:grid-cols-2 md:gap-6 md:items-center">
+        <div className="flex items-center gap-4">
+          <span className="w-14 shrink-0 text-center text-5xl leading-none" aria-hidden>{flagOf(code)}</span>
+          <div className="min-w-0">
+            <p className="text-sm text-gray-500">
+              {isLoading ? 'People see you in' : !place ? 'No trips yet' : isCurrent ? 'People see you in' : 'People last saw you in'}
             </p>
-          )}
+            <p className="font-display text-3xl leading-tight text-ink break-words">
+              {isLoading ? '…' : place ? place.city : 'Where are you?'}
+            </p>
+            {!isLoading && place && (
+              <p className="text-sm text-gray-500">
+                {place.country}{since && ` · since ${nice(since)}`}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
-      {!isLoading && (
-        <div className="border-t border-gray-100 px-5 py-3.5 space-y-1.5 text-sm text-gray-500">
-          {waiting && (
-            <p>Your calendar has you in <span className="font-medium text-ink">{waiting.city}</span> today. Confirm it in {locationLink} and people will see it.</p>
-          )}
-          <p>
+        {!isLoading && (
+          <ul className="space-y-2.5 text-sm text-gray-500 border-t border-gray-100 pt-5 md:border-t-0 md:pt-0 md:border-l md:pl-6">
+            {waiting && (
+              <Note icon={CalendarClock}>Your calendar has you in <span className="font-medium text-ink">{waiting.city}</span> today. Confirm it in {locationLink} and people will see it.</Note>
+            )}
             {place ? (
               <>
-                Shown in your {signatureLink}
-                {peopleCount > 0
-                  ? <> and emailed to <Link to="/Connections" className={linkClass}>{peopleCount === 1 ? '1 person' : `${peopleCount} people`}</Link> when you land somewhere new</>
-                  : <>. <Link to="/Connections" className={linkClass}>Add people</Link> to email them when you land somewhere new</>}
-                . City only, never your exact location.
+                <Note icon={Link2}>Shown in your {signatureLink}</Note>
+                <Note icon={Mail}>
+                  {peopleCount > 0
+                    ? <>Emailed to <Link to="/Connections" className={linkClass}>{peopleCount === 1 ? '1 person' : `${peopleCount} people`}</Link> when you land somewhere new</>
+                    : <><Link to="/Connections" className={linkClass}>Add people</Link> to email them when you land somewhere new</>}
+                </Note>
+                <Note icon={Lock}>City only, never your exact location</Note>
               </>
             ) : (
-              <>Post where you are in {locationLink}, or connect Google Calendar there, and your {signatureLink} stays up to date.</>
+              <>
+                <Note icon={MapPin}>Post where you are in {locationLink}, or connect Google Calendar there</Note>
+                <Note icon={Link2}>Your {signatureLink} then stays up to date</Note>
+              </>
             )}
-          </p>
-        </div>
-      )}
+          </ul>
+        )}
+      </div>
       <AutoLogRow />
     </section>
+  );
+}
+
+// On a phone the icon sits in a column as wide as the flag above it.
+function Note({ icon: Icon, children }) {
+  return (
+    <li className="flex gap-4 md:gap-3">
+      <span className="flex w-14 shrink-0 justify-center md:w-auto" aria-hidden><Icon className="mt-0.5 w-4 h-4 text-gray-400" /></span>
+      <span className="min-w-0">{children}</span>
+    </li>
   );
 }

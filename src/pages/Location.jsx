@@ -13,6 +13,7 @@ import PullToRefresh from '../components/ui/PullToRefresh';
 import { DeliveryReportDialog } from '../components/delivery/DeliveryReport';
 import { Navigate, useLocation } from 'react-router-dom';
 import { myLocationsQuery } from '@/lib/locationsQuery';
+import { TABLE_PAGE_WIDTH } from '@/lib/pageWidth';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -207,7 +208,7 @@ export default function Location() {
 
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className={`${TABLE_PAGE_WIDTH} space-y-6`}>
       <GoogleCalendarCard
         locations={locations}
         onShareTrip={(trip) => updateMutation.mutate({ id: trip.id, data: { visibility: 'connections', needs_review: false } })}

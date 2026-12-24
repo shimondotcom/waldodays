@@ -99,7 +99,7 @@ export default function DaysByYear({ data, view, selected, onSelect }) {
               onClick={() => onSelect(idOf(yr.y))}
               aria-pressed={active}
               aria-label={`${yr.y}: ${yr.segs.map((s) => `${s.name} ${s.days} days`).join(', ')}${yr.unlogged ? `, not logged ${yr.unlogged} days` : ''}`}
-              className="flex-1 min-w-0 max-w-[56px] h-full flex flex-col justify-end items-stretch group"
+              className="flex-1 min-w-0 max-w-[56px] min-[1100px]:max-w-[80px] h-full flex flex-col justify-end items-stretch group"
             >
               <span className="text-[10px] tabular-nums text-gray-500 text-center mb-1">{yr.total || ''}</span>
               <span className={cn('flex flex-col-reverse gap-[2px] rounded-t transition-opacity', selected && !active && 'opacity-50 group-hover:opacity-80')}>
@@ -118,7 +118,7 @@ export default function DaysByYear({ data, view, selected, onSelect }) {
       </div>
       <div className="flex gap-2 sm:gap-3 border-t border-gray-200 pt-1">
         {years.map((yr) => (
-          <span key={yr.y} className={cn('flex-1 min-w-0 max-w-[56px] text-center text-[11px] tabular-nums', selected === idOf(yr.y) ? 'text-ink font-semibold' : 'text-gray-500')}>
+          <span key={yr.y} className={cn('flex-1 min-w-0 max-w-[56px] min-[1100px]:max-w-[80px] text-center text-[11px] tabular-nums', selected === idOf(yr.y) ? 'text-ink font-semibold' : 'text-gray-500')}>
             {yr.y}
           </span>
         ))}

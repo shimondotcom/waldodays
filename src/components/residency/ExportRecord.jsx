@@ -71,7 +71,7 @@ export default function ExportRecord({ locations, user }) {
   if (!locations?.length) return null;
 
   return (
-    <div className="max-w-xl mx-auto rounded-xl border border-gray-100 bg-surface p-4">
+    <div className="max-w-xl min-[1100px]:max-w-none mx-auto rounded-xl border border-gray-100 bg-surface p-4">
       <p className="text-sm font-semibold text-ink">Export your record</p>
       <p className="text-xs text-gray-500 mt-0.5">
         Every day with its country, city and where it came from, for your accountant or an application.

@@ -48,9 +48,9 @@ function Funnel({ steps }) {
   );
 }
 
-function Section({ title, hint, children }) {
+function Section({ title, hint, className = '', children }) {
   return (
-    <section className="rounded-xl border border-gray-200 bg-surface p-6">
+    <section className={`rounded-xl border border-gray-200 bg-surface p-6 ${className}`}>
       <h3 className="font-medium text-gray-900">{title}</h3>
       {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
       <div className="mt-4">{children}</div>
@@ -80,7 +80,7 @@ export default function GrowthPanel() {
               type="button"
               onClick={() => setDays(d)}
               aria-pressed={days === d}
-              className={`px-3 py-1 text-sm rounded-full ${days === d ? 'bg-ink text-white' : 'text-gray-600 hover:text-ink'}`}
+              className={`px-3 py-1 text-sm rounded-full ${days === d ? 'bg-ink text-paper' : 'text-gray-600 hover:text-ink'}`}
             >
               {d} days
             </button>
@@ -109,7 +109,7 @@ function GrowthBody({ data, days }) {
         <Tile label="Recipients who joined" value={fmt(loop.recipients_who_joined)} note={`of ${fmt(loop.unique_recipients)} people emailed; ${fmt(loop.joined_and_posted)} then shared`} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 min-[1800px]:grid-cols-3 gap-6">
         <Section title="The update loop" hint={`Updates shared in the last ${days} days, and what happened to the emails.`}>
           <Funnel steps={[
             { label: 'Emails sent', value: loop.emails },
@@ -137,11 +137,9 @@ function GrowthBody({ data, days }) {
             {fmt(signups.unconfirmed_total)} unconfirmed accounts in total.
           </p>
         </Section>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Section title="Network">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        <Section title="Network" className="lg:col-span-2 min-[1800px]:col-span-1">
+          <dl className="grid grid-cols-2 lg:grid-cols-4 min-[1800px]:grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <dt className="text-gray-600">People added</dt><dd className="text-right tabular-nums text-ink">{fmt(network.connections)}</dd>
             <dt className="text-gray-600">Added in the last {days} days</dt><dd className="text-right tabular-nums text-ink">{fmt(network.added_in_period)}</dd>
             <dt className="text-gray-600">Of those, on Waldo</dt><dd className="text-right tabular-nums text-ink">{fmt(network.connections_on_waldo)}</dd>
