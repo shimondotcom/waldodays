@@ -57,7 +57,7 @@ export default function WorkChatCard() {
   });
 
   const syncNow = () => run('sync', async () => {
-    const { data: res } = await waldo.functions.invoke('workStatus', { action: 'sync' });
+    const { data: res } = await waldo.functions.invoke('workStatus', { action: 'sync', providers: Object.keys(APPS) });
     const failed = (res.results || []).filter((r) => r.status === 'error');
     const none = (res.results || []).some((r) => r.status === 'no_location');
     setMessage(failed.length
@@ -85,8 +85,9 @@ export default function WorkChatCard() {
 
   if (isLoading || !data) return null;
   const available = Object.keys(APPS).filter((p) => data.providers?.[p]);
-  if (!available.length && !data.connections?.length) return null;
-  const connections = data.connections || [];
+  // GitHub comes from the same function but has its own card (GitHubLocationCard).
+  const connections = (data.connections || []).filter((c) => APPS[c.provider]);
+  if (!available.length && !connections.length) return null;
 
   return (
     <div className="bg-surface rounded-xl border border-gray-200 p-6">

@@ -80,6 +80,7 @@ The full list, by feature:
 | `MAPBOX_ACCESS_TOKEN` | Geocoding, maps |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URL` | Google sign-in, Calendar, Contacts |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `WORK_STATUS_REDIRECT_URL` | Slack status ([docs/work-chat-setup.md](docs/work-chat-setup.md)) |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub profile location ([docs/github-location-setup.md](docs/github-location-setup.md)) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Billing (README "Billing") |
 | `X_CLIENT_ID`, `X_CLIENT_SECRET` | X profile location: an app from [X's developer console](https://console.x.com), set up for OAuth 2.0 as a web app with Read and write permission, callback `<SITE_URL>/twitter/callback`, and credit on the account |
 

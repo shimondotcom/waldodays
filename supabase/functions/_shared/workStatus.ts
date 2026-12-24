@@ -2,10 +2,12 @@
 // bubble set to the city they're in, e.g. "🇮🇱 Tel Aviv, Israel". Only the
 // city and country leave Waldo, the same as the email signature and profile
 // page (see currentPlace.ts). Each person turns it on for themselves.
+// The location on a GitHub profile works the same way, so it lives here too.
 //
 // Server settings (Supabase function secrets):
 //   SLACK_CLIENT_ID, SLACK_CLIENT_SECRET   Slack app (docs/work-chat-setup.md)
 //   ROAM_CLIENT_ID, ROAM_CLIENT_SECRET     Roam OAuth app
+//   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET GitHub App (docs/github-location-setup.md)
 //   WORK_STATUS_REDIRECT_URL               optional, default <SITE_URL>/status/callback
 //
 // Tokens live in status_connections, which only the service role can read.
@@ -13,8 +15,8 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4';
 import { SITE_URL } from './email.js';
 import { currentPlace } from './currentPlace.ts';
 
-export type Provider = 'slack' | 'roam';
-export const PROVIDERS: Provider[] = ['slack', 'roam'];
+export type Provider = 'slack' | 'roam' | 'github';
+export const PROVIDERS: Provider[] = ['slack', 'roam', 'github'];
 
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
@@ -24,6 +26,11 @@ type Row = Record<string, any>;
 const ROAM_TTL_SECONDS = 86400;
 const ROAM_REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
 const ROAM_MAX_TEXT = 20;
+
+// A GitHub access token lasts 8 hours and its refresh token 6 months, and
+// GitHub is only called when the city changes. Someone who stays put that long
+// would be cut off, so the hourly job renews tokens unused for this long.
+const GITHUB_RENEW_AFTER_MS = 60 * 24 * 60 * 60 * 1000;
 
 export function redirectUrl(): string {
   return Deno.env.get('WORK_STATUS_REDIRECT_URL') || `${SITE_URL}/status/callback`;
@@ -43,7 +50,7 @@ function credentials(provider: Provider) {
 }
 
 export function label(provider: Provider): string {
-  return provider === 'slack' ? 'Slack' : 'Roam';
+  return { slack: 'Slack', roam: 'Roam', github: 'GitHub' }[provider];
 }
 
 /** "🇮🇱" for "IL"; empty when there's no two-letter code. */
@@ -71,6 +78,10 @@ export function statusFor(provider: Provider, place: Place) {
     const emoji = /^[a-z]{2}$/.test(cc) ? `:flag-${cc}:` : ':round_pushpin:';
     return { key: `${emoji} ${text}`, text, emoji };
   }
+  if (provider === 'github') {
+    const text = [place.city, place.country].filter(Boolean).join(', ').slice(0, 100);
+    return { key: text, text, emoji: null };
+  }
   // Roam: at most 20 characters, and a flag counts as two.
   const flag = flagEmoji(place.country_code);
   const prefix = flag ? `${flag} ` : '';
@@ -83,8 +94,21 @@ export function statusFor(provider: Provider, place: Place) {
 
 // ---- OAuth ---------------------------------------------------------------
 
-export function authorizationUrl(provider: Provider, state: string): string {
+export async function authorizationUrl(provider: Provider, state: string, codeVerifier: string): Promise<string> {
   const { id } = credentials(provider);
+  if (provider === 'github') {
+    // What the app may do (edit the profile, nothing else) is set on the
+    // GitHub App itself, so there are no scopes to ask for here.
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier));
+    const params = new URLSearchParams({
+      client_id: id,
+      redirect_uri: redirectUrl(),
+      state,
+      code_challenge: btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+      code_challenge_method: 'S256',
+    });
+    return `https://github.com/login/oauth/authorize?${params}`;
+  }
   if (provider === 'slack') {
     // A user token only (no bot): Slack lets an app change someone's status
     // only with their own token. profile:read lets Waldo leave a status they
@@ -108,8 +132,15 @@ export function authorizationUrl(provider: Provider, state: string): string {
 }
 
 /** Trades the code from the redirect for tokens and who the account is. */
-export async function exchangeCode(provider: Provider, code: string) {
+export async function exchangeCode(provider: Provider, code: string, codeVerifier?: string | null) {
   const { id, secret } = credentials(provider);
+  if (provider === 'github') {
+    const tokens = await githubTokenRequest({
+      code, redirect_uri: redirectUrl(), ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
+    });
+    const me = await githubApi(tokens.access_token, 'GET', '/user');
+    return { account_id: String(me.id || ''), account_name: me.login, external_user_id: String(me.id || ''), ...tokens };
+  }
   if (provider === 'slack') {
     const res = await fetch('https://slack.com/api/oauth.v2.access', {
       method: 'POST',
@@ -145,8 +176,18 @@ export async function exchangeCode(provider: Provider, code: string) {
 }
 
 /** Lets the person's token go when they disconnect. Never throws. */
-export async function revoke(conn: Row) {
+export async function revoke(db: SupabaseClient, conn: Row) {
   try {
+    if (conn.provider === 'github') {
+      const { id, secret } = credentials('github');
+      const token = await githubToken(db, conn);
+      const res = await fetch(`https://api.github.com/applications/${id}/grant`, {
+        method: 'DELETE',
+        headers: { ...GITHUB_HEADERS, Authorization: `Basic ${btoa(`${id}:${secret}`)}` },
+        body: JSON.stringify({ access_token: token }),
+      });
+      if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    }
     if (conn.provider === 'slack') {
       await fetch('https://slack.com/api/auth.revoke', {
         method: 'POST',
@@ -264,6 +305,74 @@ async function roamToken(db: SupabaseClient, conn: Row): Promise<string> {
   return tokens.access_token;
 }
 
+// ---- GitHub --------------------------------------------------------------
+
+const GITHUB_HEADERS = {
+  Accept: 'application/vnd.github+json',
+  'Content-Type': 'application/json',
+  'User-Agent': 'Waldo',
+  'X-GitHub-Api-Version': '2022-11-28',
+};
+
+async function githubTokenRequest(params: Record<string, string>) {
+  const { id, secret } = credentials('github');
+  const res = await fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Waldo' },
+    body: new URLSearchParams({ client_id: id, client_secret: secret, ...params }),
+  });
+  // GitHub answers 200 with an "error" when it refuses.
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) {
+    const err = new Error(`GitHub didn't accept the sign-in (${data.error || res.status}).`);
+    // deno-lint-ignore no-explicit-any
+    (err as any).code = data.error === 'bad_refresh_token' ? 'invalid_grant' : (data.error || `http_${res.status}`);
+    throw err;
+  }
+  return {
+    access_token: data.access_token as string,
+    // Neither is sent when the app has expiring tokens turned off.
+    refresh_token: (data.refresh_token || null) as string | null,
+    token_expires_at: data.expires_in ? new Date(Date.now() + data.expires_in * 1000).toISOString() : null,
+  };
+}
+
+async function githubApi(token: string, method: 'GET' | 'PATCH', path: string, body?: Row) {
+  const res = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers: { ...GITHUB_HEADERS, Authorization: `Bearer ${token}` },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(`GitHub refused the update (${data.message || res.status})`);
+    // deno-lint-ignore no-explicit-any
+    (err as any).code = res.status === 401 ? 'invalid_auth' : `http_${res.status}`;
+    throw err;
+  }
+  return data;
+}
+
+/** A working access token. Each refresh token works once, so the new one is saved first. */
+async function githubToken(db: SupabaseClient, conn: Row): Promise<string> {
+  const fresh = (c: Row) => !c.token_expires_at || Date.parse(c.token_expires_at) - Date.now() > 5 * 60 * 1000;
+  if (fresh(conn) || !conn.refresh_token) return conn.access_token;
+  try {
+    const update = await githubTokenRequest({ grant_type: 'refresh_token', refresh_token: conn.refresh_token });
+    const { error } = await db.from('status_connections').update(update).eq('id', conn.id);
+    if (error) throw new Error(error.message);
+    Object.assign(conn, update);
+  } catch (error) {
+    // deno-lint-ignore no-explicit-any
+    if ((error as any).code !== 'invalid_grant') throw error;
+    // Another run (a trip change during the hourly job) may have just used it.
+    const { data: latest } = await db.from('status_connections').select('*').eq('id', conn.id).maybeSingle();
+    if (!latest || latest.refresh_token === conn.refresh_token || !fresh(latest)) throw error;
+    Object.assign(conn, latest);
+  }
+  return conn.access_token;
+}
+
 // ---- Sync ----------------------------------------------------------------
 
 /**
@@ -279,7 +388,9 @@ export async function syncConnection(db: SupabaseClient, conn: Row, place: Place
 
   const fresh = conn.last_synced_at && Date.now() - Date.parse(conn.last_synced_at) < ROAM_REFRESH_AFTER_MS;
   const unchanged = conn.last_synced_status === wanted.key && conn.status === 'active';
-  if (!force && unchanged && (provider === 'slack' || fresh)) {
+  const renew = provider === 'github' && conn.refresh_token && conn.token_expires_at
+    && Date.now() - Date.parse(conn.token_expires_at) > GITHUB_RENEW_AFTER_MS;
+  if (!force && unchanged && !renew && (provider !== 'roam' || fresh)) {
     return { status: 'unchanged' as const, text: wanted.text };
   }
 
@@ -292,6 +403,8 @@ export async function syncConnection(db: SupabaseClient, conn: Row, place: Place
         return { status: 'kept_theirs' as const, text: wanted.text };
       }
       key = result.key;
+    } else if (provider === 'github') {
+      await githubApi(await githubToken(db, conn), 'PATCH', '/user', { location: wanted.text });
     } else {
       const token = await roamToken(db, conn);
       await roamApi(token, 'POST', '/user.statusBubble.set', {
@@ -312,15 +425,19 @@ export async function syncConnection(db: SupabaseClient, conn: Row, place: Place
     const code = (error as any).code || '';
     const gone = SLACK_GONE.includes(code) || code === 'invalid_grant';
     await db.from('status_connections').update({
-      last_sync_error: gone ? `${label(provider)} disconnected Waldo. Connect it again to keep your status up to date.` : (error as Error).message,
+      last_sync_error: gone ? `${label(provider)} disconnected Waldo. Connect it again to keep your ${provider === 'github' ? 'location' : 'status'} up to date.` : (error as Error).message,
       status: gone ? 'revoked' : 'error',
     }).eq('id', conn.id);
     throw error;
   }
 }
 
-/** Takes Waldo's status off again (when disconnecting). Never throws. */
+/**
+ * Takes Waldo's status off again (when disconnecting). Never throws. A GitHub
+ * profile keeps its last city, like X: it's a profile field, not a status.
+ */
 export async function clearStatus(db: SupabaseClient, conn: Row) {
+  if (conn.provider === 'github') return;
   try {
     if (conn.provider === 'slack') await clearSlackStatus(conn);
     else {
@@ -332,9 +449,9 @@ export async function clearStatus(db: SupabaseClient, conn: Row) {
   }
 }
 
-/** Every connection a user has, brought up to date. Errors are reported per connection. */
-export async function syncUser(db: SupabaseClient, user: Row, { force = false } = {}) {
-  const { data: conns } = await db.from('status_connections').select('*').eq('user_id', user.id);
+/** A user's connections (all, or only some apps'), brought up to date. Errors are reported per connection. */
+export async function syncUser(db: SupabaseClient, user: Row, { force = false, providers = PROVIDERS } = {}) {
+  const { data: conns } = await db.from('status_connections').select('*').eq('user_id', user.id).in('provider', providers);
   if (!conns?.length) return [];
   const { data: events } = await db.from('location_events').select('*').eq('created_by', user.email);
   const place = placeForEvents(events || []);

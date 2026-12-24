@@ -1,11 +1,11 @@
-// Work chat status, from the browser (the "Work chat status" card on Share).
-// Slack and Roam send people back to /status/callback
+// Work chat status and GitHub location, from the browser (the cards on Share).
+// Slack, Roam and GitHub send people back to /status/callback
 // (src/pages/WorkStatusCallback.jsx) after each 'start'.
 //
-//   { action: 'status' }                       -> { providers: { slack, roam }, connections: [...] }
+//   { action: 'status' }                       -> { providers: { slack, roam, github }, connections: [...] }
 //   { action: 'start', provider }              -> { auth_url }
 //   { action: 'finish', code, state }          -> saves the connection, sets the status once
-//   { action: 'sync' }                         -> sets every connection now (replaces a typed status)
+//   { action: 'sync', providers? }             -> sets those apps' connections now (replaces a typed status)
 //   { action: 'settings', id, auto_sync }      -> turns updates on or off for one connection
 //   { action: 'disconnect', id }               -> clears Waldo's status and forgets the tokens
 //
@@ -59,11 +59,13 @@ serve(async (req) => {
         return Response.json({ error: `${label(provider)} isn't set up on this server yet.` }, { status: 503 });
       }
       await db.from('status_oauth_states').delete().lt('created_date', new Date(Date.now() - STATE_TTL_MS).toISOString());
-      const bytes = crypto.getRandomValues(new Uint8Array(24));
-      const state = `${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}.${provider}`;
-      const { error } = await db.from('status_oauth_states').insert({ state, user_id: user.id, provider });
+      const random = (length: number) =>
+        Array.from(crypto.getRandomValues(new Uint8Array(length)), (b) => b.toString(16).padStart(2, '0')).join('');
+      const state = `${random(24)}.${provider}`;
+      const codeVerifier = random(32);
+      const { error } = await db.from('status_oauth_states').insert({ state, user_id: user.id, provider, code_verifier: codeVerifier });
       if (error) throw new Error(error.message);
-      return Response.json({ auth_url: authorizationUrl(provider, state) });
+      return Response.json({ auth_url: await authorizationUrl(provider, state, codeVerifier) });
     }
 
     if (body.action === 'finish') {
@@ -75,7 +77,7 @@ serve(async (req) => {
         return Response.json({ error: 'This connection link has expired. Please try again.' }, { status: 400 });
       }
       const provider = saved.provider as Provider;
-      const account = await exchangeCode(provider, code);
+      const account = await exchangeCode(provider, code, saved.code_verifier);
       if (!account.external_user_id) throw new Error(`${label(provider)} didn't say which account this is.`);
 
       const { data: conn, error } = await db.from('status_connections').upsert({
@@ -94,6 +96,10 @@ serve(async (req) => {
         last_synced_status: null,
       }, { onConflict: 'user_id,provider,account_id' }).select('*').single();
       if (error) throw new Error(error.message);
+      // One GitHub profile per person: connecting another account replaces it.
+      if (provider === 'github') {
+        await db.from('status_connections').delete().eq('user_id', user.id).eq('provider', 'github').neq('id', conn.id);
+      }
 
       const { data: events } = await db.from('location_events').select('*').eq('created_by', user.email);
       let synced = null;
@@ -108,7 +114,8 @@ serve(async (req) => {
     }
 
     if (body.action === 'sync') {
-      const results = await syncUser(db, user, { force: true });
+      const providers = Array.isArray(body.providers) ? PROVIDERS.filter((p) => body.providers.includes(p)) : PROVIDERS;
+      const results = await syncUser(db, user, { force: true, providers });
       return Response.json({ results, connections: (await mine()).map(publicView) });
     }
 
@@ -133,7 +140,7 @@ serve(async (req) => {
       const conn = await one(body.id);
       if (!conn) return Response.json({ success: true });
       await clearStatus(db, conn);
-      await revoke(conn);
+      await revoke(db, conn);
       await db.from('status_connections').delete().eq('id', conn.id);
       return Response.json({ success: true });
     }

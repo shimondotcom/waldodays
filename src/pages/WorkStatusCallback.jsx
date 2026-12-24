@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { waldo } from '@/api/waldoClient';
 
-// Slack and Roam send people back here after "Connect" on the Share page
-// (see functions/workStatus). The state ends in ".slack" or ".roam".
-const NAMES = { slack: 'Slack', roam: 'Roam' };
+// Slack, Roam and GitHub send people back here after "Connect" on the Share
+// page (see functions/workStatus). The state ends in ".slack", ".roam" or ".github".
+const NAMES = { slack: 'Slack', roam: 'Roam', github: 'GitHub' };
 
 export default function WorkStatusCallback() {
   const [status, setStatus] = useState('loading');
@@ -35,10 +35,11 @@ export default function WorkStatusCallback() {
     waldo.functions.invoke('workStatus', { action: 'finish', code, state })
       .then(({ data }) => {
         const r = data.synced;
+        const what = data.provider === 'github' ? 'GitHub location' : 'status';
         setStatus('success');
         setMessage(data.sync_error
-          ? `Connected. Setting your status didn't work yet (${data.sync_error}); Waldo will try again within the hour.`
-          : r?.status === 'synced' ? `Your status now says "${r.text}".`
+          ? `Connected. Setting your ${what} didn't work yet (${data.sync_error}); Waldo will try again within the hour.`
+          : r?.status === 'synced' ? `Your ${what} now says "${r.text}".`
           : r?.status === 'kept_theirs' ? 'Your Slack status has something you typed, so Waldo left it. Once you clear it, Waldo takes over.'
           : r?.status === 'no_location' ? 'Add a trip and Waldo will show that city.'
           : 'Connected.');

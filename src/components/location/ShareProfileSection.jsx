@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { canUse } from '@/lib/billing';
 import WorkChatCard from './WorkChatCard';
 import TwitterConnectSection from './TwitterConnectSection';
+import GitHubLocationCard from './GitHubLocationCard';
 
 function generateProfileId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -84,6 +85,8 @@ export default function ShareProfileSection({ user }) {
             <WorkChatCard />
 
             <TwitterConnectSection user={user} />
+
+            <GitHubLocationCard />
 
             {/* API / Embed section */}
             {profileId && (
