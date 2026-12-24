@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Settings, Trash2, Pencil, Mail, ArrowRight, ArrowLeftRight, MapPin, Home } from "lucide-react";
 import { untilLabel } from '../../../supabase/functions/_shared/whereAreYou.js';
@@ -9,19 +10,37 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from '@/hooks/use-mobile';
+import { inWaldoApp } from '@/lib/waldoApp';
+import { cn } from '@/lib/utils';
+
+// What to call someone: their name, else however they were added.
+function nameOf(connection) {
+  if (connection.name) return connection.name;
+  if (connection.first_name) return [connection.first_name, connection.last_name].filter(Boolean).join(' ');
+  return connection.connected_user_name || connection.email || connection.connected_user_email || connection.phone || connection.mobile_phone || "Unknown";
+}
+
+// People who added you, but whom you haven't added. That connection is theirs,
+// so there's nothing here for you to edit or delete.
+const isTheirs = (connection) => String(connection.id).startsWith('incoming_');
+
+const THEIRS_NOTE = 'They share their city with you. You haven’t added them, so there’s nothing to edit or delete.';
 
 export default function ConnectionsList({ connections, isLoading, currentUserLocation, onDelete, onEdit, onInvite, showStatus = true }) {
   const isMobile = useIsMobile();
+  // Phones: one actions sheet for the whole list, for whoever's gear was
+  // tapped. `sheetFor` stays set while the sheet slides away.
+  const [sheetFor, setSheetFor] = useState(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   // Calculate distance between two coordinates
   const calculateDistance = (lat1, lng1, lat2, lng2) => {
@@ -79,15 +98,7 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
           connection.location?.lng
         );
 
-        // Determine display name
-        let displayName = connection.name || connection.connected_user_name || connection.email || connection.connected_user_email || connection.phone || connection.mobile_phone || "Unknown";
-        
-        if (!connection.name && connection.first_name && connection.last_name) {
-          displayName = `${connection.first_name} ${connection.last_name}`;
-        } else if (!connection.name && connection.first_name) {
-          displayName = connection.first_name;
-        }
-
+        const displayName = nameOf(connection);
         const displayEmail = connection.email || connection.connected_user_email;
         const displayPhone = connection.phone || connection.mobile_phone;
 
@@ -108,33 +119,6 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
             }
             return null;
         };
-
-        // Action menu content (reused for both DropdownMenu and Drawer)
-        // Action menu content (phone sheet); same order as the desktop menu.
-        const ActionMenuContent = ({ closeMenu }) => (
-          <>
-            <div
-              className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 min-h-[44px]"
-              onClick={() => {
-                closeMenu?.();
-                onEdit && onEdit(connection);
-              }}
-            >
-              <Pencil className="w-4 h-4 text-gray-600" />
-              <span className="text-sm font-medium text-gray-700">Edit Connection</span>
-            </div>
-            <div
-              className="flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-red-50 min-h-[44px]"
-              onClick={() => {
-                closeMenu?.();
-                onDelete && onDelete(connection.id);
-              }}
-            >
-              <Trash2 className="w-4 h-4 text-red-600" />
-              <span className="text-sm font-medium text-red-600">Delete Connection</span>
-            </div>
-          </>
-        );
 
         return (
           <div 
@@ -212,50 +196,45 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
                 </div>
               )}
               
-              {/* Mobile: Drawer, Desktop: DropdownMenu */}
+              {/* Mobile: Sheet (below), Desktop: DropdownMenu */}
               {isMobile ? (
-                <Drawer>
-                  <DrawerTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-9 w-9 text-gray-400 hover:text-gray-600">
-                      <Settings className="w-5 h-5" />
-                    </Button>
-                  </DrawerTrigger>
-                  <DrawerContent>
-                    <DrawerHeader className="text-left">
-                      <DrawerTitle className="text-base">{displayName}</DrawerTitle>
-                    </DrawerHeader>
-                    <div className="px-4 pb-4">
-                      <ActionMenuContent closeMenu={() => {}} />
-                    </div>
-                    <DrawerFooter className="border-t pt-2">
-                      <DrawerClose asChild>
-                        <Button variant="outline" className="w-full h-11">Close</Button>
-                      </DrawerClose>
-                    </DrawerFooter>
-                  </DrawerContent>
-                </Drawer>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-gray-400 hover:text-gray-600"
+                  aria-label={`Options for ${displayName}`}
+                  onClick={() => { setSheetFor(connection); setSheetOpen(true); }}
+                >
+                  <Settings className="w-5 h-5" />
+                </Button>
               ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-9 w-9 text-gray-400 hover:text-gray-600">
+                    <Button variant="ghost" size="icon" className="h-9 w-9 text-gray-400 hover:text-gray-600" aria-label={`Options for ${displayName}`}>
                       <Settings className="w-4 h-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      onClick={() => onEdit && onEdit(connection)}
-                      className="min-h-[36px]"
-                    >
-                      <Pencil className="w-4 h-4 mr-2" />
-                      Edit Connection
-                    </DropdownMenuItem>
-                    <DropdownMenuItem 
-                      className="text-red-600 focus:text-red-600 focus:bg-red-50 min-h-[36px]"
-                      onClick={() => onDelete && onDelete(connection.id)}
-                    >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Delete Connection
-                    </DropdownMenuItem>
+                    {isTheirs(connection) ? (
+                      <p className="max-w-60 px-2 py-1.5 text-sm text-gray-500">{THEIRS_NOTE}</p>
+                    ) : (
+                      <>
+                        <DropdownMenuItem
+                          onClick={() => onEdit && onEdit(connection)}
+                          className="min-h-[36px]"
+                        >
+                          <Pencil className="w-4 h-4 mr-2" />
+                          Edit Connection
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          className="text-red-600 focus:text-red-600 focus:bg-red-50 min-h-[36px]"
+                          onClick={() => onDelete && onDelete(connection.id)}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Delete Connection
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -263,6 +242,46 @@ export default function ConnectionsList({ connections, isLoading, currentUserLoc
           </div>
         );
       })}
+
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        {sheetFor && (
+          <SheetContent
+            side="bottom"
+            // The iPhone app draws its tab bar over the bottom of the page.
+            className={cn('rounded-t-2xl px-4 pt-5', inWaldoApp() ? 'pb-28' : 'pb-[max(1rem,env(safe-area-inset-bottom))]')}
+          >
+            <SheetHeader className="px-2 pr-8 text-left">
+              <SheetTitle className="text-base truncate">{nameOf(sheetFor)}</SheetTitle>
+              <SheetDescription className={isTheirs(sheetFor) ? undefined : 'sr-only'}>
+                {isTheirs(sheetFor) ? THEIRS_NOTE : 'Edit or delete this connection.'}
+              </SheetDescription>
+            </SheetHeader>
+            {!isTheirs(sheetFor) && (
+              <div className="py-2">
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-3 rounded-lg px-2 min-h-[48px] text-sm font-medium text-gray-700 active:bg-gray-50"
+                  onClick={() => { setSheetOpen(false); onEdit?.(sheetFor); }}
+                >
+                  <Pencil className="w-4 h-4" />
+                  Edit Connection
+                </button>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-3 rounded-lg px-2 min-h-[48px] text-sm font-medium text-red-600 active:bg-red-50"
+                  onClick={() => { setSheetOpen(false); onDelete?.(sheetFor.id); }}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete Connection
+                </button>
+              </div>
+            )}
+            <SheetClose asChild>
+              <Button variant="outline" className="mt-2 w-full h-11">Close</Button>
+            </SheetClose>
+          </SheetContent>
+        )}
+      </Sheet>
     </div>
   );
 }
