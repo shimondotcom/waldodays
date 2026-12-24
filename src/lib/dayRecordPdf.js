@@ -1,11 +1,11 @@
 // The day record as a branded PDF: a cover with a map and days per country, the
-// period month by month with the rules you follow, then every day in a table.
+// period month by month with the rules you follow, then one row per stay (the CSV has every day).
 //
 // Drawn with jsPDF as text and vector shapes, so it stays sharp, searchable and
 // small. No I/O here: the fonts, logo and country shapes come in as `assets`
 // (loadPdfAssets in dayRecordAssets.js), which lets scripts/test-day-record.mjs run it in Node.
 
-import { BASIS, summarize } from './dayRecord.js';
+import { BASIS, groupStays, summarize } from './dayRecord.js';
 
 const INK = '#1C1917';
 const SOFT = '#57534E';
@@ -30,12 +30,20 @@ const BOTTOM = 46; // kept clear for the footer
 const HEBREW = /[\u0590-\u05FF]/;
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const parts = (d) => d.split('-').map(Number);
 const longDate = (d) => `${MONTHS[parts(d)[1] - 1]} ${parts(d)[2]}, ${parts(d)[0]}`;
 const shortDate = (d) => `${MONTHS[parts(d)[1] - 1].slice(0, 3)} ${parts(d)[2]}, ${parts(d)[0]}`;
-const rowDate = (d) => `${WEEKDAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]}, ${MONTHS[parts(d)[1] - 1].slice(0, 3)} ${parts(d)[2]}`;
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** "Logged", or the days that weren't: "3 assumed". */
+const basisLabel = ({ days, assumed, planned, country }) => {
+  if (!country) return '';
+  if (assumed === days) return 'Assumed';
+  if (planned === days) return 'Planned';
+  return [assumed && `${assumed} assumed`, planned && `${planned} planned`].filter(Boolean).join(', ') || 'Logged';
+};
+// Short names, so a stay logged in more than one way fits on its line.
+const SHORT_SOURCES = { 'Google Calendar': 'Calendar', 'Phone check-in': 'Phone', 'Added by hand': 'By hand' };
+const sourcesLabel = (sources) => (sources.length > 1 ? sources.map((s) => SHORT_SOURCES[s] || s).join(', ') : sources[0]);
 const placeName = (c) => c.name || 'Not logged';
 const idOf = (c) => c.code || c.name; // a few places have no code
 
@@ -234,7 +242,6 @@ export async function dayRecordPDF({ rows, from, to, name = '', rules = [], gene
     if (!months.has(key)) months.set(key, []);
     months.get(key).push(r);
   }
-  const monthName = (key) => `${MONTHS[Number(key.slice(5)) - 1]} ${key.slice(0, 4)}`;
   const slotOf = new Map(known.map((c, i) => [idOf(c), SLOTS[i] || OTHER]));
   const names = new Map(known.map((c) => [idOf(c), c.name]));
 
@@ -373,40 +380,48 @@ export async function dayRecordPDF({ rows, from, to, name = '', rules = [], gene
     }
   }
 
-  // --- Every day -----------------------------------------------------------
+  // --- Every stay ----------------------------------------------------------
 
-  newPage();
-  const at = { date: MARGIN, country: MARGIN + 72, city: MARGIN + 214, source: MARGIN + 340, basis: MARGIN + 434 };
-  const DAY = 10.2;
-  let first = true;
-  for (const [key, days] of months) {
-    // A month is never split: two full months fill a page.
-    room(25 + days.length * DAY);
-    text(monthName(key), MARGIN - 0.5, y + 6, { size: 17, font: 'serif' });
-    if (first) text('Every day', right, y + 6, { size: 8, color: MUTED, align: 'right' });
-    first = false;
-    y += 21;
-    for (const [col, label] of [['date', 'Date'], ['country', 'Country'], ['city', 'City'], ['source', 'Source'], ['basis', 'Basis']]) {
-      text(label, at[col], y, { size: 7, color: MUTED });
-    }
-    line(MARGIN, y + 4, right, LAND);
-    y += 4;
-    days.forEach((r, i) => {
-      if (i) line(MARGIN, y, right, HAIRLINE, 0.3);
-      const base = y + 7.9;
-      const style = { size: 7.8 };
-      text(rowDate(r.date), at.date, base, { ...style, color: SOFT });
-      const slot = slotOf.get(r.countryCode || r.country);
-      if (slot) box(at.country, y + 2.8, 5, 5, slot[0], 1.5);
-      const place = r.country + (r.state ? `, ${r.state}` : '');
-      text(fit(place || 'Not logged', 124, 7.8, 'semibold'), at.country + 10, base, { ...style, font: place ? 'semibold' : 'sans', color: place ? INK : MUTED });
-      text(fit(r.city, 118, 7.8), at.city, base, style);
-      text(fit(r.source, 88, 7.8), at.source, base, { ...style, color: SOFT });
-      if (place) text(r.basis.split(' (')[0], at.basis, base, { ...style, color: r.basis === BASIS.logged ? SOFT : MUTED });
-      y += DAY;
-    });
-    y += 24;
-  }
+  const stays = groupStays(rows);
+  const STAY = 19;
+  const cx = { from: MARGIN, to: MARGIN + 70, days: MARGIN + 158, place: MARGIN + 176, source: MARGIN + 330, basis: right };
+  const stayHeader = () => {
+    const style = { size: 8, color: MUTED };
+    text('From', cx.from, y, style);
+    text('To', cx.to, y, style);
+    text('Days', cx.days, y, { ...style, align: 'right' });
+    text('Place', cx.place, y, style);
+    text('Source', cx.source, y, style);
+    text('Basis', cx.basis, y, { ...style, align: 'right' });
+    line(MARGIN, y + 7, right, LAND);
+    y += 7;
+  };
+  // Starts below the rest when a good part of the list fits there.
+  y += 14;
+  heading('Every stay', 60 + Math.min(stays.length, 8) * STAY);
+  stayHeader();
+  stays.forEach((s, i) => {
+    if (y + STAY > H - BOTTOM) {
+      newPage();
+      stayHeader();
+    } else if (i) line(MARGIN, y, right, HAIRLINE, 0.4);
+    const base = y + STAY / 2 + 3;
+    const basis = basisLabel(s);
+    const slot = slotOf.get(s.countryCode || s.country);
+    text(shortDate(s.from), cx.from, base, { size: 8.5, color: SOFT });
+    text(shortDate(s.to), cx.to, base, { size: 8.5, color: SOFT });
+    text(s.days, cx.days, base, { size: 9, font: 'semibold', align: 'right' });
+    if (slot) box(cx.place, y + STAY / 2 - 3, 6, 6, slot[0], 1.8);
+    const country = fit(s.country ? s.country + (s.state ? `, ${s.state}` : '') : 'Not logged', 150, 9, 'semibold');
+    text(country, cx.place + 12, base, { size: 9, font: 'semibold', color: s.country ? INK : MUTED });
+    const cityX = cx.place + 12 + widthOf(country, 9, 'semibold') + 6;
+    const cityWidth = cx.source - 10 - cityX;
+    if (s.city && cityWidth > 20) text(fit(s.city, cityWidth, 8.5), cityX, base, { size: 8.5, color: SOFT });
+    const basisWidth = widthOf(basis, 8.5);
+    text(fit(sourcesLabel(s.sources), right - basisWidth - 10 - cx.source, 8.5), cx.source, base, { size: 8.5, color: SOFT });
+    text(basis, cx.basis, base, { size: 8.5, color: MUTED, align: 'right' });
+    y += STAY;
+  });
 
   // --- Footer on every page ------------------------------------------------
 

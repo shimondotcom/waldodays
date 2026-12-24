@@ -7,7 +7,7 @@ import { loadPdfAssets } from '@/lib/dayRecordAssets';
 import { dayRecordPDF, needsHebrew } from '@/lib/dayRecordPdf';
 import { evaluateRule, suggestRules } from '@/lib/residencyRules';
 
-// "Export your record": a PDF report (summary, rules, every day) or a CSV with
+// "Export your record": a PDF report (summary, rules, every stay) or a CSV with
 // one row per day, for an accountant or an application.
 const RULES_KEY = 'waldo.residencyRules';
 
@@ -78,7 +78,7 @@ export default function ExportRecord({ locations, user }) {
     <div className="max-w-xl min-[1100px]:max-w-none mx-auto rounded-xl border border-gray-100 bg-surface p-4">
       <p className="text-sm font-semibold text-ink">Export your record</p>
       <p className="text-xs text-gray-500 mt-0.5">
-        Every day with its country, city and where it came from, for your accountant or an application.
+        For your accountant or an application. The PDF lists every stay with its dates; the CSV has a row for every day.
       </p>
       <div className="mt-3 flex flex-col sm:flex-row gap-2">
         <select

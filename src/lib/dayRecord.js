@@ -3,7 +3,7 @@
 // whether it was logged, filled in (assumed) or is still planned.
 //
 // No I/O here; tested by node scripts/test-day-record.mjs. dayRecordPdf.js draws
-// the same rows as a PDF.
+// the same record as a PDF, with days in a row in one place as a single stay.
 
 import { addDays, assignDays } from './dayAssignments.js';
 import { regionFor } from './regions.js';
@@ -71,6 +71,27 @@ export function summarize(rows) {
     countries: [...countries.values()].sort((a, b) => (!a.code - !b.code) || !a.name - !b.name || b.days - a.days), // not logged last
     states: [...states.entries()].map(([state, days]) => ({ state, days })).sort((a, b) => b.days - a.days),
   };
+}
+
+/**
+ * Days in a row in the same place, as one stay each. Days not logged in a row are one too, with no country.
+ * @returns {{from, to, days, country, countryCode, state, city, sources: string[], assumed, planned}[]}
+ */
+export function groupStays(rows) {
+  const stays = [];
+  for (const r of rows) {
+    let s = stays[stays.length - 1];
+    if (!s || s.country !== r.country || s.state !== r.state || s.city !== r.city) {
+      s = { from: r.date, to: r.date, days: 0, country: r.country, countryCode: r.countryCode, state: r.state, city: r.city, sources: [], assumed: 0, planned: 0 };
+      stays.push(s);
+    }
+    s.to = r.date;
+    s.days++;
+    if (r.basis === BASIS.assumed) s.assumed++;
+    if (r.basis === BASIS.planned) s.planned++;
+    if (r.source && !s.sources.includes(r.source)) s.sources.push(r.source);
+  }
+  return stays;
 }
 
 const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;

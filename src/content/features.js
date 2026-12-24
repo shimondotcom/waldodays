@@ -95,7 +95,7 @@ export const FEATURES = [
       ['Israel', null, '183 days in a year, and the 30 + 425 day test.'],
       ['United States', null, 'FEIE 330 full days abroad, and substantial presence.'],
       ['Schengen', null, '90 days in any 180, with your last safe day.'],
-      ['For your accountant', null, 'A day-by-day record as a PDF or spreadsheet.'],
+      ['For your accountant', null, 'Every stay as a PDF report, or every day as a spreadsheet.'],
     ],
     faq: [
       ['Is this tax advice?', 'No. Waldo counts days so you can plan and keep a record. Residency also depends on things like where your home and family are, so check with an advisor.'],
