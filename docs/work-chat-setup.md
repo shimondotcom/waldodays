@@ -2,10 +2,10 @@
 
 Waldo can keep someone's **Slack status** and **Roam status bubble** set to the
 city they're in, e.g. "🇮🇱 Tel Aviv, Israel". Code: `supabase/functions/_shared/workStatus.ts`,
-`functions/workStatus` (the Share page card), `functions/syncWorkStatus` (runs when
+`functions/workStatus` (the Share page), `functions/syncWorkStatus` (runs when
 trips change, and hourly), migration `20261220000002_work_chat_status.sql`.
 
-The "Work chat status" card on Share stays hidden until at least one app below
+Each app's row under "Your other profiles" on Share stays hidden until it
 has its secrets set, so the code can go live before the apps exist.
 
 Redirect URL for every app: `https://waldodays.com/status/callback`

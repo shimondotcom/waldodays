@@ -2,7 +2,7 @@
 
 Waldo can keep the location on someone's GitHub profile set to the city they're
 in. It needs one GitHub **OAuth app**. Each person approves it once from the
-Share page. Until the two secrets below are set, the card on Share stays hidden.
+Share page. Until the two secrets below are set, its row on Share stays hidden.
 
 (Not a GitHub App: when we tried one that was approved but not installed on the
 account, GitHub refused the update with `Resource not accessible by integration`,
