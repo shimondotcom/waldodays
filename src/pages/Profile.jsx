@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LogOut, Camera, Save, Loader2, Link, Trash2, Monitor, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/lib/ThemeProvider';
 import { cn } from '@/lib/utils';
+import { isSubscribed, planName } from '@/lib/billing';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -320,7 +321,8 @@ export default function Profile() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete your account?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete your account and all your data including trips, connections, and photos. This action cannot be undone.
+                  This will permanently delete your account and all your data including trips, connections, and photos.
+                  {isSubscribed(user) ? ` ${planName(user)} ends right away, with no refund for the time left.` : ''} This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

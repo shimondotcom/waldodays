@@ -29,7 +29,7 @@ function encode(params: Record<string, unknown>, prefix = ''): string[] {
   return out;
 }
 
-export async function stripe(method: 'GET' | 'POST', path: string, params: Record<string, unknown> = {}): Promise<Json> {
+export async function stripe(method: 'GET' | 'POST' | 'DELETE', path: string, params: Record<string, unknown> = {}): Promise<Json> {
   const key = Deno.env.get('STRIPE_SECRET_KEY');
   if (!key) throw new Error('Billing is not set up yet (STRIPE_SECRET_KEY is missing).');
   const body = encode(params).join('&');
@@ -143,4 +143,22 @@ export async function ensureCustomer(db: Json, user: Json): Promise<string> {
   const { error } = await db.from('users').update({ stripe_customer_id: customer.id }).eq('id', user.id);
   if (error) throw new Error(error.message);
   return customer.id;
+}
+
+/**
+ * Ends every subscription the user has, right away and with nothing more to
+ * pay (no refund for the rest of the period). Throws if Stripe can't do it.
+ */
+export async function cancelSubscriptions(user: Json) {
+  if (!user.stripe_customer_id) return;
+  const ignoreMissing = (error: unknown) => {
+    if (!isMissing(error)) throw error;
+    return null;
+  };
+  // Without a status, Stripe lists every subscription that isn't cancelled.
+  const found = await stripe('GET', '/subscriptions', { customer: user.stripe_customer_id, limit: 100 }).catch(ignoreMissing);
+  for (const subscription of found?.data ?? []) {
+    if (subscription.status === 'incomplete_expired') continue; // already over
+    await stripe('DELETE', `/subscriptions/${subscription.id}`).catch(ignoreMissing);
+  }
 }

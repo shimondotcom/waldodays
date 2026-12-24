@@ -1,6 +1,5 @@
 import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
-import { revokeToken } from '../_shared/googleCalendar.ts';
-import { clearStatus, revoke as revokeWorkStatus } from '../_shared/workStatus.ts';
+import { closeAccounts } from '../_shared/closeAccounts.ts';
 
 serve(async (req) => {
     try {
@@ -15,6 +14,11 @@ serve(async (req) => {
 
         // Handle account deletion
         if (data.delete_account === true) {
+            const db = getServiceClient();
+
+            // First, so that nothing is lost if the subscription can't be cancelled
+            await closeAccounts(db, user);
+
             // Delete all user's location events
             const events = await base44.asServiceRole.entities.LocationEvent.filter({ created_by_id: user.id });
             await Promise.all(events.map(e => base44.asServiceRole.entities.LocationEvent.delete(e.id)));
@@ -25,26 +29,8 @@ serve(async (req) => {
             await Promise.all([...outgoing, ...incoming].map(c => base44.asServiceRole.entities.Connection.delete(c.id)));
 
             // Delete contacts saved from Google Contacts
-            const { error: contactsError } = await getServiceClient().from('saved_contacts').delete().eq('user_id', user.id);
+            const { error: contactsError } = await db.from('saved_contacts').delete().eq('user_id', user.id);
             if (contactsError) throw new Error(contactsError.message);
-
-            // Revoke and delete every Google Calendar connection so syncing stops
-            const db = getServiceClient();
-            const { data: cals } = await db.from('calendar_connections').select('id, refresh_token, access_token').eq('user_id', user.id);
-            for (const cal of cals || []) {
-                await revokeToken(cal.refresh_token || cal.access_token);
-                const { error: calError } = await db.from('calendar_connections').delete().eq('id', cal.id);
-                if (calError) throw new Error(calError.message);
-            }
-
-            // Take Waldo's status off Slack / Roam and forget those tokens
-            const { data: statusConns } = await db.from('status_connections').select('*').eq('user_id', user.id);
-            for (const conn of statusConns || []) {
-                await clearStatus(db, conn);
-                await revokeWorkStatus(conn);
-                const { error: statusError } = await db.from('status_connections').delete().eq('id', conn.id);
-                if (statusError) throw new Error(statusError.message);
-            }
 
             // Mark user as deleted
             await base44.asServiceRole.entities.User.update(user.id, { 
