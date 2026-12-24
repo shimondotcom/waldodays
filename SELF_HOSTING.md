@@ -81,7 +81,7 @@ The full list, by feature:
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URL` | Google sign-in, Calendar, Contacts |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `WORK_STATUS_REDIRECT_URL` | Slack status ([docs/work-chat-setup.md](docs/work-chat-setup.md)) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Billing (README "Billing") |
-| `TWITTER_API_KEY`, `TWITTER_API_SECRET_KEY`, `TWITTER_CALLBACK_URL` | X location sync (paused) |
+| `X_CLIENT_ID`, `X_CLIENT_SECRET` | X profile location: an app from [X's developer console](https://console.x.com), set up for OAuth 2.0 as a web app with Read and write permission, callback `<SITE_URL>/twitter/callback`, and credit on the account |
 
 Deploy every function. Each one checks the caller itself, so the gateway's JWT check is off for all
 of them except `appSession`:

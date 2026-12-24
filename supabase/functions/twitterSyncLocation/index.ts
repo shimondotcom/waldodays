@@ -3,7 +3,7 @@
 //   Scheduler / database trigger:  { user_email }         -> that user, if auto-sync is on and it changed
 //                                  { all: true }          -> every connected user with auto-sync on
 import { createClientFromRequest, isInternal, serve } from '../_shared/compat.ts';
-import { syncUserTwitterLocation } from '../_shared/twitter.ts';
+import { PLUS_NEEDED, syncUserTwitterLocation } from '../_shared/twitter.ts';
 
 serve(async (req) => {
   try {
@@ -40,8 +40,10 @@ serve(async (req) => {
     switch (result.status) {
       case 'not_connected':
         return Response.json({ error: 'Your X account is not connected.' }, { status: 404 });
+      case 'plus_needed':
+        return Response.json({ error: PLUS_NEEDED }, { status: 402 });
       case 'no_location':
-        return Response.json({ error: 'You have no current location or home base to share. (Private stays are never put on X.)' }, { status: 400 });
+        return Response.json({ error: 'Add a trip first: Waldo shows the city you\'re in today, or the last one you were in.' }, { status: 400 });
       default:
         return Response.json({ success: true, location: result.location });
     }

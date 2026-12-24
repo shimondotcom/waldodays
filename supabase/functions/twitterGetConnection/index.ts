@@ -1,4 +1,5 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
+import { isConfigured } from '../_shared/twitter.ts';
 
 serve(async (req) => {
   try {
@@ -8,13 +9,14 @@ serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const connections = await base44.entities.TwitterConnection.filter({ user_id: user.id });
+    const connections = await base44.asServiceRole.entities.TwitterConnection.filter({ user_id: user.id });
     if (connections.length === 0) {
-      return Response.json({ connected: false });
+      return Response.json({ available: isConfigured(), connected: false });
     }
 
     const conn = connections[0];
     return Response.json({
+      available: isConfigured(),
       connected: true,
       twitter_username: conn.twitter_username,
       auto_sync: conn.auto_sync,

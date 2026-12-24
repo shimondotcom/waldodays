@@ -1,71 +1,71 @@
-import React, { useEffect, useState } from 'react';
-import { waldo } from '@/api/waldoClient';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { waldo } from '@/api/waldoClient';
 
+// X sends people back here after "Connect X" on the Share page
+// (see functions/twitterOAuthStart and twitterOAuthCallback).
 export default function TwitterCallback() {
   const [status, setStatus] = useState('loading');
   const [message, setMessage] = useState('');
+  const started = useRef(false);
 
   useEffect(() => {
-    const handleCallback = async () => {
-      const params = new URLSearchParams(window.location.search);
-      const oauthToken = params.get('oauth_token');
-      const oauthVerifier = params.get('oauth_verifier');
-      const waldoUserId = params.get('waldo_user_id');
-      const waldoUserEmail = params.get('waldo_user_email');
+    if (started.current) return; // the code works once; don't send it twice
+    started.current = true;
 
-      if (!oauthToken || !oauthVerifier) {
-        setStatus('error');
-        setMessage('Authorization was denied or failed.');
-        return;
-      }
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    if (!code || !state) {
+      setStatus('error');
+      setMessage(params.get('error') === 'access_denied'
+        ? "You didn't give Waldo access, so X wasn't connected."
+        : "X didn't finish connecting. Please try again.");
+      return;
+    }
+    // Keep the code out of the browser history.
+    window.history.replaceState(null, '', window.location.pathname);
 
-      const res = await waldo.functions.invoke('twitterOAuthCallback', {
-        oauth_token: oauthToken,
-        oauth_verifier: oauthVerifier,
-        waldo_user_id: waldoUserId,
-        waldo_user_email: waldoUserEmail,
-      });
-
-      if (res.data?.success) {
+    waldo.functions.invoke('twitterOAuthCallback', { code, state })
+      .then(({ data }) => {
         setStatus('success');
-        setMessage(`Connected as @${res.data.twitter_username}`);
-        // Close this popup/tab after a short delay
-        setTimeout(() => window.close(), 2000);
-      } else {
+        setMessage(data.sync_error
+          ? `Connected as @${data.twitter_username}. Setting your location didn't work yet (${data.sync_error}).`
+          : data.synced?.status === 'synced' ? `@${data.twitter_username} now shows “${data.synced.location}”.`
+          : data.synced?.status === 'no_location' ? 'Add a trip and Waldo will show that city.'
+          : `Connected as @${data.twitter_username}.`);
+        setTimeout(() => window.location.replace('/Share'), data.sync_error ? 8000 : 3500);
+      })
+      .catch((err) => {
         setStatus('error');
-        setMessage(res.data?.error || 'Something went wrong.');
-      }
-    };
-
-    handleCallback();
+        setMessage(err.message || 'Something went wrong.');
+      });
   }, []);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="bg-surface rounded-xl border border-gray-200 p-8 max-w-sm w-full text-center space-y-4">
         {status === 'loading' && (
           <>
-            <Loader2 className="w-8 h-8 animate-spin text-[#1DA1F2] mx-auto" />
-            <p className="text-gray-600">Connecting your Twitter account...</p>
+            <Loader2 className="w-8 h-8 animate-spin text-brand mx-auto" />
+            <p className="text-gray-600">Connecting X…</p>
           </>
         )}
         {status === 'success' && (
           <>
             <CheckCircle className="w-8 h-8 text-green-500 mx-auto" />
-            <p className="font-semibold text-gray-900">Twitter Connected!</p>
+            <p className="font-semibold text-gray-900">X connected</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <p className="text-xs text-gray-400">This window will close automatically...</p>
+            <p className="text-xs text-gray-400">Taking you back…</p>
           </>
         )}
         {status === 'error' && (
           <>
             <XCircle className="w-8 h-8 text-red-500 mx-auto" />
-            <p className="font-semibold text-gray-900">Connection Failed</p>
+            <p className="font-semibold text-gray-900">X not connected</p>
             <p className="text-sm text-gray-500">{message}</p>
-            <button onClick={() => window.close()} className="text-sm text-[#1DA1F2] hover:underline">
-              Close window
-            </button>
+            <Link to="/Share" className="inline-block text-sm text-brand hover:underline">Try again</Link>
           </>
         )}
       </div>

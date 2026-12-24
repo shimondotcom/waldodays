@@ -4,7 +4,7 @@
 // keep the two in step when changing a price.
 //
 // One person, two plans (Dec 2026). Every account is one person; there is no
-// team plan. Free shares your city (signature, profile page, Slack, X, arrival
+// team plan. Free shares your city (signature, profile page, Slack, arrival
 // emails) and keeps your trips. Waldo Plus (users.plan = 'plus') counts your
 // days: per country and US state, the tax and visa rules with days left,
 // alerts before a limit, the day-by-day record for an accountant, and the embed. It starts with a trial (card up front, charged when it ends
@@ -154,6 +154,7 @@ const PAID = new Set([
   'limit_alerts', // day-limit emails (functions/sendLimitAlerts checks the plan itself)
   'delivery_insights', // delivered / seen per person, nudges
   'embed',
+  'x_sync', // X profile location (_shared/twitter.ts); X charges for every update
 ]);
 
 /** Pro-only features (none while Pro is off). */
@@ -171,7 +172,7 @@ export function canUse(user, feature) {
 // What each plan lists: Free shares your city and keeps your trips, Plus counts
 // your days against the rules.
 export const FREE_FEATURES = [
-  'Share your current city: email signature, profile page, Slack and X',
+  'Share your current city: email signature, profile page and Slack',
   'Arrival emails to the people you pick',
   'Google Calendar sync: trips found for you',
   'Export your data any time',
@@ -184,6 +185,7 @@ export const PAID_FEATURES = [
   'Days left, counting the trips you have planned',
   'Email alerts at 30, 14 and 7 days before a limit',
   'A day-by-day record for your accountant (PDF or CSV)',
+  'Your X profile location, updated when you change city',
   'Embed your current city on your site',
 ];
 
@@ -194,7 +196,7 @@ export const PRO_FEATURES = [
 
 const ALL_PLAN_FEATURES = [
   // [label, free, plus, pro]  (true / false / text)
-  ['Share your current city (signature, profile, Slack, X)', true, true, true],
+  ['Share your current city (signature, profile, Slack)', true, true, true],
   ['Arrival emails to the people you pick', true, true, true],
   ['Google Calendar sync: trips found for you', true, true, true],
   ['Export your data any time', true, true, true],
@@ -203,6 +205,7 @@ const ALL_PLAN_FEATURES = [
   ['Planned trips counted ahead', false, true, true],
   ['Alerts before you hit a day limit', false, true, true],
   ['Day-by-day record for your accountant (PDF)', false, true, true],
+  ['Your X profile location, kept up to date', false, true, true],
   ['Embed your current city on your site', false, true, true],
 ];
 

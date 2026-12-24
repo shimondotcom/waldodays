@@ -6,6 +6,7 @@ import { waldo } from '@/api/waldoClient';
 import { Link } from 'react-router-dom';
 import { canUse } from '@/lib/billing';
 import WorkChatCard from './WorkChatCard';
+import TwitterConnectSection from './TwitterConnectSection';
 
 function generateProfileId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -47,9 +48,6 @@ export default function ShareProfileSection({ user }) {
 
     return (
         <div className="max-w-lg mx-auto py-8 space-y-8">
-            {/* X location sync is paused until X offers a supported way to update a
-                profile location (see TwitterConnectSection.jsx to bring it back). */}
-
             <div className="bg-surface rounded-xl border border-gray-200 p-6">
                 <div className="flex items-center gap-2 mb-2">
                     <Share2 className="w-5 h-5 text-brand" />
@@ -84,6 +82,8 @@ export default function ShareProfileSection({ user }) {
             {profileId && <EmailSignature profileId={profileId} profileSlug={profileSlug} name={(user.display_name || user.full_name || '').split(' ')[0]} />}
 
             <WorkChatCard />
+
+            <TwitterConnectSection user={user} />
 
             {/* API / Embed section */}
             {profileId && (

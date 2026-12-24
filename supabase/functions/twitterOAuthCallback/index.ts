@@ -1,87 +1,55 @@
-import { createClientFromRequest, serve } from '../_shared/compat.ts';
-import { syncUserTwitterLocation, twitterOAuth } from '../_shared/twitter.ts';
+// Finishes connecting X after the person approves Waldo there, then sets
+// their X location once.
+import { createClientFromRequest, getServiceClient, serve } from '../_shared/compat.ts';
+import { canUse } from '../_shared/plans.js';
+import { exchangeCode, PLUS_NEEDED, syncUserTwitterLocation } from '../_shared/twitter.ts';
+
+const STATE_TTL_MS = 30 * 60 * 1000;
 
 serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    // The X account is linked to whoever is signed in, never to an ID taken from
-    // the callback URL (which anyone could edit).
     const user = await base44.auth.me();
-    if (!user) {
-      return Response.json({ error: 'Please sign in to Waldo, then connect X again.' }, { status: 401 });
-    }
-    const waldo_user_id = user.id;
-    const waldo_user_email = user.email;
+    if (!user) return Response.json({ error: 'Please sign in to Waldo, then connect X again.' }, { status: 401 });
+    if (!canUse(user, 'x_sync')) return Response.json({ error: PLUS_NEEDED }, { status: 402 });
 
-    const body = await req.json();
-    const { oauth_token, oauth_verifier } = body;
-
-    if (!oauth_token || !oauth_verifier) {
-      return Response.json({ error: 'Missing required parameters' }, { status: 400 });
+    const { code, state } = await req.json();
+    if (!code || !state) {
+      return Response.json({ error: "X didn't send the connection back. Please try again." }, { status: 400 });
     }
 
-    const oauth = twitterOAuth();
-
-    const accessTokenUrl = 'https://api.twitter.com/oauth/access_token';
-    const requestData = { url: accessTokenUrl, method: 'POST' };
-    const headers = oauth.toHeader(oauth.authorize(requestData, { key: oauth_token, secret: '' }));
-
-    const response = await fetch(accessTokenUrl, {
-      method: 'POST',
-      headers: {
-        ...headers,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: `oauth_verifier=${encodeURIComponent(oauth_verifier)}`,
-    });
-
-    const text = await response.text();
-    if (!response.ok) {
-      console.error(`[twitterOAuthCallback] access_token failed (${response.status}): ${text}`);
-      return Response.json({ error: 'X did not complete the connection. Please try again.', details: text }, { status: 502 });
+    // The person finishing must be the one who started: otherwise a link made
+    // by someone else could put this person's city on that someone's X account.
+    const db = getServiceClient();
+    const { data: saved } = await db.from('status_oauth_states').select('*').eq('state', state).maybeSingle();
+    await db.from('status_oauth_states').delete().eq('state', state);
+    if (!saved || saved.provider !== 'x' || saved.user_id !== user.id || Date.now() - Date.parse(saved.created_date) > STATE_TTL_MS) {
+      return Response.json({ error: 'This connection link has expired. Please try again.' }, { status: 400 });
     }
 
-    const params = new URLSearchParams(text);
-    const accessToken = params.get('oauth_token');
-    const accessTokenSecret = params.get('oauth_token_secret');
-    const twitterUserId = params.get('user_id');
-    const twitterUsername = params.get('screen_name');
+    const entities = base44.asServiceRole.entities;
+    const account = {
+      ...(await exchangeCode(code, saved.code_verifier)),
+      auto_sync: true,
+      // New tokens: set the location again even if it hasn't changed.
+      last_synced_location: null,
+      last_synced_at: null,
+      last_sync_error: null,
+    };
+    const [existing] = await entities.TwitterConnection.filter({ user_id: user.id });
+    if (existing) await entities.TwitterConnection.update(existing.id, account);
+    else await entities.TwitterConnection.create({ user_id: user.id, user_email: user.email, ...account });
 
-    // Check if a connection already exists for this user
-    const existing = await base44.asServiceRole.entities.TwitterConnection.filter({ user_id: waldo_user_id });
-
-    if (existing.length > 0) {
-      await base44.asServiceRole.entities.TwitterConnection.update(existing[0].id, {
-        access_token: accessToken,
-        access_token_secret: accessTokenSecret,
-        twitter_user_id: twitterUserId,
-        twitter_username: twitterUsername,
-        // New tokens: push the location again even if it hasn't changed.
-        last_synced_location: null,
-        last_sync_error: null,
-      });
-    } else {
-      await base44.asServiceRole.entities.TwitterConnection.create({
-        user_id: waldo_user_id,
-        user_email: waldo_user_email,
-        twitter_user_id: twitterUserId,
-        twitter_username: twitterUsername,
-        access_token: accessToken,
-        access_token_secret: accessTokenSecret,
-        auto_sync: true,
-      });
-    }
-
-    // Put the current location on X straight away (auto-sync is on by default).
     let synced = null;
+    let syncError = null;
     try {
-      synced = await syncUserTwitterLocation(base44.asServiceRole.entities, user);
+      synced = await syncUserTwitterLocation(entities, user);
     } catch (error) {
-      console.error(`[twitterOAuthCallback] first sync failed: ${error.message}`);
+      syncError = error.message;
     }
-
-    return Response.json({ success: true, twitter_username: twitterUsername, synced });
+    return Response.json({ success: true, twitter_username: account.twitter_username, synced, sync_error: syncError });
   } catch (error) {
+    console.error(`[twitterOAuthCallback] ${error.message}`);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });
