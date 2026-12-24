@@ -44,7 +44,7 @@ serve(async () => {
       const { data: locations, error: locError } = await db
         .from('location_events')
         .select('city, country, country_code, state, state_code, start_date, end_date, source')
-        .eq('created_by', user.email);
+        .eq('created_by_id', user.id);
       if (locError) throw locError;
       if (!locations?.length) continue;
 

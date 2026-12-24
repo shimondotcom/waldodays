@@ -133,9 +133,14 @@ serve(async (req) => {
         throw new Error(linkError?.message || 'Could not sign you in.');
       }
       // An earlier email sign-up that was never confirmed: Google just
-      // confirmed the address, which also creates the Waldo profile.
+      // confirmed the address, which also creates the Waldo profile. Whoever
+      // signed up may not own the address, so their password stops working;
+      // the owner can set one with "Forgot password".
       if (!link.user.email_confirmed_at) {
-        const { error } = await db.auth.admin.updateUserById(link.user.id, { email_confirm: true });
+        const { error } = await db.auth.admin.updateUserById(link.user.id, {
+          email_confirm: true,
+          password: `${crypto.randomUUID()}Aa1!`,
+        });
         if (error) throw new Error(error.message);
       }
 

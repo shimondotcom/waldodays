@@ -17,7 +17,9 @@ serve(async (req) => {
         const base44 = createClientFromRequest(req);
         const { profile_id } = await req.json();
 
-        if (!profile_id) {
+        // Text only: an object would be read as a search condition (entities.js)
+        // and match people whose link the caller doesn't have.
+        if (!profile_id || typeof profile_id !== 'string') {
             return Response.json({ error: 'profile_id is required' }, { status: 400, headers: corsHeaders });
         }
 
@@ -37,7 +39,7 @@ serve(async (req) => {
         // travel history, it also gets the codes of the countries and US states
         // they've stayed in, minus the ones they hid. No dates, cities, counts
         // or trip details.
-        const allEvents = await base44.asServiceRole.entities.LocationEvent.filter({ created_by: user.email });
+        const allEvents = await base44.asServiceRole.entities.LocationEvent.filter({ created_by_id: user.id });
         const { location, isCurrent } = currentPlace(allEvents);
 
         // Never return the owner's email address: this endpoint is public.

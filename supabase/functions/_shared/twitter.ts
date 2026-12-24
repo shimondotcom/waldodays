@@ -181,7 +181,7 @@ export async function syncUserTwitterLocation(entities: any, user: Row, { force 
   if (!canUse(user, 'x_sync')) return { status: 'plus_needed' as const };
   if (!force && connection.auto_sync === false) return { status: 'auto_sync_off' as const };
 
-  const events = await entities.LocationEvent.filter({ created_by: user.email });
+  const events = await entities.LocationEvent.filter({ created_by_id: user.id });
   const location = formatLocation(currentPlace(events).location);
   if (!location) return { status: 'no_location' as const };
   if (!force && connection.last_synced_location === location) return { status: 'unchanged' as const, location };

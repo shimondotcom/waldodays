@@ -43,6 +43,11 @@ serve(async (req) => {
     const outgoing = await base44.asServiceRole.entities.Connection.filter({ user_id: userId });
     const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: userId });
 
+    // Adding someone shares your location with them, not theirs with you, so
+    // each person only hears about people who added them.
+    const sharingWithThem = new Set(outgoing.map((c) => c.connected_user_id));
+    const sharingWithUser = new Set(incoming.map((c) => c.user_id));
+
     // Map: connectedUserId -> { email, name }
     const connectedUsers = new Map();
 
@@ -104,9 +109,8 @@ serve(async (req) => {
         });
       };
 
-      // Notify both users
-      await send(user.email, userName, connName, user);
-      await send(connEmail, connName, userName, connUserRes[0]);
+      if (sharingWithUser.has(connUserId)) await send(user.email, userName, connName, user);
+      if (sharingWithThem.has(connUserId)) await send(connEmail, connName, userName, connUserRes[0]);
 
       notifiedCount++;
       console.log(`Proximity alert sent: ${userName} + ${connName} in ${city}`);

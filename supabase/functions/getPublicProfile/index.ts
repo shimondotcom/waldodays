@@ -9,7 +9,7 @@ serve(async (req) => {
 
         const { email } = await req.json();
 
-        if (!email) return Response.json({ error: 'Email required' }, { status: 400 });
+        if (!email || typeof email !== 'string') return Response.json({ error: 'Email required' }, { status: 400 });
 
         // 1. Check if connected
         const connection = await base44.entities.Connection.filter({

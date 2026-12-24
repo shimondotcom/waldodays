@@ -17,7 +17,10 @@ serve(async (req) => {
         // 2. Find potential suggestions
         // We look for connections OF my connections that are visible
         // Limit to scanning a subset of friends to keep performance okay
-        const friendsToScan = myConnections.filter(c => c.connected_user_id).slice(0, 10);
+        // Only friends who added you too: adding someone mustn't show you their contacts.
+        const incoming = await base44.asServiceRole.entities.Connection.filter({ connected_user_id: user.id });
+        const addedMe = new Set(incoming.map(c => c.user_id));
+        const friendsToScan = myConnections.filter(c => addedMe.has(c.connected_user_id)).slice(0, 10);
 
         // One parallel batch instead of one round-trip per friend
         const friendConnectionLists = await Promise.all(

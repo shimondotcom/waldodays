@@ -455,7 +455,7 @@ export async function clearStatus(db: SupabaseClient, conn: Row) {
 export async function syncUser(db: SupabaseClient, user: Row, { force = false, providers = PROVIDERS } = {}) {
   const { data: conns } = await db.from('status_connections').select('*').eq('user_id', user.id).in('provider', providers);
   if (!conns?.length) return [];
-  const { data: events } = await db.from('location_events').select('*').eq('created_by', user.email);
+  const { data: events } = await db.from('location_events').select('*').eq('created_by_id', user.id);
   const place = placeForEvents(events || []);
   const results = [];
   for (const conn of conns) {

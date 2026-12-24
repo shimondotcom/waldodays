@@ -101,7 +101,7 @@ serve(async (req) => {
         await db.from('status_connections').delete().eq('user_id', user.id).eq('provider', 'github').neq('id', conn.id);
       }
 
-      const { data: events } = await db.from('location_events').select('*').eq('created_by', user.email);
+      const { data: events } = await db.from('location_events').select('*').eq('created_by_id', user.id);
       let synced = null;
       let syncError = null;
       try {
@@ -126,7 +126,7 @@ serve(async (req) => {
       await db.from('status_connections').update({ auto_sync: autoSync }).eq('id', conn.id);
       if (!autoSync) await clearStatus(db, conn);
       else {
-        const { data: events } = await db.from('location_events').select('*').eq('created_by', user.email);
+        const { data: events } = await db.from('location_events').select('*').eq('created_by_id', user.id);
         try {
           await syncConnection(db, { ...conn, auto_sync: true }, placeForEvents(events || []), { force: true });
         } catch (err) {
