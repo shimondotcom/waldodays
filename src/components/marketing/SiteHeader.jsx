@@ -64,7 +64,7 @@ export default function SiteHeader() {
 
         <div className="hidden md:flex items-center gap-2 shrink-0 whitespace-nowrap">
           {isAuthenticated ? (
-            <Link to="/Location" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">Open Waldo</Link>
+            <Link to="/Dashboard" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">Open Waldo</Link>
           ) : (
             <>
               <Link to={SIGN_IN} className="text-sm font-medium text-gray-700 hover:text-ink px-3 py-2 rounded-full transition-colors">Sign in</Link>
@@ -92,7 +92,7 @@ export default function SiteHeader() {
           </nav>
           <div className="grid grid-cols-2 gap-3 mt-5">
             {isAuthenticated ? (
-              <Link to="/Location" className="col-span-2 text-center text-sm font-medium bg-ink text-paper rounded-full py-2.5">Open Waldo</Link>
+              <Link to="/Dashboard" className="col-span-2 text-center text-sm font-medium bg-ink text-paper rounded-full py-2.5">Open Waldo</Link>
             ) : (
               <>
                 <Link to={SIGN_IN} className="text-center text-sm font-medium border border-gray-300 rounded-full py-2.5">Sign in</Link>

@@ -5,7 +5,7 @@
 // left, or their trips go over it. Each level is sent once per rule
 // (users.limit_alerts_sent); the decision is src/lib/limitAlerts.js.
 //
-// The day counting is the same code the Days page runs (src/lib), so the email
+// The day counting is the same code the Dashboard runs (src/lib), so the email
 // always matches what they see.
 import { getServiceClient, serve } from '../_shared/compat.ts';
 import { sendEmail, SITE_URL } from '../_shared/email.js';

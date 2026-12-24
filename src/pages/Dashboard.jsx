@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { format, parseISO } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
 import { myLocationsQuery } from '@/lib/locationsQuery';
 import { daysSummary, flagOf, placeCounts } from '@/lib/daysSummary';
@@ -11,20 +9,19 @@ import { canUse } from '@/lib/billing';
 import ResidencyRules from '@/components/residency/ResidencyRules';
 import DaysByYear from '@/components/residency/DaysByYear';
 import ExportRecord from '@/components/residency/ExportRecord';
-import AutoLogRow from '@/components/location/AutoLogRow';
+import CityCard from '@/components/location/CityCard';
 import PlusUpsell from '@/components/billing/PlusUpsell';
 
-const nice = (d) => format(parseISO(d), 'MMM d');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function SectionTitle({ children }) {
   return <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">{children}</h2>;
 }
 
-// The main screen, as in the iPhone app's Days tab: where you are today, days
-// per country (or US state) for a period you pick, and the rules you follow.
-// Trips are added and edited in the Trips tab.
-export default function Days() {
+// Called Days until Dec 2026. As in the iPhone app's Dashboard tab: the city
+// people see you in, days per country (or US state) for a period you pick, and
+// the rules you follow. Trips are added and edited on the Location page.
+export default function Dashboard() {
   const { user } = useAuth();
   const { data: locations = [], isLoading } = useQuery(myLocationsQuery);
   const data = useMemo(() => daysSummary(locations), [locations]);
@@ -32,25 +29,7 @@ export default function Days() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-7">
-      <section className="bg-surface rounded-2xl border border-gray-200 overflow-hidden">
-        <div className="flex items-center gap-4 px-5 py-5">
-          <span className="text-5xl leading-none" aria-hidden>{flagOf(data.here?.code)}</span>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500">Today · {format(parseISO(data.today), 'EEE, MMM d, yyyy')}</p>
-            <p className="font-display text-3xl text-ink truncate">
-              {isLoading ? '…' : data.here ? data.here.city : locations.length ? 'Not logged' : 'No trips yet'}
-            </p>
-            {!isLoading && (
-              <p className="text-sm text-gray-500 truncate">
-                {data.here
-                  ? `${data.here.country}${data.here.since && data.here.since !== data.today ? ` · since ${nice(data.here.since)}` : ''}`
-                  : <>Add where you've been in <Link to="/Location" className="text-brand hover:underline">Trips</Link>.</>}
-              </p>
-            )}
-          </div>
-        </div>
-        <AutoLogRow />
-      </section>
+      <CityCard locations={locations} data={data} isLoading={isLoading} />
 
       {stats ? (
         <>

@@ -1,5 +1,5 @@
-// What the Days page shows: where you are today and days per country so far
-// this year. The iPhone app's native Days tab works this out the same way
+// What the Dashboard shows: the city people see you in and days per country so
+// far this year. The iPhone app's native Dashboard tab works this out the same way
 // (mobile/src/days.js on the ios-app branch); keep the two in step.
 import { assignDays, addDays, localToday } from '@/lib/dayAssignments';
 import { regionFor } from '@/lib/regions';
@@ -25,6 +25,33 @@ export function daysSummary(locations, today = localToday()) {
     : null;
 
   return { today, year, here, days, firstYear: firstYear(days, year) };
+}
+
+// The city people see: the same choice as currentPlace() on the server
+// (signature, profile): today's confirmed stay, else the most recent past one.
+// Calendar trips still waiting for review don't count.
+export function currentPlace(locations, today = localToday()) {
+  const confirmed = (locations || []).filter((e) => !e.needs_review && e.start_date);
+  const current = confirmed
+    .filter((e) => e.start_date <= today && (!e.end_date || e.end_date >= today))
+    .sort((a, b) => (b.start_date > a.start_date ? 1 : -1))[0];
+  const last = confirmed
+    .filter((e) => e.end_date && e.end_date < today)
+    .sort((a, b) => (b.end_date > a.end_date ? 1 : -1))[0];
+  return { place: current || last || null, isCurrent: !!current };
+}
+
+// The Dashboard's city card. `summary` is daysSummary()'s result. `since` is
+// when the current stay in that country began; `waiting` is today's calendar
+// trip when it's for another city and people don't see it until you confirm it.
+export function cityCard(locations, summary) {
+  const { place, isCurrent } = currentPlace(locations, summary.today);
+  const code = place ? regionFor(place, 'global') : null;
+  const { here } = summary;
+  const since = isCurrent && here?.code === code && here.since !== summary.today ? here.since : null;
+  const today = summary.days.get(summary.today)?.loc;
+  const waiting = today?.needs_review && today.city !== place?.city ? today : null;
+  return { place, isCurrent, code, since, waiting };
 }
 
 // The first day of the stay that includes today (same country, going back).

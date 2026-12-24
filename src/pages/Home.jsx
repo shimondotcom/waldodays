@@ -42,7 +42,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!isLoadingAuth && isAuthenticated) navigate('/Location', { replace: true });
+    if (!isLoadingAuth && isAuthenticated) navigate('/Dashboard', { replace: true });
   }, [isLoadingAuth, isAuthenticated, navigate]);
 
   if (holdForAuth && (isLoadingAuth || isAuthenticated)) {

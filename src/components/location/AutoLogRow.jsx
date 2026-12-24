@@ -5,7 +5,7 @@ import { useWaldoApp } from '@/lib/waldoApp';
 
 // Only inside the Waldo iPhone app (src/lib/waldoApp.js): turn automatic
 // logging on or off. The app logs your city in the background. Shown on the
-// Days page, under today's city.
+// Dashboard, under your current city.
 export default function AutoLogRow() {
   const app = useWaldoApp();
   if (!app) return null;

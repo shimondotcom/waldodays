@@ -68,7 +68,7 @@ export function ProfilePhone() {
 }
 
 // ---------------------------------------------------------------------------
-// The Days screen on a phone.
+// The Dashboard on a phone.
 // ---------------------------------------------------------------------------
 
 const FLAGS = { IL: '🇮🇱', US: '🇺🇸', GB: '🇬🇧', PT: '🇵🇹' };
@@ -116,7 +116,7 @@ export function DaysPhone() {
         <div className="h-6 flex justify-center pt-1.5"><span className="w-20 h-4 rounded-full bg-ink" /></div>
         <div className="px-4 pb-5 pt-2 space-y-3">
           <div className="flex items-end justify-between">
-            <p className="font-display text-3xl text-ink leading-none">Days</p>
+            <p className="font-display text-3xl text-ink leading-none">Dashboard</p>
             <p className="text-xs text-gray-500">2026</p>
           </div>
 

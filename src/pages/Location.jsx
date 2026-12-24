@@ -9,7 +9,6 @@ import LocationsTable from '../components/location/LocationsTable';
 import CSVImportExport from '../components/location/CSVImportExport';
 import HomeBaseSection from '../components/location/HomeBaseSection';
 import GoogleCalendarCard from '../components/location/GoogleCalendarCard';
-import RightNowCard from '@/components/location/RightNowCard';
 import PullToRefresh from '../components/ui/PullToRefresh';
 import { DeliveryReportDialog } from '../components/delivery/DeliveryReport';
 import { Navigate, useLocation } from 'react-router-dom';
@@ -35,8 +34,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Trash2 } from "lucide-react";
 
-// Trips: add, import and edit where you've been. Days per country and rules
-// are on the Days page (Days.jsx). The iPhone app
+// Trips: add, import and edit where you've been. The city people see you in,
+// days per country and rules are on the Dashboard (Dashboard.jsx). The iPhone app
 // shows this page in its Trips tab.
 export default function Location() {
   const { search } = useLocation();
@@ -196,9 +195,9 @@ export default function Location() {
 
 
 
-  // The calendar used to be a view of this page; it's part of Days now.
+  // The calendar used to be a view of this page; it's part of the Dashboard now.
   if (/[?&]view=calendar\b/.test(search)) {
-    return <Navigate to="/Days" replace />;
+    return <Navigate to="/Dashboard" replace />;
   }
 
   if (!isAuthChecked) {
@@ -209,9 +208,6 @@ export default function Location() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <RightNowCard locations={locations} isLoading={isLoading} />
-
-
       <GoogleCalendarCard
         locations={locations}
         onShareTrip={(trip) => updateMutation.mutate({ id: trip.id, data: { visibility: 'connections', needs_review: false } })}

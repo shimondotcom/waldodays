@@ -37,7 +37,7 @@ export default function Unsubscribe() {
           if (data?.error) throw new Error(data.error);
           setStatus('success');
           setMessage(type === 'limits'
-            ? "You won't get day-limit alerts any more. You can turn them back on from the Days page."
+            ? "You won't get day-limit alerts any more. You can turn them back on from your Dashboard."
             : "You won't get the Sunday \"How was your week?\" email any more.");
         } catch (error) {
           fail(error);

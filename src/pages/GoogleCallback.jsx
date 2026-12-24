@@ -12,11 +12,11 @@ import { APP_SIGNIN_KEY, APP_SIGNIN_RETURN, CALENDAR_NEXT_KEY } from '@/lib/goog
 //  - connecting a calendar to the signed-in account (then the first sync runs).
 
 // Where to go after signing in with Google (set by Login.jsx); same-site only.
-// Everyone starts on Days, unless they were headed somewhere in particular.
+// Everyone starts on the Dashboard, unless they were headed somewhere in particular.
 function nextAfterSignIn() {
   const raw = sessionStorage.getItem('waldo_next');
   sessionStorage.removeItem('waldo_next');
-  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Location';
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/Dashboard';
 }
 
 // Where to go after connecting a calendar: back where it was started

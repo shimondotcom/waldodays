@@ -1,6 +1,6 @@
 import { waldo } from '@/api/waldoClient';
 
-// Your trips, newest first. Shared by the Days, Trips and Calendar pages so
+// Your trips, newest first. Shared by the Dashboard and Location pages so
 // they read one cached list.
 export const myLocationsQuery = {
   queryKey: ['myLocations'],

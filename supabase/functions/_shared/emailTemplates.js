@@ -364,8 +364,8 @@ export function limitAlertEmail({ firstName, lines, over, siteUrl }) {
       heading(over ? `${hi}your trips go over a limit` : `${hi}you're getting close to a limit`),
       panel(lines.map((l) => `<strong>${escapeHtml(l)}</strong>`).join('<br>')),
       para('These counts include the trips you have planned. Change a trip and the numbers change with it.', { muted: true, size: 14 }),
-      button(`${site}/Days`, 'See your days'),
-      small('Estimates to help you plan, not tax or legal advice. You get these because you follow these rules on Waldo Plus; turn them off on the Days page or with the link below.'),
+      button(`${site}/Dashboard`, 'See your days'),
+      small('Estimates to help you plan, not tax or legal advice. You get these because you follow these rules on Waldo Plus; turn them off on your Dashboard or with the link below.'),
     ].join('\n'),
   };
 }

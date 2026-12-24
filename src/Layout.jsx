@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { useAuth } from '@/lib/AuthContext';
-import { CalendarDays, MapPin, Share2, Users, Shield, ChevronLeft, CircleUser } from 'lucide-react';
+import { LayoutDashboard, MapPin, Share2, Users, Shield, ChevronLeft, CircleUser } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Logo from '@/components/Logo';
@@ -11,21 +11,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { connectionsWithStatusQuery } from '@/lib/connectionsQuery';
 import { isNativeApp } from '@/lib/native';
 
-// Waldo is about sharing the city you're in (Dec 20 2026): Location, where you
-// set your city and see your trips, is the main screen. Days counting is a
-// secondary tab. Location stays at /Location, the path the app's tab opens.
+// Waldo is about sharing the city you're in: the Dashboard, with the city people
+// see and your day counts, is the first screen (Dec 24 2026). Location is where
+// you set your city and see your trips; it stays at /Location, the path the
+// app's Trips tab opens.
 const locationItem = { name: 'Location', icon: MapPin, page: 'Location' };
 const shareItem = { name: 'Share', icon: Share2, page: 'Share' };
 const peopleItem = { name: 'People', icon: Users, page: 'Connections' };
-const daysItem = { name: 'Days', icon: CalendarDays, page: 'Days' };
+const dashboardItem = { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' };
 const profileItem = { name: 'Profile', icon: CircleUser, page: 'Profile' };
 
 // In a phone's browser the site keeps a website's shape: a top bar with the
 // logo and your avatar (Profile), and a row of text links under it. Only the
-// Capacitor app shows the bottom tab bar, with Location in the middle. Desktop
-// sidebar: Location first; Profile sits at the bottom of the sidebar.
-const tabItems = [peopleItem, shareItem, locationItem, daysItem, profileItem];
-const navItems = [locationItem, shareItem, peopleItem, daysItem];
+// Capacitor app shows the bottom tab bar. Dashboard comes first everywhere; on
+// desktop, Profile sits at the bottom of the sidebar.
+const tabItems = [dashboardItem, locationItem, shareItem, peopleItem, profileItem];
+const navItems = [dashboardItem, locationItem, shareItem, peopleItem];
 
 const ROOT_TABS = tabItems.map((item) => item.page);
 
@@ -118,7 +119,7 @@ export default function Layout({ children, currentPageName }) {
       <div className="flex">
         {/* Desktop sidebar */}
         <aside className="hidden md:flex flex-col w-60 shrink-0 h-screen supports-[height:100dvh]:h-dvh sticky top-0 border-r border-gray-200/80 bg-paper">
-          <Link to={createPageUrl('Location')} className="flex items-center gap-2 px-6 h-20">
+          <Link to={createPageUrl('Dashboard')} className="flex items-center gap-2 px-6 h-20">
             <Logo className="h-8" />
           </Link>
 
@@ -168,7 +169,7 @@ export default function Layout({ children, currentPageName }) {
                   <span className="text-sm font-medium">Back</span>
                 </button>
               ) : (
-                <Link to={createPageUrl('Location')} className="flex items-center gap-2">
+                <Link to={createPageUrl('Dashboard')} className="flex items-center gap-2">
                   <Logo className="h-7" />
                 </Link>
               )}
