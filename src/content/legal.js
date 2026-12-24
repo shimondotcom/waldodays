@@ -154,7 +154,8 @@ export const privacy = {
       ],
       items: [
         'Your People: the connections you add, and people whose request to follow you, you approve, get an email on the day you arrive somewhere new, naming the city.',
-        'Your profile page (waldodays.com/u/your-username), email signature and embed widget show only the city and country you are in now, or were in last. Anyone with the link or the image can see that line. They never show your past or upcoming trips.',
+        'Your profile page (waldodays.com/u/your-username), email signature and embed widget show only the city and country you are in now, or were in last. Anyone with the link or the image can see that line. They never list your past or upcoming trips.',
+        'Travel history, if you turn it on: your profile page also shows the countries and US states where you have spent at least one night, without cities or dates. It is off until you turn it on from your profile page, where you can also hide a place or turn it off again.',
         'Embed widget: if you add the Waldo embed code to another website, that site shows that same current-location line to its visitors. You can remove the embed at any time.',
         'Accounts you connect: people who can see your Slack status, or your X or GitHub profile, see the city Waldo sets there.',
       ],

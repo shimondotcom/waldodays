@@ -6,14 +6,17 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Logo from '@/components/Logo';
+import TravelSection from '@/components/travel/TravelSection';
 
 // A person's public page, where their email signature links. Trips are
 // private, so it shows only where they are now (or were last) and lets
-// someone ask for arrival emails. No travel history.
+// someone ask for arrival emails. If they turned it on, it also shows the
+// countries and US states they've been to, without dates.
 export default function PublicProfile() {
     const { profileId } = useParams();
 
     const [current, setCurrent] = useState(null);
+    const [travel, setTravel] = useState(null);
     const [ownerName, setOwnerName] = useState('');
     const [ownerAvatar, setOwnerAvatar] = useState('');
     const [loading, setLoading] = useState(true);
@@ -33,6 +36,7 @@ export default function PublicProfile() {
             const res = await waldo.functions.invoke('getProfileByProfileId', { profile_id: profileId });
             const data = res.data;
             setCurrent(data.current || null);
+            setTravel(data.travel || null);
             setOwnerName(data.owner_name || '');
             setOwnerAvatar(data.owner_avatar || '');
             if (!data.owner_name) setNotFound(true);
@@ -86,7 +90,7 @@ export default function PublicProfile() {
         <div className="min-h-screen bg-paper">
             {/* Header */}
             <header className="border-b border-gray-200 px-4 sm:px-6">
-                <div className="max-w-2xl mx-auto h-16 flex items-center justify-between">
+                <div className="max-w-4xl mx-auto h-16 flex items-center justify-between">
                     <a href="/" aria-label="Waldo home"><Logo className="h-8" /></a>
                     <a href="/login?mode=signup" className="text-sm font-medium bg-ink text-paper hover:bg-ink/85 px-4 py-2 rounded-full transition-colors">
                         Start your own
@@ -94,7 +98,7 @@ export default function PublicProfile() {
                 </div>
             </header>
 
-            <div className="max-w-2xl mx-auto px-4 py-10">
+            <div className="max-w-4xl mx-auto px-4 py-10">
                 {/* Profile Header */}
                 <div className="mb-8 text-center">
                     <Avatar className="w-20 h-20 mx-auto mb-3 border-4 border-surface shadow-md">
@@ -115,7 +119,7 @@ export default function PublicProfile() {
                 </div>
 
                 {/* Subscribe Card */}
-                <div className="bg-surface rounded-2xl border border-gray-200 shadow-sm p-6">
+                <div className="max-w-2xl mx-auto bg-surface rounded-2xl border border-gray-200 shadow-sm p-6">
                     <div className="flex items-center gap-2 mb-1">
                         <Bell className="w-4 h-4 text-brand" />
                         <h2 className="font-semibold text-gray-900 text-sm">Get {ownerName.split(' ')[0] || 'their'}{ownerName.split(' ')[0] ? '\u2019s' : ''} updates</h2>
@@ -153,6 +157,9 @@ export default function PublicProfile() {
                     )}
                 </div>
 
+                <div className="mt-10">
+                    <TravelSection profileId={profileId} travel={travel} />
+                </div>
             </div>
         </div>
     );

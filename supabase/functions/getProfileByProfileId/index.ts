@@ -1,5 +1,6 @@
 import { createClientFromRequest, serve } from '../_shared/compat.ts';
 import { currentPlace } from '../_shared/currentPlace.ts';
+import { travelHistory } from '../../../src/lib/travelHistory.js';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -32,7 +33,10 @@ serve(async (req) => {
         }
 
         // Trips are private: the public profile shows only where the person is
-        // now (the same line as their email signature), never their history.
+        // now (the same line as their email signature). If they turned on their
+        // travel history, it also gets the codes of the countries and US states
+        // they've stayed in, minus the ones they hid. No dates, cities, counts
+        // or trip details.
         const allEvents = await base44.asServiceRole.entities.LocationEvent.filter({ created_by: user.email });
         const { location, isCurrent } = currentPlace(allEvents);
 
@@ -44,6 +48,9 @@ serve(async (req) => {
                 country_code: location.country_code || null,
                 is_current: isCurrent,
             } : null,
+            travel: user.travel_history_public === true
+                ? travelHistory(allEvents, { hidden: user.travel_history_hidden })
+                : null,
             owner_name: user.display_name || user.full_name || 'A Waldo traveler',
             owner_avatar: user.avatar || null,
         }, { headers: corsHeaders });

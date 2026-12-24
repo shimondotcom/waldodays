@@ -52,7 +52,7 @@ export default function Share() {
             slug={slug}
             name={(user.display_name || user.full_name || '').split(' ')[0]}
           />
-          <ProfileLinkCard slug={slug} />
+          <ProfileLinkCard slug={slug} showsTravel={user.travel_history_public === true} />
         </div>
         {showAccounts && <ConnectedAccounts user={user} accounts={accounts} />}
       </div>

@@ -111,7 +111,7 @@ export const FEATURES = [
     art: 'privacy',
     title: ['Your city,', 'not your blue dot.'],
     intro: 'Live location apps are for family. Waldo is for everyone else: coworkers, clients and friends who just need to know which city you’re in.',
-    description: 'Waldo shares only the city and country you’re in. No live location, no past trips, no calendar details.',
+    description: 'Waldo shares the city and country you’re in. No live location, no trip dates, no calendar details.',
     compare: true,
     points: [
       ['City-level only', null, 'Waldo keeps the city and dates, never GPS tracks, addresses or your meeting details.'],
@@ -120,6 +120,7 @@ export const FEATURES = [
     ],
     faq: [
       ['Who sees my city?', 'Anyone who gets an email with your signature line, anyone with your profile link, the people you add for arrival emails, and whoever can see the accounts you connect: your Slack workspace, or anyone on X or GitHub. You choose which of these to turn on.'],
+      ['Can people see where I’ve been?', 'Not unless you want them to. You can add stamps for the countries and US states you’ve stayed in to your profile. They never show cities or dates, you can leave any place out, and it’s off until you turn it on.'],
       ['What does Waldo read in my calendar?', 'It reads events to find flights, stays and places, and keeps only the cities and dates. It can’t change your calendar.'],
       ['Do you sell my data?', 'No. There are no ads either. Waldo Plus pays for Waldo.'],
     ],
