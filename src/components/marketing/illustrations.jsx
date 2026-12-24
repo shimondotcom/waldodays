@@ -213,7 +213,7 @@ export function SyncedProfiles() {
           </div>
         </div>
       </div>
-      {[[Github, 'GitHub profile'], [XLogo, 'X profile']].map(([Icon, label]) => (
+      {[[XLogo, 'X profile'], [Github, 'GitHub profile']].map(([Icon, label]) => (
         <div key={label} className={cn(CARD, 'flex items-center gap-3 p-5')}>
           <span className="flex w-9 h-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-ink"><Icon className="w-[18px] h-[18px]" /></span>
           <div className="min-w-0 text-sm">

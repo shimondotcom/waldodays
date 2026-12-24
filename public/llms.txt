@@ -5,9 +5,9 @@
 ## Links
 
 - [Waldo](https://waldodays.com/): what it is.
+- [Arrival emails](https://waldodays.com/arrival-emails), and a profile link that shows your city
 - [Email signature](https://waldodays.com/email-signature)
-- [Slack, GitHub and X](https://waldodays.com/city-sync)
-- [Profile link and arrival emails](https://waldodays.com/arrival-emails)
+- [Slack, X and GitHub](https://waldodays.com/city-sync)
 - [Day counting](https://waldodays.com/day-counting): Israel's 183- and 425-day tests, the FEIE 330-day test, the US substantial presence test and Schengen 90/180.
 - [What people see](https://waldodays.com/what-people-see): privacy in plain words.
 - [Open source](https://waldodays.com/open-source)

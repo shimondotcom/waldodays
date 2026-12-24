@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import Logo from '@/components/Logo';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { FEATURES, HOME_FEATURES } from '@/content/features';
+import { HOME_FEATURES, MENU_FEATURES } from '@/content/features';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/utils';
 import { SIGN_IN, SIGN_UP } from './parts';
 
 const NAV = [
-  ...FEATURES.filter((f) => !HOME_FEATURES.includes(f)).map((f) => ({ to: f.path, label: f.name })),
+  ...MENU_FEATURES.filter((f) => !HOME_FEATURES.includes(f)).map((f) => ({ to: f.path, label: f.name })),
   { to: '/pricing', label: 'Pricing' },
 ];
 

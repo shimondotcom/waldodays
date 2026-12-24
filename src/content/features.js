@@ -10,6 +10,27 @@
 
 export const FEATURES = [
   {
+    path: '/arrival-emails',
+    name: 'Arrival emails',
+    summary: 'A short email to the people you choose when you land, and a link that shows your city.',
+    icon: 'Plane',
+    art: 'profile',
+    title: ['Your people hear', 'when you land.'],
+    intro: 'Pick who should know. When you arrive in a new city they get one short email, and anyone with your profile link can see where you are now.',
+    description: 'A profile link that shows the city you’re in, and a short email to the people you pick when you land somewhere new.',
+    steps: [
+      ['Add your people', 'By hand, or from your contacts. They get one email explaining what to expect.'],
+      ['Share your link', 'Put it in your bio, on LinkedIn or on your website.'],
+      ['Land somewhere', 'Everyone you added gets “Miguel is now in Lisbon”.'],
+    ],
+    faq: [
+      ['Do they need an account?', 'No. They need an email inbox or a web browser. Every arrival email has a one-click unsubscribe.'],
+      ['Can strangers sign up for my emails?', 'They can ask on your profile page. Nobody gets your arrival emails that way until you approve them.'],
+      ['Does the link show my past trips?', 'No. It shows the city you’re in now, or the last one you were in.'],
+      ['What does it cost?', 'Nothing. Your profile link and arrival emails are free.'],
+    ],
+  },
+  {
     path: '/email-signature',
     name: 'Email signature',
     summary: 'One line under your name with the city you’re in. It changes when you do.',
@@ -31,49 +52,28 @@ export const FEATURES = [
   },
   {
     path: '/city-sync',
-    name: 'Slack, GitHub and X',
+    name: 'Slack, X and GitHub',
     summary: 'Your Slack status and your profile location, set to your city for you.',
     icon: 'RefreshCw',
     art: 'sync',
     title: ['Change city once.', 'Your profiles follow.'],
-    intro: 'Connect Slack, GitHub or X and Waldo keeps your city up to date there. Teammates and followers see where you are without asking.',
-    description: 'Waldo keeps your Slack status, GitHub profile location and X profile location set to the city you’re in.',
+    intro: 'Connect Slack, X or GitHub and Waldo keeps your city up to date there. Teammates and followers see where you are without asking.',
+    description: 'Waldo keeps your Slack status, X location and GitHub location set to the city you’re in.',
     steps: [
-      ['Connect an account', 'Pick Slack, GitHub or X under Share and approve it there.'],
+      ['Connect an account', 'Pick Slack, X or GitHub under Share and approve it there.'],
       ['Waldo sets your city', 'Like “Lisbon, Portugal”, with the flag in Slack.'],
       ['It changes when you travel', 'Turn updates off or disconnect any time.'],
     ],
     points: [
       ['Slack status', 'Free', 'Your city sits next to your name in every channel and DM. If you typed your own status, like “In a meeting”, Waldo leaves it alone.'],
-      ['GitHub location', 'Free', 'Replaces the location on your GitHub profile. Waldo can’t see your code.'],
       ['X location', 'Waldo Plus', 'Replaces the location on your X profile. It’s a Plus feature because X charges for every update.'],
+      ['GitHub location', 'Free', 'Replaces the location on your GitHub profile. Waldo can’t see your code.'],
     ],
     faq: [
-      ['Who can see it?', 'Everyone in your Slack workspace sees your status. Your GitHub and X locations are public, like the rest of those profiles.'],
-      ['What happens when I disconnect?', 'In Slack, Waldo takes its status off. GitHub and X keep the last city until you change it there.'],
+      ['Who can see it?', 'Everyone in your Slack workspace sees your status. Your X and GitHub locations are public, like the rest of those profiles.'],
+      ['What happens when I disconnect?', 'In Slack, Waldo takes its status off. X and GitHub keep the last city until you change it there.'],
       ['Can Waldo post for me?', 'No. Waldo changes your status or location and never posts or sends messages.'],
       ['What about LinkedIn?', 'Not today. LinkedIn only lets approved partners change a profile’s location. You can put your Waldo profile link there instead.'],
-    ],
-  },
-  {
-    path: '/arrival-emails',
-    name: 'Profile link and arrival emails',
-    summary: 'A link that shows your city, and a short email to your people when you land.',
-    icon: 'Plane',
-    art: 'profile',
-    title: ['Your people hear', 'when you land.'],
-    intro: 'Pick who should know. When you arrive in a new city they get one short email, and anyone with your profile link can see where you are now.',
-    description: 'A profile link that shows the city you’re in, and a short email to the people you pick when you land somewhere new.',
-    steps: [
-      ['Add your people', 'By hand, or from your contacts. They get one email explaining what to expect.'],
-      ['Share your link', 'Put it in your bio, on LinkedIn or on your website.'],
-      ['Land somewhere', 'Everyone you added gets “Miguel is now in Lisbon”.'],
-    ],
-    faq: [
-      ['Do they need an account?', 'No. They need an email inbox or a web browser. Every arrival email has a one-click unsubscribe.'],
-      ['Can strangers sign up for my emails?', 'They can ask on your profile page. Nobody gets your arrival emails that way until you approve them.'],
-      ['Does the link show my past trips?', 'No. It shows the city you’re in now, or the last one you were in.'],
-      ['What does it cost?', 'Nothing. Your profile link and arrival emails are free.'],
     ],
   },
   {
@@ -119,7 +119,7 @@ export const FEATURES = [
       ['Delete any time', null, 'Remove a trip, a person, your calendar or your whole account and everything with it.'],
     ],
     faq: [
-      ['Who sees my city?', 'Anyone who gets an email with your signature line, anyone with your profile link, the people you add for arrival emails, and whoever can see the accounts you connect: your Slack workspace, or anyone on GitHub or X. You choose which of these to turn on.'],
+      ['Who sees my city?', 'Anyone who gets an email with your signature line, anyone with your profile link, the people you add for arrival emails, and whoever can see the accounts you connect: your Slack workspace, or anyone on X or GitHub. You choose which of these to turn on.'],
       ['What does Waldo read in my calendar?', 'It reads events to find flights, stays and places, and keeps only the cities and dates. It can’t change your calendar.'],
       ['Do you sell my data?', 'No. There are no ads either. Waldo Plus pays for Waldo.'],
     ],
@@ -141,7 +141,12 @@ export const FEATURES = [
   },
 ];
 
-// The four things Waldo does, shown as cards on the homepage.
+// The four things Waldo does, shown as cards on the homepage and first in the
+// menu, in the order most people care about: email before Slack and GitHub.
 export const HOME_FEATURES = FEATURES.slice(0, 4);
+
+// Everything in the menu and the footer's feature list. Open source is for
+// developers, so it's only linked at the very bottom of the footer.
+export const MENU_FEATURES = FEATURES.filter((f) => !f.openSource);
 
 export const featureTitle = (f) => `${f.name} – Waldo`;

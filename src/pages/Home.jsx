@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Github, MapPin, Smartphone } from 'lucide-react';
+import { ArrowRight, MapPin, Smartphone } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/marketing/SiteHeader';
@@ -59,23 +59,18 @@ export default function Home() {
           <div className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_70%_40%,black_20%,transparent_70%)] pointer-events-none" aria-hidden="true" />
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 md:pt-20 md:pb-28 grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-14 lg:gap-10 items-center">
             <div className="animate-fade-up">
-              <div className="flex flex-wrap items-center gap-2">
+              <div>
                 <Link to="/what-people-see" className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-surface/70 px-3 py-1 text-xs font-medium text-gray-600 hover:border-gray-300 transition-colors">
                   <MapPin className="w-3.5 h-3.5 text-brand" />
                   Your city, never your exact location
-                </Link>
-                <Link to="/open-source" className="group inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-paper hover:bg-ink/85 transition-colors">
-                  <Github className="w-3.5 h-3.5" />
-                  100% open source
-                  <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>
               <h1 className="font-display text-[3.1rem] leading-[1.02] sm:text-6xl lg:text-[4.1rem] mt-6 text-ink">
                 Let people know where you are.
               </h1>
               <p className="mt-6 text-lg text-gray-600 leading-relaxed max-w-xl">
-                Waldo shows the city you&rsquo;re in, in the places people already look: your email signature,
-                Slack, GitHub and X. When you land somewhere new, it emails the people you choose.
+                When you land somewhere new, Waldo emails the people you choose. It also keeps your city up to
+                date in your email signature, your Slack status and your profiles.
               </p>
               <div className="mt-9 flex flex-col sm:flex-row gap-3">
                 <SignUpButton />
